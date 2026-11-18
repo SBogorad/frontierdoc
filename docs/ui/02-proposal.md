@@ -204,9 +204,9 @@ Corpus benchmark, симуляции Монте-Карло. По умолчан�
 Решение зафиксировано владельцем: «надо нативно его». React как основной стек
 из предыдущей редакции этого предложения **исключён**.
 
-1. **Фронтенд — Lustre 4.x (MVU), один язык с бэкендом.** Рабочий код лежит в
+1. **Фронтенд — Lustre 5.7.1 (MVU), один язык с бэкендом.** Рабочий код лежит в
    [`lustre/src/frontier_ui.gleam`](lustre/src/frontier_ui.gleam), проверен
-   `gleam format --check` и `gleam build --target javascript` на Gleam 1.6.3.
+   `gleam format --check` и `gleam build --target javascript` на Gleam 1.19.2.
    Нативный рендер — [`lustre/screenshot.png`](lustre/screenshot.png).
 2. **Пакет `shared` с общими ADT** (`Role`, `DocStatus`, `Task`, `ApiError`)
    компилируется и в `erlang`, и в `javascript`. Это убирает главный риск
@@ -219,9 +219,9 @@ Corpus benchmark, симуляции Монте-Карло. По умолчан�
    веб-компоненты на FFI-границе**, не как повод менять ядро на React.
 6. **Конвейер усилить**: компиляция Elixir **до** Gleam-тестов, проверка имён событий писатель↔читатель, lint на `\`/сигварии — требования приёмки v43 §§1–2, 6.
 
-Почему Lustre 4.x, а не 5.x: Lustre 5 требует Gleam ≥ 1.14, а в проекте
-зафиксирован Gleam 1.6.3. API (`lustre.application`, `lustre/element/html`,
-`lustre/event`) в этих версиях совместим; обновление тулчейна — отдельная задача.
+Тулчейн обновлён: Gleam 1.19.2 (закреплён в `lustre/mise.toml`), Lustre 5.7.1,
+gleam_stdlib 1.1.0. Клиентский код собрался на новой версии **без изменений** —
+API (`lustre.application`, `lustre/element/html`, `lustre/event`) совместим.
 
 ---
 

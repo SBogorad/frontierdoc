@@ -4,11 +4,12 @@ target = "javascript"
 description = "Нативный Lustre-клиент FrontierDoc: Спокойное рабочее место (Calm UI)"
 licences = ["MIT"]
 
-# Версии проверены компиляцией на Gleam 1.6.3 (версия проекта).
-# Lustre 5.x требует Gleam ≥ 1.14, поэтому держим 4.x до обновления тулчейна.
+# Тулчейн обновлён: Gleam 1.19.2 + Lustre 5.7.1 + gleam_stdlib 1.1.0.
+# Проверено: gleam format --check и gleam build --target javascript.
+# Версия закреплена в mise.toml этого каталога.
 [dependencies]
-gleam_stdlib = ">= 0.34.0 and <= 0.56.0"
-lustre = ">= 4.0.0 and < 5.0.0"
+gleam_stdlib = ">= 1.0.0 and < 2.0.0"
+lustre = ">= 5.7.1 and < 6.0.0"
 
 [dev-dependencies]
 gleeunit = ">= 1.0.0 and < 2.0.0"

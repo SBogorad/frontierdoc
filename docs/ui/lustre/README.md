@@ -21,8 +21,9 @@
 
 ```bash
 cd docs/ui/lustre
-mise x gleam@1.6.3 -- gleam format --check src/frontier_ui.gleam   # OK
-mise x gleam@1.6.3 -- gleam build --target javascript              # Compiled
+mise trust --yes && mise install --yes          # Gleam 1.19.2 из mise.toml
+mise x gleam@1.19.2 -- gleam format --check src/frontier_ui.gleam   # OK
+mise x gleam@1.19.2 -- gleam build --target javascript              # Compiled
 ```
 
 Скриншот получен запуском собранного `frontier_ui.mjs` в headless Chromium
@@ -53,7 +54,7 @@ frontier-doc/                    # текущий репозиторий v43
    такими же проверяемыми типами, как фронтиры.
 4. Заменить монолитный HTML-рендер в `lib/frontier_doc/web/router.ex` на раздачу
    пустой оболочки `<div id="app"></div>` + статику клиента. 21 REST-маршрут остаётся.
-5. В конвейере оставить требование приёмки v43: компиляция Elixir **до** Gleam-тестов.
+5. Обновить Gleam в основном проекте до 1.19.2 (в `mise.toml` репозитория) и оставить в конвейере требование приёмки v43: компиляция Elixir **до** Gleam-тестов.
 
 ## Почему Lustre, а не React
 
