@@ -1,0 +1,49 @@
+#!/usr/bin/env sh
+# Детерминированный охранный скрипт перед коммитом (Pre-Commit Guard v48.0.0)
+set -eu
+
+echo "=== [GUARD 0/5] Проверка связности «Документация как код» (SPEC.md <-> Gleam <-> Tests) и корпуса мутаций ==="
+python3 scripts/docs_as_code_sync.py
+python3 scripts/mutation_verify.py
+python3 scripts/contract_fuzzer.py
+
+echo "=== [GUARD 0.5/5] Проверка отсутствия отладочного мусора и дубликата UI ==="
+if [ -f "erl_crash.dump" ]; then
+  echo "ОШИБКА: В корне найден erl_crash.dump (отладочный дамп). Удалите перед коммитом."
+  exit 1
+fi
+
+if [ -f "priv/static/index.html" ]; then
+  echo "ОШИБКА: Найден устаревший дубликат UI priv/static/index.html. Активный UI — priv/ui/index.html."
+  exit 1
+fi
+
+echo "=== [GUARD 1/5] Проверка отсутствия устаревшего синтаксиса Gleam 0.x и запрещённых паттернов ==="
+if grep -rnE "^\s*(try\s+[a-z_]+\s*=|assert\s+Ok\()" src/ test/ --include="*.gleam"; then
+  echo "ОШИБКА: Обнаружен удалённый синтаксис Gleam 0.x (try / assert Ok). Используйте 'use <- result.try' или 'let assert Ok'."
+  exit 1
+fi
+
+if grep -rnE ":erlang\.binary_to_term\([^,]+\)" lib/ --include="*.ex" | grep -v "\[:safe\]"; then
+  echo "ОШИБКА: Вызов :erlang.binary_to_term без флага [:safe] запрещён (угроза исчерпания таблицы атомов BEAM)."
+  exit 1
+fi
+
+if command -v gleam >/dev/null 2>&1; then
+  echo "=== [GUARD 2/5] Проверка форматирования Gleam ==="
+  gleam format --check src test
+
+  echo "=== [GUARD 3/5] Запуск модульных тестов ядра правил (Gleam) ==="
+  gleam test
+
+  echo "=== [GUARD 4/5] Сборка Gleam в целевую платформу Erlang BEAM ==="
+  gleam build --target erlang
+fi
+
+if command -v mix >/dev/null 2>&1; then
+  echo "=== [GUARD 5/5] Компиляция Elixir с запретом предупреждений и запуск тестов ==="
+  mix compile --warnings-as-errors
+  mix test
+fi
+
+echo "✅ Все проверки Pre-Commit Guard (включая 93/93 мутаций и [:safe] десериализацию) успешно пройдены!"

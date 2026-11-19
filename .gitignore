@@ -1,4 +1,23 @@
+# ─── Рабочие каталоги агента (архивы, логи, песочницы) ───
 _tmp/
 
-# Lustre build artifacts
+# ─── Артефакты сборки Elixir ───
+/_build/
+/build/
+/deps/
+*.beam
+*.ez
+erl_crash.dump
+.DS_Store
+__pycache__/
+
+# ─── Артефакты сборки Lustre (вложенные пакеты) ───
 **/build/
+ui/manifest.toml
+
+# ─── Состояние приложения (снапшоты, WAL) ───
+/priv/data/
+/priv/storage/
+
+# ─── Генерируемый бандл Lustre (пересобирается в STEP 5.5 конвейера) ───
+/priv/ui/app.js

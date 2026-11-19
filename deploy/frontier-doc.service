@@ -1,0 +1,17 @@
+[Unit]
+Description=FrontierDoc v17 Enterprise ECM (Elixir/OTP 27 + Gleam 1.6)
+After=network.target
+
+[Service]
+Type=simple
+User=frontier
+WorkingDirectory=/opt/frontier-doc
+Environment=MIX_ENV=prod
+Environment=PORT=4000
+ExecStart=/usr/bin/env mix run --no-halt
+Restart=always
+RestartSec=3
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

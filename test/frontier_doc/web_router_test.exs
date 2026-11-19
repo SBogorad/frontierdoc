@@ -1,0 +1,258 @@
+defmodule FrontierDoc.WebRouterTest do
+  use ExUnit.Case, async: false
+  use Plug.Test
+  alias FrontierDoc.Web.Router
+
+  @opts Router.init([])
+
+  test "GET / открывает 3-панельное рабочее место Открытой СЭД (Навигатор папок, Входящие, Создание и 5-вкладочный Редактор документов)" do
+    conn = conn(:get, "/") |> Router.call(@opts)
+    assert conn.status == 200
+    assert conn.resp_body =~ "FrontierDoc: Cursus Publicus"
+    assert conn.resp_body =~ "Поручение цифровому референту"
+    assert conn.resp_body =~ "easd-folder-tree"
+    assert conn.resp_body =~ "easd_body_editor"
+    assert conn.resp_body =~ "rktab-panel-approval"
+    assert conn.resp_body =~ "rktab-panel-resolution"
+  end
+
+  test "POST /api/agent/draft запускает цикл самоисправления черновика через ядро Gleam" do
+    payload = %{
+      "role_id" => "caesar",
+      "instruction" => "Срочно пропустить состав с загрузкой 94% и интервалом 2 минуты на 220 тыс"
+    }
+
+    conn =
+      conn(:post, "/api/agent/draft", Jason.encode!(payload))
+      |> put_req_header("content-type", "application/json")
+      |> Router.call(@opts)
+
+    assert conn.status == 200
+    resp = Jason.decode!(conn.resp_body)
+    assert resp["result"] == "ready_for_signature"
+    assert resp["data"]["attempts_used"] == 2
+  end
+
+  test "POST /api/dispatch, POST /api/acknowledge и POST /api/revoke управляют жизненным циклом и каскадным DAG" do
+    dispatch_payload = %{
+      "role_id" => "caesar",
+      "actor_kind" => "human",
+      "doc_id" => "WEB-DOC-777",
+      "title" => "Веб-приказ на выделение нитки графика Рим — Галлия",
+      "amount_sesterces" => 210_000,
+      "doc_type" => "cui_capacity",
+      "corridor" => "Via Cassia",
+      "util_pct" => 74,
+      "headway_min" => 5,
+      "evectio_valid" => true,
+      "target_units" => ["PROV-GALLIA", "PROV-SYRIA"]
+    }
+
+    conn1 =
+      conn(:post, "/api/dispatch", Jason.encode!(dispatch_payload))
+      |> put_req_header("content-type", "application/json")
+      |> Router.call(@opts)
+
+    assert conn1.status == 200
+    resp1 = Jason.decode!(conn1.resp_body)
+    assert resp1["result"] == "broadcasted"
+
+    ack_payload = %{
+      "doc_id" => "WEB-DOC-777",
+      "role_id" => "gallia",
+      "status" => "acknowledged",
+      "note" => "Принято легатом Брутом через веб-интерфейс"
+    }
+
+    conn2 =
+      conn(:post, "/api/acknowledge", Jason.encode!(ack_payload))
+      |> put_req_header("content-type", "application/json")
+      |> Router.call(@opts)
+
+    assert conn2.status == 200
+    resp2 = Jason.decode!(conn2.resp_body)
+    assert resp2["document"]["deliveries"]["PROV-GALLIA"]["status"] == "acknowledged"
+  end
+
+  test "GET /api/ocel2 экспортирует объектно-центричный граф событий OCEL 2.0 с хешами Меркла без висячих ссылок" do
+    conn = conn(:get, "/api/ocel2") |> Router.call(@opts)
+    assert conn.status == 200
+    ocel = Jason.decode!(conn.resp_body)
+    assert ocel["ocelVersion"] == "2.0"
+    assert is_list(ocel["objectTypes"])
+    assert is_list(ocel["events"])
+
+    object_ids = MapSet.new(ocel["objects"], & &1["id"])
+    for evt <- ocel["events"], rel <- evt["relationships"] do
+      assert MapSet.member?(object_ids, rel["objectId"])
+    end
+  end
+
+  test "GET /api/simulate выполняет DES-симуляцию SLA квитирования, кворума и остатка бюджетов DAG" do
+    conn = conn(:get, "/api/simulate") |> Router.call(@opts)
+    assert conn.status == 200
+    sim = Jason.decode!(conn.resp_body)
+    assert is_list(sim["workflow_simulations"])
+    assert is_list(sim["dag_budget_ledgers"])
+  end
+
+  test "GET /api/federation/sync возвращает федеративный манифест корней Меркла по 6 узлам СЭД" do
+    conn = conn(:get, "/api/federation/sync") |> Router.call(@opts)
+    assert conn.status == 200
+    fed = Jason.decode!(conn.resp_body)
+    assert fed["federation_protocol"] == "FRONTIER-FED-CLEARING-v10"
+    assert length(fed["nodes"]) == 6
+  end
+
+  test "GET /llms.txt и GET /openapi.json отдают машиночитаемый контекст v25 для ИИ-агентов и фаззинга Schemathesis" do
+    conn_llms = conn(:get, "/llms.txt") |> Router.call(@opts)
+    assert conn_llms.status == 200
+    assert conn_llms.resp_body =~ "FrontierDoc: Cursus Publicus"
+    assert conn_llms.resp_body =~ "/api/easd/workflow"
+
+    conn_oas = conn(:get, "/openapi.json") |> Router.call(@opts)
+    assert conn_oas.status == 200
+    oas = Jason.decode!(conn_oas.resp_body)
+    assert oas["openapi"] == "3.1.0"
+    assert Map.has_key?(oas["paths"], "/api/dispatch")
+    assert Map.has_key?(oas["paths"], "/api/easd/workflow")
+    assert Map.has_key?(oas["paths"], "/api/easd/distribution_gate")
+    assert Map.has_key?(oas["paths"], "/api/easd/crew_briefing")
+    assert Map.has_key?(oas["paths"], "/api/easd/smart_normative")
+    assert Map.has_key?(oas["paths"], "/api/workload/feasibility")
+    assert Map.has_key?(oas["paths"], "/api/workload/goal_seek")
+    assert Map.has_key?(oas["paths"], "/api/edo/medo_etran_clearing")
+    assert Map.has_key?(oas["paths"], "/api/events/stream")
+  end
+
+  test "GET /api/cqrs/stream выполняет Event Sourcing проекцию агрегатов и поддерживает параметр up_to_seq" do
+    conn = conn(:get, "/api/cqrs/stream?up_to_seq=2") |> Router.call(@opts)
+    assert conn.status == 200
+    cqrs = Jason.decode!(conn.resp_body)
+    assert cqrs["replayed_up_to_seq"] == 2
+    assert is_list(cqrs["aggregates"])
+  end
+
+  test "GET /api/iot/atomvm, GET /api/enterprise/sap_sandbox и GET /api/easd/workflow проверяют Фронтиры #16, #17 и #18" do
+    conn16 = conn(:get, "/api/iot/atomvm") |> Router.call(@opts)
+    assert conn16.status == 200
+    r16 = Jason.decode!(conn16.resp_body)
+    assert r16["frontier_16_status"] == "ok"
+
+    conn17 = conn(:get, "/api/enterprise/sap_sandbox") |> Router.call(@opts)
+    assert conn17.status == 200
+    r17 = Jason.decode!(conn17.resp_body)
+    assert r17["frontier_17_status"] == "ok"
+
+    conn18 = conn(:get, "/api/easd/workflow") |> Router.call(@opts)
+    assert conn18.status == 200
+    r18 = Jason.decode!(conn18.resp_body)
+    assert r18["frontier_18_status"] == "ok"
+
+    conn19 = conn(:get, "/api/easd/distribution_gate") |> Router.call(@opts)
+    assert conn19.status == 200
+    r19 = Jason.decode!(conn19.resp_body)
+    assert r19["frontier_19_status"] == "ok"
+
+    conn20 = conn(:get, "/api/easd/crew_briefing") |> Router.call(@opts)
+    assert conn20.status == 200
+    r20 = Jason.decode!(conn20.resp_body)
+    assert r20["frontier_20_status"] == "ok"
+
+    conn21 = conn(:get, "/api/easd/smart_normative") |> Router.call(@opts)
+    assert conn21.status == 200
+    r21 = Jason.decode!(conn21.resp_body)
+    assert r21["frontier_21_status"] == "ok"
+
+    conn22 = conn(:get, "/api/workload/feasibility") |> Router.call(@opts)
+    assert conn22.status == 200
+    r22 = Jason.decode!(conn22.resp_body)
+    assert r22["frontier_22_status"] == "ok"
+
+    conn23 = conn(:get, "/api/workload/goal_seek") |> Router.call(@opts)
+    assert conn23.status == 200
+    r23 = Jason.decode!(conn23.resp_body)
+    assert r23["frontier_23_status"] == "ok"
+
+    conn24 = conn(:get, "/api/edo/medo_etran_clearing") |> Router.call(@opts)
+    assert conn24.status == 200
+    r24 = Jason.decode!(conn24.resp_body)
+    assert r24["frontier_24_status"] == "ok"
+
+    conn_sse = conn(:get, "/api/events/stream") |> Router.call(@opts)
+    assert conn_sse.status == 200
+    assert String.contains?(conn_sse.resp_body, "EDMS_SYNC_FRAME")
+  end
+
+  test "GET /api/admin/governance, POST /api/admin/feature_flags (Frontier #25) and GET /api/easd/archival_epk (Frontier #26)" do
+    conn1 = conn(:get, "/api/admin/governance") |> FrontierDoc.Web.Router.call(@opts)
+    assert conn1.status == 200
+    r25 = Jason.decode!(conn1.resp_body)
+    assert r25["frontier_25_status"] == "ok"
+
+    conn2 =
+      conn(:post, "/api/admin/feature_flags", %{
+        "toggle_id" => "FF-CORE-CONSTITUTIONAL-GUARD",
+        "core_mandatory_frontiers_disabled" => 1
+      })
+      |> FrontierDoc.Web.Router.call(@opts)
+
+    assert conn2.status == 200
+    r25_block = Jason.decode!(conn2.resp_body)
+    assert r25_block["status"] == "blocked"
+
+    conn26 = conn(:get, "/api/easd/archival_epk") |> FrontierDoc.Web.Router.call(@opts)
+    assert conn26.status == 200
+    r26 = Jason.decode!(conn26.resp_body)
+    assert r26["frontier_26_status"] == "ok"
+  end
+
+  test "GET and POST /api/easd/ux_redline_hierarchy verify Frontier #27" do
+    conn1 = conn(:get, "/api/easd/ux_redline_hierarchy") |> FrontierDoc.Web.Router.call(@opts)
+    assert conn1.status == 200
+
+    conn2 =
+      conn(:post, "/api/easd/ux_redline_hierarchy", %{
+        "doc_id" => "РАСП-ДИРЕКЦИЯ-ВОСТОК-2026-805/р",
+        "editor_revision" => 2,
+        "unacknowledged_smart_deltas" => 2,
+        "redline_diff_inspected" => false
+      })
+      |> FrontierDoc.Web.Router.call(@opts)
+
+    assert conn2.status == 200
+  end
+
+  test "GET and POST /api/easd/structured_authoring (#28), /api/simulation/monte_carlo_twin (#29), and /api/simulation/counterfactual_patch (#30)" do
+    c28 = conn(:get, "/api/easd/structured_authoring") |> FrontierDoc.Web.Router.call(@opts)
+    assert c28.status == 200
+    r28 = Jason.decode!(c28.resp_body)
+    assert r28["frontier_28_status"] == "ok"
+
+    c29 = conn(:get, "/api/simulation/monte_carlo_twin") |> FrontierDoc.Web.Router.call(@opts)
+    assert c29.status == 200
+    r29 = Jason.decode!(c29.resp_body)
+    assert r29["frontier_29_status"] == "ok"
+
+    c30 = conn(:get, "/api/simulation/counterfactual_patch") |> FrontierDoc.Web.Router.call(@opts)
+    assert c30.status == 200
+    r30 = Jason.decode!(c30.resp_body)
+    assert r30["frontier_30_status"] == "ok"
+  end
+
+  test "GET and POST /api/easd/core_services verify M1-M5 docx, V1-V5 vacations, 3-Tier DB and Golden Corpus" do
+    conn1 = conn(:get, "/api/easd/core_services") |> FrontierDoc.Web.Router.call(@opts)
+    assert conn1.status == 200
+    body1 = Jason.decode!(conn1.resp_body)
+    assert body1["meetings_module_m1_m5"]["frontier_18_meeting_gate"] == "ok"
+    assert body1["meetings_module_m1_m5"]["docx_export_m5"]["size_bytes"] > 200
+    assert body1["vacations_module_v1_v5"]["frontier_25_vacation_gate"] == "ok"
+    assert body1["database_architecture_3tier"]["safe_binary_to_term_enforced"] == true
+
+    conn2 =
+      conn(:post, "/api/easd/core_services", %{"doc_id" => "DIR-UIC406-709-A"})
+      |> FrontierDoc.Web.Router.call(@opts)
+
+    assert conn2.status == 200
+  end
+end

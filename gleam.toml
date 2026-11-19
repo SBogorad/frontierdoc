@@ -1,0 +1,11 @@
+name = "frontier_rules"
+version = "0.1.0"
+target = "erlang"
+description = "Regulation-as-Code verification core for FrontierDoc (Cursus Publicus & UIC/COTIF rules)"
+licences = ["MIT"]
+
+[dependencies]
+gleam_stdlib = ">= 1.0.0 and < 2.0.0"
+
+[dev-dependencies]
+gleeunit = ">= 1.0.0 and < 2.0.0"

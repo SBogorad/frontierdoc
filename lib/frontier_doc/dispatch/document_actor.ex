@@ -1,0 +1,609 @@
+defmodule FrontierDoc.Dispatch.DocumentActor do
+  @moduledoc """
+  Оркестратор жизненного цикла документов, графа связей (DAG), гибридного хранилища `:ets`
+  и неизменяемой криптографической хеш-цепочки аудита (Merkle Hash-Chained Audit Log).
+
+  Архитектурные улучшения релиза v41.0.0:
+  - **Гибридный контур `:ets` + `GenServer` + `ETF Snapshot` (`StorageEngine.save_snapshot/2` и `load_snapshot/1`)**:
+    все операции чтения (`list_all_documents/0`, `get_document_status/1`) для основного реестра выполняются напрямую из конкурентной таблицы `:ets` (`:frontier_doc_registry`, `read_concurrency: true`) за `O(1)` без блокировки очереди сообщений актора, а мутации автоматически сохраняют атомарный `.etf` снапшот на диск и восстанавливают его при перезапуске (`init/1`);
+  - **Сквозной граф документов (DAG `CUI -> CIM -> IRS`)**: перед подписанием дочернего документа актор проверяет статус родителя через Фронтир 4 (`doc_graph_frontier.gleam`);
+  - **Каскадный отзыв (`revoke_document/4`)**: отзыв родительского акта автоматически переводит зависимые дочерние документы в статус `:suspended_by_parent`.
+  """
+  use GenServer
+  alias FrontierDoc.Pipeline.FrontierGate
+  alias FrontierDoc.Storage.StorageEngine
+
+  @genesis_hash "0000000000000000000000000000000000000000000000000000000000000000"
+  @ets_table :frontier_doc_registry
+
+  def start_link(opts \\ []) do
+    name = Keyword.get(opts, :name, __MODULE__)
+    init_opts = Keyword.put(opts, :registered_name, name)
+    if name, do: GenServer.start_link(__MODULE__, init_opts, name: name), else: GenServer.start_link(__MODULE__, init_opts)
+  end
+
+  def sign_and_broadcast(server \\ __MODULE__, mandate, doc, target_units, expected_fp \\ nil) do
+    GenServer.call(server, {:sign_and_broadcast, mandate, doc, target_units, expected_fp})
+  end
+
+  def acknowledge_receipt(server \\ __MODULE__, doc_id, unit_code, official_name, decision, comment) do
+    GenServer.call(server, {:acknowledge, doc_id, unit_code, official_name, decision, comment})
+  end
+
+  def revoke_document(server \\ __MODULE__, doc_id, actor_name, reason) do
+    GenServer.call(server, {:revoke_document, doc_id, actor_name, reason})
+  end
+
+  def set_legal_hold(server \\ __MODULE__, doc_id, hold_active, actor_name, reason) do
+    GenServer.call(server, {:set_legal_hold, doc_id, hold_active, actor_name, reason})
+  end
+
+  def get_document_status(server \\ __MODULE__, doc_id) do
+    if server == __MODULE__ and :ets.whereis(@ets_table) != :undefined do
+      case :ets.lookup(@ets_table, doc_id) do
+        [{^doc_id, record}] -> record
+        [] -> nil
+      end
+    else
+      GenServer.call(server, {:get_status, doc_id})
+    end
+  end
+
+  def list_all_documents(server \\ __MODULE__) do
+    if server == __MODULE__ and :ets.whereis(@ets_table) != :undefined do
+      @ets_table
+      |> :ets.tab2list()
+      |> Enum.map(fn {_id, rec} -> rec end)
+      |> Enum.sort_by(& &1.created_at_ms, :desc)
+    else
+      GenServer.call(server, :list_all)
+    end
+  end
+
+  @doc "Экспертное заключение цифрового контролёра провинции по входящему документу"
+  def attach_agent_review(server \\ __MODULE__, doc_id, unit_code, review_map) do
+    GenServer.call(server, {:attach_agent_review, doc_id, unit_code, review_map})
+  end
+
+  @doc "Входящие конкретного подразделения (без обхода всего реестра)"
+  def list_unit_inbox(server \\ __MODULE__, unit_code) do
+    GenServer.call(server, {:list_unit_inbox, unit_code})
+  end
+
+  def list_audit_log(server \\ __MODULE__) do
+    GenServer.call(server, :list_audit_log)
+  end
+
+  def verify_audit_chain(server \\ __MODULE__) do
+    GenServer.call(server, :verify_audit_chain)
+  end
+
+  def reset_state(server \\ __MODULE__) do
+    GenServer.call(server, :reset_state)
+  end
+
+  @impl true
+  def init(opts) do
+    ensure_ets_table()
+
+    snapshot_path =
+      case Keyword.fetch(opts, :snapshot_path) do
+        {:ok, custom_path} -> custom_path
+        :error ->
+          if Keyword.get(opts, :registered_name) == __MODULE__ and Keyword.get(opts, :restore_snapshot, default_restore_snapshot?()) do
+            StorageEngine.default_snapshot_path()
+          else
+            nil
+          end
+      end
+
+    initial_state =
+      case maybe_restore_from_snapshot(snapshot_path) do
+        {:ok, restored} ->
+          sync_all_ets(restored.documents)
+          Map.put(restored, :snapshot_path, snapshot_path)
+
+        :none ->
+          %{
+            documents: %{},
+            audit_log: [],
+            last_hash: @genesis_hash,
+            seq: 0,
+            snapshot_path: snapshot_path
+          }
+      end
+
+    {:ok, initial_state}
+  end
+
+  @impl true
+  def handle_call({:sign_and_broadcast, mandate, doc, target_units, expected_fp}, _from, state) do
+    parent_id = Map.get(doc, :parent_doc_id)
+    parent_rec = if is_binary(parent_id) and parent_id != "", do: Map.get(state.documents, parent_id), else: nil
+    parent_broadcasted = parent_rec != nil and parent_rec.status == :broadcasted
+
+    existing_children_sum =
+      if is_binary(parent_id) and parent_id != "" do
+        state.documents
+        |> Map.values()
+        |> Enum.filter(fn d -> Map.get(d, :parent_doc_id) == parent_id and d.status == :broadcasted end)
+        |> Enum.reduce(0, fn d, acc -> acc + Map.get(d, :amount_sesterces, 0) end)
+      else
+        0
+      end
+
+    graph_check =
+      if is_nil(parent_id) or parent_id == "" do
+        :ok
+      else
+        FrontierGate.verify_doc_graph(doc, parent_rec, parent_broadcasted, existing_children_sum)
+      end
+    dlp_check = FrontierGate.verify_clearance_and_dlp(mandate, doc)
+
+    existing_fps =
+      state.documents
+      |> Map.values()
+      |> Enum.filter(fn d -> d.status == :broadcasted and d.doc_id != doc.doc_id end)
+      |> Enum.map(fn d -> get_in(d, [:frontier_receipt, :canonical_fingerprint]) || "" end)
+
+    cand_fp = FrontierGate.compute_fingerprint(doc)
+    sem_check = FrontierGate.verify_idempotency_and_semantics(cand_fp, existing_fps)
+
+    gate_result =
+      case {graph_check, dlp_check, sem_check} do
+        {:ok, :ok, :ok} ->
+          FrontierGate.verify_and_sign(mandate, doc, expected_fp, target_units)
+
+        _ ->
+          g_errs = case graph_check do {:quarantine, e} -> e; _ -> [] end
+          d_errs = case dlp_check do {:quarantine, e} -> e; _ -> [] end
+          s_errs = case sem_check do {:quarantine, e} -> e; _ -> [] end
+          {:quarantine, g_errs ++ d_errs ++ s_errs}
+      end
+
+    case gate_result do
+      {:ok, frontier_receipt} ->
+        deliveries =
+          Map.new(target_units, fn unit ->
+            {unit,
+             %{
+               unit_code: unit,
+               status: :pending_ack,
+               official_name: nil,
+               comment: nil,
+               updated_at_ms: nil,
+               agent_review: build_province_agent_review(unit, doc)
+             }}
+          end)
+
+        record = %{
+          doc_id: doc.doc_id,
+          title: doc.title,
+          amount_sesterces: doc.amount_sesterces,
+          payload: doc.payload,
+          parent_doc_id: parent_id,
+          classification: Map.get(doc, :classification, :internal_use),
+          legal_hold: Map.get(doc, :legal_hold, false),
+          sla_policy: Map.get(doc, :sla_policy, %{ack_sla_hours: 24, retention_years: 10}),
+          mandate: mandate,
+          status: :broadcasted,
+          frontier_receipt: frontier_receipt,
+          deliveries: deliveries,
+          quorum_met: false,
+          created_at_ms: System.system_time(:millisecond)
+        }
+
+        Enum.each(target_units, fn unit ->
+          Registry.dispatch(FrontierDoc.EventBus, {:inbox, unit}, fn entries ->
+            for {pid, _} <- entries, do: send(pid, {:new_dispatched_document, record})
+          end)
+        end)
+
+        sync_ets(doc.doc_id, record)
+
+        new_state =
+          state
+          |> put_in([:documents, doc.doc_id], record)
+          |> append_audit_entry("DISPATCH_BROADCASTED", doc.doc_id, mandate.signer_name, %{
+            signature: frontier_receipt.signature_sha256,
+            fingerprint: frontier_receipt.canonical_fingerprint,
+            targets: target_units,
+            parent_doc_id: parent_id
+          })
+          |> persist_state_snapshot()
+
+        {:reply, {:ok, record}, new_state}
+
+      {:quarantine, violations} ->
+        quarantined_record = %{
+          doc_id: doc.doc_id,
+          title: doc.title,
+          amount_sesterces: doc.amount_sesterces,
+          payload: doc.payload,
+          parent_doc_id: parent_id,
+          classification: Map.get(doc, :classification, :internal_use),
+          legal_hold: false,
+          mandate: mandate,
+          status: :quarantined,
+          violations: violations,
+          deliveries: %{},
+          quorum_met: false,
+          created_at_ms: System.system_time(:millisecond)
+        }
+
+        sync_ets(doc.doc_id, quarantined_record)
+
+        new_state =
+          state
+          |> put_in([:documents, doc.doc_id], quarantined_record)
+          |> append_audit_entry("DISPATCH_QUARANTINED", doc.doc_id, mandate.signer_name, %{
+            violations: Enum.map(violations, & &1.regulation_code)
+          })
+          |> persist_state_snapshot()
+
+        {:reply, {:quarantine, quarantined_record}, new_state}
+    end
+  end
+
+  @impl true
+  def handle_call({:acknowledge, doc_id, unit_code, official_name, decision, comment}, _from, state) do
+    case Map.get(state.documents, doc_id) do
+      nil ->
+        {:reply, {:error, :not_found}, state}
+
+      record ->
+        target_status = if decision == :disputed, do: :disputed, else: :quorum_reached
+
+        case FrontierGate.verify_lifecycle_transition(record.status, target_status) do
+          {:error, violation} ->
+            {:reply, {:error, {:invalid_lifecycle_transition, violation}}, state}
+
+          :ok ->
+            existing_delivery = Map.get(record.deliveries, unit_code, %{})
+
+            updated_deliveries =
+              Map.put(record.deliveries, unit_code, %{
+                unit_code: unit_code,
+                status: decision,
+                official_name: official_name,
+                comment: comment,
+                updated_at_ms: System.system_time(:millisecond),
+                agent_review: Map.get(existing_delivery, :agent_review)
+              })
+
+            all_acked =
+              updated_deliveries
+              |> Map.values()
+              |> Enum.all?(fn d -> d.status == :acknowledged end)
+
+            any_disputed =
+              updated_deliveries
+              |> Map.values()
+              |> Enum.any?(fn d -> d.status == :disputed end)
+
+            new_status =
+              cond do
+                any_disputed -> :disputed
+                all_acked and map_size(updated_deliveries) > 0 -> :quorum_reached
+                true -> record.status
+              end
+
+            updated_record = %{
+              record
+              | deliveries: updated_deliveries,
+                quorum_met: all_acked,
+                status: new_status
+            }
+
+            sync_ets(doc_id, updated_record)
+
+            new_state =
+              state
+              |> put_in([:documents, doc_id], updated_record)
+              |> append_audit_entry("PROVINCE_RECEIPT", doc_id, official_name, %{
+                unit: unit_code,
+                decision: decision,
+                quorum_met: all_acked
+              })
+              |> persist_state_snapshot()
+
+            {:reply, {:ok, updated_record}, new_state}
+        end
+    end
+  end
+
+  @impl true
+  def handle_call({:set_legal_hold, doc_id, hold_active, actor_name, reason}, _from, state) do
+    case Map.get(state.documents, doc_id) do
+      nil ->
+        {:reply, {:error, :not_found}, state}
+
+      record ->
+        updated = Map.put(record, :legal_hold, hold_active == true)
+        sync_ets(doc_id, updated)
+
+        event = if hold_active, do: "LEGAL_HOLD_PLACED", else: "LEGAL_HOLD_RELEASED"
+
+        new_state =
+          state
+          |> put_in([:documents, doc_id], updated)
+          |> append_audit_entry(event, doc_id, actor_name, %{
+            legal_hold: hold_active == true,
+            reason: reason
+          })
+          |> persist_state_snapshot()
+
+        {:reply, {:ok, updated}, new_state}
+    end
+  end
+
+  @impl true
+  def handle_call({:revoke_document, doc_id, actor_name, reason}, _from, state) do
+    case Map.get(state.documents, doc_id) do
+      nil ->
+        {:reply, {:error, :not_found}, state}
+
+      record ->
+        case FrontierGate.verify_legal_hold(doc_id, Map.get(record, :legal_hold, false), "revoke") do
+          {:quarantine, violations} ->
+            {:reply, {:error, :legal_hold_active, violations, record}, state}
+
+          :ok ->
+            revoked_parent = %{record | status: :revoked}
+            sync_ets(doc_id, revoked_parent)
+
+            {updated_docs, cascaded_ids} =
+              cascade_suspend_children(Map.put(state.documents, doc_id, revoked_parent), [doc_id], [])
+
+            Enum.each(cascaded_ids, fn cid ->
+              if c_rec = Map.get(updated_docs, cid), do: sync_ets(cid, c_rec)
+            end)
+
+            new_state =
+              %{state | documents: updated_docs}
+              |> append_audit_entry("DOCUMENT_REVOKED_CASCADE", doc_id, actor_name, %{
+                reason: reason,
+                cascaded_suspended: cascaded_ids
+              })
+              |> persist_state_snapshot()
+
+            {:reply, {:ok, revoked_parent, cascaded_ids}, new_state}
+        end
+    end
+  end
+
+  @impl true
+  def handle_call({:get_status, doc_id}, _from, state) do
+    {:reply, Map.get(state.documents, doc_id), state}
+  end
+
+  @impl true
+  def handle_call({:attach_agent_review, doc_id, unit_code, review_map}, _from, state) do
+    case Map.get(state.documents, doc_id) do
+      nil ->
+        {:reply, {:error, :not_found}, state}
+
+      record ->
+        updated_deliveries =
+          Map.update(record.deliveries, unit_code, %{agent_review: review_map}, fn delivery ->
+            Map.put(delivery, :agent_review, review_map)
+          end)
+
+        updated_record = %{record | deliveries: updated_deliveries}
+        sync_ets(doc_id, updated_record)
+
+        new_state =
+          state
+          |> put_in([:documents, doc_id], updated_record)
+          |> persist_state_snapshot()
+
+        {:reply, {:ok, updated_record}, new_state}
+    end
+  end
+
+  def handle_call({:list_unit_inbox, unit_code}, _from, state) do
+    inbox =
+      state.documents
+      |> Map.values()
+      |> Enum.filter(fn rec -> Map.has_key?(rec.deliveries, unit_code) end)
+      |> Enum.map(fn rec -> Map.put(rec, :my_delivery, Map.get(rec.deliveries, unit_code)) end)
+
+    {:reply, inbox, state}
+  end
+
+  def handle_call(:list_all, _from, state) do
+    docs =
+      state.documents
+      |> Map.values()
+      |> Enum.sort_by(& &1.created_at_ms, :desc)
+
+    {:reply, docs, state}
+  end
+
+  @impl true
+  def handle_call(:list_audit_log, _from, state) do
+    {:reply, state.audit_log, state}
+  end
+
+  @impl true
+  def handle_call(:verify_audit_chain, _from, state) do
+    entries = Enum.reverse(state.audit_log)
+
+    valid? =
+      entries
+      |> Enum.reduce_while(@genesis_hash, fn entry, expected_prev ->
+        recomputed = compute_entry_hash(entry.seq, expected_prev, entry.event, entry.doc_id, entry.actor, entry.details)
+
+        if entry.prev_hash == expected_prev and entry.entry_hash == recomputed do
+          {:cont, entry.entry_hash}
+        else
+          {:halt, :corrupted}
+        end
+      end) != :corrupted
+
+    {:reply, {if(valid?, do: :ok, else: :corrupted), length(entries)}, state}
+  end
+
+  @impl true
+  def handle_call(:reset_state, _from, state) do
+    if :ets.whereis(@ets_table) != :undefined do
+      :ets.delete_all_objects(@ets_table)
+    end
+
+    clean_state =
+      %{
+        documents: %{},
+        audit_log: [],
+        last_hash: @genesis_hash,
+        seq: 0,
+        snapshot_path: Map.get(state, :snapshot_path)
+      }
+      |> persist_state_snapshot()
+
+    {:reply, :ok, clean_state}
+  end
+
+  defp cascade_suspend_children(docs_map, parent_ids, acc_suspended) do
+    direct_children =
+      docs_map
+      |> Map.values()
+      |> Enum.filter(fn d ->
+        Map.get(d, :parent_doc_id) in parent_ids and
+          d.status not in [:revoked, :suspended_by_parent, :quarantined]
+      end)
+      |> Enum.map(& &1.doc_id)
+
+    if direct_children == [] do
+      {docs_map, Enum.reverse(acc_suspended)}
+    else
+      updated_map =
+        Enum.reduce(direct_children, docs_map, fn cid, acc ->
+          Map.update!(acc, cid, fn rec -> %{rec | status: :suspended_by_parent} end)
+        end)
+
+      cascade_suspend_children(updated_map, direct_children, Enum.reverse(direct_children) ++ acc_suspended)
+    end
+  end
+
+  defp build_province_agent_review(unit_code, doc) do
+    amount = Map.get(doc, :amount_sesterces, 0)
+
+    case doc.payload do
+      %{type: :cui_capacity, util_pct: u, headway_min: h, corridor: c} ->
+        "Референт узла #{unit_code}: нитка «#{c}» проверена (загрузка #{u}% ≤ 85%, интервал #{h} мин ≥ 4 мин). Готово к квитированию."
+
+      %{type: :cim_consignment, cargo: g, axle_x10: a, is_rid: r} ->
+        rid_tag = if r, do: "RID-опасный груз проверен", else: "обычный груз"
+        "Инспектор узла #{unit_code}: накладная CIM на «#{g}» (ось #{Float.round(a / 10, 1)} т ≤ 22.5 т, #{rid_tag}). Коллизий не выявлено."
+
+      %{type: :irs_settlement, period: p, contract_max: m} ->
+        "Аудитор узла #{unit_code}: клиринговая ведомость за #{p} (#{amount} HS ≤ лимита #{m} HS). Рекомендуется акцепт."
+    end
+  end
+
+  defp append_audit_entry(state, event, doc_id, actor, details) do
+    next_seq = state.seq + 1
+    prev_hash = state.last_hash
+    entry_hash = compute_entry_hash(next_seq, prev_hash, event, doc_id, actor, details)
+
+    entry = %{
+      seq: next_seq,
+      event: event,
+      doc_id: doc_id,
+      actor: actor,
+      details: details,
+      prev_hash: prev_hash,
+      entry_hash: entry_hash,
+      timestamp_ms: System.system_time(:millisecond)
+    }
+
+    _ = StorageEngine.append_merkle_disk_log(entry)
+
+    Registry.dispatch(FrontierDoc.EventBus, "edms:events", fn entries ->
+      for {pid, _} <- entries do
+        send(pid, {:edms_event, %{event: event, doc_id: doc_id, actor: actor, seq: next_seq, entry_hash: entry_hash}})
+      end
+    end)
+
+    %{state | seq: next_seq, last_hash: entry_hash, audit_log: [entry | state.audit_log]}
+  end
+
+  defp compute_entry_hash(seq, prev_hash, event, doc_id, actor, details) do
+    payload = :erlang.term_to_binary({seq, prev_hash, event, doc_id, actor, details})
+    :crypto.hash(:sha256, payload) |> Base.encode16(case: :lower)
+  end
+
+  # Mix доступен только в dev/test; в релизе восстанавливаем снапшот по умолчанию.
+  defp default_restore_snapshot? do
+    case Code.ensure_loaded(Mix) do
+      {:module, Mix} -> Mix.env() != :test
+      _ -> true
+    end
+  end
+
+  defp ensure_ets_table do
+    if :ets.whereis(@ets_table) == :undefined do
+      try do
+        :ets.new(@ets_table, [:named_table, :public, :set, read_concurrency: true])
+      rescue
+        ArgumentError -> :ok
+      end
+    end
+  end
+
+  defp sync_ets(doc_id, record) do
+    if Process.whereis(__MODULE__) == self() and :ets.whereis(@ets_table) != :undefined do
+      :ets.insert(@ets_table, {doc_id, record})
+    end
+  end
+
+  defp sync_all_ets(documents_map) do
+    if Process.whereis(__MODULE__) == self() and :ets.whereis(@ets_table) != :undefined do
+      :ets.delete_all_objects(@ets_table)
+      Enum.each(documents_map, fn {doc_id, rec} ->
+        :ets.insert(@ets_table, {doc_id, rec})
+      end)
+    end
+  end
+
+  defp maybe_restore_from_snapshot(nil), do: :none
+
+  defp maybe_restore_from_snapshot(path) when is_binary(path) do
+    case StorageEngine.load_snapshot(path) do
+      {:ok, %{documents: docs, audit_log: log, last_hash: lh, seq: s}} when is_map(docs) and is_list(log) ->
+        {:ok, %{documents: docs, audit_log: log, last_hash: lh, seq: s}}
+
+      _ ->
+        :none
+    end
+  end
+
+  defp persist_state_snapshot(state) do
+    path =
+      cond do
+        is_binary(Map.get(state, :snapshot_path)) ->
+          Map.get(state, :snapshot_path)
+
+        Process.whereis(__MODULE__) == self() ->
+          StorageEngine.default_snapshot_path()
+
+        true ->
+          nil
+      end
+
+    if is_binary(path) do
+      _ =
+        StorageEngine.save_snapshot(
+          %{
+            documents: state.documents,
+            audit_log: state.audit_log,
+            last_hash: state.last_hash,
+            seq: state.seq
+          },
+          path
+        )
+    end
+
+    state
+  end
+end

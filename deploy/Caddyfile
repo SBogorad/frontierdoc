@@ -1,0 +1,5 @@
+# Автоматический HTTPS-прокси для демо-стенда FrontierDoc v17
+demo.frontierdoc.internal, :80 {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:4000
+}

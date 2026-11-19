@@ -1,0 +1,46 @@
+name: FrontierDoc Quality Gates (Gleam + Elixir BEAM)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  verify-frontiers:
+    name: "Фронтир 7: Тесты ядра Gleam, цифровых сотрудников и оркестратора Elixir"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Erlang, Elixir, and Gleam on BEAM
+        uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27.2"
+          elixir-version: "1.18.2"
+          gleam-version: "1.6.3"
+          rebar3-version: "3.24.0"
+
+      - name: Check Gleam Formatting
+        run: gleam format --check src test
+
+      - name: Run Gleam Regulation-as-Code Golden Tests
+        run: gleam test
+
+      - name: Compile Gleam to Erlang BEAM Artefacts
+        run: |
+          gleam build --target erlang
+          gleam build --target javascript --target erlang
+
+      - name: Install Hex & Mix Dependencies
+        run: |
+          mix local.hex --force
+          mix local.rebar --force
+          mix deps.get
+
+      - name: Compile Elixir with Warnings as Errors
+        run: mix compile --warnings-as-errors
+
+      - name: Run Elixir Multi-Province & Digital Employee Tests
+        run: mix test

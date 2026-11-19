@@ -1,0 +1,22 @@
+[tools]
+erlang = "27.2"
+elixir = "1.18.2-otp-27"
+gleam = "1.19.2"
+
+[tasks.gleam-test]
+description = "Запуск модульных тестов ядра верификации на Gleam"
+run = "gleam test"
+
+[tasks.gleam-build]
+description = "Компиляция модулей Gleam в байт-код BEAM для Elixir"
+run = "gleam build --target erlang"
+
+[tasks.verify]
+description = "Полная проверка проекта (Gleam + Elixir + тесты рассылки)"
+run = [
+  "gleam format --check src test",
+  "gleam test",
+  "gleam build --target erlang",
+  "mix compile --warnings-as-errors",
+  "mix test"
+]

@@ -1,0 +1,20 @@
+services:
+  frontier-doc:
+    build: .
+    container_name: frontier-doc-v17
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+      - MIX_ENV=prod
+    volumes:
+      - frontier_wal_data:/app/priv/storage
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  frontier_wal_data:

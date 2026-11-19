@@ -1,0 +1,15 @@
+{
+  "version": "v50.0.0",
+  "artifact_sha256": "6ab9975fa27299166c2fe5f47d3de00b4d4cf46951ab54d741e5da7e1133928e",
+  "parent_artifact_sha256": "",
+  "builder_agent_id": "zed-deepseek-v4.1-flash@omarchy-linux",
+  "gleam_version": "gleam 1.19.2",
+  "elixir_version": "Erlang/OTP 27 [erts-15.2] [source] [64-bit] [smp:4:4] [ds:4:4:10] [async-threads:1] [jit:ns]",
+  "erlang_otp": "27",
+  "gleam_tests": 91,
+  "elixir_tests": 0,
+  "mutation_score": "93/93",
+  "lustre_bundle_bytes": 88828,
+  "built_at_utc": "2026-11-19T06:45:04Z",
+  "hash_algorithm": "sha256"
+}
