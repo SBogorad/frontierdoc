@@ -1,4 +1,4 @@
-# AGENTS.md — Детерминированная спецификация сборки и модификации FrontierDoc v50.0.0 для ИИ-агентов (`DeepSeek 4.1 Flash 1017`, `Oma`, `OpenClaw`, `Aegis Formal Auditor`) на Omarchy Linux
+# AGENTS.md — Детерминированная спецификация сборки и модификации FrontierDoc v51.0.0 для ИИ-агентов (`DeepSeek 4.1 Flash 1017`, `Oma`, `OpenClaw`, `Aegis Formal Auditor`) на Omarchy Linux
 
 > **НАЗНАЧЕНИЕ ДОКУМЕНТА:** Этот файл написан специально для быстрых автономных ИИ-кодировщиков (`DeepSeek 4.1 Flash 1017`, `Oma`, `OpenClaw`), выполняющих сборку, тестирование и доработку проекта **FrontierDoc: Cursus Publicus & Открытая СЭД Enterprise Edition (v48)** в среде **Omarchy Linux (Arch Linux)**. В отличие от инструкции для человека, данный протокол исключает интерактивные блокировки терминала, неоднозначности синтаксиса Gleam 1.19.x и рассинхронизацию между кодом и документацией.
 

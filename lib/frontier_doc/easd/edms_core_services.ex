@@ -135,6 +135,53 @@ defmodule FrontierDoc.Easd.EdmsCoreServices do
   end
 
   @doc """
+  Собирает .docx списка участников совещания и возвращает бинарник для отдачи
+  по HTTP (content-disposition: attachment). Метаданные см. в
+  `export_meeting_participants_docx/1`.
+  """
+  def meeting_participants_docx_binary(meeting_id, rk_number, participants) do
+    content_types_xml = ~s(<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+</Types>)
+
+    rels_xml = ~s(<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>)
+
+    rows_xml =
+      participants
+      |> Enum.map(fn p ->
+        "<w:p><w:r><w:t>#{p.name} | Роль: #{p.meeting_role} | Статус: #{p.rsvp_status} (#{p.rsvp_ts})</w:t></w:r></w:p>"
+      end)
+      |> Enum.join("\n")
+
+    document_xml = ~s"""
+    <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:body>
+        <w:p><w:r><w:t>ЛИСТ УЧАСТНИКОВ СОВЕЩАНИЯ #{meeting_id} (к РК #{rk_number})</w:t></w:r></w:p>
+        #{rows_xml}
+      </w:body>
+    </w:document>
+    """
+
+    files = [
+      {~c"[Content_Types].xml", content_types_xml},
+      {~c"_rels/.rels", rels_xml},
+      {~c"word/document.xml", document_xml}
+    ]
+
+    case :zip.create(~c"meeting_participants.docx", files, [:memory]) do
+      {:ok, {_filename, zip_binary}} -> {:ok, zip_binary}
+      {:error, reason} -> {:error, reason}
+    end
+  end
+
+  @doc """
   Генерирует валидный OOXML `.docx` документ со списком участников совещания (`Задача M5` ТЗ f3.md)
   непосредственно в оперативной памяти с помощью стандартного модуля Erlang `:zip.create/3` без внешних зависимостей.
   """

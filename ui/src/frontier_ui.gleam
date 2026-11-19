@@ -16,6 +16,7 @@ import lustre/effect.{type Effect}
 import lustre/element.{type Element}
 import lustre/element/html
 import lustre/event
+import sse
 
 // ─── Model ───────────────────────────────────────────────────────────────────
 
@@ -39,6 +40,7 @@ pub type Model {
     error: Option(String),
     action_result: Option(String),
     last_action: Option(String),
+    sse_status: sse.Status,
   )
 }
 
@@ -47,6 +49,8 @@ pub type Message {
   GotMeeting(Result(api.Meeting, api.ApiError))
   GotVacations(Result(api.Vacations, api.ApiError))
   GoTo(Screen)
+  SseFrame(String)
+  SseStatus(String)
   Reload
   SelectDocument(String)
   CloseDecision
@@ -71,6 +75,7 @@ fn init(_) -> #(Model, Effect(Message)) {
       action_result: None,
       last_action: None,
       screen: Tasks,
+      sse_status: sse.Disconnected,
     )
 
   #(
@@ -79,8 +84,28 @@ fn init(_) -> #(Model, Effect(Message)) {
       api.load_state(GotState),
       api.load_meeting(GotMeeting),
       api.load_vacations(GotVacations),
+      subscribe_sse(),
     ]),
   )
+}
+
+/// Подписка на живой поток SSE: кадр обновляет состояние без перезагрузки.
+fn subscribe_sse() -> Effect(Message) {
+  effect.from(fn(dispatch) {
+    // ?nosse=1 — снимок DOM без живого потока (headless-тесты не завершают
+    // загрузку, пока держится SSE-соединение).
+    case sse.disabled() {
+      True -> Nil
+      False ->
+        sse.connect(
+          // Конечная серия кадров: EventSource переподключится сам,
+          // а headless-браузер успевает отрисовать страницу.
+          sse.stream_url(False),
+          fn(payload) { dispatch(SseFrame(payload)) },
+          fn(status) { dispatch(SseStatus(status)) },
+        )
+    }
+  })
 }
 
 fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
@@ -158,6 +183,21 @@ fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
       Model(..model, screen: screen, selected: None),
       effect.none(),
     )
+
+    // Кадр SSE: обновляем состояние из API без перезагрузки страницы.
+    SseFrame(_payload) -> #(
+      model,
+      effect.batch([
+        api.load_state(GotState),
+        api.load_meeting(GotMeeting),
+        api.load_vacations(GotVacations),
+      ]),
+    )
+
+    SseStatus(raw) -> #(
+      Model(..model, sse_status: sse.status_from_string(raw)),
+      effect.none(),
+    )
   }
 }
 
@@ -200,6 +240,10 @@ fn header(model: Model) -> Element(Message) {
           )
         }),
       ),
+    ]),
+    // Периферийный индикатор потока (Calm UI: без модалок и всплытий).
+    html.span([attribute.class("sse-indicator")], [
+      html.text(sse.status_label(model.sse_status)),
     ]),
     html.button([attribute.class("header-btn"), event.on_click(Reload)], [
       html.text(case model.loading {
@@ -328,6 +372,16 @@ fn meetings_screen(model: Model) -> Element(Message) {
                 html.text("Нарушения: " <> string.join(vs, ", ")),
               ])
           },
+          html.a(
+            [
+              attribute.class("action action-secondary"),
+              attribute.href(
+                "/api/meetings/" <> meeting.id <> "/participants.docx",
+              ),
+              attribute.attribute("download", ""),
+            ],
+            [html.text("Скачать список участников (.docx)")],
+          ),
           html.h2([attribute.class("h2")], [html.text("Участники")]),
           html.ul(
             [attribute.class("task-list")],

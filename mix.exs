@@ -39,7 +39,10 @@ defmodule FrontierDoc.MixProject do
       {:gleam_stdlib, hex: "gleam_stdlib", version: ">= 1.0.0 and < 2.0.0", app: false, compile: false, runtime: false},
       {:bandit, "~> 1.5"},
       {:plug, "~> 1.16"},
-      {:jason, "~> 1.4"}
+      {:jason, "~> 1.4"},
+      # Tier 3: драйвер PostgreSQL. Необязательный — при FRONTIER_STORAGE=ets
+      # (по умолчанию) и отсутствии БД приложение работает как раньше.
+      {:postgrex, "~> 0.19", optional: true}
     ]
   end
 

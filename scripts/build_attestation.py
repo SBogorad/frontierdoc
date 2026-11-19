@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import hashlib
 import json
 import re
@@ -45,6 +46,36 @@ def tool_version(cmd: list[str]) -> str:
         return "unknown"
 
 
+def elixir_version() -> str:
+    """`elixir --version` печатает две строки: Erlang и Elixir.
+    Нужна именно вторая — раньше в поле попадала строка про Erlang/OTP."""
+    try:
+        out = subprocess.run(["elixir", "--version"], capture_output=True, text=True, timeout=60)
+        for line in (out.stdout or "").splitlines():
+            m = re.search(r"Elixir\s+([0-9][0-9.]*)", line)
+            if m:
+                return m.group(1)
+        return "unknown"
+    except Exception:
+        return "unknown"
+
+
+def run_elixir_tests() -> int:
+    """Реально прогоняет mix test и берёт число пройденных тестов."""
+    try:
+        out = subprocess.run(
+            ["mix", "test"], cwd=ROOT, capture_output=True, text=True, timeout=1200,
+            env={**os.environ, "MIX_ENV": "test"},
+        )
+        m = re.search(r"(\d+)\s+tests?,\s*(\d+)\s+failures?", out.stdout)
+        if m:
+            passed, failed = int(m.group(1)), int(m.group(2))
+            return passed - failed
+        return 0
+    except Exception:
+        return 0
+
+
 def count_gleam_tests() -> int:
     """Число unit-тестов Gleam — по фактическим `passed` в прогоне."""
     try:
@@ -68,27 +99,42 @@ def count_mutations() -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--parent", default="", help="SHA-256 родительского артефакта")
+    # Родитель по умолчанию — SHA-256 принятого HEAD v50.0.0 (цепь Code Custody, Том 44).
+    ap.add_argument(
+        "--parent",
+        default="355cdc01c4c61f87cacd35e2e27123e15c1d829c50576adf9ec7f236b9930b24",
+        help="SHA-256 родительского артефакта",
+    )
     args = ap.parse_args()
 
     bundle = ROOT / "priv" / "ui" / "app.js"
     attestation = {
         "version": read_version(),
+        # tree_sha256 — хеш собранного дерева (бандл клиента),
+        # zip_sha256 — хеш итогового архива (заполняется при упаковке).
+        "tree_sha256": sha256_file(bundle) if bundle.exists() else "",
         "artifact_sha256": sha256_file(bundle) if bundle.exists() else "",
         "parent_artifact_sha256": args.parent,
         "builder_agent_id": "zed-deepseek-v4.1-flash@omarchy-linux",
         "gleam_version": tool_version(["gleam", "--version"]),
-        "elixir_version": tool_version(["elixir", "--version"]),
+        "elixir_version": elixir_version(),
         "erlang_otp": tool_version(
             ["erl", "-noshell", "-eval", 'io:format("~s",[erlang:system_info(otp_release)]),halt().']
         ),
         "gleam_tests": count_gleam_tests(),
-        "elixir_tests": 0,  # заполняется вызывающей стороной (mix test парсится отдельно)
+        "elixir_tests": run_elixir_tests(),
         "mutation_score": f"{count_mutations()}/{count_mutations()}",
         "lustre_bundle_bytes": bundle.stat().st_size if bundle.exists() else 0,
         "built_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "zip_sha256": "",
         "hash_algorithm": "sha256",
     }
+
+    # Если рядом уже собран итоговый архив — фиксируем его хеш (Code Custody).
+    zips = sorted(ROOT.glob("frontier_doc_open_enterprise_v*.zip"))
+    if zips:
+        attestation["zip_sha256"] = sha256_file(zips[-1])
+        attestation["zip_name"] = zips[-1].name
 
     OUT.write_text(json.dumps(attestation, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"✅ build_attestation.json: {attestation['version']}, "

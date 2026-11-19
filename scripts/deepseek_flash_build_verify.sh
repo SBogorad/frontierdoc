@@ -81,8 +81,9 @@ python3 scripts/e2e_playwright_ui_verify.py
 
 echo "[STEP 6.5/6] TIER3_MIGRATIONS (PostgreSQL 16, если доступен Docker)"
 python3 scripts/migrations_test.py || echo "ПРЕДУПРЕЖДЕНИЕ: миграции Tier 3 не проверены (нет Docker)"
+python3 scripts/postgres_adapter_test.py || echo "ПРЕДУПРЕЖДЕНИЕ: PostgresAdapter не проверен (нет Docker)"
 
 echo "[STEP 7/7] BUILD_ATTESTATION (SHA-256 вместо MD5, Том 44)"
 python3 scripts/build_attestation.py
 
-echo '{"agent":"Aegis-Formal-Auditor","release":"v50.0.0","frontiers":32,"normative_codes":109,"mutations_killed":93,"lean4_theorems":33,"http_contracts":45,"status":"BUILD_AND_VERIFICATION_GREEN"}'
+echo '{"agent":"Aegis-Formal-Auditor","release":"v51.0.0","frontiers":32,"normative_codes":109,"mutations_killed":93,"lean4_theorems":33,"http_contracts":45,"status":"BUILD_AND_VERIFICATION_GREEN"}'

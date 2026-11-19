@@ -7,6 +7,8 @@ defmodule FrontierDoc.Web.Router do
   """
   use Plug.Router
   require Logger
+
+  @sse_stats :frontier_doc_sse_stats
   alias FrontierDoc.Dispatch.DocumentActor
   alias FrontierDoc.Agents.AgentWorker
 
@@ -186,6 +188,53 @@ defmodule FrontierDoc.Web.Router do
       code: "EASD-MEETING-QUORUM-IDEMPOTENT-CONFIRM",
       violations: elem_or_empty(check)
     })
+  end
+
+  # Диагностика живого SSE: сколько кадров отправлено (для автотестов AC-04).
+  get "/api/events/stats" do
+    frames =
+      case :ets.whereis(@sse_stats) do
+        :undefined -> 0
+        _ ->
+          case :ets.lookup(@sse_stats, :frames) do
+            [{:frames, n}] -> n
+            _ -> 0
+          end
+      end
+
+    json_resp(conn, 200, %{frames_sent: frames, transport: "sse"})
+  end
+
+  # Задача 51.3 (M5): выгрузка списка участников совещания в .docx
+  get "/api/meetings/:meeting_id/participants.docx" do
+    meeting_id = conn.path_params["meeting_id"]
+
+    # Совещание существует, только если оно есть в реестре демо-совещаний.
+    case Enum.find(demo_meetings(), fn m -> m.id == meeting_id end) do
+      nil ->
+        json_resp(conn, 404, %{error: "meeting_not_found", meeting_id: meeting_id})
+
+      meeting ->
+        case FrontierDoc.Easd.EdmsCoreServices.meeting_participants_docx_binary(
+               meeting.id,
+               meeting.rk_number,
+               meeting.participants
+             ) do
+          {:ok, binary} ->
+            conn
+            |> put_resp_content_type(
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            )
+            |> put_resp_header(
+              "content-disposition",
+              ~s(attachment; filename="meeting_#{meeting.id}_participants.docx")
+            )
+            |> send_resp(200, binary)
+
+          {:error, _reason} ->
+            json_resp(conn, 500, %{error: "docx_generation_failed", meeting_id: meeting_id})
+        end
+    end
   end
 
   get "/api/vacations" do
@@ -392,10 +441,14 @@ defmodule FrontierDoc.Web.Router do
       |> put_resp_header("access-control-allow-origin", "*")
       |> send_chunked(200)
 
-    # Поток из фиксированного числа кадров: клиент видит живые обновления,
-    # но соединение самозавершается (иначе e2e и curl повиснут навсегда).
+    # frames=N — поток из N кадров (самозавершается; так работают curl и тесты).
+    # frames=0 — режим браузера: поток держится, EventSource переподключается сам.
     frames = parse_int(conn.query_params["frames"], 3)
-    stream_sse(conn, frames, 1)
+
+    case frames do
+      0 -> stream_sse_forever(conn, 1)
+      n -> stream_sse(conn, n, 1)
+    end
   end
 
   get "/api/edo/medo_etran_clearing" do
@@ -1016,6 +1069,42 @@ defmodule FrontierDoc.Web.Router do
 
   # UI читается из priv приложения: путь не зависит от рабочей директории,
   # поэтому работает и под systemd, и из mix release.
+  defp sse_bump(field) do
+    if :ets.whereis(@sse_stats) == :undefined do
+      :ets.new(@sse_stats, [:named_table, :public, :set, write_concurrency: true])
+      :ets.insert(@sse_stats, [{:frames, 0}, {:connections, 0}])
+    end
+
+    :ets.update_counter(@sse_stats, field, {2, 1}, {field, 0})
+  end
+
+  # Режим браузера: держим соединение, пока клиент не отключится.
+  defp stream_sse_forever(conn, seq) do
+    docs = DocumentActor.list_all_documents()
+    {chain_status, chain_len} = DocumentActor.verify_audit_chain()
+
+    payload =
+      Jason.encode!(%{
+        event: "EDMS_SYNC_FRAME",
+        seq: seq,
+        documents_count: length(docs),
+        merkle_blocks: chain_len,
+        merkle_status: inspect(chain_status),
+        ts_ms: System.system_time(:millisecond)
+      })
+
+    case chunk(conn, "event: edms_sync\ndata: #{payload}\n\n") do
+      {:ok, conn} ->
+        sse_bump(:frames)
+        Process.sleep(1000)
+        stream_sse_forever(conn, seq + 1)
+
+      {:error, _} ->
+        # Клиент закрыл соединение — штатное завершение.
+        conn
+    end
+  end
+
   # Отправляет N кадров SSE с интервалом 1 с и закрывает поток.
   defp stream_sse(conn, 0, _seq), do: conn
 
@@ -1035,6 +1124,7 @@ defmodule FrontierDoc.Web.Router do
 
     case chunk(conn, "event: edms_sync\ndata: #{payload}\n\n") do
       {:ok, conn} ->
+        sse_bump(:frames)
         Process.sleep(1000)
         stream_sse(conn, remaining - 1, seq + 1)
 
@@ -1045,6 +1135,21 @@ defmodule FrontierDoc.Web.Router do
 
   defp elem_or_empty(:ok), do: []
   defp elem_or_empty({:quarantine, violations}), do: Enum.map(violations, & &1.regulation_code)
+
+  defp demo_meetings do
+    [
+      %{
+        id: "1",
+        rk_number: "РК-РАСП-2026-001",
+        participants: [
+          %{name: "Гай Юлий Цезарь", meeting_role: "Председатель", rsvp_status: "подтвердил", rsvp_ts: "2026-11-19T09:00:00Z"},
+          %{name: "Марк Випсаний Агриппа", meeting_role: "Докладчик", rsvp_status: "подтвердил", rsvp_ts: "2026-11-19T09:04:00Z"},
+          %{name: "Децим Юний Брут", meeting_role: "Участник", rsvp_status: "ожидает", rsvp_ts: "—"},
+          %{name: "Цифровой референт Тирон", meeting_role: "Секретарь (ИИ)", rsvp_status: "подтвердил", rsvp_ts: "2026-11-19T09:01:00Z"}
+        ]
+      }
+    ]
+  end
 
   defp demo_meeting_participants do
     [

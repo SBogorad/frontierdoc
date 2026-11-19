@@ -10,8 +10,10 @@
 import json
 import re
 import subprocess
+import time
 import sys
 import urllib.request
+import urllib.error
 
 BASE = "http://localhost:4000"
 
@@ -94,8 +96,49 @@ def main() -> int:
     except Exception as e:
         errors.append(f"SSE-поток не читается: {e}")
 
+    # 4d. AC-05: выгрузка .docx списка участников
+    try:
+        req = urllib.request.Request(BASE + "/api/meetings/1/participants.docx")
+        with urllib.request.urlopen(req, timeout=15) as r:
+            docx = r.read()
+            ctype = r.headers.get("content-type", "")
+            disp = r.headers.get("content-disposition", "")
+        if "wordprocessingml" not in ctype:
+            errors.append(f"docx: неверный content-type {ctype!r}")
+        if "attachment" not in disp:
+            errors.append("docx: нет content-disposition attachment")
+        if len(docx) < 1024:
+            errors.append(f"docx: подозрительно мал ({len(docx)} б)")
+        if docx[:2] != b"PK":
+            errors.append("docx: не ZIP-контейнер")
+    except Exception as e:
+        errors.append(f"docx не скачивается: {e}")
+
+    # 4e. AC-05 негатив: несуществующее совещание -> 404
+    try:
+        urllib.request.urlopen(BASE + "/api/meetings/999999/participants.docx", timeout=10)
+        errors.append("docx: несуществующее совещание вернуло 200 вместо 404")
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            errors.append(f"docx: ожидался 404, получен {e.code}")
+
+    # 4f. AC-04: живой SSE — после открытия /app сервер отправил кадры
+    try:
+        before = json.loads(get("/api/events/stats")[2]).get("frames_sent", 0)
+        subprocess.Popen(
+            ["chromium", "--headless", "--disable-gpu", "--no-sandbox",
+             "--virtual-time-budget=6000", "--dump-dom", BASE + "/app"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        time.sleep(7)
+        after = json.loads(get("/api/events/stats")[2]).get("frames_sent", 0)
+        if after <= before:
+            errors.append(f"SSE: кадры не отправлены клиенту ({before} -> {after})")
+    except Exception as e:
+        errors.append(f"SSE-статистика недоступна: {e}")
+
     # 5. Клиент рендерит реальные документы из API
-    dom = render_dom(BASE + "/app")
+    dom = render_dom(BASE + "/app?nosse=1")
     if dom:
         body_start = dom.find('id="app"')
         rendered = dom[body_start:]
