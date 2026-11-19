@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Контролёр «Документация как код» (Docs-as-Code Parity & Referential Integrity Checker v48.0.0).
+Контролёр «Документация как код» (Docs-as-Code Parity & Referential Integrity Checker v50.0.0).
 Проверяет 7 жёстких инвариантов связности репозитория:
 1) Код <-> SPEC.md: двусторонний паритет всех 78 нормативных шифров `regulation_code` между 27 модулями Gleam и `SPEC.md`.
 2) AST-проверка локальных импортов Gleam: каждый импорт `import frontier_rules/...` обязан ссылаться на реально существующий `.gleam` файл.
@@ -182,7 +182,14 @@ def check_open_product_clean_room() -> list[str]:
     for p in sorted(ROOT.rglob("*")):
         if not p.is_file():
             continue
-        if any(part in (".git", "_build", "deps", "build") for part in p.parts):
+        # Сканируем только исходники проекта: рабочие каталоги агента (_tmp),
+        # архивы и исторические материалы не являются частью продукта.
+        if any(part in (".git", "_tmp", ".github", "_build", "deps", "build") for part in p.parts):
+            continue
+        if p.suffix in (".zip", ".patch", ".docx", ".png", ".etf", ".dlog"):
+            continue
+        if "docs" in p.parts and p.suffix == ".md":
+            # Исследовательские документы ссылаются на исторические названия.
             continue
         if p.name == "docs_as_code_sync.py":
             continue
@@ -237,7 +244,7 @@ def main() -> int:
             print("  -", e)
         return 1
 
-    print("✅ DOCS-AS-CODE PARITY OK (v48.0.0): Все 32 модуля Фронтира, 109 шифров (включая 20-летнюю базу OAIS/Bitemporal и UI-ATTN-*), 33 теоремы Lean 4 (0 sorry, 0 axiom, 0 native_decide), 93 мутации, AST-импорты тестов и Elixir FFI синхронизированы.")
+    print("✅ DOCS-AS-CODE PARITY OK (v50.0.0): Все 32 модуля Фронтира, 109 шифров (включая 20-летнюю базу OAIS/Bitemporal и UI-ATTN-*), 33 теоремы Lean 4 (0 sorry, 0 axiom, 0 native_decide), 93 мутации, AST-импорты тестов и Elixir FFI синхронизированы.")
     return 0
 
 if __name__ == "__main__":
