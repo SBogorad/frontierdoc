@@ -32,10 +32,11 @@ def head(path):
         return e.code, dict(e.headers)
 
 
-def render_dom(url, budget_ms=12000):
+def render_dom(url, budget_ms=12000, width=1600):
     try:
         out = subprocess.run(
             ["chromium", "--headless", "--disable-gpu", "--no-sandbox",
+             f"--window-size={width},900",
              "--dump-dom", f"--virtual-time-budget={budget_ms}", url],
             capture_output=True, text=True, timeout=90,
         )
@@ -136,6 +137,29 @@ def main() -> int:
             errors.append(f"SSE: кадры не отправлены клиенту ({before} -> {after})")
     except Exception as e:
         errors.append(f"SSE-статистика недоступна: {e}")
+
+    # 4g. Раскладка: ни одна кнопка не выезжает за viewport (Calm UI).
+    #     Проверяем все экраны: очередь, карточка, дровер, отпуска, совещания.
+    screens = [
+        ("/app?nosse=1", "очередь"),
+        ("/app?nosse=1&open=IRS-30301-709-C", "карточка"),
+        ("/app?nosse=1&form=1", "дровер"),
+        ("/app?nosse=1&screen=vacations", "отпуска"),
+        ("/app?nosse=1&screen=meetings", "совещания"),
+    ]
+
+    for url, label in screens:
+        for width in (1400, 1024, 768):
+            dom_w = render_dom(BASE + url, width=width)
+            m = re.search(r'data-overflow-count="(\d+)"', dom_w)
+            if not m:
+                errors.append(f"{label} {width}px: нет диагностики переполнения")
+            elif int(m.group(1)) > 0:
+                detail = re.search(r'data-overflow-details="([^"]*)"', dom_w)
+                errors.append(
+                    f"{label} {width}px: {m.group(1)} элемент(ов) за границей "
+                    f"({detail.group(1) if detail else '?'})"
+                )
 
     # 5. Клиент рендерит реальные документы из API
     dom = render_dom(BASE + "/app?nosse=1")

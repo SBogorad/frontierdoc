@@ -4,6 +4,8 @@
   --surface:#f1f5f9;--raised:#ffffff;--hover:#e2e8f0;--border:#cbd5e1;
   --ink:#0f172a;--muted:#475569;--accent:#1d4ed8;--accent-ink:#ffffff;
   --ok:#047857;--warn:#b45309;--danger:#b91c1c;color-scheme:light;
+  /* Пропорции панелей: перетаскиваются сплиттерами, запоминаются в localStorage. */
+  --left-w:220px;--right-w:360px;
 }
 
 /* Тёмная диспетчерская тема — опция для ночных смен и видеостены ЦУП. */
@@ -23,9 +25,14 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .brand span{color:var(--muted);font-size:12px}
 .header-btn{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 11px}
 .header-btn:hover{background:var(--hover)}
-.shell{display:grid;grid-template-columns:64px minmax(0,1fr) 320px;flex:1;min-height:0}
-.rail{border-right:1px solid var(--border);background:var(--raised);display:flex;flex-direction:column;
-  align-items:center;gap:8px;padding:12px 0}
+.shell{
+  display:grid;
+  grid-template-columns:var(--left-w,220px) 6px minmax(0,1fr) 6px var(--right-w,360px);
+  flex:1;min-height:0;gap:0;padding:6px;transition:none;
+}
+.rail{border:1px solid var(--border);border-radius:10px;background:var(--raised);
+  display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:12px 10px;
+  min-width:0;overflow:hidden}
 .rail-btn{width:44px;height:44px;border:1px solid transparent;border-radius:8px;background:transparent;
   color:var(--muted);font-size:18px}
 .rail-btn:hover{background:var(--hover);color:var(--ink)}
@@ -66,3 +73,130 @@ h3{font-size:14px;margin:0 0 12px}.sub{color:var(--muted);font-size:13px;margin:
 .cmd:hover{background:var(--hover)}
 @media(max-width:1100px){.shell{grid-template-columns:64px minmax(0,1fr)}.context{display:none}
   .decision{grid-template-columns:1fr}}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Интерактивный пилот-стенд v52.1: дровер формы, ролевые действия,
+   вложения, статусы. Все панели с min-width:0 и flex-wrap, чтобы кнопки
+   не выезжали за пределы контейнера.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ─── Шапка: периферийные индикаторы не раздувают строку ─── */
+.header{gap:12px;flex-wrap:nowrap;overflow:hidden}
+.role-switch{display:flex;align-items:center;gap:8px;min-width:0}
+.role-switch select{max-width:230px;background:var(--surface);color:var(--ink);
+  border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:13px}
+.sse-indicator,.storage-badge{font-size:12px;color:var(--muted);white-space:nowrap;
+  padding:4px 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface)}
+.header-btn{white-space:nowrap;flex:0 0 auto}
+
+/* ─── Левая навигация разделов ─── */
+.rail-item{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  width:100%;background:transparent;border:1px solid transparent;border-radius:8px;
+  padding:8px 10px;font-size:13px;color:var(--muted);text-align:left}
+.rail-item:hover{background:var(--hover);color:var(--ink)}
+.rail-item.active{border-color:var(--accent);color:var(--accent);background:var(--raised)}
+.rail-title{font-size:11px;letter-spacing:.08em;color:var(--muted);margin:4px 0 6px;padding:0 10px}
+.rail-sep{height:1px;background:var(--border);margin:8px 10px;width:calc(100% - 20px)}
+.badge{font-size:11px;background:var(--hover);border-radius:999px;padding:1px 7px;color:var(--muted)}
+
+/* ─── Центральная область ─── */
+.main{min-width:0}
+.main-decision{display:flex;flex-direction:column;gap:12px}
+.empty{color:var(--muted);font-size:13px;padding:16px 0}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+
+/* ─── Карточка документа ─── */
+.doc-card{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;
+  background:var(--raised);border:1px solid var(--border);border-radius:8px;padding:16px;min-width:0}
+.doc-field{min-width:0}
+.doc-field dt{font-size:11px;letter-spacing:.06em;color:var(--muted);margin-bottom:2px}
+.doc-field dd{margin:0;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+
+/* ─── Кнопки действий: переносятся, не выезжают ─── */
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px;min-width:0}
+.action{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  border-radius:8px;padding:9px 16px;font-weight:600;font-size:13px;
+  border:1px solid var(--border);background:var(--raised);color:var(--ink);
+  max-width:100%;white-space:normal;text-align:center;text-decoration:none}
+.action:hover{background:var(--hover)}
+.action-primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.action-primary:hover{filter:brightness(1.08)}
+.action-secondary{background:var(--raised);color:var(--ink)}
+.action-danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.link-back{background:none;border:0;color:var(--accent);padding:4px 0;font-size:13px;
+  text-align:left;cursor:pointer}
+
+/* ─── Дровер формы (правая панель) ─── */
+.aside-title{font-size:11px;letter-spacing:.08em;color:var(--muted);margin-bottom:10px}
+.aside-list{margin:0 0 12px;padding:0}
+.aside-list div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;
+  border-bottom:1px solid var(--border);font-size:13px;min-width:0}
+.aside-list dt{color:var(--muted);margin:0}
+.aside-list dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.aside-note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}
+
+.drawer{display:flex;flex-direction:column;gap:10px;min-width:0}
+.drawer.inline{background:var(--raised);border:1px solid var(--border);border-radius:8px;
+  padding:14px;margin-bottom:14px}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field > span{font-size:11px;letter-spacing:.06em;color:var(--muted)}
+.field input,.field select,.field textarea{width:100%;min-width:0;background:var(--surface);
+  color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13px}
+.field textarea{min-height:64px;resize:vertical}
+
+/* ─── Пресеты: компактные кнопки внутри дровера ─── */
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.preset{font-size:12px;padding:6px 10px;border-radius:999px;border:1px dashed var(--border);
+  background:transparent;color:var(--muted);cursor:pointer}
+.preset:hover{border-style:solid;color:var(--accent);border-color:var(--accent)}
+
+/* ─── Статусы турникета ─── */
+.alert{border-radius:8px;padding:10px 12px;font-size:13px;border:1px solid var(--border);
+  overflow-wrap:anywhere}
+.alert ul{margin:6px 0 0;padding-left:18px}
+.alert-ok{border-color:var(--ok);color:var(--ok);background:rgba(4,120,87,.07)}
+.alert-error{border-color:var(--danger);color:var(--danger);background:rgba(185,28,28,.06)}
+
+/* ─── Вложения ─── */
+.attachments{border-top:1px solid var(--border);padding-top:12px}
+.attach-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.attach-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;
+  padding:6px 0;border-bottom:1px solid var(--border);min-width:0}
+.attach-name{font-weight:600;overflow-wrap:anywhere;min-width:0}
+.attach-meta{font-size:11px;color:var(--muted);font-family:ui-monospace,monospace}
+
+/* ─── Правовая панель не должна схлопываться ─── */
+.aside{min-width:0;overflow-wrap:anywhere}
+
+
+/* ─── Перетаскиваемые разделители панелей ─── */
+.splitter{width:6px;cursor:col-resize;background:transparent;position:relative;
+  border-radius:6px;transition:background .12s;touch-action:none}
+.splitter::before{content:"";position:absolute;left:2px;top:0;bottom:0;width:2px;
+  background:var(--border);border-radius:2px}
+.splitter:hover{background:rgba(29,78,216,.10)}
+.splitter:hover::before,.splitter.dragging::before{background:var(--accent)}
+.splitter:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+/* ─── Зазоры в панелях: ничего не прилипает к рамке ─── */
+.main{padding:18px 20px}
+.aside{padding:18px 16px;border:1px solid var(--border);border-radius:10px;
+  background:var(--raised);min-width:0;overflow:auto}
+.aside .action{width:100%}
+.actions{gap:10px;margin:6px 0 14px}
+.doc-card{padding:18px;gap:14px}
+
+/* ─── Кнопки вложений и шпаргалка клавиш ─── */
+.attach-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.attach-actions .action{flex:1 1 auto;min-width:140px}
+.help-panel{max-height:70vh;overflow:auto}
+.help-list{margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.help-list div{display:flex;justify-content:space-between;gap:12px;align-items:baseline;
+  padding:6px 0;border-bottom:1px solid var(--border);font-size:13px}
+.help-list dt{margin:0}
+.help-list dd{margin:0;color:var(--muted);text-align:right}
+.help-list code{font-family:ui-monospace,monospace;background:var(--surface);
+  border:1px solid var(--border);border-radius:6px;padding:2px 6px;font-size:12px;white-space:nowrap}

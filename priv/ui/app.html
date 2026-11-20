@@ -12,5 +12,27 @@
     import { main } from "/app/static/app.js";
     main();
   </script>
+  <script>
+    // Диагностика раскладки (для автотеста): считаем элементы, выехавшие за viewport.
+    function measureOverflow() {
+      let bad = 0;
+      const details = [];
+      document.querySelectorAll('button, a.action, .rail-item, .header-btn').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0) return;
+        if (r.right > window.innerWidth + 1 || r.left < -1) {
+          bad += 1;
+          if (details.length < 5) {
+            details.push({ cls: String(el.className), left: Math.round(r.left), right: Math.round(r.right) });
+          }
+        }
+      });
+      document.documentElement.dataset.overflowCount = String(bad);
+      document.documentElement.dataset.overflowDetails = JSON.stringify(details);
+      document.documentElement.dataset.viewportWidth = String(window.innerWidth);
+    }
+    window.addEventListener('load', () => setTimeout(measureOverflow, 1200));
+    window.addEventListener('resize', measureOverflow);
+  </script>
 </body>
 </html>

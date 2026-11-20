@@ -13,6 +13,11 @@ if [ -f "erl_crash.dump" ]; then
   exit 1
 fi
 
+if ls *.png >/dev/null 2>&1; then
+  echo "ОШИБКА: В корне репозитория обнаружены PNG-файлы (например, ui-full.png). Удалите их для сохранения лёгкого архива."
+  exit 1
+fi
+
 if [ -f "priv/static/index.html" ]; then
   echo "ОШИБКА: Найден устаревший дубликат UI priv/static/index.html. Активный UI — priv/ui/index.html."
   exit 1

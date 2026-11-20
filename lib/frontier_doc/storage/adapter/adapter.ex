@@ -26,6 +26,19 @@ defmodule FrontierDoc.Storage.Adapter do
     end
   end
 
+  @doc """
+  Сохраняет документ в выбранный контур.
+
+  Для `ETSAdapter` это no-op: состояние уже в ETS и в .etf-снапшоте.
+  Для `PostgresAdapter` — транзакционная запись ревизии.
+  """
+  def persist(doc_id, record) do
+    case impl() do
+      FrontierDoc.Storage.Adapter.ETSAdapter -> :ok
+      mod -> mod.put(doc_id, record)
+    end
+  end
+
   @doc "Делегирует вызов активному адаптеру."
   def put(doc_id, record), do: impl().put(doc_id, record)
   def get(doc_id), do: impl().get(doc_id)

@@ -13,15 +13,35 @@ defmodule FrontierDoc.Web.Router do
   alias FrontierDoc.Agents.AgentWorker
 
   plug Plug.Logger
+  # multipart нужен для загрузки вложений; сырое тело читаем отдельным plug.
   plug Plug.Parsers,
-    parsers: [:urlencoded, :json],
+    parsers: [:urlencoded, :multipart, :json],
     pass: ["*/*"],
-    json_decoder: Jason
+    json_decoder: Jason,
+    length: 12_000_000
+
+  plug :read_raw_body
 
   # CORS: Lustre-клиент (отдельный origin при разработке) обращается к /api/*.
   plug(:cors)
   plug :match
   plug :dispatch
+
+  # Сохраняем сырое тело для загрузки вложений через curl --data-binary.
+  defp read_raw_body(conn, _opts) do
+    case conn.path_info do
+      ["api", "documents", _doc_id, "attachments"] when conn.method == "POST" ->
+        # read_body может вернуть {:more, partial, conn}, если тело больше лимита.
+        # Жёсткий match на {:ok, ...} ронял запрос MatchError-ом (HTTP 500).
+        case read_body(conn, length: 12_000_000, read_length: 1_000_000) do
+          {:ok, body, conn} -> assign(conn, :raw_body, body)
+          {:more, _partial, conn} -> assign(conn, :payload_too_large, true)
+        end
+
+      _ ->
+        conn
+    end
+  end
 
   defp cors(conn, _opts) do
     conn
@@ -116,7 +136,7 @@ defmodule FrontierDoc.Web.Router do
     {chain_status, chain_len} = DocumentActor.verify_audit_chain()
     json_resp(conn, 200, %{
       status: "healthy",
-      version: "28.0.0",
+      version: "52.0.0",
       beam_otp_release: to_string(:erlang.system_info(:otp_release)),
       merkle_chain_status: inspect(chain_status),
       verified_blocks: chain_len
@@ -190,6 +210,111 @@ defmodule FrontierDoc.Web.Router do
     })
   end
 
+  # ─── Задача 52.1.3: вложения документов (upload/download) ───
+  #
+  # Безопасность: doc_id/att_id валидируются строгой маской (Path Traversal),
+  # на диске файл лежит под сгенерированным <uuid>.bin, а не под именем клиента.
+
+  post "/api/documents/:id/attachments" do
+    doc_id = conn.path_params["id"]
+
+    cond do
+      not safe_id?(doc_id) ->
+        json_resp(conn, 400, %{error: "invalid_doc_id"})
+
+      conn.assigns[:payload_too_large] == true ->
+        json_resp(conn, 413, %{error: "payload_too_large", limit_bytes: 12_582_912})
+
+      true ->
+        case conn.body_params do
+          %Plug.Upload{} = upload ->
+            attach_upload(conn, doc_id, upload)
+
+          %{"file" => %Plug.Upload{} = upload} ->
+            attach_upload(conn, doc_id, upload)
+
+          _ ->
+            cond do
+              # Сырое тело (curl --data-binary): читаем как поток.
+              conn.assigns[:raw_body] != nil and byte_size(conn.assigns[:raw_body]) > 0 ->
+                attach_binary(conn, doc_id, conn.assigns[:raw_body],
+                  filename: "upload.bin",
+                  content_type: "application/octet-stream"
+                )
+
+              true ->
+                json_resp(conn, 400, %{error: "no_file", hint: "передайте multipart (file) или сырое тело"})
+            end
+        end
+    end
+  end
+
+  get "/api/documents/:id/attachments/:att_id" do
+    doc_id = conn.path_params["id"]
+    att_id = conn.path_params["att_id"]
+
+    cond do
+      not safe_id?(doc_id) or not safe_id?(att_id) ->
+        json_resp(conn, 400, %{error: "invalid_id"})
+
+      true ->
+        path = Path.join([attachments_dir(), doc_id, att_id <> ".bin"])
+
+        case File.read(path) do
+          {:ok, data} ->
+            meta = read_attachment_meta(doc_id, att_id)
+            sha = :crypto.hash(:sha256, data) |> Base.encode16(case: :lower)
+
+            # Fail-Closed: если хеш не совпал с записанным — не отдаём файл.
+            case meta[:sha256] do
+              nil ->
+                send_attachment(conn, data, meta)
+
+              expected when expected == sha ->
+                send_attachment(conn, data, meta)
+
+              _ ->
+                json_resp(conn, 409, %{error: "integrity_violation", att_id: att_id})
+            end
+
+          {:error, :enoent} ->
+            json_resp(conn, 404, %{error: "attachment_not_found", att_id: att_id})
+
+          {:error, reason} ->
+            json_resp(conn, 500, %{error: inspect(reason)})
+        end
+    end
+  end
+
+  get "/api/documents/:id/attachments" do
+    doc_id = conn.path_params["id"]
+
+    case safe_id?(doc_id) do
+      false ->
+        json_resp(conn, 400, %{error: "invalid_doc_id"})
+
+      true ->
+        dir = Path.join(attachments_dir(), doc_id)
+
+        files =
+          case File.ls(dir) do
+            {:ok, names} ->
+              names
+              |> Enum.filter(&String.ends_with?(&1, ".bin"))
+              |> Enum.map(fn name ->
+                att_id = String.replace_suffix(name, ".bin", "")
+                meta = read_attachment_meta(doc_id, att_id)
+                Map.merge(meta, %{att_id: att_id, size: file_size(dir, name)})
+              end)
+
+            _ ->
+              []
+          end
+
+        json_resp(conn, 200, %{doc_id: doc_id, attachments: files})
+    end
+  end
+
   # Диагностика живого SSE: сколько кадров отправлено (для автотестов AC-04).
   get "/api/events/stats" do
     frames =
@@ -227,7 +352,7 @@ defmodule FrontierDoc.Web.Router do
             )
             |> put_resp_header(
               "content-disposition",
-              ~s(attachment; filename="meeting_#{meeting.id}_participants.docx")
+              ~s(attachment; filename="meeting_#{String.replace(to_string(meeting.id), ~r/[^a-zA-Z0-9_-]/, "_")}_participants.docx")
             )
             |> send_resp(200, binary)
 
@@ -265,22 +390,30 @@ defmodule FrontierDoc.Web.Router do
   post "/api/vacations" do
     params = conn.body_params
 
+    # Контракт формы Lustre: start_day / end_day / deputy.
+    # Существующий отпуск (для проверки пересечения) берём из демо-реестра.
+    existing = demo_existing_vacation()
+
     check =
       FrontierDoc.Pipeline.FrontierGate.verify_vacation_overlap_gate(
-        Map.get(params, "employee_id", "EMP-001"),
-        parse_int(Map.get(params, "req_start", "20"), 20),
-        parse_int(Map.get(params, "req_end", "30"), 30),
-        parse_int(Map.get(params, "existing_start", "1"), 1),
-        parse_int(Map.get(params, "existing_end", "10"), 10),
+        Map.get(params, "employee", Map.get(params, "employee_id", "EMP-001")),
+        parse_int(Map.get(params, "start_day", Map.get(params, "req_start", "20")), 20),
+        parse_int(Map.get(params, "end_day", Map.get(params, "req_end", "30")), 30),
+        existing.start_day,
+        existing.end_day,
         Map.get(params, "deputy_on_vacation", false) in [true, "true"],
-        Map.get(params, "has_deputy", true) in [true, "true"]
+        has_deputy?(Map.get(params, "deputy", "Соколов Д. М."))
       )
+
+    codes = elem_or_empty(check)
 
     json_resp(conn, 200, %{
       result: if(check == :ok, do: "ok", else: "quarantine"),
+      allowed: check == :ok,
+      reason_codes: codes,
       frontier: 25,
       code: "ADMIN-VACATION-NO-OVERLAP-DEPUTY-READY",
-      violations: elem_or_empty(check)
+      violations: codes
     })
   end
 
@@ -311,6 +444,13 @@ defmodule FrontierDoc.Web.Router do
         {key, Map.put(role, :actor_kind, normalize_actor_kind(Map.get(role, :actor_kind, :human)))}
       end)
 
+    # Периферийный бейдж: какой контур хранилища активен (ETS локально / PostgreSQL в compose).
+    storage_adapter =
+      case FrontierDoc.Storage.Adapter.impl() do
+        FrontierDoc.Storage.Adapter.PostgresAdapter -> "PostgreSQL 16"
+        _ -> "ETS"
+      end
+
     documents =
       Enum.map(docs, fn doc ->
         case Map.get(doc, :mandate) do
@@ -324,6 +464,7 @@ defmodule FrontierDoc.Web.Router do
 
     json_resp(conn, 200, %{
       roles: roles,
+      storage_adapter: storage_adapter,
       documents: documents,
       audit_chain: %{status: inspect(chain_status), verified_entries: chain_len}
     })
@@ -656,9 +797,9 @@ defmodule FrontierDoc.Web.Router do
 
   get "/llms.txt" do
     llms_doc = """
-    # FrontierDoc: Cursus Publicus & Открытая СЭД Enterprise Edition (v32.0.0 Unified Multi-Agent Release)
-    > Корпоративная СЭД, Открытая СЭД Корпорация «Синтез», межведомственный контур МЭДО/ФНС/B2B-Клиринг, Архив ЭПК и BPMS нового поколения на стеке Elixir (OTP 27) + Gleam 1.6 (Regulation-as-Code).
-    > Архитектура защищена 26 детерминированными фронтирами Gleam (75 нормативных шифров), 23 теоремами Lean 4 и 61 мутационным тестом.
+    # FrontierDoc: Cursus Publicus & Открытая СЭД Enterprise Edition (v51.1.0)
+    > Корпоративная СЭД, Открытая СЭД Корпорация «Синтез», межведомственный контур МЭДО/ФНС/B2B-Клиринг, Архив ЭПК и BPMS нового поколения на стеке Elixir (OTP 27) + Gleam 1.19.2 (Regulation-as-Code).
+    > Архитектура защищена 32 детерминированными фронтирами Gleam (109 нормативных шифров), 33 теоремами Lean 4 и 93 мутационными тестами.
 
     ## Контракты API для ИИ-агентов и внешней интеграции (31 маршрут)
     - `GET  /healthz`                    : Проверка готовности узла BEAM OTP 27 и целостности цепи Меркла.
@@ -695,7 +836,7 @@ defmodule FrontierDoc.Web.Router do
     - `GET & POST /api/simulation/monte_carlo_twin` : Фронтир #29 (Архитектор «Лаплас») — синхронная модель процесса ДО/ПОСЛЕ, ИИ-опросник, радиус поражения смежных процессов и симулятор Монте-Карло (10 000 прогонов на 1M+ людей и 12,5M+ ИИ-агентов до подписания).
     - `GET & POST /api/simulation/counterfactual_patch` : Фронтир #30 (Куратор-Верификатор «Эгида» & «Лаплас») — обратный стохастический синтезатор контрпредложений (P99 <= SLA, R_0 <= 0.85, минимальный AST-diff) и 30-суточный Time-Travel симулятор каскадных волн нагрузки.
     - `GET & POST /api/security/ten_attack_vectors
-    - GET /api/storage/longevity_20yr` : Фронтиры #31 и #32 (Релиз v38.0.0) — 10 приоритетных фронтиров защиты от реальных векторов атак (ATK-01..ATK-10: агрегатные лимиты против салями, BEC смена реквизитов, Taint-tracking, первичный реестр, разделение агентов, Kill-Switch, темпоральная валидность, контур 152-ФЗ без ПДн в Меркле, защита от ритуальной подписи, Fail-Closed и Nonce Anti-Replay) и честная смета пилота на 50 000 агентов.
+    - GET /api/storage/longevity_20yr` : Фронтиры #31 и #32 (Релиз v51.1.0) — 10 приоритетных фронтиров защиты от реальных векторов атак (ATK-01..ATK-10: агрегатные лимиты против салями, BEC смена реквизитов, Taint-tracking, первичный реестр, разделение агентов, Kill-Switch, темпоральная валидность, контур 152-ФЗ без ПДн в Меркле, защита от ритуальной подписи, Fail-Closed и Nonce Anti-Replay) и честная смета пилота на 50 000 агентов.
     - `GET  /api/events/stream`          : Поток Server-Sent Events (SSE с CORS) для синхронизации двух приложений (`Сервер :4000 <-> Клиент АРМ :4001`).
     - `GET  /openapi.json`               : Строгая схема OpenAPI 3.1 для property-based фаззинга через `Schemathesis`.
     """
@@ -710,8 +851,8 @@ defmodule FrontierDoc.Web.Router do
       openapi: "3.1.0",
       info: %{
         title: "FrontierDoc Enterprise Открытая СЭД, МЭДО/ФНС/B2B-Клиринг, Архив ЭПК, ECM & BPMS API",
-        version: "38.0.0",
-        description: "TypeSpec-derived strict contract for Schemathesis property-based fuzzing across 32 Gleam frontiers (100 normative codes)"
+        version: "52.0.0",
+        description: "TypeSpec-derived strict contract for Schemathesis property-based fuzzing across 32 Gleam frontiers (109 normative codes)"
       },
       paths: %{
         "/healthz" => %{"get" => %{"summary" => "OTP 27 & Merkle chain healthcheck", "responses" => %{"200" => %{"description" => "OK"}}}},
@@ -734,7 +875,7 @@ defmodule FrontierDoc.Web.Router do
         "/api/enterprise/sap_sandbox" => %{"get" => %{"summary" => "Frontier 17: SAP Logon replacement SLA, GOST/MChD 003 Gleamler NIF, and 3-tier AI sandbox", "responses" => %{"200" => %{"description" => "OK"}}}},
         "/api/easd/workflow" => %{"get" => %{"summary" => "Frontier 18: CORP Открытая СЭД registration card, document editor, approval sheet, and resolution control", "responses" => %{"200" => %{"description" => "OK"}}}},
         "/api/easd/distribution_gate" => %{"get" => %{"summary" => "Frontier 19: Exemplar hash match, distribution list completeness, and restricted access recipient gate", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/easd/crew_briefing" => %{"get" => %{"summary" => "Frontier 20: CORP Order 1346/r locomotive crew briefing yavka lock, 72h offline sync, and station TRA acknowledgment", "responses" => %{"200" => %{"description" => "OK"}}}},
+        "/api/easd/crew_briefing" => %{"get" => %{"summary" => "Frontier 20: CORP shift crew briefing admission lock, 72h offline sync, and facility technological act acknowledgment", "responses" => %{"200" => %{"description" => "OK"}}}},
         "/api/easd/smart_normative" => %{"get" => %{"summary" => "Frontier 21: SMART order supersede cascade, text-to-JSON parameter verification, and cross-ref integrity", "responses" => %{"200" => %{"description" => "OK"}}}},
         "/api/workload/feasibility" => %{"get" => %{"summary" => "Frontier 22: Human WIP capacity feasibility, anti-rubber-stamping 100+ tasks detector, and context-switch bound", "responses" => %{"200" => %{"description" => "OK"}}}},
         "/api/workload/goal_seek" => %{"get" => %{"summary" => "Frontier 23: Goal-Seek calm corridor [264..384 min] solver, MChD 003 AI batch safety, and Pareto task conservation", "responses" => %{"200" => %{"description" => "OK"}}}},
@@ -870,11 +1011,41 @@ defmodule FrontierDoc.Web.Router do
       end
 
     case DocumentActor.sign_and_broadcast(DocumentActor, mandate, doc_map, target_units, expected_fp) do
+      # Fail-Closed: хранилище недоступно — 503, без фантомной записи в ETS.
+      {:error, reason} when reason in [:postgres_unavailable] ->
+        json_resp(conn, 503, %{
+          error: "storage_unavailable",
+          detail: "Хранилище Tier 3 недоступно. Документ не сохранён.",
+          allowed: false,
+          reason_codes: ["STORAGE-UNAVAILABLE"],
+          hint: "Проверьте DATABASE_URL и доступность PostgreSQL, затем повторите."
+        })
+
       {:ok, record} ->
-        json_resp(conn, 200, %{result: "broadcasted", document: record})
+        json_resp(conn, 200, %{
+          result: "broadcasted",
+          allowed: true,
+          doc_id: record.doc_id,
+          reason_codes: [],
+          hint: "Документ прошёл все фронтиры и разослан адресатам.",
+          document: record
+        })
 
       {:quarantine, record} ->
-        json_resp(conn, 200, %{result: "quarantined", document: record})
+        codes =
+          record
+          |> Map.get(:violations, [])
+          |> Enum.map(& &1.regulation_code)
+          |> Enum.uniq()
+
+        json_resp(conn, 200, %{
+          result: "quarantined",
+          allowed: false,
+          doc_id: record.doc_id,
+          reason_codes: codes,
+          hint: quarantine_hint(codes),
+          document: record
+        })
     end
   end
 
@@ -1079,25 +1250,33 @@ defmodule FrontierDoc.Web.Router do
   end
 
   # Режим браузера: держим соединение, пока клиент не отключится.
-  defp stream_sse_forever(conn, seq) do
+  defp stream_sse_forever(conn, seq, last_sig \\ nil) do
     docs = DocumentActor.list_all_documents()
-    {chain_status, chain_len} = DocumentActor.verify_audit_chain()
+    audit_len = length(DocumentActor.list_audit_log())
+    sig = {length(docs), audit_len}
 
-    payload =
-      Jason.encode!(%{
-        event: "EDMS_SYNC_FRAME",
-        seq: seq,
-        documents_count: length(docs),
-        merkle_blocks: chain_len,
-        merkle_status: inspect(chain_status),
-        ts_ms: System.system_time(:millisecond)
-      })
+    chunk_data =
+      if seq == 1 or sig != last_sig do
+        {chain_status, chain_len} = DocumentActor.verify_audit_chain()
+        payload =
+          Jason.encode!(%{
+            event: "EDMS_SYNC_FRAME",
+            seq: seq,
+            documents_count: length(docs),
+            merkle_blocks: chain_len,
+            merkle_status: inspect(chain_status),
+            ts_ms: System.system_time(:millisecond)
+          })
+        "event: edms_sync\ndata: #{payload}\n\n"
+      else
+        ": keepalive\n\n"
+      end
 
-    case chunk(conn, "event: edms_sync\ndata: #{payload}\n\n") do
+    case chunk(conn, chunk_data) do
       {:ok, conn} ->
-        sse_bump(:frames)
-        Process.sleep(1000)
-        stream_sse_forever(conn, seq + 1)
+        if seq == 1 or sig != last_sig, do: sse_bump(:frames)
+        Process.sleep(3000)
+        stream_sse_forever(conn, seq + 1, sig)
 
       {:error, _} ->
         # Клиент закрыл соединение — штатное завершение.
@@ -1165,6 +1344,123 @@ defmodule FrontierDoc.Web.Router do
       %{employee: "Воронов А. К.", period: "20.11 — 04.12", days: 15, status: "requested", deputy: "Соколов Д. М."},
       %{employee: "Соколов Д. М.", period: "01.10 — 10.10", days: 10, status: "approved", deputy: "Воронов А. К."}
     ]
+  end
+
+  # ─── Вложения: вспомогательные функции ───
+
+  @max_attachment_bytes 10 * 1024 * 1024
+
+  # Понятная подсказка по конкретным шифрам нарушений (Calm UI: без стектрейсов).
+  # Демо-отпуск сотрудника EMP-001 (для проверки пересечения дат).
+  defp demo_existing_vacation, do: %{start_day: 1, end_day: 10}
+
+  defp has_deputy?(value) when is_binary(value), do: String.trim(value) != ""
+  defp has_deputy?(_), do: true
+
+  defp quarantine_hint(codes) do
+    hints =
+      Enum.map(codes, fn code ->
+        case code do
+          "AI-ANTISLOP-SIGNAL" -> "Уберите [TBD]/TODO и напишите содержательный заголовок (>= 12 символов)."
+          "UIC-406-CAPACITY" -> "Снизьте загрузку участка до 1..85%."
+          "UIC-406-HEADWAY" -> "Увеличьте межпоездной интервал до >= 4 минут."
+          "CURSUS-DIPLOMA" -> "Проверьте срок и действительность дорожного мандата (Evectio)."
+          "COTIF-CIM-UR" -> "Проверьте нагрузку на ось (<= 22,5 т) и код ООН."
+          _ -> "Проверьте параметры документа по требованиям шифра " <> code <> "."
+        end
+      end)
+
+    case hints do
+      [] -> "Документ отклонён без расшифровки."
+      _ -> Enum.join(hints, " ")
+    end
+  end
+
+  defp safe_id?(value) when is_binary(value) and byte_size(value) > 0 and byte_size(value) <= 128 do
+    Regex.match?(~r/^[a-zA-Z0-9_-]+$/, value)
+  end
+
+  defp safe_id?(_), do: false
+
+  defp attachments_dir, do: FrontierDoc.Storage.StorageEngine.attachments_dir()
+
+  defp attach_upload(conn, doc_id, %Plug.Upload{} = upload) do
+    size = File.stat!(upload.path).size
+
+    cond do
+      size > @max_attachment_bytes ->
+        json_resp(conn, 413, %{error: "payload_too_large", limit_bytes: @max_attachment_bytes})
+
+      true ->
+        data = File.read!(upload.path)
+        attach_binary(conn, doc_id, data, filename: upload.filename, content_type: upload.content_type)
+    end
+  end
+
+  defp attach_binary(conn, doc_id, data, opts) do
+    cond do
+      byte_size(data) > @max_attachment_bytes ->
+        json_resp(conn, 413, %{error: "payload_too_large", limit_bytes: @max_attachment_bytes})
+
+      true ->
+        att_id = Base.encode16(:crypto.strong_rand_bytes(8), case: :lower)
+        sha = :crypto.hash(:sha256, data) |> Base.encode16(case: :lower)
+
+        dir = Path.join(attachments_dir(), doc_id)
+        File.mkdir_p!(dir)
+
+        # Никогда не используем клиентское имя в пути ФС: только <uuid>.bin.
+        File.write!(Path.join(dir, att_id <> ".bin"), data)
+
+        File.write!(
+          Path.join(dir, att_id <> ".json"),
+          Jason.encode!(%{
+            filename: Keyword.get(opts, :filename, "upload.bin"),
+            content_type: Keyword.get(opts, :content_type, "application/octet-stream"),
+            sha256: sha,
+            size: byte_size(data),
+            uploaded_at: DateTime.utc_now() |> DateTime.to_iso8601()
+          })
+        )
+
+        json_resp(conn, 201, %{
+          att_id: att_id,
+          doc_id: doc_id,
+          filename: Keyword.get(opts, :filename, "upload.bin"),
+          size: byte_size(data),
+          sha256: sha
+        })
+    end
+  end
+
+  defp read_attachment_meta(doc_id, att_id) do
+    path = Path.join([attachments_dir(), doc_id, att_id <> ".json"])
+
+    case File.read(path) do
+      {:ok, raw} -> Jason.decode!(raw) |> Map.new(fn {k, v} -> {String.to_atom(k), v} end)
+      _ -> %{}
+    end
+  end
+
+  defp file_size(dir, name) do
+    case File.stat(Path.join(dir, name)) do
+      {:ok, %{size: size}} -> size
+      _ -> 0
+    end
+  end
+
+  defp send_attachment(conn, data, meta) do
+    filename = Map.get(meta, :filename, "attachment.bin")
+
+    conn
+    |> put_resp_content_type("application/octet-stream")
+    |> put_resp_header("x-content-type-options", "nosniff")
+    |> put_resp_header("content-disposition", ~s(attachment; filename="#{sanitize_filename(filename)}"))
+    |> send_resp(200, data)
+  end
+
+  defp sanitize_filename(name) do
+    name |> to_string() |> String.replace(~r/[^a-zA-Z0-9._-]/, "_") |> String.slice(0, 120)
   end
 
   defp mime_for(path) do

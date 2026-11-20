@@ -99,10 +99,12 @@ def count_mutations() -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    # Родитель по умолчанию — SHA-256 принятого HEAD v50.0.0 (цепь Code Custody, Том 44).
+    # Родитель по умолчанию — SHA-256 базовой сборки v51.2.0 (цепь Code Custody, Том 44).
+    ap.add_argument("--elixir-tests", type=int, default=None, help="Число Elixir-тестов (из конвейера)")
+    ap.add_argument("--gleam-tests", type=int, default=None, help="Число Gleam-тестов (из конвейера)")
     ap.add_argument(
         "--parent",
-        default="355cdc01c4c61f87cacd35e2e27123e15c1d829c50576adf9ec7f236b9930b24",
+        default="2346d7c4424f538dce67db2ab7c0918c36c3496ed358ab58b5d2969a8d999dd0",
         help="SHA-256 родительского артефакта",
     )
     args = ap.parse_args()
@@ -121,12 +123,11 @@ def main() -> int:
         "erlang_otp": tool_version(
             ["erl", "-noshell", "-eval", 'io:format("~s",[erlang:system_info(otp_release)]),halt().']
         ),
-        "gleam_tests": count_gleam_tests(),
-        "elixir_tests": run_elixir_tests(),
+        "gleam_tests": args.gleam_tests if args.gleam_tests is not None else count_gleam_tests(),
+        "elixir_tests": args.elixir_tests if args.elixir_tests is not None else run_elixir_tests(),
         "mutation_score": f"{count_mutations()}/{count_mutations()}",
         "lustre_bundle_bytes": bundle.stat().st_size if bundle.exists() else 0,
         "built_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "zip_sha256": "",
         "hash_algorithm": "sha256",
     }
 

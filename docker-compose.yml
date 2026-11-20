@@ -1,20 +1,46 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: frontier-doc-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=frontier_doc
+    ports:
+      - "5432:5432"
+    volumes:
+      - frontier_pg_data:/var/lib/postgresql/data
+      - ./priv/repo/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d frontier_doc"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   frontier-doc:
     build: .
-    container_name: frontier-doc-v17
+    container_name: frontier-doc-app
     restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - "4000:4000"
     environment:
       - PORT=4000
       - MIX_ENV=prod
+      - FRONTIER_STORAGE=postgres
+      - FRONTIER_STORAGE_DIR=/app/data
+      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/frontier_doc
     volumes:
-      - frontier_wal_data:/app/priv/storage
+      - frontier_wal_data:/app/data
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:4000/healthz"]
       interval: 15s
       timeout: 5s
-      retries: 3
+      retries: 5
 
 volumes:
+  frontier_pg_data:
   frontier_wal_data:

@@ -89,7 +89,7 @@ MUTATIONS = [
     ),
     (
         ROOT / "src/frontier_rules/frontiers/crew_briefing_tra_frontier.gleam",
-        "Мутация #41: разрешение планирования локомотивной бригады на явку без инструктажа по Стандарту допуска ISO 45001",
+        "Мутация #41: разрешение планирования сменного персонала на допуск без инструктажа по Стандарту допуска ISO 45001",
         "requires_briefing && !crew_briefed_ack && deadline_expired",
         "False",
     ),
@@ -101,7 +101,7 @@ MUTATIONS = [
     ),
     (
         ROOT / "src/frontier_rules/frontiers/crew_briefing_tra_frontier.gleam",
-        "Мутация #43: разрешение активации изменений ТРА станции без квитирования всеми прикреплёнными депо",
+        "Мутация #43: разрешение активации изменений технологического регламента узла без квитирования всеми прикреплёнными депо",
         "acked_depots < total_attached_depots",
         "False",
     ),

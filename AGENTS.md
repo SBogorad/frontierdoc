@@ -1,6 +1,6 @@
-# AGENTS.md — Детерминированная спецификация сборки и модификации FrontierDoc v51.0.0 для ИИ-агентов (`DeepSeek 4.1 Flash 1017`, `Oma`, `OpenClaw`, `Aegis Formal Auditor`) на Omarchy Linux
+# AGENTS.md — Детерминированная спецификация сборки и модификации FrontierDoc v52.2.0 для ИИ-агентов (`DeepSeek 4.1 Flash 1017`, `Oma`, `OpenClaw`, `Aegis Formal Auditor`) на Omarchy Linux
 
-> **НАЗНАЧЕНИЕ ДОКУМЕНТА:** Этот файл написан специально для быстрых автономных ИИ-кодировщиков (`DeepSeek 4.1 Flash 1017`, `Oma`, `OpenClaw`), выполняющих сборку, тестирование и доработку проекта **FrontierDoc: Cursus Publicus & Открытая СЭД Enterprise Edition (v48)** в среде **Omarchy Linux (Arch Linux)**. В отличие от инструкции для человека, данный протокол исключает интерактивные блокировки терминала, неоднозначности синтаксиса Gleam 1.19.x и рассинхронизацию между кодом и документацией.
+> **НАЗНАЧЕНИЕ ДОКУМЕНТА:** Этот файл написан специально для быстрых автономных ИИ-кодировщиков (`DeepSeek 4.1 Flash 1017`, `Oma`, `OpenClaw`), выполняющих сборку, тестирование и доработку проекта **FrontierDoc: Cursus Publicus & Открытая СЭД Enterprise Edition (v51.1)** в среде **Omarchy Linux (Arch Linux)**. В отличие от инструкции для человека, данный протокол исключает интерактивные блокировки терминала, неоднозначности синтаксиса Gleam 1.19.x и рассинхронизацию между кодом и документацией.
 
 ---
 
@@ -8,7 +8,7 @@
 
 1. **ЗАПРЕТ БЛОКИРУЮЩИХ КОМАНД (NO INFINITE DAEMONS IN SHELL TOOL):**
    - **НИКОГДА** не вызывайте в bash-инструменте агента команды `mix run --no-halt`, `bash run_web_console.sh`, `iex -S mix`, `xdg-open` или `python3 -m http.server` без таймаута — они навсегда заблокируют stdout/stderr-поток вашего шага!
-   - Для полной автоматической сборки и проверки всех 32 фронтиров, 100 нормативных шифров, 86 unit-тестов и 86 мутаций вызывайте **строго однопроходный конвейер**:
+   - Для полной автоматической сборки и проверки всех 32 фронтиров, 109 нормативных шифров, 91 unit-тест и 93 мутации вызывайте **строго однопроходный конвейер**:
      ```bash
      sh scripts/deepseek_flash_build_verify.sh
      ```
@@ -36,11 +36,11 @@
 3. **ОБЯЗАТЕЛЬНЫЙ БАРЬЕР СВЯЗНОСТИ `docs_as_code_sync.py` ПЕРЕД ЗАВЕРШЕНИЕМ ЗАДАЧИ:**
    - Ни один коммит или архив не считается валидным, пока команда `python3 scripts/docs_as_code_sync.py` не вернёт код возврата `0`.
    - Скрипт проверяет 5 инвариантов:
-     1. Двустороннее совпадение всех 100 шифров `regulation_code` между `src/frontier_rules/frontiers/*.gleam` и `SPEC.md`.
+     1. Двустороннее совпадение всех 109 шифров `regulation_code` между `src/frontier_rules/frontiers/*.gleam` и `SPEC.md`.
      2. Наличие unit-теста в `test/frontier_rules_test.gleam` для каждой `pub fn` из модулей фронтиров.
      3. Отсутствие «сиротских» фронтиров: каждый `.gleam` файл в `src/frontier_rules/frontiers/` обязан вызываться в `lib/frontier_doc/pipeline/frontier_gate.ex`.
      4. Физическое существование всех путей `src/...`, `lib/...`, `test/...`, `scripts/...`, `formal/...`, упомянутых в `SPEC.md` и `AGENTS.md`.
-     5. Целостность пространства имён `FrontierDoc.Formal` и отсутствие `sorry` во всех 30 теоремах `formal/FrontierDocInvariants.lean`.
+     5. Целостность пространства имён `FrontierDoc.Formal` и отсутствие `sorry` во всех 33 теоремах `formal/FrontierDocInvariants.lean`.
 
 ---
 
@@ -229,3 +229,48 @@ mise exec -- sh scripts/deepseek_flash_build_verify.sh ; echo "EXIT=$?"
 - **Мутационный контроль в pre-commit**: `python3 scripts/mutation_verify.py` включён в `scripts/pre_commit_guard.sh` (`88/88` убитых мутаций).
 - **Починка персистентности `DocumentActor` и `[:safe]`**: `StorageEngine.load_snapshot/1` использует `:erlang.binary_to_term(binary, [:safe])`, а `DocumentActor` автоматически сохраняет и восстанавливает `.etf` снапшоты состояния при мутациях и рестарте.
 - **Фундамент ТЗ `f3.md` (Совещания `M1–M5`, Отпуска `V1–V5`) и 3-Tier Гибридная БД**: добавлены инварианты `EASD-MEETING-QUORUM-IDEMPOTENT-CONFIRM` (Фронтир #18) и `ADMIN-VACATION-NO-OVERLAP-DEPUTY-READY` (Фронтир #25), Теорема #31 Lean 4, генерация `.docx` в памяти через `:zip.create/3` (`M5`) и спецификация 3-уровневой БД (`:ets` + `:disk_log`/`.etf` + `PostgreSQL 16+ Off-Chain PII`).
+
+---
+
+## 7. ДОРОЖНАЯ КАРТА v53 → v54 → v55+ (по документам 36, 41–44 от 20.11.2026)
+
+Источник: `36. Дорожная карта v53.0.0` (Раздел 4), `41/42. Ответы по контурам ComputeGovernance и Resolution Control`, `43. Интеграция с консалтингом`, `44. Спецификация M6/M7 для Zed`.
+
+### v53.0.0 — Контур C и Контур B (следующий спринт)
+- **Ed25519 BuildAttestation**: подпись `build_attestation.json` ключом сборщика — цепь Code Custody становится криптографической, а не только хеш-цепью.
+- **NLVK Watchdog**: сторож валидности нормативных записей.
+- **Shadow Rehearsal**: прогон новых правил в теневом режиме до включения.
+- Пассивная телеметрия `compute_governance_telemetry` в `GET /api/state` — **без новых кнопок** в шапке (Calm UI 4±1).
+
+### v54.0.0 — Контур E (ComputeGovernance, Слой II) + AAL/ALO
+- **НЕ создавать Фронтир №33**: Контур E размещается в Слое II. Слой I (32 модуля, 109 шифров, 33 теоремы) остаётся замороженным.
+- Экономический фокус: 8×GPU = 50,2% бюджета пилота, поэтому Фронтиры #29–#30 переводятся из пассивного симулятора в **опережающий контроллер квот** и прогрев GPU.
+- **A/B-телеметрия обязательна**: 20% событий (`CEO_MEETING_CLOSED` / `DIRECTIVE_PUBLISHED`) идут по контрольному контуру со статическими весами, 80% — с предиктивным прогревом. Без контрольной группы нельзя доказать эффект.
+- **CB-07-STARVATION-GUARD**: отсрочка некритичных задач (архивация ЭПК, отпуска V1–V5) не более 2 часов, иначе серия совещаний уводит фоновые задачи в голодание.
+- Гистерезис в `w_a(t)`: `cooldown_window_min >= 10` + EMA для `W^dyn`, иначе «дребезг» прогрева/сброса GPU.
+- Владелец порога θ и весов (α, β, γ) — **методолог / SRE-FinOps**, по согласованию с ИБ. Не НЮ: юристы владеют нормативными порогами, а не статистическими калибровками.
+- `quota_delta` внутри коридора `[base_quota, cap_mandate(a)]` — операционное исполнение, новой подписи не требует, но логируется в Merkle. Превышение `cap_mandate` — Fail-Closed + `MANDATE_AMENDED`.
+- AAL v0.1 (AgentLetter) и ALO v0.1.
+
+### v54–v55 — Модули M6 и M7 (спецификация 44)
+**M6 «Онлайн-счётчик стоимости совещания»** (план: модуль `cost_meter` в `lib/frontier_doc/meetings/`, создаётся в v54):
+- `cost_rub = round(elapsed_sec / 3600 × Σ grade_hourly_rate_rub)`, только участники со статусом `confirmed`.
+- Ставки грейдов: G-16 = 48 000 ₽/ч, G-14 = 34 000 ₽/ч, G-13 = 24 100 ₽/ч (ФОТ + страховые + накладные).
+- **152-ФЗ / ст. 88 ТК РФ**: только `grade_code` и ставка грейда, **никаких персональных окладов**; персональная идентификация в событиях — через `pii_token`.
+- Ответ `GET /api/meetings`: `reglament_seconds`, `elapsed_seconds`, `burn_rate_per_min_rub`, `current_cost_rub`, `overtime`, `linked_resolutions_effect_rub`, `meeting_roi`.
+- Индикатор в UI: `⏱ 18:40 / 30:00 • 💸 42 650 ₽ (~2 285 ₽/мин · 4 грейда) • ROI: 10.5×`; при `overtime` — янтарный контур SEEV с маркером `+OVERTIME`.
+
+**M7 «Ситуационный стол»** (план: модули `meeting_room`, `stage3d`, `webrtc` в `ui/src/`, создаются в v54–v55):
+- `MeetingRoomModel` со `stage_mode: Stage3D | StageMap | StageMedia`, `follow_me_leader`, `m6_state`, `resolutions`.
+- SVG-схема — нативно через `lustre/element/svg` (без сторонних JS).
+- 3D — через FFI к Three.js, подгружается асинхронно.
+- WebSocket `/ws/meetings/:meeting_id`, группа `:pg` `:frontier_meeting_rooms`; кадры `follow_me`, `m6_tick`, `rtc_signal`.
+- **`ex_webrtc` объявляется `optional: true`**; при `FRONTIER_WEBRTC=off` (дефолт для CI) сборка и `mix release` идут изолированно, без TURN и UDP.
+- Рабочая область (схема/3D/документ) — **не менее 70% площади экрана**; новые элементы не в шапке, а внутри вкладки «Совещания».
+
+### Правила взаимодействия (из документов 34, 40, 44)
+1. **No-Drive-By-Zips**: релизные `.zip` собирает только агент с живым тулчейном (Zed). Облачные агенты передают правки текстом.
+2. **Родитель в `build_attestation.json`** — фактический SHA-256 предыдущего архива из корня Drive, а не из отчёта.
+3. **Гетерогенный ревизор (ATK-05)**: ветки A2A ревьюит «Эгида» — иная модель и отдельный ключ в `config/agent_keys.json`.
+4. **Единственный источник истины по совещаниям** — вкладки M1–M5 клиента `/app` и EventStore. Внешние календари не использовать (шум + риск утечки ПДн).
+5. В событие `ComputeDirective` передаётся только обезличенный агрегат: `meeting_tier`, `target_department_ids`, `participants_count`. Никаких ФИО и тем повестки.

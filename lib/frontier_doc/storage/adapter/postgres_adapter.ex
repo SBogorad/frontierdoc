@@ -23,25 +23,61 @@ defmodule FrontierDoc.Storage.Adapter.PostgresAdapter do
   @impl true
   def put(doc_id, record) do
     with {:ok, conn} <- checkout() do
-      started = System.system_time(:second)
+      id = to_string(doc_id)
 
-      Postgrex.query(
+      # Одна транзакция: закрываем активную ревизию и вставляем следующую.
+      # Без этого повторная запись падала бы с EXCLUDE 23P01, потому что
+      # (doc_id, revision, valid_period) пересекались бы с активной строкой.
+      Postgrex.transaction(
         conn,
-        """
-        INSERT INTO edms_bitemporal_ast_nodes
-          (doc_id, revision, ast_payload, valid_period, source_observed_at, owner_role, status)
-        VALUES ($1, $2, $3, daterange($4::date, $5::date), $6, $7, $8)
-        """,
-        [
-          to_string(doc_id),
-          Map.get(record, :revision, 1),
-          Jason.encode!(drop_terms(record)),
-          to_date(Map.get(record, :valid_from, started)),
-          to_date(Map.get(record, :valid_to, started + 365 * 86_400)),
-          Map.get(record, :source_observed_at, DateTime.utc_now()),
-          to_string(Map.get(record, :owner_role, "registrar")),
-          to_string(Map.get(record, :status, "ACTIVE"))
-        ]
+        fn tx ->
+          prev =
+            case Postgrex.query(
+                   tx,
+                   """
+                   SELECT revision FROM edms_bitemporal_ast_nodes
+                   WHERE doc_id = $1 AND status = 'ACTIVE'
+                   ORDER BY revision DESC LIMIT 1
+                   """,
+                   [id]
+                 ) do
+              {:ok, %{rows: [[rev]]}} -> rev
+              _ -> 0
+            end
+
+          # Закрываем активную ревизию по оси системного времени.
+          Postgrex.query!(
+            tx,
+            """
+            UPDATE edms_bitemporal_ast_nodes
+            SET sys_period = tstzrange(lower(sys_period), now(), '[)'),
+                status = 'SUPERSEDED'
+            WHERE doc_id = $1 AND status = 'ACTIVE'
+            """,
+            [id]
+          )
+
+          started = System.system_time(:second)
+
+          Postgrex.query!(
+            tx,
+            """
+            INSERT INTO edms_bitemporal_ast_nodes
+              (doc_id, revision, ast_payload, valid_period, source_observed_at, owner_role, status)
+            VALUES ($1, $2, $3, daterange($4::date, $5::date), $6, $7, $8)
+            """,
+            [
+              id,
+              prev + 1,
+              Jason.encode!(drop_terms(record)),
+              to_date(Map.get(record, :valid_from, started)),
+              to_date(Map.get(record, :valid_to, started + 365 * 86_400)),
+              Map.get(record, :source_observed_at, DateTime.utc_now()),
+              to_string(Map.get(record, :owner_role, "registrar")),
+              "ACTIVE"
+            ]
+          )
+        end
       )
       |> case do
         {:ok, _} -> :ok
@@ -175,6 +211,10 @@ defmodule FrontierDoc.Storage.Adapter.PostgresAdapter do
 
       is_nil(System.get_env("DATABASE_URL")) ->
         {:error, :postgres_unavailable}
+
+      Process.whereis(FrontierDoc.PostgresPool) != nil ->
+        # Пул поднят в дереве Application — берём соединение из него.
+        {:ok, FrontierDoc.PostgresPool}
 
       true ->
         # DATABASE_URL вида postgres://user:pass@host:port/db

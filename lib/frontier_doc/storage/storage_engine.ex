@@ -16,15 +16,25 @@ defmodule FrontierDoc.Storage.StorageEngine do
        c) Полнотекстовый поиск (`tsvector` + GIN для русской морфологии), семантический индекс (`pgvector` для локальных On-Prem моделей Уровня 0/1) и объектное WORM-хранилище S3/MinIO для долговременных архивных пакетов `OAIS AIP` (ISO 14721, Фронтиры #7 и #26).
   """
 
-  @default_snapshot_path "priv/data/frontier_snapshot.etf"
-  @default_disk_log_path "priv/data/merkle_audit.dlog"
+  # Каталог состояния. В контейнере priv лежит внутри релиза и теряется при
+  # перезапуске, поэтому путь выносится в FRONTIER_STORAGE_DIR (/app/data).
+  # Каталог состояния читается В РАНТАЙМЕ: compile-time атрибут впекался
+  # в образ при сборке и игнорировал FRONTIER_STORAGE_DIR в контейнере.
+  @doc "Каталог для вложений и состояния (учитывает FRONTIER_STORAGE_DIR)."
+  def storage_dir, do: System.get_env("FRONTIER_STORAGE_DIR", "priv/data")
+
+  @doc "Каталог вложений документов."
+  def attachments_dir, do: Path.join(storage_dir(), "attachments")
+
+  defp snapshot_path, do: Path.join(storage_dir(), "frontier_snapshot.etf")
+  defp disk_log_path, do: Path.join(storage_dir(), "merkle_audit.dlog")
   @disk_log_name :frontier_merkle_wal
 
-  def default_snapshot_path, do: @default_snapshot_path
-  def default_disk_log_path, do: @default_disk_log_path
+  def default_snapshot_path, do: snapshot_path()
+  def default_disk_log_path, do: disk_log_path()
 
   @doc "Добавляет блок хеш-цепочки Меркла в неизменяемый журнал Erlang :disk_log (Append-Only WAL)"
-  def append_merkle_disk_log(audit_entry, log_path \\ @default_disk_log_path) do
+  def append_merkle_disk_log(audit_entry, log_path \\ disk_log_path()) do
     File.mkdir_p!(Path.dirname(log_path))
     char_file = String.to_charlist(log_path)
 
@@ -50,7 +60,7 @@ defmodule FrontierDoc.Storage.StorageEngine do
   end
 
   @doc "Считывает все блоки аудита из неизменяемого журнала :disk_log для криптографической сверки"
-  def read_merkle_disk_log(log_path \\ @default_disk_log_path) do
+  def read_merkle_disk_log(log_path \\ disk_log_path()) do
     if File.exists?(log_path) do
       char_file = String.to_charlist(log_path)
       _ = :disk_log.open([{:name, @disk_log_name}, {:file, char_file}, {:format, :internal}, {:repair, true}])
@@ -70,7 +80,7 @@ defmodule FrontierDoc.Storage.StorageEngine do
   end
 
   @doc "Сохраняет атомарный снимок состояния на диск через временный файл"
-  def save_snapshot(state, path \\ @default_snapshot_path) do
+  def save_snapshot(state, path \\ snapshot_path()) do
     File.mkdir_p!(Path.dirname(path))
     tmp_path = path <> ".tmp"
     binary = :erlang.term_to_binary(state, [:compressed])
@@ -81,7 +91,7 @@ defmodule FrontierDoc.Storage.StorageEngine do
   end
 
   @doc "Загружает снимок состояния с диска с защитой таблицы атомов (:safe), если он существует"
-  def load_snapshot(path \\ @default_snapshot_path) do
+  def load_snapshot(path \\ snapshot_path()) do
     if File.exists?(path) do
       case File.read(path) do
         {:ok, binary} ->
@@ -107,8 +117,8 @@ defmodule FrontierDoc.Storage.StorageEngine do
   3) Tier 3 (`PostgreSQL 16+ & S3/MinIO OAIS`) — промышленный реляционный/векторный контур и Off-Chain хранилище ПДн по ст. 21 152-ФЗ.
   """
   def evaluate_three_tier_db_architecture(opts \\ %{}) do
-    snap_path = Map.get(opts, :snapshot_path, @default_snapshot_path)
-    wal_path = Map.get(opts, :disk_log_path, @default_disk_log_path)
+    snap_path = Map.get(opts, :snapshot_path, snapshot_path())
+    wal_path = Map.get(opts, :disk_log_path, disk_log_path())
     ets_active = :ets.whereis(:frontier_doc_registry) != :undefined
     snap_exists = File.exists?(snap_path)
     wal_exists = File.exists?(wal_path)

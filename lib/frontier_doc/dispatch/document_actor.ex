@@ -118,130 +118,11 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
 
   @impl true
   def handle_call({:sign_and_broadcast, mandate, doc, target_units, expected_fp}, _from, state) do
-    parent_id = Map.get(doc, :parent_doc_id)
-    parent_rec = if is_binary(parent_id) and parent_id != "", do: Map.get(state.documents, parent_id), else: nil
-    parent_broadcasted = parent_rec != nil and parent_rec.status == :broadcasted
-
-    existing_children_sum =
-      if is_binary(parent_id) and parent_id != "" do
-        state.documents
-        |> Map.values()
-        |> Enum.filter(fn d -> Map.get(d, :parent_doc_id) == parent_id and d.status == :broadcasted end)
-        |> Enum.reduce(0, fn d, acc -> acc + Map.get(d, :amount_sesterces, 0) end)
-      else
-        0
-      end
-
-    graph_check =
-      if is_nil(parent_id) or parent_id == "" do
-        :ok
-      else
-        FrontierGate.verify_doc_graph(doc, parent_rec, parent_broadcasted, existing_children_sum)
-      end
-    dlp_check = FrontierGate.verify_clearance_and_dlp(mandate, doc)
-
-    existing_fps =
-      state.documents
-      |> Map.values()
-      |> Enum.filter(fn d -> d.status == :broadcasted and d.doc_id != doc.doc_id end)
-      |> Enum.map(fn d -> get_in(d, [:frontier_receipt, :canonical_fingerprint]) || "" end)
-
-    cand_fp = FrontierGate.compute_fingerprint(doc)
-    sem_check = FrontierGate.verify_idempotency_and_semantics(cand_fp, existing_fps)
-
-    gate_result =
-      case {graph_check, dlp_check, sem_check} do
-        {:ok, :ok, :ok} ->
-          FrontierGate.verify_and_sign(mandate, doc, expected_fp, target_units)
-
-        _ ->
-          g_errs = case graph_check do {:quarantine, e} -> e; _ -> [] end
-          d_errs = case dlp_check do {:quarantine, e} -> e; _ -> [] end
-          s_errs = case sem_check do {:quarantine, e} -> e; _ -> [] end
-          {:quarantine, g_errs ++ d_errs ++ s_errs}
-      end
-
-    case gate_result do
-      {:ok, frontier_receipt} ->
-        deliveries =
-          Map.new(target_units, fn unit ->
-            {unit,
-             %{
-               unit_code: unit,
-               status: :pending_ack,
-               official_name: nil,
-               comment: nil,
-               updated_at_ms: nil,
-               agent_review: build_province_agent_review(unit, doc)
-             }}
-          end)
-
-        record = %{
-          doc_id: doc.doc_id,
-          title: doc.title,
-          amount_sesterces: doc.amount_sesterces,
-          payload: doc.payload,
-          parent_doc_id: parent_id,
-          classification: Map.get(doc, :classification, :internal_use),
-          legal_hold: Map.get(doc, :legal_hold, false),
-          sla_policy: Map.get(doc, :sla_policy, %{ack_sla_hours: 24, retention_years: 10}),
-          mandate: mandate,
-          status: :broadcasted,
-          frontier_receipt: frontier_receipt,
-          deliveries: deliveries,
-          quorum_met: false,
-          created_at_ms: System.system_time(:millisecond)
-        }
-
-        Enum.each(target_units, fn unit ->
-          Registry.dispatch(FrontierDoc.EventBus, {:inbox, unit}, fn entries ->
-            for {pid, _} <- entries, do: send(pid, {:new_dispatched_document, record})
-          end)
-        end)
-
-        sync_ets(doc.doc_id, record)
-
-        new_state =
-          state
-          |> put_in([:documents, doc.doc_id], record)
-          |> append_audit_entry("DISPATCH_BROADCASTED", doc.doc_id, mandate.signer_name, %{
-            signature: frontier_receipt.signature_sha256,
-            fingerprint: frontier_receipt.canonical_fingerprint,
-            targets: target_units,
-            parent_doc_id: parent_id
-          })
-          |> persist_state_snapshot()
-
-        {:reply, {:ok, record}, new_state}
-
-      {:quarantine, violations} ->
-        quarantined_record = %{
-          doc_id: doc.doc_id,
-          title: doc.title,
-          amount_sesterces: doc.amount_sesterces,
-          payload: doc.payload,
-          parent_doc_id: parent_id,
-          classification: Map.get(doc, :classification, :internal_use),
-          legal_hold: false,
-          mandate: mandate,
-          status: :quarantined,
-          violations: violations,
-          deliveries: %{},
-          quorum_met: false,
-          created_at_ms: System.system_time(:millisecond)
-        }
-
-        sync_ets(doc.doc_id, quarantined_record)
-
-        new_state =
-          state
-          |> put_in([:documents, doc.doc_id], quarantined_record)
-          |> append_audit_entry("DISPATCH_QUARANTINED", doc.doc_id, mandate.signer_name, %{
-            violations: Enum.map(violations, & &1.regulation_code)
-          })
-          |> persist_state_snapshot()
-
-        {:reply, {:quarantine, quarantined_record}, new_state}
+    try do
+      do_sign_and_broadcast(mandate, doc, target_units, expected_fp, state)
+    catch
+      :throw, {:storage_error, reason} ->
+        {:reply, {:error, reason}, state}
     end
   end
 
@@ -551,9 +432,25 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
     end
   end
 
+  # Запись в горячий ETS-кэш и в выбранный адаптер хранилища.
+  #
+  # При FRONTIER_STORAGE=postgres документ обязан попасть в
+  # edms_bitemporal_ast_nodes; если адаптер вернул ошибку — мутация
+  # отклоняется (Fail-Closed), тихого отката в :ets нет.
+  # Порядок важен: сначала durable-запись в адаптер, и только при успехе —
+  # обновление горячего ETS-кэша. При сбое БД ETS НЕ обновляется, иначе в
+  # памяти осталась бы фантомная запись, которой нет в хранилище.
   defp sync_ets(doc_id, record) do
-    if Process.whereis(__MODULE__) == self() and :ets.whereis(@ets_table) != :undefined do
-      :ets.insert(@ets_table, {doc_id, record})
+    case FrontierDoc.Storage.Adapter.persist(doc_id, record) do
+      :ok ->
+        if Process.whereis(__MODULE__) == self() and :ets.whereis(@ets_table) != :undefined do
+          :ets.insert(@ets_table, {doc_id, record})
+        end
+
+        :ok
+
+      {:error, reason} ->
+        {:error, reason}
     end
   end
 
@@ -605,5 +502,137 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
     end
 
     state
+  end
+  defp do_sign_and_broadcast(mandate, doc, target_units, expected_fp, state) do
+    parent_id = Map.get(doc, :parent_doc_id)
+    parent_rec = if is_binary(parent_id) and parent_id != "", do: Map.get(state.documents, parent_id), else: nil
+    parent_broadcasted = parent_rec != nil and parent_rec.status == :broadcasted
+
+    existing_children_sum =
+      if is_binary(parent_id) and parent_id != "" do
+        state.documents
+        |> Map.values()
+        |> Enum.filter(fn d -> Map.get(d, :parent_doc_id) == parent_id and d.status == :broadcasted end)
+        |> Enum.reduce(0, fn d, acc -> acc + Map.get(d, :amount_sesterces, 0) end)
+      else
+        0
+      end
+
+    graph_check =
+      if is_nil(parent_id) or parent_id == "" do
+        :ok
+      else
+        FrontierGate.verify_doc_graph(doc, parent_rec, parent_broadcasted, existing_children_sum)
+      end
+    dlp_check = FrontierGate.verify_clearance_and_dlp(mandate, doc)
+
+    existing_fps =
+      state.documents
+      |> Map.values()
+      |> Enum.filter(fn d -> d.status == :broadcasted and d.doc_id != doc.doc_id end)
+      |> Enum.map(fn d -> get_in(d, [:frontier_receipt, :canonical_fingerprint]) || "" end)
+
+    cand_fp = FrontierGate.compute_fingerprint(doc)
+    sem_check = FrontierGate.verify_idempotency_and_semantics(cand_fp, existing_fps)
+
+    gate_result =
+      case {graph_check, dlp_check, sem_check} do
+        {:ok, :ok, :ok} ->
+          FrontierGate.verify_and_sign(mandate, doc, expected_fp, target_units)
+
+        _ ->
+          g_errs = case graph_check do {:quarantine, e} -> e; _ -> [] end
+          d_errs = case dlp_check do {:quarantine, e} -> e; _ -> [] end
+          s_errs = case sem_check do {:quarantine, e} -> e; _ -> [] end
+          {:quarantine, g_errs ++ d_errs ++ s_errs}
+      end
+
+    case gate_result do
+      {:ok, frontier_receipt} ->
+        deliveries =
+          Map.new(target_units, fn unit ->
+            {unit,
+             %{
+               unit_code: unit,
+               status: :pending_ack,
+               official_name: nil,
+               comment: nil,
+               updated_at_ms: nil,
+               agent_review: build_province_agent_review(unit, doc)
+             }}
+          end)
+
+        record = %{
+          doc_id: doc.doc_id,
+          title: doc.title,
+          amount_sesterces: doc.amount_sesterces,
+          payload: doc.payload,
+          parent_doc_id: parent_id,
+          classification: Map.get(doc, :classification, :internal_use),
+          legal_hold: Map.get(doc, :legal_hold, false),
+          sla_policy: Map.get(doc, :sla_policy, %{ack_sla_hours: 24, retention_years: 10}),
+          mandate: mandate,
+          status: :broadcasted,
+          frontier_receipt: frontier_receipt,
+          deliveries: deliveries,
+          quorum_met: false,
+          created_at_ms: System.system_time(:millisecond)
+        }
+
+        Enum.each(target_units, fn unit ->
+          Registry.dispatch(FrontierDoc.EventBus, {:inbox, unit}, fn entries ->
+            for {pid, _} <- entries, do: send(pid, {:new_dispatched_document, record})
+          end)
+        end)
+
+        # Fail-Closed: при сбое хранилища не коммитим состояние актора
+        # и возвращаем ошибку наружу (router отдаёт HTTP 503).
+        case sync_ets(doc.doc_id, record) do
+          :ok -> :ok
+          {:error, reason} -> throw({:storage_error, reason})
+        end
+
+        new_state =
+          state
+          |> put_in([:documents, doc.doc_id], record)
+          |> append_audit_entry("DISPATCH_BROADCASTED", doc.doc_id, mandate.signer_name, %{
+            signature: frontier_receipt.signature_sha256,
+            fingerprint: frontier_receipt.canonical_fingerprint,
+            targets: target_units,
+            parent_doc_id: parent_id
+          })
+          |> persist_state_snapshot()
+
+        {:reply, {:ok, record}, new_state}
+
+      {:quarantine, violations} ->
+        quarantined_record = %{
+          doc_id: doc.doc_id,
+          title: doc.title,
+          amount_sesterces: doc.amount_sesterces,
+          payload: doc.payload,
+          parent_doc_id: parent_id,
+          classification: Map.get(doc, :classification, :internal_use),
+          legal_hold: false,
+          mandate: mandate,
+          status: :quarantined,
+          violations: violations,
+          deliveries: %{},
+          quorum_met: false,
+          created_at_ms: System.system_time(:millisecond)
+        }
+
+        sync_ets(doc.doc_id, quarantined_record)
+
+        new_state =
+          state
+          |> put_in([:documents, doc.doc_id], quarantined_record)
+          |> append_audit_entry("DISPATCH_QUARANTINED", doc.doc_id, mandate.signer_name, %{
+            violations: Enum.map(violations, & &1.regulation_code)
+          })
+          |> persist_state_snapshot()
+
+        {:reply, {:quarantine, quarantined_record}, new_state}
+    end
   end
 end

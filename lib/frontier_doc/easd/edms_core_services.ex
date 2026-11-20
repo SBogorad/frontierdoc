@@ -155,7 +155,11 @@ defmodule FrontierDoc.Easd.EdmsCoreServices do
     rows_xml =
       participants
       |> Enum.map(fn p ->
-        "<w:p><w:r><w:t>#{p.name} | Роль: #{p.meeting_role} | Статус: #{p.rsvp_status} (#{p.rsvp_ts})</w:t></w:r></w:p>"
+        name = xml_escape(p.name)
+        role = xml_escape(p.meeting_role)
+        status = xml_escape(p.rsvp_status)
+        ts = xml_escape(p.rsvp_ts)
+        "<w:p><w:r><w:t>#{name} | Роль: #{role} | Статус: #{status} (#{ts})</w:t></w:r></w:p>"
       end)
       |> Enum.join("\n")
 
@@ -163,7 +167,7 @@ defmodule FrontierDoc.Easd.EdmsCoreServices do
     <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
     <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
       <w:body>
-        <w:p><w:r><w:t>ЛИСТ УЧАСТНИКОВ СОВЕЩАНИЯ #{meeting_id} (к РК #{rk_number})</w:t></w:r></w:p>
+        <w:p><w:r><w:t>ЛИСТ УЧАСТНИКОВ СОВЕЩАНИЯ #{xml_escape(meeting_id)} (к РК #{xml_escape(rk_number)})</w:t></w:r></w:p>
         #{rows_xml}
       </w:body>
     </w:document>
@@ -186,42 +190,7 @@ defmodule FrontierDoc.Easd.EdmsCoreServices do
   непосредственно в оперативной памяти с помощью стандартного модуля Erlang `:zip.create/3` без внешних зависимостей.
   """
   def export_meeting_participants_docx(%{meeting_id: meeting_id, rk_number: rk_number, participants: participants}) do
-    content_types_xml = ~s(<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-  <Default Extension="xml" ContentType="application/xml"/>
-  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
-</Types>)
-
-    rels_xml = ~s(<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
-</Relationships>)
-
-    rows_xml =
-      participants
-      |> Enum.map(fn p ->
-        "<w:p><w:r><w:t>#{p.name} | Роль: #{p.meeting_role} | Статус: #{p.rsvp_status} (#{p.rsvp_ts})</w:t></w:r></w:p>"
-      end)
-      |> Enum.join("\n")
-
-    document_xml = ~s"""
-    <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-    <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-      <w:body>
-        <w:p><w:r><w:t>ЛИСТ УЧАСТНИКОВ СОВЕЩАНИЯ #{meeting_id} (к РК #{rk_number})</w:t></w:r></w:p>
-        #{rows_xml}
-      </w:body>
-    </w:document>
-    """
-
-    files = [
-      {~c"[Content_Types].xml", content_types_xml},
-      {~c"_rels/.rels", rels_xml},
-      {~c"word/document.xml", document_xml}
-    ]
-
-    {:ok, {_filename, zip_binary}} = :zip.create(~c"meeting_participants.docx", files, [:memory])
+    {:ok, zip_binary} = meeting_participants_docx_binary(meeting_id, rk_number, participants)
     sha256 = :crypto.hash(:sha256, zip_binary) |> Base.encode16(case: :lower)
 
     %{
@@ -281,4 +250,14 @@ defmodule FrontierDoc.Easd.EdmsCoreServices do
       ]
     }
   end
+  defp xml_escape(val) do
+    val
+    |> to_string()
+    |> String.replace("&", "&amp;")
+    |> String.replace("<", "&lt;")
+    |> String.replace(">", "&gt;")
+    |> String.replace("\"", "&quot;")
+    |> String.replace("'", "&apos;")
+  end
+
 end

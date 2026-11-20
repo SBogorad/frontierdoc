@@ -60,3 +60,7 @@ pub fn is_sync_frame(payload: String) -> Bool {
   string.contains(payload, "EDMS_SYNC_FRAME")
   || string.contains(payload, "edms_sync")
 }
+
+/// Параметр адресной строки (для автотестов экранов).
+@external(javascript, "./sse_ffi.mjs", "query")
+pub fn query(name: String) -> String

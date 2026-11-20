@@ -52,3 +52,12 @@ export function disabled() {
     return false;
   }
 }
+
+// Параметр из адресной строки — для автотестов экранов (?open=DOC-1, ?form=1).
+export function query(name) {
+  try {
+    return new URLSearchParams(window.location.search).get(name) || "";
+  } catch (e) {
+    return "";
+  }
+}

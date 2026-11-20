@@ -7,6 +7,7 @@ import gleam/dict.{type Dict}
 import gleam/dynamic/decode
 import gleam/json
 import gleam/result
+import gleam/string
 import lustre/effect.{type Effect}
 import rsvp
 
@@ -28,6 +29,7 @@ pub type State {
     documents: List(Document),
     roles: List(#(String, String)),
     chain_verified: Int,
+    storage_adapter: String,
   )
 }
 
@@ -57,7 +59,7 @@ pub fn needs_action(status: String) -> Bool {
 
 // ─── Декодеры ────────────────────────────────────────────────────────────────
 
-fn decode_document() -> decode.Decoder(Document) {
+pub fn decode_document() -> decode.Decoder(Document) {
   use id <- decode.field("doc_id", decode.string)
   use title <- decode.field("title", decode.string)
   use status <- decode.field("status", decode.string)
@@ -88,7 +90,7 @@ fn decode_document() -> decode.Decoder(Document) {
   ))
 }
 
-fn decode_state() -> decode.Decoder(State) {
+pub fn decode_state() -> decode.Decoder(State) {
   use documents <- decode.field("documents", decode.list(decode_document()))
   // roles приходит словарём: ключ роли -> объект с полем title.
   use roles <- decode.field(
@@ -99,11 +101,13 @@ fn decode_state() -> decode.Decoder(State) {
     "audit_chain",
     decode.at(["verified_entries"], decode.int),
   )
+  use adapter <- decode.field("storage_adapter", decode.string)
 
   decode.success(State(
     documents: documents,
     roles: dict.to_list(roles),
     chain_verified: chain,
+    storage_adapter: adapter,
   ))
 }
 
@@ -177,7 +181,7 @@ fn decode_participant() -> decode.Decoder(Participant) {
   decode.success(Participant(name: name, role: role, status: status))
 }
 
-fn decode_meeting() -> decode.Decoder(Meeting) {
+pub fn decode_meeting() -> decode.Decoder(Meeting) {
   use id <- decode.field("meeting_id", decode.string)
   use status <- decode.field("status", decode.string)
   use violations <- decode.field("violations", decode.list(decode.string))
@@ -239,7 +243,7 @@ fn decode_vacation_request() -> decode.Decoder(VacationRequest) {
   ))
 }
 
-fn decode_vacations() -> decode.Decoder(Vacations) {
+pub fn decode_vacations() -> decode.Decoder(Vacations) {
   use status <- decode.field("status", decode.string)
   use violations <- decode.field("violations", decode.list(decode.string))
   use requests <- decode.field(
@@ -260,6 +264,159 @@ pub fn load_vacations(
     "/api/vacations",
     rsvp.expect_json(decode_vacations(), fn(result) {
       on_result(map_error(result))
+    }),
+  )
+}
+
+// ─── Создание документа (Задача 52.1) ───────────────────────────────────────
+
+/// Результат прохождения турникета 32 фронтиров.
+pub type DispatchResult {
+  DispatchResult(
+    allowed: Bool,
+    doc_id: String,
+    reason_codes: List(String),
+    hint: String,
+  )
+}
+
+pub fn decode_dispatch() -> decode.Decoder(DispatchResult) {
+  use allowed <- decode.field("allowed", decode.bool)
+  use doc_id <- decode.field("doc_id", decode.string)
+  use codes <- decode.field("reason_codes", decode.list(decode.string))
+  use hint <- decode.field("hint", decode.string)
+
+  decode.success(DispatchResult(
+    allowed: allowed,
+    doc_id: doc_id,
+    reason_codes: codes,
+    hint: hint,
+  ))
+}
+
+/// Отправляет новый документ. Сервер прогоняет его через все фронтиры и
+/// возвращает вердикт: ALLOW либо список reason_codes для исправления.
+pub fn create_document(
+  title: String,
+  home_unit: String,
+  amount: Int,
+  body_text: String,
+  actor_kind: String,
+  on_result: fn(Result(DispatchResult, ApiError)) -> msg,
+) -> Effect(msg) {
+  let body_json =
+    json.object([
+      #("title", json.string(title)),
+      #("home_unit", json.string(home_unit)),
+      #("amount_sesterces", json.int(amount)),
+      #("body_text", json.string(body_text)),
+      #("actor_kind", json.string(actor_kind)),
+    ])
+
+  rsvp.post(
+    "/api/dispatch",
+    body_json,
+    rsvp.expect_json(decode_dispatch(), fn(result) {
+      on_result(map_error(result))
+    }),
+  )
+}
+
+// ─── Подача заявки на отпуск (Задача 52.2) ──────────────────────────────────
+
+pub type VacationDecision {
+  VacationDecision(allowed: Bool, reason_codes: List(String))
+}
+
+pub fn decode_vacation_decision() -> decode.Decoder(VacationDecision) {
+  use allowed <- decode.field("allowed", decode.bool)
+  use codes <- decode.field("reason_codes", decode.list(decode.string))
+
+  decode.success(VacationDecision(allowed: allowed, reason_codes: codes))
+}
+
+pub fn request_vacation(
+  employee: String,
+  start_day: Int,
+  end_day: Int,
+  deputy: String,
+  on_result: fn(Result(VacationDecision, ApiError)) -> msg,
+) -> Effect(msg) {
+  let body_json =
+    json.object([
+      #("employee", json.string(employee)),
+      #("start_day", json.int(start_day)),
+      #("end_day", json.int(end_day)),
+      #("deputy", json.string(deputy)),
+    ])
+
+  rsvp.post(
+    "/api/vacations",
+    body_json,
+    rsvp.expect_json(decode_vacation_decision(), fn(result) {
+      on_result(map_error(result))
+    }),
+  )
+}
+
+// ─── Вложения (Задача 52.1.3) ────────────────────────────────────────────────
+
+pub type Attachment {
+  Attachment(att_id: String, filename: String, size: Int, sha256: String)
+}
+
+fn decode_attachment() -> decode.Decoder(Attachment) {
+  use att_id <- decode.field("att_id", decode.string)
+  use filename <- decode.field("filename", decode.string)
+  use size <- decode.field("size", decode.int)
+  use sha <- decode.field("sha256", decode.string)
+
+  decode.success(Attachment(
+    att_id: att_id,
+    filename: filename,
+    size: size,
+    sha256: sha,
+  ))
+}
+
+pub fn decode_attachments() -> decode.Decoder(List(Attachment)) {
+  use items <- decode.field("attachments", decode.list(decode_attachment()))
+  decode.success(items)
+}
+
+pub fn load_attachments(
+  doc_id: String,
+  on_result: fn(Result(List(Attachment), ApiError)) -> msg,
+) -> Effect(msg) {
+  rsvp.get(
+    "/api/documents/" <> doc_id <> "/attachments",
+    rsvp.expect_json(decode_attachments(), fn(result) {
+      on_result(map_error(result))
+    }),
+  )
+}
+
+/// Короткий вид SHA-256 для карточки: первые 12 символов.
+pub fn short_sha(sha: String) -> String {
+  case string.length(sha) > 12 {
+    True -> string.slice(sha, 0, 12) <> "…"
+    False -> sha
+  }
+}
+
+// ─── Сброс демо-стенда (Задача 52.3) ────────────────────────────────────────
+
+pub fn reset_demo(
+  on_result: fn(Result(String, ApiError)) -> msg,
+) -> Effect(msg) {
+  rsvp.post(
+    "/api/demo/reset",
+    json.object([]),
+    rsvp.expect_json(decode.dict(decode.string, decode.string), fn(result) {
+      on_result(case result {
+        Ok(_) -> Ok("сброшено")
+        Error(_) -> Error(Rejected(0, "сброс не выполнен"))
+      })
     }),
   )
 }

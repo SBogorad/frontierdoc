@@ -1,8 +1,8 @@
 {
-  "version": "v51.0.0",
-  "tree_sha256": "297e757421fc03ff7ad586dc380775637ef975f42cb3ece39d4e5ca2010fd434",
-  "artifact_sha256": "297e757421fc03ff7ad586dc380775637ef975f42cb3ece39d4e5ca2010fd434",
-  "parent_artifact_sha256": "355cdc01c4c61f87cacd35e2e27123e15c1d829c50576adf9ec7f236b9930b24",
+  "version": "v52.2.0",
+  "tree_sha256": "95496553cd1cec1c5ab4e83edd9ad728d484a8a4711e48617a57a7f76d622a74",
+  "artifact_sha256": "95496553cd1cec1c5ab4e83edd9ad728d484a8a4711e48617a57a7f76d622a74",
+  "parent_artifact_sha256": "2346d7c4424f538dce67db2ab7c0918c36c3496ed358ab58b5d2969a8d999dd0",
   "builder_agent_id": "zed-deepseek-v4.1-flash@omarchy-linux",
   "gleam_version": "gleam 1.19.2",
   "elixir_version": "1.18.2",
@@ -10,8 +10,7 @@
   "gleam_tests": 91,
   "elixir_tests": 27,
   "mutation_score": "93/93",
-  "lustre_bundle_bytes": 91061,
-  "built_at_utc": "2026-11-19T09:22:48Z",
-  "zip_sha256": "",
+  "lustre_bundle_bytes": 128941,
+  "built_at_utc": "2026-11-20T05:08:29Z",
   "hash_algorithm": "sha256"
 }

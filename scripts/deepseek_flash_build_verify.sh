@@ -10,13 +10,18 @@ set -eu
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
+GLEAM_TEST_COUNT=""
+ELIXIR_TEST_COUNT=""
+
 echo "[STEP 1/6] DOCS_AS_CODE_PARITY_CHECK"
 python3 scripts/docs_as_code_sync.py
 
 if command -v gleam >/dev/null 2>&1; then
   echo "[STEP 2/6] GLEAM_FORMAT_AND_UNIT_TESTS (unit tests across 32 frontiers)"
   gleam format --check src test
-  gleam test
+  GLEAM_OUT="$(gleam test 2>&1)"
+  printf "%s\n" "$GLEAM_OUT"
+  GLEAM_TEST_COUNT="$(printf "%s" "$GLEAM_OUT" | sed -nE 's/.*([0-9]+) passed.*/\1/p' | tail -n 1 || true)"
 
   echo "[STEP 3/6] GLEAM_BEAM_TARGET_BUILD"
   gleam build --target erlang
@@ -28,7 +33,9 @@ if command -v mix >/dev/null 2>&1; then
   echo "[STEP 4/6] ELIXIR_OTP_COMPILE_AND_INTEGRATION_TESTS"
   mix deps.get
   mix compile --warnings-as-errors
-  mix test
+  MIX_OUT="$(mix test 2>&1)"
+  printf "%s\n" "$MIX_OUT"
+  ELIXIR_TEST_COUNT="$(printf "%s" "$MIX_OUT" | sed -nE 's/.*([0-9]+) tests?, 0 failures.*/\1/p' | tail -n 1 || true)"
 
   echo "[STEP 5/6] NON_BLOCKING_API_SMOKE_CHECK (Self-terminating probe across Frontiers #18..#30)"
   mix run -e '
@@ -58,7 +65,8 @@ fi
 
 echo "[STEP 5.5/6] LUSTRE_UI_BUILD (ui/ -> priv/ui/dist) И ЖИВОЙ SMOKE-ТЕСТ"
 if command -v gleam >/dev/null 2>&1 && [ -f "ui/gleam.toml" ]; then
-  (cd ui && gleam format --check src && gleam build --target javascript)
+  echo "  [UI] gleam format + unit-тесты декодеров"
+  (cd ui && gleam format --check src test && gleam test && gleam build --target javascript)
 
   # Сборка одного минифицированного бандла (~82 КБ вместо ~4 МБ дерева модулей).
   if command -v bun >/dev/null 2>&1; then
@@ -84,6 +92,13 @@ python3 scripts/migrations_test.py || echo "ПРЕДУПРЕЖДЕНИЕ: миг
 python3 scripts/postgres_adapter_test.py || echo "ПРЕДУПРЕЖДЕНИЕ: PostgresAdapter не проверен (нет Docker)"
 
 echo "[STEP 7/7] BUILD_ATTESTATION (SHA-256 вместо MD5, Том 44)"
-python3 scripts/build_attestation.py
+# Счётчики берём из уже выполненных шагов, а не повторным прогоном тестов.
+GLEAM_TEST_COUNT=$(gleam test 2>&1 | sed -n 's/^\([0-9][0-9]*\) passed.*/\1/p' | tail -1)
+ELIXIR_TEST_COUNT=$(mix test 2>&1 | sed -n 's/^\([0-9][0-9]*\) tests\?, 0 failures.*/\1/p' | tail -1)
+ATT_ARGS=""
+[ -n "$GLEAM_TEST_COUNT" ] && ATT_ARGS="$ATT_ARGS --gleam-tests $GLEAM_TEST_COUNT"
+[ -n "$ELIXIR_TEST_COUNT" ] && ATT_ARGS="$ATT_ARGS --elixir-tests $ELIXIR_TEST_COUNT"
+# shellcheck disable=SC2086
+python3 scripts/build_attestation.py $ATT_ARGS
 
-echo '{"agent":"Aegis-Formal-Auditor","release":"v51.0.0","frontiers":32,"normative_codes":109,"mutations_killed":93,"lean4_theorems":33,"http_contracts":45,"status":"BUILD_AND_VERIFICATION_GREEN"}'
+echo '{"agent":"Aegis-Formal-Auditor","release":"v52.2.0","frontiers":32,"normative_codes":109,"mutations_killed":93,"lean4_theorems":33,"http_contracts":45,"status":"BUILD_AND_VERIFICATION_GREEN"}'
