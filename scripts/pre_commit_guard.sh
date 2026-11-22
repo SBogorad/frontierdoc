@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Детерминированный охранный скрипт перед коммитом (Pre-Commit Guard v53.2.2)
+# Детерминированный охранный скрипт перед коммитом (Pre-Commit Guard, FrontierDoc)
 set -eu
 
 echo "=== [GUARD 0/5] Проверка связности «Документация как код» (SPEC.md <-> Gleam <-> Tests) и корпуса мутаций ==="
@@ -8,7 +8,10 @@ python3 scripts/mutation_verify.py
 python3 scripts/contract_fuzzer.py
 
 echo "=== [GUARD 0.2/5] Ed25519 BuildAttestation (Fail-Closed, задача 53.1) ==="
-python3 scripts/verify_attestation.py --expected-parent-sha256 7e12e90ee05a7fafc6a3ffe73cf70c15a164d5b6a2f4aef5c24bff6328164c53
+# Родитель цепочки релизов меняется с каждым выпуском; переопределяется через окружение,
+# чтобы охранник не оставался привязанным к ARCHIVE v53.2.2.
+EXPECTED_PARENT="${FRONTIERDOC_EXPECTED_PARENT_SHA256:-035a37c049cb93e06b5313cb590770d65f7bd059e0c6d3b497fc3ac2a3deb96a}"
+python3 scripts/verify_attestation.py --expected-parent-sha256 "$EXPECTED_PARENT"
 python3 scripts/attestation_negative_tests.py
 
 echo "=== [GUARD 0.5/5] Проверка отсутствия отладочного мусора и дубликата UI ==="

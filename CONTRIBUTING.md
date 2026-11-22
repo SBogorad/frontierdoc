@@ -34,6 +34,18 @@ python3 scripts/e2e_zero_server.py
 python3 scripts/e2e_lustre_app.py
 ```
 
+Релизный архив собирается детерминированно и только после аттестации:
+
+```sh
+python3 scripts/build_attestation.py --parent <SHA-256 предыдущего архива> \
+  --gleam-tests <n> --elixir-tests <n>
+python3 scripts/build_release_zip.py --write-sha256
+```
+
+Порядок важен: архив содержит `build_attestation.json`, поэтому любая правка
+исходников после аттестации требует повторить оба шага. Хеш архива публикуется
+рядом отдельным файлом `<архив>.sha256` и внутрь архива не пишется.
+
 Если менялись артефакты или аттестация:
 
 ```sh

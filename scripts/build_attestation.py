@@ -47,9 +47,11 @@ def sha256_file(path: Path) -> str:
 
 
 def read_version() -> str:
-    src = (ROOT / "scripts" / "deepseek_flash_build_verify.sh").read_text(encoding="utf-8")
-    m = re.search(r'"release":"(v[0-9.]+)"', src)
-    return m.group(1) if m else "unknown"
+    # Единственный источник версии — файл VERSION (он же читает router).
+    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    if not version:
+        raise SystemExit("VERSION пуст: укажите версию релиза")
+    return version if version.startswith("v") else f"v{version}"
 
 
 def tool_version(cmd: list[str]) -> str:
@@ -114,13 +116,13 @@ def count_mutations() -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    # Родитель — фактический SHA-256 принятого HEAD v53.2.1 (карточка №78).
+    # Родитель — фактический SHA-256 принятого HEAD v53.2.2 (карточка №85).
     ap.add_argument("--elixir-tests", type=int, default=None, help="Число Elixir-тестов (из конвейера)")
     ap.add_argument("--gleam-tests", type=int, default=None, help="Число Gleam-тестов (из конвейера)")
     ap.add_argument(
         "--parent",
-        default="7e12e90ee05a7fafc6a3ffe73cf70c15a164d5b6a2f4aef5c24bff6328164c53",
-        help="SHA-256 родительского артефакта",
+        default=os.environ.get("FRONTIERDOC_PARENT_SHA256", ""),
+        help="SHA-256 родительского архива (или переменная FRONTIERDOC_PARENT_SHA256)",
     )
     ap.add_argument(
         "--apk",
@@ -128,6 +130,11 @@ def main() -> int:
         help="Путь к подписанному APK (в аттестацию попадает только SHA-256, не сам файл)",
     )
     args = ap.parse_args()
+
+    if not args.parent:
+        raise SystemExit(
+            "не задан родительский артефакт: укажите --parent или FRONTIERDOC_PARENT_SHA256"
+        )
 
     bundle = ROOT / "priv" / "ui" / "app.js"
     apk = Path(args.apk).expanduser()

@@ -107,10 +107,11 @@ echo "[STEP 7/7] BUILD_ATTESTATION (SHA-256 вместо MD5, Том 44)"
 # Счётчики берём из уже выполненных шагов, а не повторным прогоном тестов.
 GLEAM_TEST_COUNT=$(gleam test 2>&1 | sed -n 's/^\([0-9][0-9]*\) passed.*/\1/p' | tail -1)
 ELIXIR_TEST_COUNT=$(mix test 2>&1 | sed -n 's/^\([0-9][0-9]*\) tests\?, 0 failures.*/\1/p' | tail -1)
-ATT_ARGS=""
+ATT_ARGS="--parent ${FRONTIERDOC_PARENT_SHA256:?задайте SHA-256 родительского архива в FRONTIERDOC_PARENT_SHA256}"
 [ -n "$GLEAM_TEST_COUNT" ] && ATT_ARGS="$ATT_ARGS --gleam-tests $GLEAM_TEST_COUNT"
 [ -n "$ELIXIR_TEST_COUNT" ] && ATT_ARGS="$ATT_ARGS --elixir-tests $ELIXIR_TEST_COUNT"
 # shellcheck disable=SC2086
 python3 scripts/build_attestation.py $ATT_ARGS
 
-echo '{"agent":"Aegis-Formal-Auditor","release":"v53.2.2","frontiers":32,"normative_codes":109,"mutations_killed":93,"lean4_theorems":33,"http_contracts":47,"status":"BUILD_AND_VERIFICATION_GREEN"}'
+RELEASE_VERSION="$(cat VERSION)"
+echo "{\"agent\":\"Aegis-Formal-Auditor\",\"release\":\"v${RELEASE_VERSION}\",\"frontiers\":32,\"normative_codes\":109,\"mutations_killed\":93,\"lean4_theorems\":33,\"http_contracts\":47,\"status\":\"BUILD_AND_VERIFICATION_GREEN\"}"

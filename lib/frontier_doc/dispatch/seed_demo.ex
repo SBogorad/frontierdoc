@@ -152,7 +152,7 @@ defmodule FrontierDoc.Dispatch.SeedDemo do
 
     DocumentActor.sign_and_broadcast(server, clerk_assistant, doc4_ai_blocked, ["PROV-GALLIA"])
 
-    # 5. Прошение об отпуске: нулевая сумма удерживает документ в карантине турникета.
+    # 5. Прошение об отпуске: нулевая сумма удерживает документ в карантине проверки.
     doc5_blocked = %{
       doc_id: "DIR-UIC406-QUARANTINE",
       title:

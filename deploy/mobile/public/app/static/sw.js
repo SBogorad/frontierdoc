@@ -1,8 +1,9 @@
-/* FrontierDoc PWA Service Worker (v53.2.0)
- * Версионируемый офлайн-кэш. Статика — Cache-First, API-снимки — Network-First
- * с откатом на кэш и маркером X-Frontier-Offline-Cache: 1 (ATK-08: только
- * обезличенные агрегаты /api/state, /api/meetings, /api/vacations). */
-const CACHE = "frontierdoc-pwa-v53.2.0";
+/* FrontierDoc PWA Service Worker (v53.3.2)
+ * Версионируемый офлайн-кэш. Статика — Cache-First, навигация — Network-First
+ * с откатом на кэшированную оболочку, API-снимки — Network-First с откатом
+ * на кэш и маркером X-Frontier-Offline-Cache: 1 (ATK-08: только обезличенные
+ * агрегаты /api/state, /api/meetings, /api/vacations). */
+const CACHE = "frontierdoc-pwa-v53.3.2";
 
 const PRECACHE = [
   "/app",
@@ -11,6 +12,7 @@ const PRECACHE = [
   "/app/static/offline_rules.js",
   "/app/static/offline_shim.js",
   "/app/static/offline_state.json",
+  "/app/static/selftest.js",
   "/app/static/manifest.webmanifest",
   "/app/static/icons/icon.svg",
   "/app/static/icons/icon-192.png",
@@ -53,6 +55,35 @@ self.addEventListener("fetch", (event) => {
           return res;
         })
       )
+    );
+    return;
+  }
+
+  // Навигация: свежая оболочка при сети, при обрыве — кэшированный /app.
+  if (req.mode === "navigate") {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put("/app", copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() =>
+          caches.match("/app").then(
+            (cached) =>
+              cached ||
+              new Response(
+                '<!doctype html><html lang="ru"><meta charset="utf-8">' +
+                  "<title>FrontierDoc</title>" +
+                  '<body style="font-family:sans-serif;padding:24px">' +
+                  "<h1>FrontierDoc</h1><p>Офлайн-оболочка ещё не сохранена. " +
+                  "Откройте приложение один раз при наличии сети.</p></body></html>",
+                { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }
+              )
+          )
+        )
     );
     return;
   }

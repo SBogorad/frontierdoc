@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Детерминированная сборка release-архива FrontierDoc.
+
+Набор файлов совпадает с тем, что покрывает `source_tree_hash.py`, плюс корневые
+публичные документы (LICENSE, README.md, CONTRIBUTING.md, SECURITY.md). Поэтому
+`tree_sha256`, посчитанный по распакованному архиву, равен значению в
+`build_attestation.json`.
+
+Даты внутри архива фиксированы (SOURCE_DATE_EPOCH или 1980-01-01), порядок записей
+отсортирован, права фиксированы — повторная сборка даёт тот же SHA-256.
+
+Хеш самого архива внутрь архива не пишется: публикуйте его рядом отдельным файлом
+`<имя>.zip.sha256` (см. `--write-sha256`).
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import os
+import sys
+import zipfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_tree_hash import iter_source_files  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+PREFIX = "frontier-doc-cursus-publicus"
+EXTRA_TOP_FILES = ("LICENSE", "README.md", "CONTRIBUTING.md", "SECURITY.md", "build_attestation.json")
+DEFAULT_EPOCH = 315532800  # 1980-01-01T00:00:00Z — минимальная дата ZIP
+
+
+def collect_files() -> list[tuple[Path, str]]:
+    entries: dict[str, Path] = {}
+    for path in iter_source_files(ROOT):
+        entries[path.relative_to(ROOT).as_posix()] = path
+    for name in EXTRA_TOP_FILES:
+        path = ROOT / name
+        if path.is_file():
+            entries[name] = path
+    return [(entries[rel], rel) for rel in sorted(entries)]
+
+
+def build(destination: Path) -> tuple[int, str]:
+    epoch = int(os.environ.get("SOURCE_DATE_EPOCH", DEFAULT_EPOCH))
+    if epoch < DEFAULT_EPOCH:
+        epoch = DEFAULT_EPOCH
+    entries = collect_files()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for path, rel in entries:
+            info = zipfile.ZipInfo(f"{PREFIX}/{rel}", date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            info.create_system = 3
+            archive.writestr(info, path.read_bytes(), compresslevel=9)
+    digest = hashlib.sha256(destination.read_bytes()).hexdigest()
+    return len(entries), digest
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument(
+        "--output",
+        default="frontier_doc_open_enterprise_v53_3_2_russian_ui.zip",
+        help="Путь к архиву (по умолчанию — корень репозитория)",
+    )
+    ap.add_argument(
+        "--write-sha256",
+        action="store_true",
+        help="Записать рядом файл <архив>.sha256",
+    )
+    args = ap.parse_args()
+
+    destination = Path(args.output)
+    if not destination.is_absolute():
+        destination = ROOT / destination
+    count, digest = build(destination)
+    size = destination.stat().st_size
+    print(f"✅ {destination.name}: {count} файлов, {size} байт, sha256={digest}")
+    if args.write_sha256:
+        sidecar = destination.with_name(destination.name + ".sha256")
+        sidecar.write_text(f"{digest}  {destination.name}\n", encoding="utf-8")
+        print(f"✅ {sidecar.name}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

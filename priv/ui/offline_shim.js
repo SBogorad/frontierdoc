@@ -72,14 +72,38 @@
       });
   }
 
+  // v53.3.0 (карточка №85): пользовательские данные сохраняются, но справочники
+  // ролей/совещаний/отпусков обновляются из локального seed при смене релиза.
+  var PRESENTATION_VERSION = "53.3.2";
+
   function snapshot() {
     if (cached) return Promise.resolve(cached);
     return idbGet("snapshot").then(function (storedValue) {
       if (storedValue && storedValue.schema === "frontierdoc-offline-state-v1") {
-        cached = storedValue;
-        return cached;
+        if (storedValue.presentation_version === PRESENTATION_VERSION) {
+          cached = storedValue;
+          return cached;
+        }
+        return seed().then(function (fresh) {
+          if (fresh && fresh.state && fresh.state.roles) {
+            storedValue.state.roles = JSON.parse(JSON.stringify(fresh.state.roles));
+          }
+          if (fresh && fresh.meetings) {
+            storedValue.meetings = JSON.parse(JSON.stringify(fresh.meetings));
+          }
+          if (fresh && fresh.vacations) {
+            storedValue.vacations = JSON.parse(JSON.stringify(fresh.vacations));
+          }
+          storedValue.presentation_version = PRESENTATION_VERSION;
+          cached = storedValue;
+          return idbSet("snapshot", storedValue).then(function () { return storedValue; });
+        }).catch(function () {
+          cached = storedValue;
+          return storedValue;
+        });
       }
       return seed().then(function (fresh) {
+        fresh.presentation_version = PRESENTATION_VERSION;
         cached = fresh;
         return idbSet("snapshot", fresh).then(function () { return fresh; });
       });
@@ -171,6 +195,9 @@
       state.state.documents.unshift({
         doc_id: docId,
         title: input.title,
+        // v53.3.2 (P1): тело документа сохраняется на устройстве, иначе текст
+        // терялся после ответа «документ сохранён» и не попадал в очередь.
+        body_text: input.body_text,
         status: verdict.allowed ? "broadcasted" : "quarantined",
         amount_sesterces: input.amount_sesterces,
         deliveries: {},
@@ -192,7 +219,7 @@
           reason_codes: verdict.reason_codes,
           hint: verdict.allowed
             ? "Локальная проверка Gleam пройдена; документ сохранён на устройстве."
-            : "Локальный турникет отклонил документ: " + verdict.reason_codes.join(", "),
+            : "Проверяющий шлюз отклонил документ: " + verdict.reason_codes.join(", "),
           module_count: verdict.module_count,
         });
       });

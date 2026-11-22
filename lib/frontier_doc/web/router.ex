@@ -132,11 +132,17 @@ defmodule FrontierDoc.Web.Router do
     |> send_resp(200, render_console_html())
   end
 
+  @version_path Path.join([__DIR__, "..", "..", "..", "VERSION"])
+  @external_resource @version_path
+  @version @version_path
+            |> File.read!()
+            |> String.trim()
+
   get "/healthz" do
     {chain_status, chain_len} = DocumentActor.verify_audit_chain()
     json_resp(conn, 200, %{
       status: "healthy",
-      version: "53.0.0",
+      version: @version,
       beam_otp_release: to_string(:erlang.system_info(:otp_release)),
       merkle_chain_status: inspect(chain_status),
       verified_blocks: chain_len
@@ -937,7 +943,7 @@ defmodule FrontierDoc.Web.Router do
       openapi: "3.1.0",
       info: %{
         title: "FrontierDoc Enterprise Открытая СЭД, МЭДО/ФНС/B2B-Клиринг, Архив ЭПК, ECM & BPMS API",
-        version: "53.0.0",
+        version: @version,
         description: "TypeSpec-derived strict contract for Schemathesis property-based fuzzing across 32 Gleam frontiers (109 normative codes)"
       },
       paths: %{
@@ -1061,14 +1067,14 @@ defmodule FrontierDoc.Web.Router do
         "irs_settlement" ->
           %{
             type: :irs_settlement,
-            period: Map.get(params, "period", "709 AUC Q4"),
+            period: Map.get(params, "period", "1721 Q4"),
             contract_max: parse_int(Map.get(params, "contract_max"), 500_000)
           }
 
         _ ->
           %{
             type: :cui_capacity,
-            corridor: Map.get(params, "corridor", "Via Appia — Brundisium"),
+            corridor: Map.get(params, "corridor", "Санкт-Петербург — Шлиссельбург"),
             util_pct: parse_int(Map.get(params, "util_pct"), 75),
             headway_min: parse_int(Map.get(params, "headway_min"), 5)
           }

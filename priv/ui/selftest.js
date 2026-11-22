@@ -5,7 +5,7 @@
   if (window.__FRONTIER_SELFTEST_LOADED__) return;
   window.__FRONTIER_SELFTEST_LOADED__ = true;
 
-  var VERSION = "53.3.0";
+  var VERSION = "53.3.2";
   var PANEL_ID = "frontier-selftest-panel";
   var logs = [];
   var errors = [];
@@ -166,6 +166,9 @@
     },
     function () {
       return runStep(3, "Вкладки и уникальность ролей", function () {
+        var shell = q(".shell");
+        if (shell) shell.scrollTop = 0;
+        if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
         var headerBottom = rect(q(".header")).bottom;
         var headings = [];
         return (function next(i) {
@@ -175,6 +178,8 @@
           assert(tab, "нет вкладки " + label);
           tab.click();
           return wait(220).then(function () {
+            if (shell) shell.scrollTop = 0;
+            if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
             var h = q("h1.h1");
             var top = h ? rect(h).top : 0;
             headings.push({ tab: label, heading_top: Math.round(top), header_bottom: Math.round(headerBottom) });
@@ -204,7 +209,7 @@
           assert(rules && rules.module_count === 32, "в JS не 32 фронтира");
           var verdict = rules.verify({ title: "[TBD]", body_text: "черновик", amount_sesterces: 1000 });
           assert((verdict.reason_codes || []).indexOf("AI-ANTISLOP-SIGNAL") >= 0,
-            "локальная проверка не блокирует [TBD]: " + JSON.stringify(verdict.reason_codes || []));
+            "локальная проверка не блокирует незаполненный шаблон: " + JSON.stringify(verdict.reason_codes || []));
           var submit = byText(".drawer .action-primary", "Проверить и отправить");
           var ratio = submit ? contrast(getComputedStyle(submit).color, background(submit)) : 0;
           assert(ratio >= 4.5, "контраст кнопки отправки ниже 4.5:1 — " + ratio.toFixed(2));
@@ -212,7 +217,7 @@
           if (close) close.click();
           return {
             metrics: { modules: rules.module_count, blocked_codes: verdict.reason_codes, submit_contrast: Number(ratio.toFixed(2)) },
-            details: "B7: контраст кнопки; проверка [TBD] без записи в хранилище"
+            details: "B7: контраст кнопки; проверка незаполненного шаблона без записи в хранилище"
           };
         });
       });
@@ -265,8 +270,8 @@
     var box = panel.querySelector("[data-selftest-report]");
     summary.setAttribute("data-status", report.overall_status);
     summary.textContent = report.overall_status === "PASS"
-      ? "PASS " + report.steps.filter(function (s) { return s.status === "PASS"; }).length + "/5 · 0 ошибок"
-      : "FAIL: " + report.steps.filter(function (s) { return s.status === "FAIL"; }).map(function (s) { return s.id; }).join(", ") + " · ошибок " + report.errors.length;
+      ? "Проверка пройдена: " + report.steps.filter(function (s) { return s.status === "PASS"; }).length + " из 5 · 0 ошибок"
+      : "Не пройден шаг " + report.steps.filter(function (s) { return s.status === "FAIL"; }).map(function (s) { return s.id; }).join(", ") + " · ошибок " + report.errors.length;
     box.hidden = false;
     box.textContent = JSON.stringify(report, null, 2);
     if (focus && panel.scrollIntoView) {
@@ -277,6 +282,7 @@
   function makeReport() {
     return {
       app_version: VERSION,
+      data_contour: "clean-room-synthetic-telemetry-only",
       mode: window.FRONTIER_MODE || "unknown",
       viewport: window.innerWidth + "x" + window.innerHeight + " dpr " + (window.devicePixelRatio || 1),
       overall_status: "PASS",
@@ -297,6 +303,7 @@
       report.logs = logs.slice();
       report.errors = errors.slice();
       window.__FRONTIER_SELFTEST_REPORT__ = report;
+      ensurePanel();
       show(report, true);
       return report;
     });

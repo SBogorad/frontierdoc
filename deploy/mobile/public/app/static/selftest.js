@@ -5,7 +5,7 @@
   if (window.__FRONTIER_SELFTEST_LOADED__) return;
   window.__FRONTIER_SELFTEST_LOADED__ = true;
 
-  var VERSION = "53.2.2";
+  var VERSION = "53.3.2";
   var PANEL_ID = "frontier-selftest-panel";
   var logs = [];
   var errors = [];
@@ -166,6 +166,9 @@
     },
     function () {
       return runStep(3, "Вкладки и уникальность ролей", function () {
+        var shell = q(".shell");
+        if (shell) shell.scrollTop = 0;
+        if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
         var headerBottom = rect(q(".header")).bottom;
         var headings = [];
         return (function next(i) {
@@ -175,6 +178,8 @@
           assert(tab, "нет вкладки " + label);
           tab.click();
           return wait(220).then(function () {
+            if (shell) shell.scrollTop = 0;
+            if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
             var h = q("h1.h1");
             var top = h ? rect(h).top : 0;
             headings.push({ tab: label, heading_top: Math.round(top), header_bottom: Math.round(headerBottom) });
@@ -193,7 +198,7 @@
       });
     },
     function () {
-      return runStep(4, "Дровер и локальный турникет", function () {
+      return runStep(4, "Дровер и локальная проверка", function () {
         var openBtn = byText(".aside .action", "+ Новый документ");
         assert(openBtn, "нет кнопки «+ Новый документ»");
         openBtn.click();
@@ -204,15 +209,15 @@
           assert(rules && rules.module_count === 32, "в JS не 32 фронтира");
           var verdict = rules.verify({ title: "[TBD]", body_text: "черновик", amount_sesterces: 1000 });
           assert((verdict.reason_codes || []).indexOf("AI-ANTISLOP-SIGNAL") >= 0,
-            "турникет не блокирует [TBD]: " + JSON.stringify(verdict.reason_codes || []));
-          var submit = byText(".drawer .action-primary", "Отправить через турникет");
+            "локальная проверка не блокирует незаполненный шаблон: " + JSON.stringify(verdict.reason_codes || []));
+          var submit = byText(".drawer .action-primary", "Проверить и отправить");
           var ratio = submit ? contrast(getComputedStyle(submit).color, background(submit)) : 0;
           assert(ratio >= 4.5, "контраст кнопки отправки ниже 4.5:1 — " + ratio.toFixed(2));
           var close = q(".drawer .link-back");
           if (close) close.click();
           return {
             metrics: { modules: rules.module_count, blocked_codes: verdict.reason_codes, submit_contrast: Number(ratio.toFixed(2)) },
-            details: "B7: контраст кнопки; проверка [TBD] без записи в хранилище"
+            details: "B7: контраст кнопки; проверка незаполненного шаблона без записи в хранилище"
           };
         });
       });
@@ -258,22 +263,26 @@
     }
   ];
 
-  function show(report) {
+  function show(report, focus) {
     var panel = q("#" + PANEL_ID);
     if (!panel) return;
     var summary = panel.querySelector("[data-selftest-summary]");
     var box = panel.querySelector("[data-selftest-report]");
     summary.setAttribute("data-status", report.overall_status);
     summary.textContent = report.overall_status === "PASS"
-      ? "PASS " + report.steps.filter(function (s) { return s.status === "PASS"; }).length + "/5 · 0 ошибок"
-      : "FAIL: " + report.steps.filter(function (s) { return s.status === "FAIL"; }).map(function (s) { return s.id; }).join(", ") + " · ошибок " + report.errors.length;
+      ? "Проверка пройдена: " + report.steps.filter(function (s) { return s.status === "PASS"; }).length + " из 5 · 0 ошибок"
+      : "Не пройден шаг " + report.steps.filter(function (s) { return s.status === "FAIL"; }).map(function (s) { return s.id; }).join(", ") + " · ошибок " + report.errors.length;
     box.hidden = false;
     box.textContent = JSON.stringify(report, null, 2);
+    if (focus && panel.scrollIntoView) {
+      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
   }
 
   function makeReport() {
     return {
       app_version: VERSION,
+      data_contour: "clean-room-synthetic-telemetry-only",
       mode: window.FRONTIER_MODE || "unknown",
       viewport: window.innerWidth + "x" + window.innerHeight + " dpr " + (window.devicePixelRatio || 1),
       overall_status: "PASS",
@@ -286,7 +295,7 @@
     errors = [];
     var report = makeReport();
     var summary = q("#" + PANEL_ID + " [data-selftest-summary]");
-    if (summary) { summary.setAttribute("data-status", "RUN"); summary.textContent = "Идёт самопроверка…"; }
+    if (summary) { summary.setAttribute("data-status", "RUN"); summary.textContent = "Идёт проверка…"; }
     var chain = Promise.resolve();
     steps.forEach(function (fn) { chain = chain.then(fn).then(function (s) { report.steps.push(s); }); });
     return chain.then(function () {
@@ -294,7 +303,8 @@
       report.logs = logs.slice();
       report.errors = errors.slice();
       window.__FRONTIER_SELFTEST_REPORT__ = report;
-      show(report);
+      ensurePanel();
+      show(report, true);
       return report;
     });
   }
@@ -306,8 +316,8 @@
     panel.id = PANEL_ID;
     panel.className = "selftest-panel";
     panel.innerHTML =
-      '<div class="aside-title">Самопроверка UI</div>' +
-      '<button type="button" class="action action-secondary" data-selftest-run>Запустить самопроверку (Self-Test)</button>' +
+      '<div class="aside-title">Проверка работы приложения</div>' +
+      '<button type="button" class="action action-secondary" data-selftest-run>Запустить проверку работы приложения</button>' +
       '<div class="selftest-summary" data-selftest-summary data-status="IDLE">Не запускалась</div>' +
       '<pre class="selftest-report" data-selftest-report hidden></pre>' +
       '<div class="actions">' +
@@ -328,13 +338,16 @@
       var url = URL.createObjectURL(blob);
       var a = document.createElement("a");
       a.href = url;
-      a.download = "frontierdoc-selftest-v" + VERSION + "-" + Date.now() + ".json";
+      a.download = "frontierdoc-app-check-v" + VERSION + "-" + Date.now() + ".json";
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
     });
-    log("панель самопроверки установлена");
+    log("панель проверки работы приложения установлена");
+    if (window.__FRONTIER_SELFTEST_REPORT__) {
+      show(window.__FRONTIER_SELFTEST_REPORT__, false);
+    }
   }
 
   if (typeof MutationObserver !== "undefined") {

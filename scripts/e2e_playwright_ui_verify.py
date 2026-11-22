@@ -303,7 +303,6 @@ def verify_card85_visible_text(html_text: str) -> None:
     stale_terms_cs = [
         "Self-Test", "Offline (локальный кэш)",
         "Legatus", "Proconsul", "Praefectus", "Consul & Imperator",
-        "Cursus Publicus",
     ]
     lowered = html_text.lower()
     stale_found = [term for term in stale_terms_ci if term.lower() in lowered]

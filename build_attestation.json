@@ -1,11 +1,11 @@
 {
-  "version": "v53.2.2",
-  "tree_sha256": "9bda87d8069ba53a9f89d8f14e6f10735808fc5bf8f686992c4e97c3619d5907",
-  "artifact_sha256": "fe5549c5f670396585e67c41fd3209cb61d63e03d412aaa6682897a386eeadda",
-  "apk_sha256": "4a82255783daad721fd16c5c33f948d45b9d44b49ad197c964c328182f3e868a",
-  "apk_bytes": 3266277,
-  "apk_name": "app-release.apk",
-  "parent_artifact_sha256": "7e12e90ee05a7fafc6a3ffe73cf70c15a164d5b6a2f4aef5c24bff6328164c53",
+  "version": "v53.3.2",
+  "tree_sha256": "6b384552ca191ee867433770aa76f0e3852d605654674aa13470e819b900e49f",
+  "artifact_sha256": "0ac6529adb7a46a26095e03e84685379e660ba2f08b1475160b40dc0dae4cb8c",
+  "apk_sha256": "5f9bf3b34f499563565c86236f82c3801ac24fd89f3dc0f6eb8e2236e6b9fcc2",
+  "apk_bytes": 3267989,
+  "apk_name": "frontierdoc-offline-v53.3.2.apk",
+  "parent_artifact_sha256": "035a37c049cb93e06b5313cb590770d65f7bd059e0c6d3b497fc3ac2a3deb96a",
   "builder_agent_id": "zed-deepseek-v4.1-flash@omarchy-linux",
   "gleam_version": "gleam 1.19.2",
   "elixir_version": "1.18.2",
@@ -13,11 +13,11 @@
   "gleam_tests": 91,
   "elixir_tests": 46,
   "mutation_score": "93/93",
-  "lustre_bundle_bytes": 154015,
-  "built_at_utc": "2026-11-21T15:07:06Z",
+  "lustre_bundle_bytes": 155038,
+  "built_at_utc": "2026-11-22T13:47:44Z",
   "hash_algorithm": "sha256",
   "signer_id": "zed",
   "signature_alg": "ed25519",
   "accepted_by_human_owner": null,
-  "signature_b64": "P1IIow7ae5PiaPBdIHG39yTFuaxvCk1U9rbtD2qGzsxdobT1vWlIetE7KLJPWI9JOU8czVZ/hhhd+iBi9UW1BA=="
+  "signature_b64": "YNYHxuR6SdejDL6vAukcFmYYAS6X7z5ExI81r87clMDeIoWJATgZX2q8ddEKc3wDT8JToTF7JC6F2qyaUumACQ=="
 }

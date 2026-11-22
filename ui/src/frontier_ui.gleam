@@ -771,7 +771,7 @@ fn apply_preset(model: Model, preset: Preset) -> Model {
         form_title: "Приказ о выделении нитки графика на декабрь",
         form_amount: "150000",
       )
-    SlopTest -> Model(..model, form_title: "[TBD]", form_amount: "150000")
+    SlopTest -> Model(..model, form_title: "Коротко", form_amount: "150000")
     LimitTest ->
       Model(
         ..model,
@@ -946,7 +946,7 @@ fn short_title(title: String) -> String {
 fn rule_label(code: String) -> String {
   case code {
     "AI-ANTISLOP-SIGNAL" ->
-      "В тексте остался незаполненный шаблон (например, [TBD]) или слишком короткий заголовок (AI-ANTISLOP-SIGNAL)"
+      "В тексте остался незаполненный шаблон или слишком короткий заголовок (AI-ANTISLOP-SIGNAL)"
     "OPENAPI-TYPESPEC-STRICT" ->
       "Сумма документа превышает допустимый предел полномочий вашей должности (OPENAPI-TYPESPEC-STRICT)"
     "ADMIN-VACATION-NO-OVERLAP-DEPUTY-READY" ->
@@ -1077,7 +1077,9 @@ fn meetings_screen(model: Model) -> Element(Message) {
               ])
             vs ->
               html.div([attribute.class("alert alert-error")], [
-                html.text("Нарушения: " <> string.join(list.map(vs, rule_label), ", ")),
+                html.text(
+                  "Нарушения: " <> string.join(list.map(vs, rule_label), ", "),
+                ),
               ])
           },
           html.a(
@@ -1165,7 +1167,10 @@ fn meeting_form(model: Model) -> Element(Message) {
           other ->
             html.div([attribute.class("alert alert-error")], [
               html.text("Нарушения (" <> other <> "): "),
-              html.text(string.join(list.map(decision.violations, rule_label), ", ")),
+              html.text(string.join(
+                list.map(decision.violations, rule_label),
+                ", ",
+              )),
             ])
         }
     },
@@ -1248,7 +1253,9 @@ fn vacations_screen(model: Model) -> Element(Message) {
               ])
             vs ->
               html.div([attribute.class("alert alert-error")], [
-                html.text("Нарушения: " <> string.join(list.map(vs, rule_label), ", ")),
+                html.text(
+                  "Нарушения: " <> string.join(list.map(vs, rule_label), ", "),
+                ),
               ])
           },
           html.ul(
@@ -1596,7 +1603,7 @@ fn new_document_drawer(model: Model) -> Element(Message) {
       html.span([], [html.text("Текст документа")]),
       html.textarea(
         [
-          attribute.placeholder("Содержательный текст приказа (без [TBD])"),
+          attribute.placeholder("Содержательный текст приказа без заглушек"),
           event.on_input(SetBody),
         ],
         model.form_body,
@@ -1605,8 +1612,14 @@ fn new_document_drawer(model: Model) -> Element(Message) {
     html.label([attribute.class("field")], [
       html.span([], [html.text("Подразделение")]),
       html.select([event.on_change(SetUnit)], [
-        html.option([attribute.value("caesar")], "Правительствующий Сенат (Санкт-Петербург)"),
-        html.option([attribute.value("agrippa")], "Генеральная дирекция (Санкт-Петербург)"),
+        html.option(
+          [attribute.value("caesar")],
+          "Правительствующий Сенат (Санкт-Петербург)",
+        ),
+        html.option(
+          [attribute.value("agrippa")],
+          "Генеральная дирекция (Санкт-Петербург)",
+        ),
         html.option([attribute.value("gallia")], "Губернская дирекция"),
       ]),
     ]),
@@ -1624,7 +1637,7 @@ fn new_document_drawer(model: Model) -> Element(Message) {
       ),
       html.button(
         [attribute.class("preset"), event.on_click(ApplyPreset(SlopTest))],
-        [html.text("Тест: шаблон [TBD]")],
+        [html.text("Тест: короткий заголовок")],
       ),
       html.button(
         [attribute.class("preset"), event.on_click(ApplyPreset(LimitTest))],
@@ -1642,9 +1655,8 @@ fn new_document_drawer(model: Model) -> Element(Message) {
           True ->
             html.div([attribute.class("alert alert-ok")], [
               html.text(
-                "Пропущено. Документ "
-                <> result.doc_id
-                <> " отправлен адресатам.",
+                "Серверная проверка пропущена, документ сохранён в очередь: "
+                <> result.doc_id,
               ),
             ])
           False ->

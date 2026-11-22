@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 EXCLUDED_DIRS = frozenset(
     {
-        ".git", "_build", "build", "deps", "reports",
+        ".git", ".gradle", "_build", "build", "deps", "reports",
         "priv/data", "_tmp", ".venv-e2e", "node_modules", "dist",
         "__pycache__", "99. Архив", "docs/ui",
     }
@@ -27,6 +27,8 @@ INCLUDED_TOP = frozenset(
     {
         "src", "lib", "test", "priv", "config", "scripts", "formal", "ui",
         "deploy", ".github", "docs", "AGENTS.md", "SPEC.md", "DEMO_TESTING_GUIDE.md",
+        "LICENSE", "README.md", "CONTRIBUTING.md", "SECURITY.md",
+        "VERSION",
         "f3.md", "mix.exs", "mix.lock", "manifest.toml", "mise.toml",
         "gleam.toml", "Dockerfile", "docker-compose.yml", "Makefile",
     }

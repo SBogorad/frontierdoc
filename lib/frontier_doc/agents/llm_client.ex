@@ -34,10 +34,10 @@ defmodule FrontierDoc.Agents.LlmClient do
 
       unit_code == "PROV-SYRIA" and is_rid and amount > Map.get(local_constraints, :rid_escort_limit, 150_000) ->
         %{
-          agent_name: "Цифровой контролёр Сирии (Antiochia-AI)",
+          agent_name: "Цифровой контролёр Сибирской губернии",
           recommendation: :recommend_dispute,
           summary:
-            "Партия опасного груза RID на сумму #{amount} сестерциев требует выделения пожарного поезда прикрытия по узлу Антиохия."
+            "Партия опасного груза RID на сумму #{amount} рублей требует выделения пожарного поезда прикрытия по узлу Тобольск."
         }
 
       true ->
@@ -152,7 +152,7 @@ defmodule FrontierDoc.Agents.LlmClient do
           amount_sesterces: max(amount, 10_000),
           payload: %{
             type: :irs_settlement,
-            period: "709 AUC Q4",
+            period: "1721 Q4",
             contract_max: 500_000
           }
         }

@@ -169,7 +169,7 @@ defmodule FrontierDoc.Storage.StorageEngine do
 
   @doc """
   Строит пакет длительного архивного хранения OAIS (ISO 14721):
-  - `SIP` (Submission Information Package) — исходный подписанный документ и квитанция турникета;
+  - `SIP` (Submission Information Package) — исходный подписанный документ и квитанция проверки;
   - `AIP` (Archival Information Package) — неизменяемый архивный пакет с цепочкой сохранности (Fixity SHA-256);
   - `DIP` (Dissemination Information Package) — выписка для аудиторов и контрольных органов.
   """

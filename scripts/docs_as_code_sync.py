@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Контролёр «Документация как код» (Docs-as-Code Parity & Referential Integrity Checker v53.2.2).
+Контролёр «Документация как код» (Docs-as-Code Parity & Referential Integrity Checker).
 Проверяет 7 жёстких инвариантов связности репозитория:
 1) Код <-> SPEC.md: двусторонний паритет всех 78 нормативных шифров `regulation_code` между 27 модулями Gleam и `SPEC.md`.
 2) AST-проверка локальных импортов Gleam: каждый импорт `import frontier_rules/...` обязан ссылаться на реально существующий `.gleam` файл.
@@ -258,7 +258,8 @@ def main() -> int:
             print("  -", e)
         return 1
 
-    print("✅ DOCS-AS-CODE PARITY OK (v53.2.2): Все 32 модуля Фронтира, 109 шифров (включая 20-летнюю базу OAIS/Bitemporal и UI-ATTN-*), 33 теоремы Lean 4 (0 sorry, 0 axiom, 0 native_decide), 93 мутации, AST-импорты тестов и Elixir FFI синхронизированы.")
+    version = (Path(__file__).resolve().parent.parent / "VERSION").read_text(encoding="utf-8").strip()
+    print(f"✅ DOCS-AS-CODE PARITY OK (v{version}): Все 32 модуля Фронтира, 109 шифров (включая 20-летнюю базу OAIS/Bitemporal и UI-ATTN-*), 33 теоремы Lean 4 (0 sorry, 0 axiom, 0 native_decide), 93 мутации, AST-импорты тестов и Elixir FFI синхронизированы.")
     return 0
 
 if __name__ == "__main__":
