@@ -31,6 +31,16 @@ description: "Реестр основных документов FrontierDoc: с
 Реестр документов проекта шире: часть материалов — рабочие протоколы агентов, карточки релизов, отчёты приёмки и обсуждения решений — ведётся отдельно и не публикуется на сайте. Вопрос о том, какие из них стоит вынести в публичный доступ, сейчас обсуждается; решение будет зафиксировано в реестре.
 </div>
 
+## Участие и безопасность
+
+| Документ | О чём |
+| --- | --- |
+| [README.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v53.3.0/README.md) | Обзор, состав репозитория, быстрый старт, статус |
+| [CONTRIBUTING.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v53.3.0/CONTRIBUTING.md) | Правила участия: ветки, коммиты, обязательные проверки, заморозка ядра |
+| [SECURITY.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v53.3.0/SECURITY.md) | Политика безопасности, известные ограничения, порядок сообщений |
+| [ADR-0007](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v53.3.0/docs/ADR/0007-public-development-mit.md) | Решение о публичной разработке под лицензией MIT |
+| [LICENSE](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v53.3.0/LICENSE) | Лицензия MIT |
+
 ## Принципы работы с документами
 
 - Один документ — одна тема, без дублирования в нескольких местах.
