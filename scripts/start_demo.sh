@@ -28,6 +28,11 @@ if command -v tailscale >/dev/null 2>&1; then
 fi
 
 echo "Подсказка: сервер слушает 0.0.0.0, поэтому сетевой адрес работает без доп. настройки."
+echo ""
+echo "PWA на смартфоне коллег (нужен HTTPS):"
+echo "  tailscale serve https / http://127.0.0.1:${PORT}"
+echo "  либо deploy/Caddyfile (локальный reverse-proxy с авто-сертификатом)."
+echo "  Затем открыть https://<имя>.ts.net/app и «Добавить на главный экран»."
 
 if command -v gleam >/dev/null 2>&1; then
   gleam build --target erlang >/dev/null

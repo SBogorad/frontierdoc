@@ -385,6 +385,10 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   defp append_audit_entry(state, event, doc_id, actor, details) do
     next_seq = state.seq + 1
     prev_hash = state.last_hash
+    # T-03: опциональные поля резолюции попадают в EventStore только если они
+    # реально есть у документа. Для остальных событий карта деталей не меняется,
+    # поэтому хеши существующих блоков Меркла остаются совместимыми.
+    details = enrich_resolution_details(state, doc_id, details)
     entry_hash = compute_entry_hash(next_seq, prev_hash, event, doc_id, actor, details)
 
     entry = %{
@@ -407,6 +411,26 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
     end)
 
     %{state | seq: next_seq, last_hash: entry_hash, audit_log: [entry | state.audit_log]}
+  end
+
+  @resolution_statuses ~w(open in_progress overdue closed)
+
+  defp enrich_resolution_details(state, doc_id, details) do
+    case Map.get(state.documents, doc_id) do
+      nil ->
+        details
+
+      doc ->
+        rid = Map.get(doc, :resolution_id) || Map.get(doc, "resolution_id")
+        status = Map.get(doc, :resolution_status) || Map.get(doc, "resolution_status")
+
+        if is_binary(rid) and byte_size(rid) > 0 and byte_size(rid) <= 128 and
+             is_binary(status) and status in @resolution_statuses do
+          Map.merge(details, %{resolution_id: rid, resolution_status: status})
+        else
+          details
+        end
+    end
   end
 
   defp compute_entry_hash(seq, prev_hash, event, doc_id, actor, details) do

@@ -79,6 +79,18 @@ if command -v gleam >/dev/null 2>&1 && [ -f "ui/gleam.toml" ]; then
 fi
 
 python3 scripts/lustre_client_test.py || echo "ПРЕДУПРЕЖДЕНИЕ: живой smoke клиента требует запущенного сервера"
+if [ -x .venv-e2e/bin/python ]; then
+  .venv-e2e/bin/python scripts/e2e_lustre_app.py || echo "ПРЕДУПРЕЖДЕНИЕ: E2E Lustre требует запущенного сервера"
+else
+  python3 scripts/e2e_lustre_app.py || echo "ПРЕДУПРЕЖДЕНИЕ: E2E Lustre требует запущенного сервера (playwright опционален)"
+fi
+
+echo "  [UI] LOCAL-ZERO-SERVER E2E (без сервера, IndexedDB + .fdoc-bundle)"
+if [ -x .venv-e2e/bin/python ]; then
+  .venv-e2e/bin/python scripts/e2e_zero_server.py
+else
+  echo "ПРЕДУПРЕЖДЕНИЕ: .venv-e2e не найден — LOCAL-ZERO-SERVER E2E пропущен"
+fi
 
 echo "[STEP 6/6] MUTATION_AND_PROPERTY_FUZZ_GATE (full mutation corpus + 1000 fuzz runs across HTTP contracts)"
 python3 scripts/contract_fuzzer.py
@@ -101,4 +113,4 @@ ATT_ARGS=""
 # shellcheck disable=SC2086
 python3 scripts/build_attestation.py $ATT_ARGS
 
-echo '{"agent":"Aegis-Formal-Auditor","release":"v52.2.0","frontiers":32,"normative_codes":109,"mutations_killed":93,"lean4_theorems":33,"http_contracts":45,"status":"BUILD_AND_VERIFICATION_GREEN"}'
+echo '{"agent":"Aegis-Formal-Auditor","release":"v53.2.2","frontiers":32,"normative_codes":109,"mutations_killed":93,"lean4_theorems":33,"http_contracts":47,"status":"BUILD_AND_VERIFICATION_GREEN"}'

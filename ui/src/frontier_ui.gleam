@@ -5,7 +5,9 @@
 //// очередь решений и отправляет команды.
 
 import api
+import bundle
 import gleam/int
+import gleam/json
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/order
@@ -18,12 +20,13 @@ import lustre/effect.{type Effect}
 import lustre/element.{type Element}
 import lustre/element/html
 import lustre/event
+import network
 import sse
 import upload
 
 // ─── Model ───────────────────────────────────────────────────────────────────
 
-/// Пресеты формы: 1 клик для проверки турникета 32 фронтиров.
+/// Пресеты формы: 1 клик для проверки документов 32 фронтиров.
 pub type Preset {
   ValidContract
   SlopTest
@@ -62,10 +65,17 @@ pub type Model {
     vac_end: String,
     vac_deputy: String,
     vac_result: Option(api.VacationDecision),
+    meeting_id: String,
+    meeting_confirmed: String,
+    meeting_required: String,
+    meeting_result: Option(api.MeetingDecision),
     storage_adapter: String,
     attachments: List(api.Attachment),
-    audit_events: List(String),
+    audit_events: List(api.AuditEvent),
     help_open: Bool,
+    chain_verified: Int,
+    offline: Bool,
+    import_note: Option(String),
   )
 }
 
@@ -89,6 +99,11 @@ pub type Message {
   SetVacDeputy(String)
   SubmitVacation
   GotVacation(Result(api.VacationDecision, api.ApiError))
+  SetMeetingId(String)
+  SetMeetingConfirmed(String)
+  SetMeetingRequired(String)
+  SubmitMeeting
+  GotMeetingCreated(Result(api.MeetingDecision, api.ApiError))
   ApplyPreset(Preset)
   ResetDemo
   GotReset(Result(String, api.ApiError))
@@ -104,6 +119,11 @@ pub type Message {
   Decide(doc_id: String, decision: String)
   GotAction(Result(String, api.ApiError))
   SwitchRole(String)
+  NetworkOffline
+  NetworkOnline
+  ExportBundle
+  ImportBundle
+  GotBundle(String)
 }
 
 // ─── Init / update ───────────────────────────────────────────────────────────
@@ -134,10 +154,17 @@ fn init(_) -> #(Model, Effect(Message)) {
       vac_end: "30",
       vac_deputy: "Соколов Д. М.",
       vac_result: None,
+      meeting_id: "СВ-2026-001",
+      meeting_confirmed: "5",
+      meeting_required: "4",
+      meeting_result: None,
       storage_adapter: "ETS",
       attachments: [],
       audit_events: [],
       help_open: False,
+      chain_verified: 0,
+      offline: False,
+      import_note: None,
     )
 
   #(
@@ -149,6 +176,7 @@ fn init(_) -> #(Model, Effect(Message)) {
       subscribe_sse(),
       init_keys(),
       init_layout(),
+      init_network(),
     ]),
   )
 }
@@ -187,6 +215,15 @@ fn init_layout() -> Effect(Message) {
   effect.from(fn(_dispatch) { layout.init_splitters() })
 }
 
+/// Сетевой статус: бейдж Offline без новых кнопок в шапке.
+fn init_network() -> Effect(Message) {
+  effect.from(fn(dispatch) {
+    network.init(fn() { dispatch(NetworkOffline) }, fn() {
+      dispatch(NetworkOnline)
+    })
+  })
+}
+
 /// Подписка на живой поток SSE: кадр обновляет состояние без перезагрузки.
 fn subscribe_sse() -> Effect(Message) {
   effect.from(fn(dispatch) {
@@ -214,14 +251,25 @@ fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
         storage_adapter: state.storage_adapter,
         documents: state.documents,
         roles: state.roles,
+        audit_events: state.audit_events,
+        chain_verified: state.chain_verified,
         loading: False,
         error: None,
+        offline: model.offline,
       ),
       effect.none(),
     )
 
     GotState(Error(err)) -> #(
-      Model(..model, loading: False, error: Some(error_text(err))),
+      Model(
+        ..model,
+        loading: False,
+        error: Some(error_text(err)),
+        offline: case err {
+          api.NetworkError -> True
+          _ -> model.offline
+        },
+      ),
       effect.none(),
     )
 
@@ -245,6 +293,36 @@ fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
       effect.none(),
     )
 
+    NetworkOffline -> #(Model(..model, offline: True), effect.none())
+
+    NetworkOnline -> #(Model(..model, offline: False), effect.none())
+
+    ExportBundle -> #(
+      model,
+      effect.from(fn(dispatch) {
+        let state =
+          api.State(
+            documents: model.documents,
+            roles: model.roles,
+            chain_verified: model.chain_verified,
+            storage_adapter: model.storage_adapter,
+            audit_events: model.audit_events,
+          )
+        bundle.export_bundle(api.encode_state(state), fn(result) {
+          dispatch(GotBundle(result))
+        })
+      }),
+    )
+
+    ImportBundle -> #(
+      model,
+      effect.from(fn(dispatch) {
+        bundle.import_bundle(fn(result) { dispatch(GotBundle(result)) })
+      }),
+    )
+
+    GotBundle(result) -> handle_bundle(model, result)
+
     Reload -> #(
       Model(..model, loading: True, action_result: None),
       effect.batch([
@@ -264,7 +342,12 @@ fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
     )
 
     GotAction(Ok(text)) -> #(
-      Model(..model, action_result: Some(text), loading: True),
+      Model(
+        ..model,
+        action_result: Some(text),
+        last_action: None,
+        loading: True,
+      ),
       api.load_state(GotState),
     )
 
@@ -362,7 +445,39 @@ fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
       effect.none(),
     )
 
-    // Пресеты: 1 клик — форма заполнена, турникет проверяется вручную.
+    SetMeetingId(v) -> #(Model(..model, meeting_id: v), effect.none())
+
+    SetMeetingConfirmed(v) -> #(
+      Model(..model, meeting_confirmed: v),
+      effect.none(),
+    )
+
+    SetMeetingRequired(v) -> #(
+      Model(..model, meeting_required: v),
+      effect.none(),
+    )
+
+    SubmitMeeting -> #(
+      Model(..model, meeting_result: None),
+      api.create_meeting(
+        model.meeting_id,
+        parse_amount(model.meeting_confirmed),
+        parse_amount(model.meeting_required),
+        GotMeetingCreated,
+      ),
+    )
+
+    GotMeetingCreated(Ok(decision)) -> #(
+      Model(..model, meeting_result: Some(decision)),
+      api.load_meeting(GotMeeting),
+    )
+
+    GotMeetingCreated(Error(err)) -> #(
+      Model(..model, error: Some(error_text(err))),
+      effect.none(),
+    )
+
+    // Пресеты: 1 клик — форма заполнена, проверка запускается вручную.
     ApplyPreset(preset) -> #(
       apply_preset(Model(..model, form_open: True), preset),
       effect.none(),
@@ -420,6 +535,81 @@ fn current_doc_id(model: Model) -> String {
   case model.selected {
     Some(id) -> id
     None -> ""
+  }
+}
+
+/// Разбор ответа FFI капсулы: экспорт (ok:shared:|ok:downloaded:|ok:hash),
+/// импорт (ok:{...json...}), отмена, Fail-Closed (BAD_BUNDLE_HASH) и ошибки.
+fn handle_bundle(model: Model, result: String) -> #(Model, Effect(Message)) {
+  case result {
+    "cancelled" -> #(model, effect.none())
+
+    "BAD_BUNDLE_HASH" -> #(
+      Model(..model, import_note: Some("BAD_BUNDLE_HASH — капсула отклонена")),
+      effect.none(),
+    )
+
+    _ ->
+      case result {
+        "ok:" <> rest ->
+          case rest {
+            "{" <> _ -> import_state(model, rest)
+            _ -> #(
+              Model(
+                ..model,
+                import_note: Some("Капсула экспортирована: " <> rest),
+              ),
+              effect.none(),
+            )
+          }
+
+        "BAD_BUNDLE_FORMAT" <> _ -> #(
+          Model(
+            ..model,
+            import_note: Some("BAD_BUNDLE_FORMAT — неверный формат капсулы"),
+          ),
+          effect.none(),
+        )
+
+        "error:" <> detail -> #(
+          Model(..model, import_note: Some("Ошибка капсулы: " <> detail)),
+          effect.none(),
+        )
+
+        _ -> #(model, effect.none())
+      }
+  }
+}
+
+/// Дедупликация по doc_id и подгрузка событий из капсулы в локальный вид.
+fn import_state(model: Model, json_text: String) -> #(Model, Effect(Message)) {
+  case json.parse(from: json_text, using: api.decode_state()) {
+    Error(_) -> #(
+      Model(
+        ..model,
+        import_note: Some("BAD_BUNDLE_FORMAT — капсула не разобрана"),
+      ),
+      effect.none(),
+    )
+    Ok(state) -> {
+      let known = list.map(model.documents, fn(d) { d.id })
+      let fresh =
+        state.documents
+        |> list.filter(fn(d) { !list.contains(known, d.id) })
+      #(
+        Model(
+          ..model,
+          documents: list.append(model.documents, fresh),
+          audit_events: list.append(model.audit_events, state.audit_events),
+          import_note: Some(
+            "Импортировано из капсулы: "
+            <> int.to_string(list.length(fresh))
+            <> " новых документа",
+          ),
+        ),
+        effect.none(),
+      )
+    }
   }
 }
 
@@ -639,7 +829,29 @@ fn view(model: Model) -> Element(Message) {
       ),
       context_panel(model),
     ]),
+    bottom_tabs(model),
     help_overlay(model),
+  ])
+}
+
+/// Нижняя панель навигации — только на мобильном (CSS hidden на десктопе).
+/// Не добавляет кнопок в шапку: Calm UI <= 3 сохраняется.
+fn bottom_tabs(_model: Model) -> Element(Message) {
+  html.nav([attribute.class("bottom-tabs")], [
+    html.button([attribute.class("bottom-tab"), event.on_click(GoTo(Tasks))], [
+      html.text("Задачи"),
+    ]),
+    html.button(
+      [attribute.class("bottom-tab"), event.on_click(GoTo(Meetings))],
+      [html.text("Совещания")],
+    ),
+    html.button(
+      [attribute.class("bottom-tab"), event.on_click(GoTo(Vacations))],
+      [html.text("Отпуска")],
+    ),
+    html.button([attribute.class("bottom-tab"), event.on_click(ToggleForm)], [
+      html.text("+ Новый"),
+    ]),
   ])
 }
 
@@ -693,7 +905,7 @@ fn header(model: Model) -> Element(Message) {
           let #(id, title) = role
           html.option(
             [attribute.value(id), attribute.selected(id == model.role_id)],
-            short_title(title),
+            role_option_label(title),
           )
         }),
       ),
@@ -705,6 +917,13 @@ fn header(model: Model) -> Element(Message) {
     html.span([attribute.class("storage-badge")], [
       html.text("Storage: " <> model.storage_adapter),
     ]),
+    case model.offline {
+      False -> html.div([], [])
+      True ->
+        html.span([attribute.class("offline-badge")], [
+          html.text("○ Автономно (на устройстве)"),
+        ])
+    },
     html.button([attribute.class("header-btn"), event.on_click(Reload)], [
       html.text(case model.loading {
         True -> "Обновление…"
@@ -721,6 +940,34 @@ fn short_title(title: String) -> String {
   }
 
   string.slice(string.trim(base), 0, 34)
+}
+
+/// Понятная пользователю формулировка вместо технического шифра правила.
+fn rule_label(code: String) -> String {
+  case code {
+    "AI-ANTISLOP-SIGNAL" ->
+      "В тексте остался незаполненный шаблон (например, [TBD]) или слишком короткий заголовок (AI-ANTISLOP-SIGNAL)"
+    "OPENAPI-TYPESPEC-STRICT" ->
+      "Сумма документа превышает допустимый предел полномочий вашей должности (OPENAPI-TYPESPEC-STRICT)"
+    "ADMIN-VACATION-NO-OVERLAP-DEPUTY-READY" ->
+      "Даты отпуска пересекаются с другим отпуском или не назначен доступный замещающий (ADMIN-VACATION-NO-OVERLAP-DEPUTY-READY)"
+    "EASD-MEETING-QUORUM-IDEMPOTENT-CONFIRM" ->
+      "Не собран кворум подтверждённых участников совещания (EASD-MEETING-QUORUM-IDEMPOTENT-CONFIRM)"
+    _ -> code
+  }
+}
+
+/// Два мандата с одинаковой должностью различаются подразделением,
+/// поэтому в селекторе карточки добавляем короткий суффикс.
+fn role_option_label(title: String) -> String {
+  case string.split(title, "—") {
+    [base, suffix, ..] ->
+      string.trim(base)
+      <> " ("
+      <> string.slice(string.trim(suffix), 0, 18)
+      <> ")"
+    _ -> short_title(title)
+  }
 }
 
 /// Левая панель: очереди по статусу.
@@ -807,6 +1054,7 @@ fn meetings_screen(model: Model) -> Element(Message) {
     html.p([attribute.class("muted")], [
       html.text("Кворум и идемпотентность подтверждений — Фронтир #18."),
     ]),
+    meeting_form(model),
     case model.meeting {
       None -> html.div([attribute.class("empty")], [html.text("Загрузка…")])
       Some(meeting) ->
@@ -829,7 +1077,7 @@ fn meetings_screen(model: Model) -> Element(Message) {
               ])
             vs ->
               html.div([attribute.class("alert alert-error")], [
-                html.text("Нарушения: " <> string.join(vs, ", ")),
+                html.text("Нарушения: " <> string.join(list.map(vs, rule_label), ", ")),
               ])
           },
           html.a(
@@ -864,6 +1112,62 @@ fn meetings_screen(model: Model) -> Element(Message) {
             }),
           ),
         ])
+    },
+  ])
+}
+
+fn meeting_form(model: Model) -> Element(Message) {
+  html.div([attribute.class("drawer inline meeting-form")], [
+    html.div([attribute.class("drawer-head")], [
+      html.strong([], [html.text("Проверить совещание")]),
+    ]),
+    html.label([attribute.class("field")], [
+      html.span([], [html.text("Номер совещания")]),
+      html.input([
+        attribute.type_("text"),
+        attribute.value(model.meeting_id),
+        event.on_input(SetMeetingId),
+      ]),
+    ]),
+    html.div([attribute.class("presets")], [
+      html.label([attribute.class("field")], [
+        html.span([], [html.text("Подтвердили")]),
+        html.input([
+          attribute.type_("number"),
+          attribute.value(model.meeting_confirmed),
+          event.on_input(SetMeetingConfirmed),
+        ]),
+      ]),
+      html.label([attribute.class("field")], [
+        html.span([], [html.text("Требуется")]),
+        html.input([
+          attribute.type_("number"),
+          attribute.value(model.meeting_required),
+          event.on_input(SetMeetingRequired),
+        ]),
+      ]),
+    ]),
+    html.button(
+      [
+        attribute.class("action action-primary"),
+        event.on_click(SubmitMeeting),
+      ],
+      [html.text("Проверить кворум")],
+    ),
+    case model.meeting_result {
+      None -> html.div([], [])
+      Some(decision) ->
+        case decision.result {
+          "ok" ->
+            html.div([attribute.class("alert alert-ok")], [
+              html.text("Кворум собран, подтверждения идемпотентны."),
+            ])
+          other ->
+            html.div([attribute.class("alert alert-error")], [
+              html.text("Нарушения (" <> other <> "): "),
+              html.text(string.join(list.map(decision.violations, rule_label), ", ")),
+            ])
+        }
     },
   ])
 }
@@ -911,11 +1215,11 @@ fn vacation_form(model: Model) -> Element(Message) {
             ])
           False ->
             html.div([attribute.class("alert alert-error")], [
-              html.div([], [html.text("Заблокировано:")]),
+              html.div([], [html.text("Не принято:")]),
               html.ul(
                 [],
                 list.map(decision.reason_codes, fn(code) {
-                  html.li([], [html.text(code)])
+                  html.li([], [html.text(rule_label(code))])
                 }),
               ),
             ])
@@ -944,7 +1248,7 @@ fn vacations_screen(model: Model) -> Element(Message) {
               ])
             vs ->
               html.div([attribute.class("alert alert-error")], [
-                html.text("Нарушения: " <> string.join(vs, ", ")),
+                html.text("Нарушения: " <> string.join(list.map(vs, rule_label), ", ")),
               ])
           },
           html.ul(
@@ -1134,6 +1438,42 @@ fn decision_screen(model: Model, doc: api.Document) -> Element(Message) {
       action_button("На доработку", "disputed", doc.id, "secondary"),
       action_button("Отозвать", "revoked", doc.id, "danger"),
     ]),
+    // Селектор роли внутри карточки: действия зависят от мандата (NIST RBAC).
+    html.div([attribute.class("role-line")], [
+      html.label([attribute.class("muted small")], [
+        html.text("Действовать как: "),
+        html.select(
+          [
+            attribute.class("doc-role-select"),
+            event.on_change(SwitchRole),
+          ],
+          list.map(model.roles, fn(role) {
+            let #(id, title) = role
+            html.option(
+              [attribute.value(id), attribute.selected(id == model.role_id)],
+              role_option_label(title),
+            )
+          }),
+        ),
+      ]),
+    ]),
+    // История действий: плоский список из /api/state, без ПДн (ATK-08).
+    html.div([attribute.class("audit-timeline")], [
+      html.div([attribute.class("aside-title")], [
+        html.text("История действий"),
+      ]),
+      case model.audit_events {
+        [] ->
+          html.div([attribute.class("muted small")], [
+            html.text("Событий пока нет"),
+          ])
+        events ->
+          html.ul(
+            [attribute.class("audit-list")],
+            list.map(events, audit_event_row),
+          )
+      },
+    ]),
     // ─── Вложения документа (Задача 52.1.3) ───
     html.div([attribute.class("attachments")], [
       html.div([attribute.class("aside-title")], [html.text("Вложения")]),
@@ -1187,6 +1527,18 @@ fn decision_screen(model: Model, doc: api.Document) -> Element(Message) {
             }),
           )
       },
+    ]),
+  ])
+}
+
+fn audit_event_row(ev: api.AuditEvent) -> Element(Message) {
+  html.li([attribute.class("audit-entry")], [
+    html.span([attribute.class("audit-seq")], [
+      html.text("#" <> int.to_string(ev.seq)),
+    ]),
+    html.span([attribute.class("audit-event")], [html.text(ev.event)]),
+    html.span([attribute.class("audit-meta")], [
+      html.text(ev.doc_id <> " · " <> ev.actor <> " · " <> ev.hash_short),
     ]),
   ])
 }
@@ -1253,9 +1605,9 @@ fn new_document_drawer(model: Model) -> Element(Message) {
     html.label([attribute.class("field")], [
       html.span([], [html.text("Подразделение")]),
       html.select([event.on_change(SetUnit)], [
-        html.option([attribute.value("caesar")], "Центральный сенат (Рим)"),
-        html.option([attribute.value("agrippa")], "Главное управление (Рим)"),
-        html.option([attribute.value("gallia")], "Дирекция Галлия"),
+        html.option([attribute.value("caesar")], "Правительствующий Сенат (Санкт-Петербург)"),
+        html.option([attribute.value("agrippa")], "Генеральная дирекция (Санкт-Петербург)"),
+        html.option([attribute.value("gallia")], "Губернская дирекция"),
       ]),
     ]),
     html.label([attribute.class("field")], [
@@ -1272,7 +1624,7 @@ fn new_document_drawer(model: Model) -> Element(Message) {
       ),
       html.button(
         [attribute.class("preset"), event.on_click(ApplyPreset(SlopTest))],
-        [html.text("Тест: нейрослоп [TBD]")],
+        [html.text("Тест: шаблон [TBD]")],
       ),
       html.button(
         [attribute.class("preset"), event.on_click(ApplyPreset(LimitTest))],
@@ -1281,7 +1633,7 @@ fn new_document_drawer(model: Model) -> Element(Message) {
     ]),
     html.button(
       [attribute.class("action action-primary"), event.on_click(SubmitDocument)],
-      [html.text("Отправить через турникет")],
+      [html.text("Проверить и отправить")],
     ),
     case model.form_result {
       None -> html.div([], [])
@@ -1297,11 +1649,11 @@ fn new_document_drawer(model: Model) -> Element(Message) {
             ])
           False ->
             html.div([attribute.class("alert alert-error")], [
-              html.div([], [html.text("Заблокировано фронтирами:")]),
+              html.div([], [html.text("Не пройдена проверка:")]),
               html.ul(
                 [],
                 list.map(result.reason_codes, fn(code) {
-                  html.li([], [html.text(code)])
+                  html.li([], [html.text(rule_label(code))])
                 }),
               ),
               html.div([attribute.class("hint")], [html.text(result.hint)]),
@@ -1348,10 +1700,37 @@ fn context_panel_inner(model: Model) -> Element(Message) {
         ]),
       ]),
     ]),
-    html.p([attribute.class("aside-note")], [
-      html.text(
-        "Правила проверяются ядром Gleam на сервере: 32 фронтира, 109 шифров.",
+    html.div([attribute.class("bundle-actions")], [
+      html.div([attribute.class("aside-title")], [
+        html.text("Капсулы (без ЦОД)"),
+      ]),
+      html.button(
+        [
+          attribute.class("action action-secondary"),
+          event.on_click(ExportBundle),
+        ],
+        [html.text("Экспорт пакета (.fdoc-bundle)")],
       ),
+      html.button(
+        [
+          attribute.class("action action-secondary"),
+          event.on_click(ImportBundle),
+        ],
+        [html.text("Импорт пакета (.fdoc-bundle)")],
+      ),
+      case model.import_note {
+        None -> html.div([], [])
+        Some(note) ->
+          html.div([attribute.class("import-note")], [html.text(note)])
+      },
+    ]),
+    html.p([attribute.class("aside-note")], [
+      html.text(case model.offline {
+        True ->
+          "Правила проверяются локально на устройстве: 32 фронтира, 109 шифров."
+        False ->
+          "Правила проверяются ядром Gleam на сервере: 32 фронтира, 109 шифров."
+      }),
     ]),
   ])
 }

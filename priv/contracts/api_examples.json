@@ -354,7 +354,20 @@
         "limit_sesterces": 300000
       }
     },
-    "storage_adapter": "ETS"
+    "storage_adapter": "ETS",
+    "nlvk_watchdog_ok": true,
+    "compute_governance_telemetry": {
+      "mode": "passive_v53",
+      "active_actors": 173,
+      "turnstile_p99_ms": 4.0,
+      "queue_depth_max": 0
+    },
+    "resolution_control_telemetry": {
+      "mode": "passive_v53",
+      "open_resolutions": 2,
+      "overdue_resolutions": 0,
+      "closed_resolutions": 5
+    }
   },
   "meetings": {
     "code": "EASD-MEETING-QUORUM-IDEMPOTENT-CONFIRM",
@@ -488,5 +501,36 @@
       }
     },
     "reason_codes": []
+  },
+  "nlvk_watchdog": {
+    "status": "ok",
+    "counts": {
+      "zombie_rule": 0,
+      "orphan_rule": 0,
+      "temporal_collision": 0,
+      "supersede_gap": 0,
+      "regulatory_lag_alert": 0
+    },
+    "affected_codes": [],
+    "checked_at_utc": "2026-11-20T15:00:00Z"
+  },
+  "shadow_rehearsal": {
+    "candidate_package_id": "PKG-2026-B",
+    "corpus_size": 120,
+    "metrics_a": {"fnr": 0.0, "fpr": 0.0125},
+    "metrics_b": {"fnr": 0.0, "fpr": 0.025},
+    "delta_fnr": 0.0,
+    "delta_fpr": 0.0125,
+    "promote_allowed": true,
+    "block_reasons": [],
+    "diffs": [
+      {
+        "doc_id": "GC-LEGIT-042",
+        "verdict_a": "allow",
+        "verdict_b": "block",
+        "codes_added": ["ATK-01-AGGREGATE-VELOCITY-SALAMI"],
+        "codes_removed": []
+      }
+    ]
   }
 }

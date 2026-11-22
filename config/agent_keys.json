@@ -1,0 +1,10 @@
+{
+  "agents": [
+    {
+      "agent_id": "zed",
+      "role": "builder",
+      "status": "active",
+      "public_key_b64": "w5VIve1qSyJxi1DVTQg92aS9SgRz2FvensG94E6ub0I="
+    }
+  ]
+}

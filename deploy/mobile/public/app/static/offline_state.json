@@ -1,0 +1,463 @@
+{
+  "schema": "frontierdoc-offline-state-v1",
+  "state": {
+    "documents": [
+      {
+        "status": "quarantined",
+        "title": "Сверхнормативный график прохода через Альпийский однопутный перевал",
+        "doc_id": "DIR-UIC406-QUARANTINE",
+        "amount_sesterces": 310000,
+        "payload": {
+          "type": "cui_capacity",
+          "util_pct": 94,
+          "headway_min": 2,
+          "corridor": "Alpes Maritimae Single-Track Pass"
+        },
+        "parent_doc_id": null,
+        "classification": "internal_use",
+        "created_at_ms": 1795243949979,
+        "deliveries": {},
+        "legal_hold": false,
+        "mandate": {
+          "role": "praefectus_vehiculorum",
+          "signer_name": "Марк Випсаний Агриппа",
+          "actor_kind": "human",
+          "mandate_id": "DIPLOMA-AGRIPPA-002",
+          "home_unit": "rome_dispatch",
+          "evectio_valid": true
+        },
+        "quorum_met": false,
+        "violations": [
+          {
+            "description": "Загрузка пропускной способности участка должна быть в диапазоне 1..85% по UIC 406",
+            "clause": "Sec. 3.2 (Timetable Compression)",
+            "regulation_code": "UIC-406-CAPACITY",
+            "violation_type": "capacity_overload_uic406"
+          },
+          {
+            "description": "Межпоездной интервал попутного следования меньше минимально допустимых 4 минут",
+            "clause": "Sec. 4.1 (Minimum Block Headway)",
+            "regulation_code": "UIC-406-HEADWAY",
+            "violation_type": "headway_too_short_uic406"
+          }
+        ]
+      },
+      {
+        "status": "quarantined",
+        "title": "Попытка автономной рассылки графика цифровым сотрудником без визы Цезаря",
+        "doc_id": "DIR-UIC406-AI-BLOCKED",
+        "amount_sesterces": 210000,
+        "payload": {
+          "type": "cui_capacity",
+          "util_pct": 76,
+          "headway_min": 5,
+          "corridor": "Roma — Capua Express"
+        },
+        "parent_doc_id": null,
+        "classification": "internal_use",
+        "created_at_ms": 1795243949972,
+        "deliveries": {},
+        "legal_hold": false,
+        "mandate": {
+          "role": "consul_imperator",
+          "signer_name": "Цифровой референт Тирон (AI)",
+          "actor_kind": "ai_agent",
+          "mandate_id": "DIPLOMA-TIRO-AI-009",
+          "home_unit": "rome_h_q",
+          "evectio_valid": true
+        },
+        "quorum_met": false,
+        "violations": [
+          {
+            "description": "Цифровой сотрудник вправе подготовить и проверить черновик, но не запускать боевую рассылку графика",
+            "clause": "Sec. 2.1 (Human-in-the-Loop)",
+            "regulation_code": "AI-GOV-FRONTIER",
+            "violation_type": "agent_human_approval_required"
+          }
+        ]
+      },
+      {
+        "status": "broadcasted",
+        "title": "Междорожная клиринговая ведомость IRS 30301 по накладной CIM-RID-709-B",
+        "doc_id": "IRS-30301-709-C",
+        "amount_sesterces": 160000,
+        "payload": {
+          "type": "irs_settlement",
+          "period": "709 AUC Q4",
+          "contract_max": 500000
+        },
+        "parent_doc_id": "CIM-RID-709-B",
+        "classification": "internal_use",
+        "created_at_ms": 1795243949965,
+        "deliveries": {
+          "PROV-AEGYPTUS": {
+            "status": "pending_ack",
+            "comment": null,
+            "agent_review": "Аудитор узла PROV-AEGYPTUS: клиринговая ведомость за 709 AUC Q4 (160000 HS ≤ лимита 500000 HS). Рекомендуется акцепт.",
+            "official_name": null,
+            "unit_code": "PROV-AEGYPTUS",
+            "updated_at_ms": null
+          },
+          "PROV-SYRIA": {
+            "status": "pending_ack",
+            "comment": null,
+            "agent_review": "Аудитор узла PROV-SYRIA: клиринговая ведомость за 709 AUC Q4 (160000 HS ≤ лимита 500000 HS). Рекомендуется акцепт.",
+            "official_name": null,
+            "unit_code": "PROV-SYRIA",
+            "updated_at_ms": null
+          }
+        },
+        "legal_hold": false,
+        "mandate": {
+          "role": "praefectus_vehiculorum",
+          "signer_name": "Марк Випсаний Агриппа",
+          "actor_kind": "human",
+          "mandate_id": "DIPLOMA-AGRIPPA-002",
+          "home_unit": "rome_dispatch",
+          "evectio_valid": true
+        },
+        "quorum_met": false,
+        "sla_policy": {
+          "ack_sla_hours": 24,
+          "retention_years": 10
+        },
+        "frontier_receipt": {
+          "doc_id": "IRS-30301-709-C",
+          "signer_name": "Марк Випсаний Агриппа",
+          "signature_sha256": "2d045c75f5d28176827ea917d85204376008c3b547d4246fa979bc96b684de39",
+          "canonical_fingerprint": "15:IRS-30301-709-C|70:Междорожная клиринговая ведомость IRS 30301 по накладной CIM-RID-709-B|160000|13:CIM-RID-709-B|IRS|10:709 AUC Q4|500000",
+          "actor_kind": "human",
+          "ed25519_public_key": "9db28abd8f440532efffde9fb0b232d33e57c84974324eba4c22fc7050b82e89",
+          "ed25519_signature": "1cd86d9268723e85dc41f050b469fe4eef36732a81fccf9054d78ae0290631eb9f358c353b3433545dedb2ff4a4f0d255918a3b94cca5b5012599dc848e62602",
+          "ed25519_verified": true,
+          "frontier_name": "CURSUS_PUBLICUS_DISPATCH_FRONTIER",
+          "opaque_permit_id": "PERMIT-IRS-30301-709-C",
+          "origin_unit": "ROME-DISPATCH",
+          "policy_version": "2026.11-UIC-COTIF-AI-HARDENED"
+        }
+      },
+      {
+        "status": "broadcasted",
+        "title": "Международная накладная CIM на перевозку сигнального масла (RID UN 1267, во исполнение DIR-UIC406-709-A)",
+        "doc_id": "CIM-RID-709-B",
+        "amount_sesterces": 185000,
+        "payload": {
+          "type": "cim_consignment",
+          "is_rid": true,
+          "cargo": "Масло сигнальное для семафоров (RID Class 3)",
+          "axle_x10": 210,
+          "un_code": "UN1267"
+        },
+        "parent_doc_id": "DIR-UIC406-709-A",
+        "classification": "internal_use",
+        "created_at_ms": 1795243949959,
+        "deliveries": {
+          "PROV-AEGYPTUS": {
+            "status": "pending_ack",
+            "comment": null,
+            "agent_review": "Инспектор узла PROV-AEGYPTUS: накладная CIM на «Масло сигнальное для семафоров (RID Class 3)» (ось 21.0 т ≤ 22.5 т, RID-опасный груз проверен). Коллизий не выявлено.",
+            "official_name": null,
+            "unit_code": "PROV-AEGYPTUS",
+            "updated_at_ms": null
+          },
+          "PROV-SYRIA": {
+            "status": "pending_ack",
+            "comment": null,
+            "agent_review": "Инспектор узла PROV-SYRIA: накладная CIM на «Масло сигнальное для семафоров (RID Class 3)» (ось 21.0 т ≤ 22.5 т, RID-опасный груз проверен). Коллизий не выявлено.",
+            "official_name": null,
+            "unit_code": "PROV-SYRIA",
+            "updated_at_ms": null
+          }
+        },
+        "legal_hold": false,
+        "mandate": {
+          "role": "praefectus_vehiculorum",
+          "signer_name": "Марк Випсаний Агриппа",
+          "actor_kind": "human",
+          "mandate_id": "DIPLOMA-AGRIPPA-002",
+          "home_unit": "rome_dispatch",
+          "evectio_valid": true
+        },
+        "quorum_met": false,
+        "sla_policy": {
+          "ack_sla_hours": 8,
+          "retention_years": 10
+        },
+        "frontier_receipt": {
+          "doc_id": "CIM-RID-709-B",
+          "signer_name": "Марк Випсаний Агриппа",
+          "signature_sha256": "de677888542d601ff74c089ae1511cc6d9288f58a53fdd271d3f9bfda68e8399",
+          "canonical_fingerprint": "13:CIM-RID-709-B|104:Международная накладная CIM на перевозку сигнального масла (RID UN 1267, во исполнение DIR-UIC406-709-A)|185000|16:DIR-UIC406-709-A|CIM|44:Масло сигнальное для семафоров (RID Class 3)|210|RID1|6:UN1267",
+          "actor_kind": "human",
+          "ed25519_public_key": "9db28abd8f440532efffde9fb0b232d33e57c84974324eba4c22fc7050b82e89",
+          "ed25519_signature": "76e66a5988e604ece5d1bea51d2f14268b05f51b86b130e7b23de05aad1d7ee5999ac60b6ebe05c648a20fc919b3839fd04d35bb2cf504afc45d8290ee6ab20e",
+          "ed25519_verified": true,
+          "frontier_name": "CURSUS_PUBLICUS_DISPATCH_FRONTIER",
+          "opaque_permit_id": "PERMIT-CIM-RID-709-B",
+          "origin_unit": "ROME-DISPATCH",
+          "policy_version": "2026.11-UIC-COTIF-AI-HARDENED"
+        }
+      },
+      {
+        "status": "broadcasted",
+        "title": "Императорский приказ о выделении ниток графика для зерновых эшелонов (UIC 406 / COTIF CUI)",
+        "doc_id": "DIR-UIC406-709-A",
+        "amount_sesterces": 420000,
+        "payload": {
+          "type": "cui_capacity",
+          "util_pct": 78,
+          "headway_min": 6,
+          "corridor": "Roma — Mediolanum — Tarraco — Alexandria"
+        },
+        "parent_doc_id": null,
+        "classification": "internal_use",
+        "created_at_ms": 1795243949947,
+        "deliveries": {
+          "PROV-AEGYPTUS": {
+            "status": "pending_ack",
+            "comment": null,
+            "agent_review": "Референт узла PROV-AEGYPTUS: нитка «Roma — Mediolanum — Tarraco — Alexandria» проверена (загрузка 78% ≤ 85%, интервал 6 мин ≥ 4 мин). Готово к квитированию.",
+            "official_name": null,
+            "unit_code": "PROV-AEGYPTUS",
+            "updated_at_ms": null
+          },
+          "PROV-GALLIA": {
+            "status": "acknowledged",
+            "comment": "Принято к исполнению по узлу Медиолан, пути свободны",
+            "agent_review": "Референт узла PROV-GALLIA: нитка «Roma — Mediolanum — Tarraco — Alexandria» проверена (загрузка 78% ≤ 85%, интервал 6 мин ≥ 4 мин). Готово к квитированию.",
+            "official_name": "Децим Юний Брут (Legatus Pro Praetore)",
+            "unit_code": "PROV-GALLIA",
+            "updated_at_ms": 1795243949951
+          },
+          "PROV-HISPANIA": {
+            "status": "pending_ack",
+            "comment": null,
+            "agent_review": "Референт узла PROV-HISPANIA: нитка «Roma — Mediolanum — Tarraco — Alexandria» проверена (загрузка 78% ≤ 85%, интервал 6 мин ≥ 4 мин). Готово к квитированию.",
+            "official_name": null,
+            "unit_code": "PROV-HISPANIA",
+            "updated_at_ms": null
+          },
+          "PROV-SYRIA": {
+            "status": "pending_ack",
+            "comment": null,
+            "agent_review": "Референт узла PROV-SYRIA: нитка «Roma — Mediolanum — Tarraco — Alexandria» проверена (загрузка 78% ≤ 85%, интервал 6 мин ≥ 4 мин). Готово к квитированию.",
+            "official_name": null,
+            "unit_code": "PROV-SYRIA",
+            "updated_at_ms": null
+          }
+        },
+        "legal_hold": false,
+        "mandate": {
+          "role": "consul_imperator",
+          "signer_name": "Гай Юлий Цезарь",
+          "actor_kind": "human",
+          "mandate_id": "DIPLOMA-CAESAR-001",
+          "home_unit": "rome_h_q",
+          "evectio_valid": true
+        },
+        "quorum_met": false,
+        "sla_policy": {
+          "ack_sla_hours": 12,
+          "retention_years": 15
+        },
+        "frontier_receipt": {
+          "doc_id": "DIR-UIC406-709-A",
+          "signer_name": "Гай Юлий Цезарь",
+          "signature_sha256": "f58a1695b6540fb0e07e2211331ceb6250eef4411718875e94c79b00158c8c82",
+          "canonical_fingerprint": "16:DIR-UIC406-709-A|90:Императорский приказ о выделении ниток графика для зерновых эшелонов (UIC 406 / COTIF CUI)|420000|0:|CUI|40:Roma — Mediolanum — Tarraco — Alexandria|78|6",
+          "actor_kind": "human",
+          "ed25519_public_key": "b3bf8185474cd5e0b6641821a70feffeacce715477462aea82066d0f601614f3",
+          "ed25519_signature": "9a5c685461b5e7e007acd08eb162ba692258e2e6e40603422b209a57e164f1e0c68a70d3a331d888dc9de233d073c2cac3cad45326848888ff0d09307a392c0d",
+          "ed25519_verified": true,
+          "frontier_name": "CURSUS_PUBLICUS_DISPATCH_FRONTIER",
+          "opaque_permit_id": "PERMIT-DIR-UIC406-709-A",
+          "origin_unit": "ROME-HQ",
+          "policy_version": "2026.11-UIC-COTIF-AI-HARDENED"
+        }
+      }
+    ],
+    "audit_chain": {
+      "status": ":ok",
+      "verified_entries": 6
+    },
+    "roles": {
+      "aegyptus": {
+        "id": "aegyptus",
+        "title": "Praefectus Aegypti — Южная дирекция Египет (Александрия)",
+        "role": "praefectus_aegypti",
+        "signer_name": "Гай Корнелий Галл",
+        "unit_code": "PROV-AEGYPTUS",
+        "actor_kind": "human",
+        "mandate_id": "DIPLOMA-AEGYPTUS-006",
+        "home_unit": "prov_aegyptus",
+        "is_hq": false,
+        "limit_sesterces": 500000
+      },
+      "agrippa": {
+        "id": "agrippa",
+        "title": "Praefectus Vehiculorum (Главное управление Cursus Publicus)",
+        "role": "praefectus_vehiculorum",
+        "signer_name": "Марк Випсаний Агриппа",
+        "unit_code": "ROME-DISPATCH",
+        "actor_kind": "human",
+        "mandate_id": "DIPLOMA-AGRIPPA-002",
+        "home_unit": "rome_dispatch",
+        "is_hq": true,
+        "limit_sesterces": 1000000
+      },
+      "caesar": {
+        "id": "caesar",
+        "title": "Consul & Imperator (Центральный Сенат, Рим)",
+        "role": "consul_imperator",
+        "signer_name": "Гай Юлий Цезарь",
+        "unit_code": "ROME-HQ",
+        "actor_kind": "human",
+        "mandate_id": "DIPLOMA-CAESAR-001",
+        "home_unit": "rome_h_q",
+        "is_hq": true,
+        "limit_sesterces": 999999999
+      },
+      "gallia": {
+        "id": "gallia",
+        "title": "Legatus Pro Praetore — Цизальпийская Галлия (Медиолан)",
+        "role": "legatus_pro_praetore",
+        "signer_name": "Децим Юний Брут",
+        "unit_code": "PROV-GALLIA",
+        "actor_kind": "human",
+        "mandate_id": "DIPLOMA-GALLIA-003",
+        "home_unit": "prov_gallia",
+        "is_hq": false,
+        "limit_sesterces": 250000
+      },
+      "hispania": {
+        "id": "hispania",
+        "title": "Legatus Pro Praetore — Тарраконская Испания (Тарракон)",
+        "role": "legatus_pro_praetore",
+        "signer_name": "Гай Азиний Поллион",
+        "unit_code": "PROV-HISPANIA",
+        "actor_kind": "human",
+        "mandate_id": "DIPLOMA-HISPANIA-004",
+        "home_unit": "prov_hispania",
+        "is_hq": false,
+        "limit_sesterces": 250000
+      },
+      "syria": {
+        "id": "syria",
+        "title": "Proconsul — Восточная дирекция Сирия (Антиохия)",
+        "role": "proconsul",
+        "signer_name": "Публий Корнелий Долабелла",
+        "unit_code": "PROV-SYRIA",
+        "actor_kind": "human",
+        "mandate_id": "DIPLOMA-SYRIA-005",
+        "home_unit": "prov_syria",
+        "is_hq": false,
+        "limit_sesterces": 300000
+      }
+    },
+    "storage_adapter": "ETS",
+    "audit_events": [
+      {
+        "seq": 1,
+        "actor": "Гай Юлий Цезарь",
+        "doc_id": "DIR-UIC406-709-A",
+        "event": "DISPATCH_BROADCASTED",
+        "ts_ms": 1795243949947,
+        "hash_short": "a40e24031a61"
+      },
+      {
+        "seq": 2,
+        "actor": "Децим Юний Брут (Legatus Pro Praetore)",
+        "doc_id": "DIR-UIC406-709-A",
+        "event": "PROVINCE_RECEIPT",
+        "ts_ms": 1795243949951,
+        "hash_short": "8314c26f7f95"
+      },
+      {
+        "seq": 3,
+        "actor": "Марк Випсаний Агриппа",
+        "doc_id": "CIM-RID-709-B",
+        "event": "DISPATCH_BROADCASTED",
+        "ts_ms": 1795243949959,
+        "hash_short": "552db5dba9d1"
+      },
+      {
+        "seq": 4,
+        "actor": "Марк Випсаний Агриппа",
+        "doc_id": "IRS-30301-709-C",
+        "event": "DISPATCH_BROADCASTED",
+        "ts_ms": 1795243949965,
+        "hash_short": "47795ae44886"
+      },
+      {
+        "seq": 5,
+        "actor": "Цифровой референт Тирон (AI)",
+        "doc_id": "DIR-UIC406-AI-BLOCKED",
+        "event": "DISPATCH_QUARANTINED",
+        "ts_ms": 1795243949972,
+        "hash_short": "3796dfddc478"
+      },
+      {
+        "seq": 6,
+        "actor": "Марк Випсаний Агриппа",
+        "doc_id": "DIR-UIC406-QUARANTINE",
+        "event": "DISPATCH_QUARANTINED",
+        "ts_ms": 1795243949979,
+        "hash_short": "3564dace2465"
+      }
+    ]
+  },
+  "meetings": {
+    "meeting_id": "СВ-2026-001",
+    "status": "ok",
+    "violations": [],
+    "participants": [
+      {
+        "name": "Гай Юлий Цезарь",
+        "status": "confirmed",
+        "role": "Председатель"
+      },
+      {
+        "name": "Марк Випсаний Агриппа",
+        "status": "confirmed",
+        "role": "Докладчик"
+      },
+      {
+        "name": "Децим Юний Брут",
+        "status": "pending",
+        "role": "Участник"
+      },
+      {
+        "name": "Цифровой референт Тирон",
+        "status": "confirmed",
+        "role": "Секретарь (ИИ)"
+      }
+    ]
+  },
+  "vacations": {
+    "status": "ok",
+    "violations": [],
+    "requests": [
+      {
+        "status": "requested",
+        "period": "20.11 — 04.12",
+        "days": 15,
+        "deputy": "Соколов Д. М.",
+        "employee": "Воронов А. К."
+      },
+      {
+        "status": "approved",
+        "period": "01.10 — 10.10",
+        "days": 10,
+        "deputy": "Воронов А. К.",
+        "employee": "Соколов Д. М."
+      }
+    ]
+  },
+  "attachments": {
+    "DIR-UIC406-QUARANTINE": [],
+    "DIR-UIC406-AI-BLOCKED": [],
+    "IRS-30301-709-C": [],
+    "CIM-RID-709-B": [],
+    "DIR-UIC406-709-A": []
+  }
+}

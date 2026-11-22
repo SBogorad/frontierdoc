@@ -33,6 +33,17 @@ pub fn state_decoder_test() {
   should.be_true(first.title != "")
 }
 
+pub fn audit_event_decoder_test() {
+  let raw =
+    "{\"audit_events\":[{\"seq\":1,\"event\":\"DISPATCH_BROADCASTED\",\"doc_id\":\"DOC-1\",\"actor\":\"Цезарь\",\"ts_ms\":1795165783654,\"hash_short\":\"b00aa801acba\"}]}"
+
+  let assert Ok(events) = json.parse(raw, api.decode_audit_events())
+  let assert [ev] = events
+  should.equal(ev.seq, 1)
+  should.equal(ev.event, "DISPATCH_BROADCASTED")
+  should.equal(ev.hash_short, "b00aa801acba")
+}
+
 pub fn dispatch_decoder_test() {
   let assert Ok(result) = json.parse(dispatch_json, api.decode_dispatch())
   should.equal(result.allowed, True)
@@ -66,4 +77,22 @@ pub fn attachments_decoder_test() {
 pub fn short_sha_truncates_test() {
   should.equal(api.short_sha("0123456789abcdef"), "0123456789ab…")
   should.equal(api.short_sha("abc"), "abc")
+}
+
+/// Капсула .fdoc-bundle разбирается тем же декодером, что и /api/state.
+pub fn state_encode_decode_roundtrip_test() {
+  let payload =
+    "{\"documents\":[{\"doc_id\":\"LOCAL-1\",\"title\":\"Локальный приказ\","
+    <> "\"status\":\"broadcasted\",\"amount_sesterces\":1000,\"quorum_met\":false,"
+    <> "\"deliveries\":{},\"mandate\":{\"signer_name\":\"Оператор\","
+    <> "\"home_unit\":\"local_device\"}}],"
+    <> "\"roles\":{\"local\":{\"title\":\"Локальный оператор\"}},"
+    <> "\"audit_chain\":{\"verified_entries\":1},"
+    <> "\"storage_adapter\":\"IndexedDB\",\"audit_events\":[]}"
+  let assert Ok(state) = json.parse(from: payload, using: api.decode_state())
+  let assert Ok(again) =
+    json.parse(from: api.encode_state(state), using: api.decode_state())
+  should.equal(again.documents, state.documents)
+  should.equal(again.roles, state.roles)
+  should.equal(again.chain_verified, 1)
 }

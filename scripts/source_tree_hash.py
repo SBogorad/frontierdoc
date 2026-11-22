@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Детерминированный хеш исходного дерева FrontierDoc для build attestation.
+
+ tree_sha256 должен покрывать исходники и конфигурацию целиком, а не только
+ UI-бандл. build_attestation.json исключён намеренно: самоссылка ломает
+ подпись. Всё остальное (включая docs/ и scripts/) входит в хеш.
+"""
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+EXCLUDED_DIRS = frozenset(
+    {
+        ".git", "_build", "build", "deps", "reports",
+        "priv/data", "_tmp", ".venv-e2e", "node_modules", "dist",
+        "__pycache__", "99. Архив", "docs/ui",
+    }
+)
+EXCLUDED_FILES = frozenset(
+    {"build_attestation.json", ".DS_Store", ".gitignore", "local.properties"}
+)
+EXCLUDED_SUFFIXES = (".zip", ".pyc", ".png", ".jpg", ".jpeg", ".webp")
+INCLUDED_TOP = frozenset(
+    {
+        "src", "lib", "test", "priv", "config", "scripts", "formal", "ui",
+        "deploy", ".github", "docs", "AGENTS.md", "SPEC.md", "DEMO_TESTING_GUIDE.md",
+        "f3.md", "mix.exs", "mix.lock", "manifest.toml", "mise.toml",
+        "gleam.toml", "Dockerfile", "docker-compose.yml", "Makefile",
+    }
+)
+
+
+def iter_source_files(root: Path):
+    for top in sorted(INCLUDED_TOP):
+        path = root / top
+        if path.is_file():
+            yield path
+            continue
+        if not path.is_dir():
+            continue
+        for file in sorted(path.rglob("*")):
+            if not file.is_file():
+                continue
+            rel = file.relative_to(root)
+            posix = rel.as_posix()
+            if any(part in EXCLUDED_DIRS for part in rel.parts):
+                continue
+            if any(posix == ex or posix.startswith(ex + "/") for ex in EXCLUDED_DIRS if "/" in ex):
+                continue
+            if rel.name in EXCLUDED_FILES or posix.endswith(EXCLUDED_SUFFIXES):
+                continue
+            yield file
+
+
+def source_tree_sha256(root: Path | None = None) -> str:
+    root = root or ROOT
+    digest = hashlib.sha256()
+    for file in iter_source_files(root):
+        rel = file.relative_to(root).as_posix()
+        h = hashlib.sha256()
+        with file.open("rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                h.update(chunk)
+        digest.update(rel.encode("utf-8") + b"\0" + h.hexdigest().encode("ascii") + b"\n")
+    return digest.hexdigest()
+
+
+if __name__ == "__main__":
+    print(source_tree_sha256())

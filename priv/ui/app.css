@@ -71,8 +71,48 @@ h3{font-size:14px;margin:0 0 12px}.sub{color:var(--muted);font-size:13px;margin:
 .palette ul{list-style:none;margin:8px 0 0;padding:0}
 .cmd{width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:9px 12px}
 .cmd:hover{background:var(--hover)}
-@media(max-width:1100px){.shell{grid-template-columns:64px minmax(0,1fr)}.context{display:none}
+@media(max-width:1100px){.shell{grid-template-columns:var(--left-w,220px) 6px minmax(0,1fr)}
+  /* Контекст скрыт — не оставляем видимым RIGHT-сплиттер без панели. */
+  .splitter[data-split="right"]{display:none}
+  .context{display:none}
   .decision{grid-template-columns:1fr}}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PWA v52.4.0: офлайн-бейдж, капсулы, нижняя навигация и адаптив 390px.
+   ═══════════════════════════════════════════════════════════════════════ */
+.offline-badge{font-size:12px;color:var(--warn);white-space:nowrap;
+  padding:4px 10px;border:1px solid var(--warn);border-radius:999px;background:var(--surface)}
+.bottom-tabs{display:none}
+.bundle-actions{display:flex;flex-direction:column;gap:8px;margin-top:14px;
+  padding-top:12px;border-top:1px solid var(--border)}
+.bundle-actions button{width:100%;text-align:left;font-size:12px}
+.import-note{font-size:12px;color:var(--ink);background:var(--hover);
+  border-radius:6px;padding:8px;overflow-wrap:anywhere}
+
+@media(max-width:768px){
+  .app{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+  .shell{grid-template-columns:1fr}
+  .splitter,.splitter[data-split="right"],.rail,.context{display:none}
+  .main{padding:12px}
+  .decision{grid-template-columns:1fr}
+  .doc{padding:16px}
+  .header{gap:8px;padding:0 10px}
+  .header .brand span,.sse-indicator,.storage-badge{display:none}
+  .role-switch select{max-width:110px}
+  .actions{flex-wrap:wrap}
+  /* Дровер «+ Новый документ» поверх экрана, с собственной кнопкой закрытия. */
+  .shell > .drawer{position:fixed;inset:0;z-index:40;overflow:auto;
+    background:var(--surface);padding:16px;border-radius:0;display:flex}
+  .bottom-tabs{
+    display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;
+    background:var(--raised);border-top:1px solid var(--border);
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));
+    justify-content:space-around;gap:4px;
+  }
+  .bottom-tab{flex:1;min-width:0;min-height:44px;border:1px solid var(--border);
+    border-radius:8px;background:var(--surface);color:var(--ink);font-size:12px}
+  .bottom-tab:active{background:var(--hover)}
+}
 
 /* ═══════════════════════════════════════════════════════════════════════
    Интерактивный пилот-стенд v52.1: дровер формы, ролевые действия,
@@ -200,3 +240,70 @@ h3{font-size:14px;margin:0 0 12px}.sub{color:var(--muted);font-size:13px;margin:
 .help-list dd{margin:0;color:var(--muted);text-align:right}
 .help-list code{font-family:ui-monospace,monospace;background:var(--surface);
   border:1px solid var(--border);border-radius:6px;padding:2px 6px;font-size:12px;white-space:nowrap}
+
+/* ─── История действий (Audit Timeline) ─── */
+.audit-timeline{border-top:1px solid var(--border);padding-top:12px;margin-top:4px}
+.audit-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.audit-entry{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;font-size:12px;
+  padding:5px 0;border-bottom:1px solid var(--border);min-width:0}
+.audit-seq{font-family:ui-monospace,monospace;color:var(--muted);min-width:38px}
+.audit-event{font-weight:600;overflow-wrap:anywhere}
+.audit-meta{color:var(--muted);font-family:ui-monospace,monospace;font-size:11px;overflow-wrap:anywhere}
+
+/* ─── Селектор роли внутри карточки ─── */
+.role-line{margin:2px 0 8px}
+.role-line label{display:inline-flex;align-items:center;gap:8px}
+.doc-role-select{background:var(--surface);color:var(--ink);border:1px solid var(--border);
+  border-radius:8px;padding:6px 10px;font-size:13px;max-width:100%}
+
+/* ─── Форма проверки совещания (M1–M4) ─── */
+.meeting-form .presets .field{flex:1 1 140px}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   v53.2.1: мобильный хотфикс по итогам полевого тест-драйва (карточка №74).
+   Правила размещены ПОСЛЕ базовых, чтобы победить их по каскаду.
+   ═══════════════════════════════════════════════════════════════════════ */
+.task-list,.aside-list,.help-list,.audit-list{list-style:none;margin-left:0;padding-left:0}
+.drawer .action-primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+@media(max-width:768px){
+  .header{height:auto;min-height:56px;flex-wrap:wrap;gap:6px 10px;
+    padding:8px 10px;overflow:visible;align-items:center}
+  .brand{flex:1 1 100%;font-size:13px}
+  .brand span{display:none}
+  .role-switch{flex:1 1 auto}
+  .role-switch select{max-width:120px}
+  .offline-badge{font-size:10px;padding:3px 7px}
+  .header-btn{font-size:12px;padding:6px 9px}
+  /* Контекст уходит в конец общего скролла, а не поверх списков. */
+  .shell{display:block;overflow:auto;min-height:0}
+  .main,.aside{overflow:visible}
+  .aside{margin:14px 0 4px;padding:14px 12px;border-radius:8px}
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   v53.2.2 (карточка №78): B7/B8 и встроенная самопроверка.
+   Каскад после v53.2.1, чтобы явные цвета победили базовые правила.
+   ═══════════════════════════════════════════════════════════════════════ */
+.action-primary,.drawer .action-primary{
+  background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.action-primary:hover,.drawer .action-primary:hover{filter:brightness(1.08)}
+@media(max-width:768px){
+  .header{position:relative;z-index:2}
+  .main{padding-top:18px}
+  h1,h2{scroll-margin-top:96px}
+  .role-line,.role-line label{max-width:100%;min-width:0;width:100%}
+  .role-line label{flex-wrap:wrap}
+  .doc-role-select{max-width:100%;min-width:0;width:100%}
+}
+
+/* Самопроверка UI: секция в панели «Контекст», не в шапке (Calm UI 4±1). */
+.selftest-panel{margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.selftest-summary{font-size:12px;color:var(--muted);margin:8px 0;overflow-wrap:anywhere}
+.selftest-summary[data-status="PASS"]{color:var(--ok)}
+.selftest-summary[data-status="FAIL"]{color:var(--danger)}
+.selftest-report{margin:8px 0;max-height:180px;overflow:auto;white-space:pre-wrap;
+  font:11px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px}
+@media(max-width:768px){
+  .selftest-panel .action{font-size:12px;padding:7px 10px}
+}

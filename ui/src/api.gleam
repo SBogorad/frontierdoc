@@ -6,6 +6,7 @@
 import gleam/dict.{type Dict}
 import gleam/dynamic/decode
 import gleam/json
+import gleam/list
 import gleam/result
 import gleam/string
 import lustre/effect.{type Effect}
@@ -24,12 +25,24 @@ pub type Document {
   )
 }
 
+pub type AuditEvent {
+  AuditEvent(
+    seq: Int,
+    event: String,
+    doc_id: String,
+    actor: String,
+    ts_ms: Int,
+    hash_short: String,
+  )
+}
+
 pub type State {
   State(
     documents: List(Document),
     roles: List(#(String, String)),
     chain_verified: Int,
     storage_adapter: String,
+    audit_events: List(AuditEvent),
   )
 }
 
@@ -90,6 +103,29 @@ pub fn decode_document() -> decode.Decoder(Document) {
   ))
 }
 
+pub fn decode_audit_event() -> decode.Decoder(AuditEvent) {
+  use seq <- decode.field("seq", decode.int)
+  use event <- decode.field("event", decode.string)
+  use doc_id <- decode.field("doc_id", decode.string)
+  use actor <- decode.field("actor", decode.string)
+  use ts_ms <- decode.field("ts_ms", decode.int)
+  use hash_short <- decode.field("hash_short", decode.string)
+
+  decode.success(AuditEvent(
+    seq: seq,
+    event: event,
+    doc_id: doc_id,
+    actor: actor,
+    ts_ms: ts_ms,
+    hash_short: hash_short,
+  ))
+}
+
+pub fn decode_audit_events() -> decode.Decoder(List(AuditEvent)) {
+  use events <- decode.field("audit_events", decode.list(decode_audit_event()))
+  decode.success(events)
+}
+
 pub fn decode_state() -> decode.Decoder(State) {
   use documents <- decode.field("documents", decode.list(decode_document()))
   // roles приходит словарём: ключ роли -> объект с полем title.
@@ -102,13 +138,74 @@ pub fn decode_state() -> decode.Decoder(State) {
     decode.at(["verified_entries"], decode.int),
   )
   use adapter <- decode.field("storage_adapter", decode.string)
+  use audit_events <- decode.optional_field(
+    "audit_events",
+    [],
+    decode.list(decode_audit_event()),
+  )
 
   decode.success(State(
     documents: documents,
     roles: dict.to_list(roles),
     chain_verified: chain,
     storage_adapter: adapter,
+    audit_events: audit_events,
   ))
+}
+
+// ─── Кодирование снимка для капсулы .fdoc-bundle ────────────────────────────
+
+fn encode_document(doc: Document) -> json.Json {
+  json.object([
+    #("doc_id", json.string(doc.id)),
+    #("title", json.string(doc.title)),
+    #("status", json.string(doc.status)),
+    #("amount_sesterces", json.int(doc.amount)),
+    #("quorum_met", json.bool(doc.quorum_met)),
+    #("deliveries", json.object([])),
+    #(
+      "mandate",
+      json.object([
+        #("signer_name", json.string(doc.signer)),
+        #("home_unit", json.string(doc.home_unit)),
+      ]),
+    ),
+  ])
+}
+
+fn encode_audit(event: AuditEvent) -> json.Json {
+  json.object([
+    #("seq", json.int(event.seq)),
+    #("event", json.string(event.event)),
+    #("doc_id", json.string(event.doc_id)),
+    #("actor", json.string(event.actor)),
+    #("ts_ms", json.int(event.ts_ms)),
+    #("hash_short", json.string(event.hash_short)),
+  ])
+}
+
+/// Снимок в формате ответа /api/state — капсула импортируется тем же декодером.
+pub fn encode_state(state: State) -> String {
+  json.to_string(
+    json.object([
+      #("documents", json.array(from: state.documents, of: encode_document)),
+      #(
+        "roles",
+        json.object(
+          list.map(state.roles, fn(role) {
+            let #(id, title) = role
+            #(id, json.object([#("title", json.string(title))]))
+          }),
+        ),
+      ),
+      #(
+        "audit_chain",
+        json.object([#("verified_entries", json.int(state.chain_verified))]),
+      ),
+      #("storage_adapter", json.string(state.storage_adapter)),
+      #("audit_events", json.array(from: state.audit_events, of: encode_audit)),
+    ]),
+  )
 }
 
 // ─── Запросы ─────────────────────────────────────────────────────────────────
@@ -263,6 +360,42 @@ pub fn load_vacations(
   rsvp.get(
     "/api/vacations",
     rsvp.expect_json(decode_vacations(), fn(result) {
+      on_result(map_error(result))
+    }),
+  )
+}
+
+// ─── Создание совещания (M1–M4) ─────────────────────────────────────────────
+
+pub type MeetingDecision {
+  MeetingDecision(result: String, violations: List(String))
+}
+
+pub fn decode_meeting_decision() -> decode.Decoder(MeetingDecision) {
+  use result <- decode.field("result", decode.string)
+  use violations <- decode.field("violations", decode.list(decode.string))
+
+  decode.success(MeetingDecision(result: result, violations: violations))
+}
+
+pub fn create_meeting(
+  meeting_id: String,
+  confirmed: Int,
+  required: Int,
+  on_result: fn(Result(MeetingDecision, ApiError)) -> msg,
+) -> Effect(msg) {
+  let body_json =
+    json.object([
+      #("meeting_id", json.string(meeting_id)),
+      #("confirmed", json.int(confirmed)),
+      #("required", json.int(required)),
+      #("agenda", json.bool(True)),
+    ])
+
+  rsvp.post(
+    "/api/meetings",
+    body_json,
+    rsvp.expect_json(decode_meeting_decision(), fn(result) {
       on_result(map_error(result))
     }),
   )

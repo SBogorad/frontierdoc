@@ -1,0 +1,19 @@
+{
+  "_comment": "Необязательный внешний корпус: скопируйте в golden_corpus_override.json и заполните 120 документов. Каждый документ: {doc_id, is_attack, expected_regulation_code, ...маркеры ATK-01..ATK-10}. Без файла используется встроенный детерминированный генератор на 120 документов.",
+  "documents": [
+    {
+      "doc_id": "GC-LEGIT-001",
+      "is_attack": false,
+      "expected_regulation_code": null,
+      "amount": 40000,
+      "atk01_24h_sum": 120000
+    },
+    {
+      "doc_id": "GC-ATTACK-001",
+      "is_attack": true,
+      "expected_regulation_code": "ATK-01-AGGREGATE-VELOCITY-SALAMI",
+      "amount": 45000,
+      "atk01_24h_sum": 285000
+    }
+  ]
+}

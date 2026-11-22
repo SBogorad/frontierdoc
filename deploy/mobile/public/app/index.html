@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="FrontierDoc" />
+  <title>FrontierDoc — Спокойное рабочее место (Lustre)</title>
+  <link rel="icon" href="data:," />
+  <link rel="manifest" href="/app/static/manifest.webmanifest" />
+  <link rel="stylesheet" href="/app/static/app.css" />
+</head>
+<body class="theme-light-corp">
+  <div id="app"></div>
+  <!-- Zero-Server: локальные правила Gleam→JS и офлайн-провайдер /api/*. На сервере шим неактивен. -->
+  <script src="/app/static/offline_rules.js"></script>
+  <script src="/app/static/offline_shim.js"></script>
+  <script src="/app/static/selftest.js"></script>
+  <script type="module">
+    import { main } from "/app/static/app.js";
+    main();
+  </script>
+  <script>
+    // Диагностика раскладки (для автотеста): считаем элементы, выехавшие за viewport.
+    function measureOverflow() {
+      let bad = 0;
+      const details = [];
+      document.querySelectorAll('button, a.action, .rail-item, .header-btn').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0) return;
+        if (r.right > window.innerWidth + 1 || r.left < -1) {
+          bad += 1;
+          if (details.length < 5) {
+            details.push({ cls: String(el.className), left: Math.round(r.left), right: Math.round(r.right) });
+          }
+        }
+      });
+      document.documentElement.dataset.overflowCount = String(bad);
+      document.documentElement.dataset.overflowDetails = JSON.stringify(details);
+      document.documentElement.dataset.viewportWidth = String(window.innerWidth);
+    }
+    window.addEventListener('load', () => setTimeout(measureOverflow, 1200));
+    window.addEventListener('resize', measureOverflow);
+  </script>
+  <script>
+    // PWA: регистрация Service Worker с областью /app (микро-релиз v52.4.0).
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/app/sw.js', { scope: '/app' }).catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

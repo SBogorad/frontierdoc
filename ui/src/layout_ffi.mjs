@@ -1,16 +1,17 @@
 // Перетаскиваемые разделители панелей.
-// Ширины живут в CSS-переменных --left-w / --right-w и запоминаются в localStorage.
+//
+// ВАЖНО: Lustre выполняет synchronous-эффекты (effect.from) ДО первого рендера,
+// поэтому в момент init_splitters() элементов .splitter в DOM ещё нет.
+// Привязка на сами элементы не сработает никогда — используем делегирование
+// событий на document и ленивый поиск ближайшего .splitter.
 
 const LIMITS = { left: [180, 360], right: [280, 520] };
 const DEFAULTS = { left: 220, right: 360 };
 
-function applyWidths() {
-  const root = document.documentElement;
-  for (const side of ["left", "right"]) {
-    const saved = Number(localStorage.getItem("frontier-" + side + "-w"));
-    const value = Number.isFinite(saved) && saved > 0 ? saved : DEFAULTS[side];
-    root.style.setProperty("--" + side + "-w", clamp(side, value) + "px");
-  }
+let installed = false;
+
+function root() {
+  return document.documentElement;
 }
 
 function clamp(side, value) {
@@ -18,62 +19,100 @@ function clamp(side, value) {
   return Math.max(min, Math.min(max, value));
 }
 
+function currentWidth(side) {
+  const raw = getComputedStyle(root()).getPropertyValue("--" + side + "-w");
+  const parsed = parseInt(raw, 10);
+  return Number.isFinite(parsed) ? parsed : DEFAULTS[side];
+}
+
+function setWidth(side, value) {
+  root().style.setProperty("--" + side + "-w", clamp(side, value) + "px");
+}
+
+export function applySavedWidths() {
+  for (const side of ["left", "right"]) {
+    const saved = Number(localStorage.getItem("frontier-" + side + "-w"));
+    if (Number.isFinite(saved) && saved > 0) setWidth(side, saved);
+  }
+}
+
 export function initSplitters() {
-  applyWidths();
+  applySavedWidths();
+  if (installed) return;
+  installed = true;
 
-  const root = document.documentElement;
+  let active = null; // { side, startX, startW }
+  let activeEl = null;
 
-  document.querySelectorAll(".splitter").forEach((el) => {
+  const stop = () => {
+    if (!active) return;
+    const { side } = active;
+    if (activeEl) activeEl.classList.remove("dragging");
+    activeEl = null;
+    const value = currentWidth(side);
+    if (Number.isFinite(value)) {
+      localStorage.setItem("frontier-" + side + "-w", String(value));
+    }
+    document.body.style.cursor = "";
+    active = null;
+    document.removeEventListener("mousemove", onMove);
+    document.removeEventListener("mouseup", stop);
+    document.removeEventListener("touchmove", onMove);
+    document.removeEventListener("touchend", stop);
+    document.removeEventListener("touchcancel", stop);
+    window.removeEventListener("blur", stop);
+    window.dispatchEvent(new Event("resize"));
+  };
+
+  const onMove = (ev) => {
+    if (!active) return;
+    ev.preventDefault();
+    const x = ev.touches ? ev.touches[0].clientX : ev.clientX;
+    const delta = active.side === "left" ? x - active.startX : active.startX - x;
+    setWidth(active.side, active.startW + delta);
+  };
+
+  // Делегирование: ловим нажатие в любом месте документа.
+  document.addEventListener("mousedown", (ev) => {
+    const el = ev.target && ev.target.closest ? ev.target.closest(".splitter") : null;
+    if (!el) return;
     const side = el.dataset.split;
-    if (!side || el.dataset.bound === "1") return;
-    el.dataset.bound = "1";
+    if (!side || !LIMITS[side]) return;
 
-    let startX = 0;
-    let startW = 0;
+    ev.preventDefault();
+    active = { side, startX: ev.clientX, startW: currentWidth(side) };
+    activeEl = el;
+    el.classList.add("dragging");
+    document.body.style.cursor = "col-resize";
+    document.addEventListener("mousemove", onMove);
+    document.addEventListener("mouseup", stop);
+    window.addEventListener("blur", stop);
+  });
 
-    const onMove = (ev) => {
-      const x = ev.touches ? ev.touches[0].clientX : ev.clientX;
-      const delta = side === "left" ? x - startX : startX - x;
-      root.style.setProperty("--" + side + "-w", clamp(side, startW + delta) + "px");
-    };
+  document.addEventListener("touchstart", (ev) => {
+    const el = ev.target && ev.target.closest ? ev.target.closest(".splitter") : null;
+    if (!el) return;
+    const side = el.dataset.split;
+    if (!side || !LIMITS[side]) return;
+    if (!ev.touches[0]) return;
 
-    const onUp = () => {
-      el.classList.remove("dragging");
-      const current = parseInt(
-        getComputedStyle(root).getPropertyValue("--" + side + "-w"),
-        10
-      );
-      if (Number.isFinite(current)) localStorage.setItem("frontier-" + side + "-w", String(current));
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-      window.removeEventListener("touchmove", onMove);
-      window.removeEventListener("touchend", onUp);
-      window.dispatchEvent(new Event("resize"));
-    };
+    active = { side, startX: ev.touches[0].clientX, startW: currentWidth(side) };
+    activeEl = el;
+    el.classList.add("dragging");
+    document.addEventListener("touchmove", onMove, { passive: false });
+    document.addEventListener("touchend", stop);
+    document.addEventListener("touchcancel", stop);
+    window.addEventListener("blur", stop);
+  }, { passive: true });
 
-    const onDown = (ev) => {
-      ev.preventDefault();
-      startX = ev.touches ? ev.touches[0].clientX : ev.clientX;
-      startW = parseInt(
-        getComputedStyle(root).getPropertyValue("--" + side + "-w"),
-        10
-      ) || DEFAULTS[side];
-      el.classList.add("dragging");
-      window.addEventListener("mousemove", onMove);
-      window.addEventListener("mouseup", onUp);
-      window.addEventListener("touchmove", onMove, { passive: false });
-      window.addEventListener("touchend", onUp);
-    };
-
-    // Двойной клик — сброс к ширине по умолчанию.
-    const onDouble = () => {
-      localStorage.removeItem("frontier-" + side + "-w");
-      root.style.setProperty("--" + side + "-w", DEFAULTS[side] + "px");
-      window.dispatchEvent(new Event("resize"));
-    };
-
-    el.addEventListener("mousedown", onDown);
-    el.addEventListener("touchstart", onDown, { passive: false });
-    el.addEventListener("dblclick", onDouble);
+  // Двойной клик — сброс ширины к значению по умолчанию.
+  document.addEventListener("dblclick", (ev) => {
+    const el = ev.target && ev.target.closest ? ev.target.closest(".splitter") : null;
+    if (!el) return;
+    const side = el.dataset.split;
+    if (!side || !LIMITS[side]) return;
+    localStorage.removeItem("frontier-" + side + "-w");
+    setWidth(side, DEFAULTS[side]);
+    window.dispatchEvent(new Event("resize"));
   });
 }

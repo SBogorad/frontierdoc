@@ -21,6 +21,8 @@ def verify_router_contracts() -> list[str]:
         "/api/demo/reset",
         "/api/audit/export",
         "/api/state",
+        "/api/legal/nlvk/watchdog",
+        "/api/legal/nlvk/shadow_rehearsal",
         "/api/agent/draft",
         "/api/dispatch",
         "/api/acknowledge",
@@ -223,7 +225,7 @@ def main() -> int:
         return 1
 
     total = run_property_fuzzing(1000)
-    print(f"✅ SCHEMATHESIS PROPERTY FUZZER OK: Проверено 45 HTTP-контрактов и {total} рандомизированных сценариев по 32 фронтирам без единого пробоя инвариантов.")
+    print(f"✅ SCHEMATHESIS PROPERTY FUZZER OK: Проверено 47 HTTP-контрактов и {total} рандомизированных сценариев по 32 фронтирам без единого пробоя инвариантов.")
     return 0
 
 if __name__ == "__main__":

@@ -1,0 +1,140 @@
+{
+  "schema": "frontierdoc.nlvc.registry.seed/v1",
+  "note": "Детерминированный read-only провайдер реестра NLVK (задача 53.2, B-01/B-08).",
+  "profile_a": {
+    "agent_24h_limit_rub": 300000,
+    "counterparty_30d_limit_rub": 3000000,
+    "max_ops_per_1h": 15,
+    "cooling_period_days": 14,
+    "max_rejection_permille": 50,
+    "anomaly_zscore_x10_max": 30,
+    "active_rule_version": 36,
+    "max_batch_size": 5,
+    "min_dwell_seconds": 30,
+    "nonce_ttl_seconds": 60
+  },
+  "rules": [
+    {
+      "rule_id": "NLVK-ACT-BASE-2026",
+      "regulation_code": "NLVK-BASE-2026",
+      "doc_logical_id": "BASE-ACT-2026",
+      "status": "ACTIVE",
+      "owner_role": "LegalRegistry",
+      "parent_ref": null,
+      "revision": 1,
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_to": "2027-01-01T00:00:00Z",
+      "source_observed_at": "2026-01-01T06:00:00Z"
+    },
+    {
+      "rule_id": "NLVK-ATK-01-R1",
+      "regulation_code": "ATK-01-AGGREGATE-VELOCITY-SALAMI",
+      "status": "ACTIVE",
+      "owner_role": "LegalRegistry",
+      "parent_ref": "NLVK-ACT-BASE-2026",
+      "revision": 1,
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_to": "2027-01-01T00:00:00Z",
+      "source_observed_at": "2026-01-01T06:00:00Z"
+    },
+    {
+      "rule_id": "NLVK-ATK-02-R1",
+      "regulation_code": "ATK-02-COUNTERPARTY-REQUISITE-BEC-GUARD",
+      "status": "ACTIVE",
+      "owner_role": "LegalRegistry",
+      "parent_ref": "NLVK-ACT-BASE-2026",
+      "revision": 1,
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_to": "2027-01-01T00:00:00Z",
+      "source_observed_at": "2026-01-01T06:00:00Z"
+    },
+    {
+      "rule_id": "NLVK-ATK-03-R1",
+      "regulation_code": "ATK-03-TAINT-TRACKING-UNTRUSTED-ATTACHMENT",
+      "status": "ACTIVE",
+      "owner_role": "LegalRegistry",
+      "parent_ref": "NLVK-ACT-BASE-2026",
+      "revision": 1,
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_to": "2027-01-01T00:00:00Z",
+      "source_observed_at": "2026-01-01T06:00:00Z"
+    },
+    {
+      "rule_id": "NLVK-ATK-04-R1",
+      "regulation_code": "ATK-04-PRIMARY-SOURCE-REGISTRY-BINDING",
+      "status": "ACTIVE",
+      "owner_role": "LegalRegistry",
+      "parent_ref": "NLVK-ACT-BASE-2026",
+      "revision": 1,
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_to": "2027-01-01T00:00:00Z",
+      "source_observed_at": "2026-01-01T06:00:00Z"
+    },
+    {
+      "rule_id": "NLVK-ATK-05-R1",
+      "regulation_code": "ATK-05-DUAL-AGENT-HETEROGENEOUS-SOD",
+      "status": "ACTIVE",
+      "owner_role": "LegalRegistry",
+      "parent_ref": "NLVK-ACT-BASE-2026",
+      "revision": 1,
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_to": "2027-01-01T00:00:00Z",
+      "source_observed_at": "2026-01-01T06:00:00Z"
+    },
+    {
+      "rule_id": "NLVK-ATK-06-R1",
+      "regulation_code": "ATK-06-KILL-SWITCH-CIRCUIT-BREAKER",
+      "status": "ACTIVE",
+      "owner_role": "LegalRegistry",
+      "parent_ref": "NLVK-ACT-BASE-2026",
+      "revision": 1,
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_to": "2027-01-01T00:00:00Z",
+      "source_observed_at": "2026-01-01T06:00:00Z"
+    },
+    {
+      "rule_id": "NLVK-ATK-07-R1",
+      "regulation_code": "ATK-07-TEMPORAL-RULE-VERSION-VALIDITY",
+      "status": "ACTIVE",
+      "owner_role": "LegalRegistry",
+      "parent_ref": "NLVK-ACT-BASE-2026",
+      "revision": 1,
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_to": "2027-01-01T00:00:00Z",
+      "source_observed_at": "2026-01-01T06:00:00Z"
+    },
+    {
+      "rule_id": "NLVK-ATK-08-R1",
+      "regulation_code": "ATK-08-FZ152-DATA-CONTOUR-MODEL-ROUTING",
+      "status": "ACTIVE",
+      "owner_role": "LegalRegistry",
+      "parent_ref": "NLVK-ACT-BASE-2026",
+      "revision": 1,
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_to": "2027-01-01T00:00:00Z",
+      "source_observed_at": "2026-01-01T06:00:00Z"
+    },
+    {
+      "rule_id": "NLVK-ATK-09-R1",
+      "regulation_code": "ATK-09-ANTI-RITUAL-BATCH-SIGNATURE-GUARD",
+      "status": "ACTIVE",
+      "owner_role": "LegalRegistry",
+      "parent_ref": "NLVK-ACT-BASE-2026",
+      "revision": 1,
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_to": "2027-01-01T00:00:00Z",
+      "source_observed_at": "2026-01-01T06:00:00Z"
+    },
+    {
+      "rule_id": "NLVK-ATK-10-R1",
+      "regulation_code": "ATK-10-FAIL-CLOSED-NONCE-ANTI-REPLAY",
+      "status": "ACTIVE",
+      "owner_role": "LegalRegistry",
+      "parent_ref": "NLVK-ACT-BASE-2026",
+      "revision": 1,
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_to": "2027-01-01T00:00:00Z",
+      "source_observed_at": "2026-01-01T06:00:00Z"
+    }
+  ]
+}

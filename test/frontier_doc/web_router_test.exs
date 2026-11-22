@@ -255,4 +255,78 @@ defmodule FrontierDoc.WebRouterTest do
 
     assert conn2.status == 200
   end
+
+  test "GET /api/meetings/:id/participants.docx отвечает на числовой id и на alias СВ-2026-001" do
+    numeric = conn(:get, "/api/meetings/1/participants.docx") |> Router.call(@opts)
+    alias_conn =
+      conn(:get, "/api/meetings/" <> URI.encode("СВ-2026-001") <> "/participants.docx")
+      |> Router.call(@opts)
+
+    assert numeric.status == 200
+    assert alias_conn.status == 200
+    assert binary_part(numeric.resp_body, 0, 2) == "PK"
+    assert numeric.resp_body == alias_conn.resp_body
+  end
+
+  test "GET /api/state exposes passive v53 telemetry" do
+    conn = conn(:get, "/api/state") |> FrontierDoc.Web.Router.call(@opts)
+    assert conn.status == 200
+    state = Jason.decode!(conn.resp_body)
+
+    assert is_boolean(state["nlvk_watchdog_ok"])
+    assert state["compute_governance_telemetry"]["mode"] == "passive_v53"
+    assert is_integer(state["compute_governance_telemetry"]["active_actors"])
+    assert is_float(state["compute_governance_telemetry"]["turnstile_p99_ms"])
+    assert is_integer(state["compute_governance_telemetry"]["queue_depth_max"])
+    assert state["resolution_control_telemetry"]["mode"] == "passive_v53"
+    assert is_integer(state["resolution_control_telemetry"]["open_resolutions"])
+    assert is_integer(state["resolution_control_telemetry"]["overdue_resolutions"])
+    assert is_integer(state["resolution_control_telemetry"]["closed_resolutions"])
+  end
+
+  test "GET /api/legal/nlvk/watchdog returns five counters" do
+    conn = conn(:get, "/api/legal/nlvk/watchdog") |> FrontierDoc.Web.Router.call(@opts)
+    assert conn.status == 200
+    body = Jason.decode!(conn.resp_body)
+    assert body["status"] in ["ok", "alert"]
+    for key <- ["zombie_rule", "orphan_rule", "temporal_collision", "supersede_gap", "regulatory_lag_alert"] do
+      assert Map.has_key?(body["counts"], key)
+    end
+    assert is_list(body["affected_codes"])
+    assert String.ends_with?(body["checked_at_utc"], "Z")
+  end
+
+  test "POST /api/legal/nlvk/shadow_rehearsal validates rules and returns metrics" do
+    payload = %{
+      "candidate_package_id" => "PKG-TEST-B",
+      "rules" => [
+        %{
+          "regulation_code" => "ATK-01-AGGREGATE-VELOCITY-SALAMI",
+          "status" => "PENDING_EFFECT",
+          "params" => %{"agent_24h_limit_rub" => 250_000}
+        }
+      ]
+    }
+
+    ok_conn =
+      conn(:post, "/api/legal/nlvk/shadow_rehearsal", Jason.encode!(payload))
+      |> put_req_header("content-type", "application/json")
+      |> FrontierDoc.Web.Router.call(@opts)
+
+    assert ok_conn.status == 200
+    body = Jason.decode!(ok_conn.resp_body)
+    assert body["candidate_package_id"] == "PKG-TEST-B"
+    assert body["corpus_size"] == 120
+    assert is_float(body["metrics_a"]["fnr"])
+    assert is_float(body["metrics_b"]["fpr"])
+    assert is_boolean(body["promote_allowed"])
+    assert is_list(body["block_reasons"])
+
+    bad_conn =
+      conn(:post, "/api/legal/nlvk/shadow_rehearsal", Jason.encode!(%{"rules" => []}))
+      |> put_req_header("content-type", "application/json")
+      |> FrontierDoc.Web.Router.call(@opts)
+
+    assert bad_conn.status == 400
+  end
 end

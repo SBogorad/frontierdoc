@@ -6,9 +6,18 @@ export function pick_and_upload(docId, onDone) {
   input.type = "file";
   input.style.display = "none";
 
+  input.addEventListener("cancel", () => {
+    // Пользователь закрыл диалог — скрытый input остался бы в DOM (утечка).
+    input.remove();
+    onDone("cancelled");
+  });
+
   input.addEventListener("change", () => {
     const file = input.files && input.files[0];
-    if (!file) return onDone("cancelled");
+    if (!file) {
+      input.remove();
+      return onDone("cancelled");
+    }
 
     const form = new FormData();
     form.append("file", file);

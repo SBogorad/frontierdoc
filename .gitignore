@@ -22,3 +22,6 @@ ui/manifest.toml
 
 # ─── Генерируемый бандл Lustre (пересобирается в STEP 5.5 конвейера) ───
 /priv/ui/app.js
+
+# ─── Локальный путь Android SDK (не попадает в репозиторий и архив) ───
+/deploy/mobile/android/local.properties

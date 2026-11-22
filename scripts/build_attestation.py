@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import os
 import hashlib
 import json
@@ -21,6 +22,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "build_attestation.json"
+
+# Общие функции подписи/канонизации живут в верификаторе (единственный источник истины).
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from verify_attestation import (  # noqa: E402
+    SIGNATURE_ALG,
+    SIGNER_ID,
+    AttestationError,
+    canonical_payload,
+    ensure_registry_signer,
+    ensure_signing_key,
+    key_fingerprint,
+    sign_message,
+)
+from source_tree_hash import source_tree_sha256  # noqa: E402
 
 
 def sha256_file(path: Path) -> str:
@@ -99,23 +114,36 @@ def count_mutations() -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    # Родитель по умолчанию — SHA-256 базовой сборки v51.2.0 (цепь Code Custody, Том 44).
+    # Родитель — фактический SHA-256 принятого HEAD v53.2.1 (карточка №78).
     ap.add_argument("--elixir-tests", type=int, default=None, help="Число Elixir-тестов (из конвейера)")
     ap.add_argument("--gleam-tests", type=int, default=None, help="Число Gleam-тестов (из конвейера)")
     ap.add_argument(
         "--parent",
-        default="2346d7c4424f538dce67db2ab7c0918c36c3496ed358ab58b5d2969a8d999dd0",
+        default="7e12e90ee05a7fafc6a3ffe73cf70c15a164d5b6a2f4aef5c24bff6328164c53",
         help="SHA-256 родительского артефакта",
+    )
+    ap.add_argument(
+        "--apk",
+        default="deploy/mobile/android/app/build/outputs/apk/release/app-release.apk",
+        help="Путь к подписанному APK (в аттестацию попадает только SHA-256, не сам файл)",
     )
     args = ap.parse_args()
 
     bundle = ROOT / "priv" / "ui" / "app.js"
+    apk = Path(args.apk).expanduser()
+    if not apk.is_absolute():
+        apk = ROOT / apk
+    tree_hash = source_tree_sha256(ROOT)
     attestation = {
         "version": read_version(),
-        # tree_sha256 — хеш собранного дерева (бандл клиента),
-        # zip_sha256 — хеш итогового архива (заполняется при упаковке).
-        "tree_sha256": sha256_file(bundle) if bundle.exists() else "",
+        # tree_sha256 — хеш ВСЕГО исходного дерева (исходники, конфиги, docs).
+        # build_attestation.json исключён намеренно: самоссылка ломает подпись.
+        "tree_sha256": tree_hash,
         "artifact_sha256": sha256_file(bundle) if bundle.exists() else "",
+        # APK из каталога сборки (исключён из tree_sha256 и ZIP) фиксируем хешем.
+        "apk_sha256": sha256_file(apk) if apk.exists() else "",
+        "apk_bytes": apk.stat().st_size if apk.exists() else 0,
+        "apk_name": apk.name if apk.exists() else "",
         "parent_artifact_sha256": args.parent,
         "builder_agent_id": "zed-deepseek-v4.1-flash@omarchy-linux",
         "gleam_version": tool_version(["gleam", "--version"]),
@@ -129,20 +157,35 @@ def main() -> int:
         "lustre_bundle_bytes": bundle.stat().st_size if bundle.exists() else 0,
         "built_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "hash_algorithm": "sha256",
+        "signer_id": SIGNER_ID,
+        "signature_alg": SIGNATURE_ALG,
+        # Владелец продукта проставляет приёмку отдельным подписанным артефактом.
+        "accepted_by_human_owner": None,
     }
 
-    # Если рядом уже собран итоговый архив — фиксируем его хеш (Code Custody).
-    zips = sorted(ROOT.glob("frontier_doc_open_enterprise_v*.zip"))
-    if zips:
-        attestation["zip_sha256"] = sha256_file(zips[-1])
-        attestation["zip_name"] = zips[-1].name
+    # Приватный ключ живёт вне репозитория; в archiv попадает только публичный.
+    key_path, public_key, created = ensure_signing_key()
+    ensure_registry_signer(public_key)
+
+    # zip-поля больше не пишем: самоссылка делала подпись нестабильной.
+    payload = canonical_payload(attestation)
+    signature = sign_message(payload, key_path)
+    attestation["signature_b64"] = base64.b64encode(signature).decode("ascii")
 
     OUT.write_text(json.dumps(attestation, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"✅ build_attestation.json: {attestation['version']}, "
           f"sha256={attestation['artifact_sha256'][:16]}…, "
-          f"bundle={attestation['lustre_bundle_bytes']}б")
+          f"bundle={attestation['lustre_bundle_bytes']}б, "
+          f"apk_sha256={attestation['apk_sha256'][:16]}…, "
+          f"apk_bytes={attestation['apk_bytes']}")
+    print(f"🔑 signer={SIGNER_ID} public_key_fp={key_fingerprint(public_key)} "
+          f"key={key_path} {'generated' if created else 'existing'}")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except AttestationError as exc:
+        print(f"ATTESTATION_BUILD_FAIL: {exc}", file=sys.stderr)
+        sys.exit(2)

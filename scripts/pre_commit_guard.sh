@@ -1,11 +1,15 @@
 #!/usr/bin/env sh
-# Детерминированный охранный скрипт перед коммитом (Pre-Commit Guard v48.0.0)
+# Детерминированный охранный скрипт перед коммитом (Pre-Commit Guard v53.2.2)
 set -eu
 
 echo "=== [GUARD 0/5] Проверка связности «Документация как код» (SPEC.md <-> Gleam <-> Tests) и корпуса мутаций ==="
 python3 scripts/docs_as_code_sync.py
 python3 scripts/mutation_verify.py
 python3 scripts/contract_fuzzer.py
+
+echo "=== [GUARD 0.2/5] Ed25519 BuildAttestation (Fail-Closed, задача 53.1) ==="
+python3 scripts/verify_attestation.py --expected-parent-sha256 7e12e90ee05a7fafc6a3ffe73cf70c15a164d5b6a2f4aef5c24bff6328164c53
+python3 scripts/attestation_negative_tests.py
 
 echo "=== [GUARD 0.5/5] Проверка отсутствия отладочного мусора и дубликата UI ==="
 if [ -f "erl_crash.dump" ]; then

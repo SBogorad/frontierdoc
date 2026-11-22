@@ -285,6 +285,52 @@ def verify_calm_ui_first_screen_metrics(html_text: str) -> dict:
         "document_area_ratio": document_area_ratio,
     }
 
+def verify_card85_visible_text(html_text: str) -> None:
+    """Карточка №85: проверяет видимые пользователю формулировки legacy UI.
+
+    Идентификаторы, классы, технические коды и внутренние статусы не проверяются —
+    здесь отслеживается только то, что реально читает пользователь.
+    """
+    stale_terms_ci = [
+        "турникет", "Цезарь", "Агриппа", "Брут", "Поллион", "Долабелла",
+        "Корнелий Галл", "Цизальпийская Галлия", "Тарраконская Испания",
+        "Восточная дирекция Сирия", "Южная дирекция Египет",
+        "сестерции", "сестерциев", "/ hs)",
+        "Нарушен стандарт ${v.regulation_code}",
+    ]
+    # Технические роли gleam пишутся строчными (legatus_pro_praetore и т.п.),
+    # поэтому латинские термины в видимых строках проверяются с учётом регистра.
+    stale_terms_cs = [
+        "Self-Test", "Offline (локальный кэш)",
+        "Legatus", "Proconsul", "Praefectus", "Consul & Imperator",
+        "Cursus Publicus",
+    ]
+    lowered = html_text.lower()
+    stale_found = [term for term in stale_terms_ci if term.lower() in lowered]
+    stale_found += [term for term in stale_terms_cs if term in html_text]
+    if stale_found:
+        raise AssertionError("устаревшие формулировки карточки №85: " + ", ".join(stale_found))
+
+    required_terms = [
+        "Проверяющий шлюз", "Автоматическая проверка документов",
+        "Проверить и отправить", "Российская империя (1720/1722)",
+        "Генерал-прокурор Правительствующего Сената",
+        "Президент Адмиралтейств-коллегии", "Губернатор Сибирской губернии",
+        "Президент Берг-коллегии", "Обер-секретарь канцелярии",
+        "Канцелярский помощник (ИИ)",
+        "Правительствующий Сенат (Санкт-Петербург)",
+        "Берг-коллегия", "Камер-коллегия",
+        "на рассмотрении", "утверждено",
+        "В тексте остался незаполненный шаблон",
+        "Сумма документа превышает допустимый предел полномочий вашей должности",
+        "Даты отпуска пересекаются с другим отпуском",
+        "Не собран кворум подтверждённых участников совещания",
+    ]
+    missing = [term for term in required_terms if term.lower() not in lowered]
+    if missing:
+        raise AssertionError("отсутствуют новые формулировки карточки №85: " + ", ".join(missing))
+
+
 def measure_document_area_ratio(url: str | None = None) -> float:
     """Реальная доля площади первого экрана под документ (getBoundingClientRect).
 
@@ -312,6 +358,11 @@ def main() -> int:
         return 1
 
     html_text = INDEX_HTML.read_text(encoding="utf-8")
+    try:
+        verify_card85_visible_text(html_text)
+    except AssertionError as exc:
+        print(f"❌ [CARD85-UI-TEXT] {exc}")
+        return 1
     required_dom_ids = [
         "ws-panel-ops",
         "ws-panel-dag",

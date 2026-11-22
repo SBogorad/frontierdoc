@@ -6,6 +6,12 @@ let status = "disconnected";
 
 export function connect(url, onMessage, onStatus) {
   try {
+    // Zero-Server (APK): никакого SSE-соединения нет; честно показываем Offline.
+    if (typeof window !== "undefined" && window.__FRONTIER_OFFLINE__) {
+      status = "disconnected";
+      onStatus(status);
+      return;
+    }
     if (source) source.close();
     source = new EventSource(url);
 

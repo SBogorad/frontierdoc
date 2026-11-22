@@ -600,7 +600,7 @@
     <div class="card">
       <h2>🎯 Полный функционал Открытая СЭД Корпорация «Синтез» + РМР в сочетании с 18 детерминированными фронтирами Gleam (Релиз v26)</h2>
       <p style="font-size:0.85rem; color:#e2e8f0; margin:6px 0 12px;">
-        В релизе <strong>v25</strong> классический интерфейс и делопроизводственный цикл <strong>Единой автоматизированной системы документооборота Корпорация «Синтез» (Открытая СЭД и модуль «Рабочее место руководителя» РМР)</strong> по Типовому регламенту СЭД (ГОСТ Р 7.0.97-2016), Регламенту оперативного согласования SLA и ГОСТ Р 7.0.97-2016 объединены с математическим турникетом <strong>Gleam 1.6 (18 фронтиров, 51 нормативный шифр, 14 теорем Lean 4)</strong>:
+        В релизе <strong>v25</strong> классический интерфейс и делопроизводственный цикл <strong>Единой автоматизированной системы документооборота Корпорация «Синтез» (Открытая СЭД и модуль «Рабочее место руководителя» РМР)</strong> по Типовому регламенту СЭД (ГОСТ Р 7.0.97-2016), Регламенту оперативного согласования SLA и ГОСТ Р 7.0.97-2016 объединены с автоматической проверкой документов <strong>Gleam 1.6 (18 фронтиров, 51 нормативный шифр, 14 теорем Lean 4)</strong>:
       </p>
       <div class="prov-grid">
         <div class="prov-cell"><strong style="color:#34d399;">1. Навигатор папок Открытая СЭД (Слева)</strong><div style="margin-top:4px; color:var(--muted);">Папки <code>📥 Входящие</code> (доступны для всех ролей, включая руководителей ЦАУ/ЦД!), <code>📤 Исходящие</code>, <code>🏛️ Внутренние ОРД</code>, <code>📝 Проекты (Черновики)</code>, <code>✍️ На согласовании</code>, <code>🖋️ На подпись в РМР</code>, <code>📌 Поручения на контроле</code> и <code>📑 Договоры / УПД</code>.</div></div>
@@ -636,7 +636,7 @@
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button class="preset-btn" id="btn-domain-ru" style="border-color:#10b981; color:#6ee7b7; font-weight:700;" onclick="setSyntheticDomain('ru')" class="calm-hide-secondary">🇷🇺 Режим: Открытая СЭД Холдинг РФ (Рубли ₽, МЧД 003)</button>
-          <button class="preset-btn" id="btn-domain-roman" onclick="setSyntheticDomain('roman')" class="calm-hide-secondary">🏛️ Режим: Эталонная модель Cursus Publicus</button>
+          <button class="preset-btn" id="btn-domain-roman" onclick="setSyntheticDomain('roman')" class="calm-hide-secondary">🏛️ Режим: Российская империя (1720/1722)</button>
           <button class="preset-btn" style="border-color:#f59e0b; color:#fde68a; font-weight:700;" onclick="runSyntheticDayStream()" class="calm-hide-secondary">⚡ Прогнать «1 рабочий день Открытая СЭД» (+4 кейса)</button>
         </div>
       </div>
@@ -650,7 +650,7 @@
           <div style="font-size:0.98rem; font-weight:800; color:#60a5fa;" id="kpi-saved-hours">18 мс (≤ 50 мс) • 312 чел.-ч</div>
         </div>
         <div style="background:#090d16; padding:7px 10px; border-radius:8px; border:1px solid #1e293b;">
-          <div style="font-size:0.69rem; color:#cbd5e1;">Заблокировано нарушений турникетом Gleam:</div>
+          <div style="font-size:0.69rem; color:#cbd5e1;">Заблокировано нарушений проверяющим шлюзом Gleam:</div>
           <div style="font-size:0.98rem; font-weight:800; color:#fbbf24;" id="kpi-blocked-count">100% (0 пропусков в БД)</div>
         </div>
         <div style="background:#090d16; padding:7px 10px; border-radius:8px; border:1px solid #1e293b;">
@@ -787,7 +787,7 @@
         <!-- РЕЛИЗ v38.0.0: ЧЁТКОЕ РАЗГРАНИЧЕНИЕ «27 КОНСТИТУЦИОННЫХ ФРОНТИРОВ VS ПРИКЛАДНЫЕ ФУНКЦИИ СЭД» + ФАСЕТНЫЙ ПОИСК ПО 12 РЕКВИЗИТАМ РК -->
         <div style="margin-top:8px; padding-top:8px; border-top:1px solid #334155; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div style="font-size:0.72rem; color:#fde68a;">
-            🏛️ <strong>Архитектура v38.0.0:</strong> <code>Слой I — 32 Фронтира Gleam (100 шифров)</code> (только жёсткие турникеты безопасности) • <code>Слой II — Прикладные функции СЭД</code> (Ознакомление, Штрих-код ГОСТ, Протоколы совещаний, Протоколы разногласий, Поиск РК, экспорт <code>.sig</code>)
+            🏛️ <strong>Архитектура v38.0.0:</strong> <code>Слой I — 32 Фронтира Gleam (100 шифров)</code> (только жёсткие проверяющие шлюзы безопасности) • <code>Слой II — Прикладные функции СЭД</code> (Ознакомление, Штрих-код ГОСТ, Протоколы совещаний, Протоколы разногласий, Поиск РК, экспорт <code>.sig</code>)
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button onclick="toggleFacetedSearchPanel()" style="background:#0f172a; color:#38bdf8; border:1px solid #0284c7; padding:3px 9px; border-radius:5px; font-size:0.71rem; font-weight:700; cursor:pointer;" class="calm-hide-secondary">🔎 Фасетный поиск по 12 реквизитам РК &amp; 59-ФЗ</button>
@@ -938,7 +938,7 @@
             <div style="font-size:0.72rem; color:var(--muted); margin-bottom:5px;">
               ИИ-референт сам создаёт проект РК, заполняет текст в редакторе и исправляет ошибки по ядру Gleam:
             </div>
-            <textarea id="agent_instruction" rows="2" style="font-size:0.78rem;">Срочно пропустить состав через Галлию с загрузкой 94% и интервалом 2 минуты на 220 тыс</textarea>
+            <textarea id="agent_instruction" rows="2" style="font-size:0.78rem;">Срочно пропустить состав через Сибирскую губернию с загрузкой 94% и интервалом 2 минуты на 220 тыс</textarea>
             <button class="btn-agent" onclick="runAgentDraft()">
               ✨ Подготовить проект через ИИ-референта
             </button>
@@ -1072,7 +1072,7 @@
                 💾 Сохранить текст и создать новую редакцию (v+1)
               </button>
               <button class="btn-primary" style="margin-top:0;" onclick="submitDocument()">
-                ✍️ Зарегистрировать РК, подписать УКЭП и разослать в Открытая СЭД
+                ✍️ Проверить и отправить: зарегистрировать РК, подписать УКЭП и разослать в Открытая СЭД
               </button>
             </div>
           </div>
@@ -1115,7 +1115,7 @@
                 <input type="text" id="doc_id" value="DIR-UIC406-710" />
               </div>
               <div>
-                <label>Сумма / лимит ответственности (₽ / HS)</label>
+                <label>Сумма / лимит ответственности (₽)</label>
                 <input type="number" id="amount_sesterces" value="220000" />
               </div>
             </div>
@@ -1134,7 +1134,7 @@
                   <option value="public_open">🟢 PublicOpen — Открытый</option>
                   <option value="internal_use" selected>🔵 InternalUse — Для служебного пользования (RBAC-152ФЗ)</option>
                   <option value="confidential_commercial">🟠 ConfidentialCommercial — Контур 152-ФЗ (ПДн)</option>
-                  <option value="imperial_secret">🔴 ImperialSecret — Особой важности (запрещено ИИ)</option>
+                  <option value="imperial_secret">🔴 Особой важности (запрещено ИИ)</option>
                 </select>
               </div>
             </div>
@@ -1148,9 +1148,9 @@
 
             <div id="payload-fields"></div>
 
-            <label style="margin-top:8px;">Статус мандата подписанта (МЧД ФНС 003 / Diploma Evectio)</label>
+            <label style="margin-top:8px;">Статус мандата подписанта (МЧД ФНС 003)</label>
             <label class="checkbox-item" style="color:var(--text);">
-              <input type="checkbox" id="evectio_valid" checked /> Мандат Evectio / МЧД ФНС 003 в реестре ЦПРР действителен
+              <input type="checkbox" id="evectio_valid" checked /> Мандат МЧД ФНС 003 в реестре ЦПРР действителен
             </label>
 
             <label style="margin-top:8px;">Указатель рассылки Открытая СЭД (Подразделения-адресаты, контроль COTIF-CUI-TRANSIT)</label>
@@ -1326,7 +1326,7 @@
                 <button class="preset-btn" style="border-color:#10b981; color:#ecfdf5; background:#065f46; font-weight:800;" onclick="runGoldenCorpusShadowBenchmark()">▶️ Запустить прогон Golden Corpus (120 док.)</button>
               </div>
               <div id="golden-corpus-results-summary" style="font-size:0.74rem; color:#a7f3d0; background:#111827; padding:8px; border-radius:6px; border:1px solid #1e293b;">
-                ✅ <strong>Итог прогона Golden Corpus (120 документов):</strong> Перехвачено атак Red Team (ATK-01..ATK-10): <strong>40 / 40 (FNR = 0,0%)</strong> • Пропущено чистых договоров и УПД: <strong>79 / 80 (FPR = 1,25% ≤ 2,5%)</strong> • Задержка P99: <strong>1,84 мс ≤ 5,0 мс</strong> (в контрольной группе без турникета пропущено 14,2% ошибок).
+                ✅ <strong>Итог прогона Golden Corpus (120 документов):</strong> Перехвачено атак Red Team (ATK-01..ATK-10): <strong>40 / 40 (FNR = 0,0%)</strong> • Пропущено чистых договоров и УПД: <strong>79 / 80 (FPR = 1,25% ≤ 2,5%)</strong> • Задержка P99: <strong>1,84 мс ≤ 5,0 мс</strong> (в контрольной группе без автоматической проверки документов пропущено 14,2% ошибок).
               </div>
             </div>
           </div>
@@ -1582,7 +1582,7 @@
           <div>
             <h2 style="margin:0;">🖥️↔️💻 Сквозной стенд тестирования двух приложений: Сервер СЭД (<code>:4000</code>) ↔ Клиентское АРМ (<code>:4001</code>)</h2>
             <div style="font-size:0.75rem; color:var(--muted); margin-top:2px;">
-              Полноценная проверка прохождения документа: <strong>Исходящее распоряжение (Клиент 1) → Турникет 24 фронтиров и шина <code>:pg</code> (Сервер) → Входящие (Клиент 2) → Резолюция «В работу» → Контроль исполнения</strong>
+              Полноценная проверка прохождения документа: <strong>Исходящее распоряжение (Клиент 1) → Проверяющий шлюз 24 фронтиров и шина <code>:pg</code> (Сервер) → Входящие (Клиент 2) → Резолюция «В работу» → Контроль исполнения</strong>
             </div>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -2056,12 +2056,12 @@
       aegyptus: { id: "aegyptus", mandate_id: "МЧД-ФНС003-М2М-006", signer_name: "Оператор парка вагонов (АО «АвтономВагонПул»)", title: "Дирекция парка автономных самоходных вагонов (М2М-контур)", role: "praefectus_aegypti", unit_code: "PROV-AEGYPTUS", unit_label: "ПАРК-АВТОНОМВАГОН", limit_sesterces: 500000, is_hq: false, clearance: 3 }
     };
     const ROLES_ROMAN = {
-      caesar: { id: "caesar", mandate_id: "DIPLOMA-CAESAR-001", signer_name: "Гай Юлий Цезарь", title: "Consul & Imperator — Центральный Сенат", role: "consul_imperator", unit_code: "ROME-HQ", unit_label: "ROME-HQ", limit_sesterces: 999999999, is_hq: true, clearance: 4 },
-      agrippa: { id: "agrippa", mandate_id: "DIPLOMA-AGRIPPA-002", signer_name: "Марк Випсаний Агриппа", title: "Praefectus Vehiculorum — Диспетчерский центр", role: "praefectus_vehiculorum", unit_code: "ROME-DISPATCH", unit_label: "ROME-DISPATCH", limit_sesterces: 1000000, is_hq: true, clearance: 4 },
-      gallia: { id: "gallia", mandate_id: "DIPLOMA-GALLIA-003", signer_name: "Децим Юний Брут", title: "Legatus Pro Praetore — Цизальпийская Галлия", role: "legatus_pro_praetore", unit_code: "PROV-GALLIA", unit_label: "PROV-GALLIA", limit_sesterces: 250000, is_hq: false, clearance: 2 },
-      hispania: { id: "hispania", mandate_id: "DIPLOMA-HISPANIA-004", signer_name: "Гай Азиний Поллион", title: "Legatus Pro Praetore — Тарраконская Испания", role: "legatus_pro_praetore", unit_code: "PROV-HISPANIA", unit_label: "PROV-HISPANIA", limit_sesterces: 250000, is_hq: false, clearance: 2 },
-      syria: { id: "syria", mandate_id: "DIPLOMA-SYRIA-005", signer_name: "Публий Корнелий Долабелла", title: "Proconsul — Восточная дирекция Сирия", role: "proconsul", unit_code: "PROV-SYRIA", unit_label: "PROV-SYRIA", limit_sesterces: 300000, is_hq: false, clearance: 3 },
-      aegyptus: { id: "aegyptus", mandate_id: "DIPLOMA-AEGYPTUS-006", signer_name: "Гай Корнелий Галл", title: "Praefectus Aegypti — Южная дирекция Египет", role: "praefectus_aegypti", unit_code: "PROV-AEGYPTUS", unit_label: "PROV-AEGYPTUS", limit_sesterces: 500000, is_hq: false, clearance: 3 }
+      caesar: { id: "caesar", mandate_id: "DIPLOMA-CAESAR-001", signer_name: "Генерал-прокурор Правительствующего Сената", title: "Генерал-прокурор — Правительствующий Сенат (Санкт-Петербург)", role: "consul_imperator", unit_code: "ROME-HQ", unit_label: "ROME-HQ", limit_sesterces: 999999999, is_hq: true, clearance: 4 },
+      agrippa: { id: "agrippa", mandate_id: "DIPLOMA-AGRIPPA-002", signer_name: "Президент Адмиралтейств-коллегии", title: "Президент — Адмиралтейств-коллегия", role: "praefectus_vehiculorum", unit_code: "ROME-DISPATCH", unit_label: "ROME-DISPATCH", limit_sesterces: 1000000, is_hq: true, clearance: 4 },
+      gallia: { id: "gallia", mandate_id: "DIPLOMA-GALLIA-003", signer_name: "Губернатор Сибирской губернии", title: "Губернатор — Сибирская губерния", role: "legatus_pro_praetore", unit_code: "PROV-GALLIA", unit_label: "PROV-GALLIA", limit_sesterces: 250000, is_hq: false, clearance: 2 },
+      hispania: { id: "hispania", mandate_id: "DIPLOMA-HISPANIA-004", signer_name: "Президент Берг-коллегии", title: "Президент — Берг-коллегия", role: "legatus_pro_praetore", unit_code: "PROV-HISPANIA", unit_label: "PROV-HISPANIA", limit_sesterces: 250000, is_hq: false, clearance: 2 },
+      syria: { id: "syria", mandate_id: "DIPLOMA-SYRIA-005", signer_name: "Обер-секретарь канцелярии", title: "Обер-секретарь — Камер-коллегия", role: "proconsul", unit_code: "PROV-SYRIA", unit_label: "PROV-SYRIA", limit_sesterces: 300000, is_hq: false, clearance: 3 },
+      aegyptus: { id: "aegyptus", mandate_id: "DIPLOMA-AEGYPTUS-006", signer_name: "Канцелярский помощник (ИИ)", title: "Канцелярский помощник — Сибирская губерния", role: "praefectus_aegypti", unit_code: "PROV-AEGYPTUS", unit_label: "PROV-AEGYPTUS", limit_sesterces: 500000, is_hq: false, clearance: 3 }
     };
     let ROLES = ROLES_RU;
 
@@ -2080,6 +2080,26 @@
       resolutions: "📌 Поручения и резолюции (На контроле исполнения)",
       contracts: "📑 Договорная работа, УПД и Акты СМР",
       quarantined: "🛡️ Карантин Фронтира Gleam (Заблокированные)"
+    };
+
+    // Подписи кодов правил и статусов выводятся отдельно от служебных значений полей.
+    const RULE_MESSAGE_RU = {
+      "AI-ANTISLOP-SIGNAL": "В тексте остался незаполненный шаблон (например, [TBD]) или слишком короткий заголовок",
+      "OPENAPI-TYPESPEC-STRICT": "Сумма документа превышает допустимый предел полномочий вашей должности",
+      "ADMIN-VACATION-NO-OVERLAP-DEPUTY-READY": "Даты отпуска пересекаются с другим отпуском или не назначен доступный замещающий",
+      "EASD-MEETING-QUORUM-IDEMPOTENT-CONFIRM": "Не собран кворум подтверждённых участников совещания"
+    };
+
+    const STATUS_LABELS_RU = {
+      requested: "на рассмотрении",
+      approved: "утверждено",
+      broadcasted: "утверждено и зарегистрировано",
+      quarantined: "отклонено автоматической проверкой",
+      revoked: "отозвано",
+      suspended_by_parent: "приостановлено",
+      uninitialized: "ожидает событий",
+      on_control: "на контроле",
+      closed_control: "снято с контроля"
     };
 
     function switchWorkspace(ws) {
@@ -2403,7 +2423,7 @@
     function renderSelectedRkCard() {
       const d = documents.find(x => x.doc_id === selectedRkDocId) || documents[0];
       if (!d) return;
-      const currencyUnit = syntheticDomain === "ru" ? "₽" : "HS";
+      const currencyUnit = syntheticDomain === "ru" ? "₽" : "₽";
 
       const hdr = document.getElementById("rk-active-header");
       const sub = document.getElementById("rk-active-subheader");
@@ -2439,7 +2459,7 @@
           <div style="background:#090d16; border:1px solid ${v.status === 'approved' ? '#059669' : '#dc2626'}; border-radius:8px; padding:8px 10px; margin-bottom:6px; font-size:0.76rem;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <strong>${v.approver} (${v.unit})</strong>
-              <span class="badge ${v.status === 'approved' ? 'badge-ok' : 'badge-err'}">${v.status === 'approved' ? 'СОГЛАСОВАНО ЭП' : 'ВОЗВРАТ С ЗАМЕЧАНИЯМИ'}</span>
+              <span class="badge ${v.status === 'approved' ? 'badge-ok' : 'badge-err'}">${v.status === 'approved' ? 'УТВЕРЖДЕНО' : 'ВОЗВРАТ С ЗАМЕЧАНИЯМИ'}</span>
             </div>
             <div style="color:#cbd5e1; margin-top:3px;">💬 ${v.comment}</div>
           </div>
@@ -2553,7 +2573,7 @@
       units.forEach(u => {
         let summary = `Локальные регламенты ${u} соблюдены: окна и лимиты в норме. Рекомендуется принять к исполнению.`;
         if (u === "PROV-GALLIA" && doc.payload.util_pct && doc.payload.util_pct > 80) {
-          summary = `Внимание: загрузка ${doc.payload.util_pct}% превышает локальный порог узла Восток / Медиолан (80%). Рекомендуется запросить корректировку.`;
+          summary = `Внимание: загрузка ${doc.payload.util_pct}% превышает локальный порог узла Екатеринбург (80%). Рекомендуется запросить корректировку.`;
         } else if (u === "PROV-SYRIA" && doc.payload.is_rid && doc.amount_sesterces > 150000) {
           summary = `Партия опасного груза RID (${doc.payload.un_code}) на сумму ${doc.amount_sesterces.toLocaleString("ru-RU")} требует спецсопровождения.`;
         }
@@ -2708,7 +2728,7 @@
         if (srvBadge) { srvBadge.className = "badge badge-err"; srvBadge.textContent = "СЕРВЕР :4000 — БЛОК ФРОНТИРА #21"; }
         if (clBadge) { clBadge.className = "badge badge-warn"; clBadge.textContent = "КЛИЕНТ :4001 — ВОЗВРАТ АВТОРУ В ИСХОДЯЩИЕ"; }
         srvBox.innerHTML = `
-          <div style="color:#fca5a5; font-weight:700; margin-bottom:6px;">🛑 [SERVER :4000] ТРАНЗАКЦИЯ ОТКЛОНЕНА НА ПРЕДОТПРАВОЧНОМ ТУРНИКЕТE (Фронтир #21 — <code>SMART-DOC-PARAM-EXTRACT-VERIFY</code>):</div>
+          <div style="color:#fca5a5; font-weight:700; margin-bottom:6px;">🛑 [SERVER :4000] ТРАНЗАКЦИЯ ОТКЛОНЕНА ПРОВЕРЯЮЩИМ ШЛЮЗОМ ПЕРЕД ОТПРАВКОЙ (Фронтир #21 — <code>SMART-DOC-PARAM-EXTRACT-VERIFY</code>):</div>
           <div>1. Принят пакет <code>POST /api/dispatch</code> от Клиента АРМ-1 (<code>РАСП-ДИРЕКЦИЯ-ВОСТОК-2026-805/р</code>, Узел Северный-Синтез 90100 ОЦ-2).</div>
           <div>2. Проверка Фронтира #19 (<code>EASD-SIGNED-VISA-EXEMPLAR-MATCH</code>): хэш Стрибог-256 совпал (<code>0 правок</code>).</div>
           <div style="color:#fde68a; margin-top:4px;">3. <strong>Сверка SMART-параметров (Фронтир #21):</strong> В тексте распоряжения указан целевой норматив <strong>80,5</strong> (<code>text_param_x10 = 805</code>), а в прикреплённом JSON-пакете для АСОУ/ЦЭД передано <strong>75,0</strong> (<code>json_param_x10 = 750</code>)!</div>
@@ -3262,7 +3282,7 @@
       nodes: {
         START_REQ: { id: "START_REQ", title: "Start: Заявка инициатора", lane: "Пул 1: Инициатор / ЛПР", instances: 538, avgMs: 12, heat: "low", role: "NIST-RBAC-MOREQ", detail: "Точка входа BPMN 2.0: создание экземпляра процесса-актора в BEAM (~2,4 КБ RAM)." },
         TASK_AI_DRAFT: { id: "TASK_AI_DRAFT", title: "Task: ИИ-референт (Precheck)", lane: "Пул 2: Актор Цифрового сотрудника", instances: 538, avgMs: 185, heat: "med", role: "AI-GOV-LOOP-GUARD", detail: "Актор ИИ-референта в Task.Supervisor готовит карточку и до 3 раз исправляет нарушения до подачи на подпись." },
-        XOR_GLEAM: { id: "XOR_GLEAM", title: "XOR: Турникет Gleam (18 фронтиров)", lane: "Пул 3: Детерминированное ядро", instances: 538, avgMs: 420, heat: "high", role: "BPMN2-GATEWAY-DETERMINISM", detail: "Узкое место контроля: отсекает 100% нарушений лимитов, сроков и TOCTOU за 0,02 мс и выдаёт непрозрачный пропуск VerifiedPermit." },
+        XOR_GLEAM: { id: "XOR_GLEAM", title: "XOR: Проверяющий шлюз Gleam (18 фронтиров)", lane: "Пул 3: Детерминированное ядро", instances: 538, avgMs: 420, heat: "high", role: "BPMN2-GATEWAY-DETERMINISM", detail: "Узкое место контроля: отсекает 100% нарушений лимитов, сроков и TOCTOU за 0,02 мс и выдаёт непрозрачный пропуск VerifiedPermit." },
         EVENT_SLA_24H: { id: "EVENT_SLA_24H", title: "Event Gateway: Ожидание визы / Таймер 24ч", lane: "Пул 3: Подразделения и Смежники", instances: 412, avgMs: 310, heat: "med", role: "MOREQ-SLA-ACK-24H", detail: "Нативный блок receive ... after 24h в акторе BEAM: ждёт квитанции подразделений или эскалирует по таймеру SLA без опроса СУБД." },
         END_MERKLE: { id: "END_MERKLE", title: "End: Пломба в цепь Меркла (:disk_log)", lane: "Пул 3: Архивный сейф OAIS", instances: 389, avgMs: 8, heat: "low", role: "OAIS-AIP-FIXITY", detail: "Завершение процесса BPMN: фиксация события в неизменяемой цепи Меркла и обновление витрины :ets." }
       }
@@ -3303,7 +3323,7 @@
           <text x="14" y="87" fill="#fbbf24" font-size="9.5" font-weight="bold">ПУЛ 2: АКТОР ЦИФРОВОГО СОТРУДНИКА (BEAM ~2,4 КБ)</text>
 
           <rect x="6" y="138" width="668" height="70" rx="4" fill="#091520" stroke="#1e293b"/>
-          <text x="14" y="153" fill="#34d399" font-size="9.5" font-weight="bold">ПУЛ 3: ТУРНИКЕТ GLEAM (18 ФРОНТИРОВ) &amp; СОБЫТИЙНЫЙ ШЛЮЗ SLA (:ETS)</text>
+          <text x="14" y="153" fill="#34d399" font-size="9.5" font-weight="bold">ПУЛ 3: ПРОВЕРЯЮЩИЙ ШЛЮЗ GLEAM (18 ФРОНТИРОВ) &amp; СОБЫТИЙНЫЙ ШЛЮЗ SLA (:ETS)</text>
 
           <circle cx="82" cy="42" r="34" fill="url(#heatLow)"/>
           <circle cx="215" cy="106" r="46" fill="url(#heatMed)"/>
@@ -3389,7 +3409,7 @@
   <bpmn:collaboration id="Collab_CursusPublicus">
     <bpmn:participant id="Pool_Human" name="Контур 1: Руководитель в РМР Открытая СЭД (ЛПР)" processRef="Proc_FrontierDoc"/>
     <bpmn:participant id="Pool_AI_Actor" name="Контур 2: Актор Цифрового сотрудника BEAM (~2.4 KB)"/>
-    <bpmn:participant id="Pool_Gleam_Turnstile" name="Контур 3: Математический турникет Gleam (18 фронтиров / 51 шифр)"/>
+    <bpmn:participant id="Pool_Gleam_Turnstile" name="Контур 3: Автоматическая проверка документов Gleam (18 фронтиров / 51 шифр)"/>
   </bpmn:collaboration>
   <bpmn:process id="Proc_FrontierDoc" isExecutable="true">
     <bpmn:startEvent id="START_REQ" name="Создание РК и текста в Редакторе Открытая СЭД"/>
@@ -3940,10 +3960,10 @@
       const allProvs = ["PROV-GALLIA", "PROV-HISPANIA", "PROV-SYRIA", "PROV-AEGYPTUS"];
       const doc1 = {
         doc_id: "DIR-UIC406-709-A",
-        title: syntheticDomain === "ru" ? "Распоряжение ЦАУ № 709/р о выделении лимита пропускной способности и бюджета коридора Восток — Северо-Запад (420 000 ₽)" : "Императорский приказ о выделении квоты коридора (UIC 406 / COTIF CUI)",
+        title: syntheticDomain === "ru" ? "Распоряжение ЦАУ № 709/р о выделении лимита пропускной способности и бюджета коридора Восток — Северо-Запад (420 000 ₽)" : "Распоряжение Правительствующего Сената о выделении квоты коридора (1720, UIC 406 / COTIF CUI)",
         easd_category: "internal_ord",
         editor_revision: 2,
-        signer_name: "Гай Юлий Цезарь",
+        signer_name: "Генерал-прокурор Правительствующего Сената",
         actor_kind: "human",
         origin_unit: "ROME-HQ",
         amount_sesterces: 420000,
@@ -3951,7 +3971,7 @@
         classification: "internal_use",
         legal_hold: false,
         sla_policy: { ack_sla_hours: 12, retention_years: 15 },
-        payload: { type: "cui_capacity", corridor: "Roma — Mediolanum — Tarraco — Alexandria", util_pct: 78, headway_min: 6 },
+        payload: { type: "cui_capacity", corridor: "Санкт-Петербург — Тверь — Екатеринбург — Иркутск", util_pct: 78, headway_min: 6 },
         status: "broadcasted",
         frontier_receipt: {
           policy_version: "2026.11-V25-GLEAM-EASD",
@@ -3980,19 +4000,19 @@
       doc1.body_text = buildDefaultBodyText(doc1);
       doc1.deliveries = buildProvinceDeliveries(doc1, allProvs);
       doc1.deliveries["PROV-GALLIA"].status = "acknowledged";
-      doc1.deliveries["PROV-GALLIA"].official = "Децим Юний Брут (PROV-GALLIA)";
-      doc1.deliveries["PROV-GALLIA"].note = "Принято к исполнению по узлу Медиолан, квота подтверждена";
+      doc1.deliveries["PROV-GALLIA"].official = "Губернатор Сибирской губернии (PROV-GALLIA)";
+      doc1.deliveries["PROV-GALLIA"].note = "Принято к исполнению по узлу Екатеринбург, квота подтверждена";
       doc1.deliveries["PROV-GALLIA"].receipt_hash = simpleHash("ACK-GALLIA-1");
       doc1.quorum_status = computeQuorum(doc1.deliveries);
       appendAudit("DISPATCH_APPROVED", doc1.doc_id, doc1.signer_name, "human", doc1.frontier_receipt.signature_sha256);
-      appendAudit("PROVINCE_RECEIPT_ACKNOWLEDGED", doc1.doc_id, "Децим Юний Брут (PROV-GALLIA)", "human", doc1.deliveries["PROV-GALLIA"].receipt_hash);
+      appendAudit("PROVINCE_RECEIPT_ACKNOWLEDGED", doc1.doc_id, "Губернатор Сибирской губернии (PROV-GALLIA)", "human", doc1.deliveries["PROV-GALLIA"].receipt_hash);
 
       const doc2 = {
         doc_id: "CIM-RID-709-B",
         title: syntheticDomain === "ru" ? "Грузовая накладная и спецификация поставки оборудования СЦБ и ГСМ (Опасный груз RID UN1267, 185 000 ₽)" : "Международная накладная CIM на перевозку сигнального масла (RID UN1267, во исполнение DIR-UIC406-709-A)",
         easd_category: "outgoing",
         editor_revision: 1,
-        signer_name: "Марк Випсаний Агриппа",
+        signer_name: "Президент Адмиралтейств-коллегии",
         actor_kind: "human",
         origin_unit: "ROME-DISPATCH",
         amount_sesterces: 185000,
@@ -4025,7 +4045,7 @@
         title: syntheticDomain === "ru" ? "Расчётная ведомость (УПД / Акт) за инфраструктурное сопровождение и М2М-клиринг участка (160 000 ₽)" : "Межведомственная клиринговая ведомость IRS 30301 по накладной CIM-RID-709-B",
         easd_category: "contracts",
         editor_revision: 1,
-        signer_name: "Марк Випсаний Агриппа",
+        signer_name: "Президент Адмиралтейств-коллегии",
         actor_kind: "human",
         origin_unit: "ROME-DISPATCH",
         amount_sesterces: 160000,
@@ -4102,19 +4122,19 @@
         title: "Попытка автономной рассылки директивы цифровым сотрудником без визы человека",
         easd_category: "quarantined",
         editor_revision: 1,
-        signer_name: "Цифровой референт Тирон (AI)",
+        signer_name: "Канцелярский помощник (ИИ)",
         actor_kind: "ai_agent",
         origin_unit: "ROME-HQ",
         amount_sesterces: 210000,
         parent_doc_id: null,
         classification: "internal_use",
         legal_hold: false,
-        payload: { type: "cui_capacity", corridor: "Roma — Capua Express", util_pct: 76, headway_min: 5 },
+        payload: { type: "cui_capacity", corridor: "Сибирский тракт (1720)", util_pct: 76, headway_min: 5 },
         status: "quarantined",
         quorum_status: "not_applicable",
         frontier_receipt: null,
         approval_sheet: [
-          { unit: "ROME-HQ", approver: "Турникет Gleam (AI-GOV-FRONTIER)", status: "remark", comment: "Заблокирована попытка автоподписи приказа UIC 406 ИИ-агентом без УКЭП руководителя" }
+          { unit: "ROME-HQ", approver: "Автоматическая проверка документов Gleam (AI-GOV-FRONTIER)", status: "remark", comment: "Заблокирована попытка автоподписи приказа UIC 406 ИИ-агентом без УКЭП руководителя" }
         ],
         resolutions: [],
         violations: [
@@ -4125,7 +4145,7 @@
           }
         ],
         quarantine_analysis: {
-          agent_name: "Цифровой аналитик карантина (Rome-Audit-AI)",
+          agent_name: "Цифровой аналитик карантина (ИИ-аудит СЭД)",
           summary: "Документ DIR-UIC406-AI-BLOCKED заблокирован ядром Gleam (нарушений: 1). Для прохождения Фронтира необходимо: открыть карточку в Редакторе и утвердить финальной подписью руководителя-человека."
         }
       };
@@ -4169,7 +4189,7 @@
         container.innerHTML = `
           <label>Расчетный период клиринга (UIC IRS 30301)</label>
           <input type="text" id="period" value="Ноябрь 2026 (Q4)" />
-          <label>Максимальный лимит по договору (₽ / сестерциев HS)</label>
+          <label>Максимальный лимит по договору (₽)</label>
           <input type="number" id="contract_max" value="500000" />
         `;
       }
@@ -4270,7 +4290,7 @@
     function verifyGleamFrontiers(roleObj, actorKind, doc, targetUnits) {
       const violations = [];
       if (!doc.evectio_valid) {
-        violations.push({ regulation_code: "CURSUS-DIPLOMA", clause: "Art. 1", description: "Дорожный мандат подписанта (Diploma / Evectio / МЧД 003) отозван или недействителен" });
+        violations.push({ regulation_code: "CURSUS-DIPLOMA", clause: "Art. 1", description: "Мандат подписанта (МЧД 003) отозван или недействителен" });
       }
       if (!roleObj.is_hq) {
         violations.push({ regulation_code: "NIST-RBAC-MOREQ", clause: "Sec. 3.1", description: "Роль подписанта не обладает правом общесетевой рассылки директив по всем филиалам" });
@@ -4296,7 +4316,7 @@
         violations.push({ regulation_code: "AI-DLP-REDACTION", clause: "Sec. 2.8", description: "DLP-шлюз заблокировал документ: обнаружены нецензурированные маркеры ключей ЭЦП или секретных токенов" });
       }
       if (doc.classification === "imperial_secret" && (actorKind === "ai_agent" || roleObj.clearance < 4)) {
-        violations.push({ regulation_code: "NIST-MAC-CLEARANCE", clause: "Bell-LaPadula Sec. 3.2", description: "Мандатный уровень допуска субъекта или ИИ-агента недостаточен для грифа ImperialSecret" });
+        violations.push({ regulation_code: "NIST-MAC-CLEARANCE", clause: "Bell-LaPadula Sec. 3.2", description: "Мандатный уровень допуска субъекта или ИИ-агента недостаточен для грифа «Особой важности»" });
       }
       if (actorKind === "ai_agent" && doc.payload.type === "cui_capacity") {
         violations.push({ regulation_code: "AI-GOV-FRONTIER", clause: "Sec. 2.1 (Human-in-the-Loop)", description: "Цифровой сотрудник не имеет права самостоятельно запускать боевую рассылку графика UIC 406 без подписи руководителя-человека" });
@@ -4431,14 +4451,16 @@
         candidate.approval_sheet = [];
         candidate.resolutions = [];
         const codes = violations.map(v => v.regulation_code).join(", ");
+        const reasons = violations.map(v => RULE_MESSAGE_RU[v.regulation_code] || v.description).join("; ");
+        const smallCodes = `<span style="font-size:0.82em; color:#94a3b8;">(${codes})</span>`;
         candidate.quarantine_analysis = {
-          agent_name: "Цифровой аналитик карантина (Rome-Audit-AI)",
-          summary: `Документ ${docId} заблокирован ядром Gleam (нарушений: ${violations.length} — ${codes}). Исправьте текст/реквизиты в Редакторе перед повторной подачей.`
+          agent_name: "Цифровой аналитик карантина (ИИ-аудит СЭД)",
+          summary: `Документ ${docId} не прошёл автоматическую проверку документов: ${reasons}. ${smallCodes} Исправьте текст/реквизиты в Редакторе перед повторной подачей.`
         };
         documents.unshift(candidate);
         selectedRkDocId = docId;
         appendAudit("FRONTIER_QUARANTINED", docId, signerName, actorKind, codes);
-        flash.innerHTML = `<span style="color:#f87171;">⛔ Блокировка на Фронтире Gleam (${codes})! Карточка помещена в папку «🛡️ Карантин Фронтира Gleam».</span>`;
+        flash.innerHTML = `<span style="color:#f87171;">⛔ Автоматическая проверка документов не пройдена: ${reasons}. ${smallCodes} Карточка помещена в папку «🛡️ Карантин Фронтира Gleam».</span>`;
       }
 
       renderUI();
@@ -4566,7 +4588,7 @@
       const panel = document.getElementById("telemetry-panel");
       const rows = Object.values(aggMap).map(a =>
         `<div style="padding:3px 0; border-bottom:1px solid var(--border);">
-          📦 Агрегат <strong>${a.doc_id}</strong> (OCC <code>v${a.stream_version}</code>): статус <strong>${a.status}</strong> • Квитанций: ${a.acks} • LegalHold=${a.legal_hold} • Команда: <code>${a.last_cmd}</code> • Корреляция: <code>${a.last_corr}</code>
+          📦 Агрегат <strong>${a.doc_id}</strong> (OCC <code>v${a.stream_version}</code>): статус <strong>${STATUS_LABELS_RU[a.status] || a.status}</strong> • Квитанций: ${a.acks} • LegalHold=${a.legal_hold} • Команда: <code>${a.last_cmd}</code> • Корреляция: <code>${a.last_corr}</code>
         </div>`
       ).join("");
 
@@ -4584,7 +4606,7 @@
     function showContractModal(kind) {
       const panel = document.getElementById("telemetry-panel");
       if (kind === "llms") {
-        panel.innerHTML = `<div class="agent-box"><strong>🤖 Контракт /llms.txt (стандарт самодокументирования для ИИ-агентов, релиз v26):</strong><pre style="margin:6px 0 0; font-size:0.74rem; color:#e2e8f0; white-space:pre-wrap;"># FrontierDoc: Cursus Publicus &amp; Открытая СЭД Enterprise Edition (v25 Complete)
+        panel.innerHTML = `<div class="agent-box"><strong>🤖 Контракт /llms.txt (стандарт самодокументирования для ИИ-агентов, релиз v26):</strong><pre style="margin:6px 0 0; font-size:0.74rem; color:#e2e8f0; white-space:pre-wrap;"># FrontierDoc: Российская империя (1720/1722) &amp; Открытая СЭД Enterprise Edition (v25 Complete)
 > 18 детерминированных фронтиров Gleam (51 нормативный шифр), 14 теорем Lean 4 + 37 мутационных тестов.
 - GET  /api/state                  : Чтение витрины :ets + статус цепи Меркла
 - POST /api/agent/draft            : Цикл самоисправления через FrontierGate.precheck_draft/2 (Task.Supervisor)
@@ -4748,7 +4770,7 @@
         const childrenLabel = childrenIds.length ? childrenIds.join(", ") : "нет";
         document.getElementById("dag-node-inspector").innerHTML = `
           <div>🔍 <strong>Инспектор узла DAG: ${selDoc.doc_id}</strong> (${selDoc.title})</div>
-          <div style="margin-top:3px;">Статус: <strong>${selDoc.status}</strong> • Сумма: <strong>${selDoc.amount_sesterces.toLocaleString("ru-RU")}</strong> • Родитель: <code>${parentLabel}</code> • Дочерние: <code>${childrenLabel}</code></div>
+          <div style="margin-top:3px;">Статус: <strong>${STATUS_LABELS_RU[selDoc.status] || selDoc.status}</strong> • Сумма: <strong>${selDoc.amount_sesterces.toLocaleString("ru-RU")}</strong> • Родитель: <code>${parentLabel}</code> • Дочерние: <code>${childrenLabel}</code></div>
           <div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;">
             <button class="preset-btn" onclick="toggleLegalHold('${selDoc.doc_id}')">${selDoc.legal_hold ? '🔓 Снять Legal Hold' : '🔒 Наложить Legal Hold'}</button>
             <button class="preset-btn" style="border-color:#ef4444; color:#fca5a5;" onclick="revokeDoc('${selDoc.doc_id}')">⛔ Каскадно отозвать узел ${selDoc.doc_id}</button>
@@ -4839,7 +4861,7 @@
     }
 
     function renderUI() {
-      const currencyUnit = syntheticDomain === "ru" ? "₽" : "HS";
+      const currencyUnit = syntheticDomain === "ru" ? "₽" : "₽";
       const order = ["caesar", "agrippa", "gallia", "hispania", "syria", "aegyptus"];
       document.getElementById("role-switcher").innerHTML = order.map(k => {
         const r = ROLES[k];
@@ -4973,7 +4995,7 @@
               </div>
               ${(d.violations || []).map(v => `
                 <div class="violation-box">
-                  <strong>Нарушен стандарт ${v.regulation_code} (${v.clause}):</strong> ${v.description}
+                  <strong>${RULE_MESSAGE_RU[v.regulation_code] || v.description}</strong> <span style="font-size:0.82em; color:#94a3b8;">(<code>${v.regulation_code}</code>, ${v.clause})</span>
                 </div>
               `).join("")}
               ${d.quarantine_analysis ? `<div class="agent-box">🤖 <strong>${d.quarantine_analysis.agent_name}:</strong> ${d.quarantine_analysis.summary}</div>` : ""}
@@ -5291,7 +5313,7 @@
           <td>${signerDisplay}</td>
           <td><span style="color:#a7f3d0;">3 / 3 виз</span></td>
           <td>${slaBadge}</td>
-          <td><span style="background:rgba(56,189,248,0.15);color:#7dd3fc;padding:2px 7px;border-radius:999px;font-size:0.68rem;">${d.status || 'На подписи РМР'}</span></td>
+          <td><span style="background:rgba(56,189,248,0.15);color:#7dd3fc;padding:2px 7px;border-radius:999px;font-size:0.68rem;">${STATUS_LABELS_RU[d.status] || d.status || 'На подписи РМР'}</span></td>
         </tr>`;
       }).join('');
       updateBulkStatusBadge();

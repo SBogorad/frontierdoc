@@ -61,8 +61,8 @@ defmodule FrontierDoc.Web.Router do
     "caesar" => %{
       id: "caesar",
       mandate_id: "DIPLOMA-CAESAR-001",
-      signer_name: "Гай Юлий Цезарь",
-      title: "Consul & Imperator (Центральный Сенат, Рим)",
+      signer_name: "Генерал-прокурор Правительствующего Сената",
+      title: "Генерал-прокурор Правительствующего Сената (Санкт-Петербург)",
       role: :consul_imperator,
       home_unit: :rome_h_q,
       unit_code: "ROME-HQ",
@@ -72,8 +72,8 @@ defmodule FrontierDoc.Web.Router do
     "agrippa" => %{
       id: "agrippa",
       mandate_id: "DIPLOMA-AGRIPPA-002",
-      signer_name: "Марк Випсаний Агриппа",
-      title: "Praefectus Vehiculorum (Главное управление Cursus Publicus)",
+      signer_name: "Президент Адмиралтейств-коллегии",
+      title: "Президент Адмиралтейств-коллегии (Генеральный регламент 1720 г.)",
       role: :praefectus_vehiculorum,
       home_unit: :rome_dispatch,
       unit_code: "ROME-DISPATCH",
@@ -83,8 +83,8 @@ defmodule FrontierDoc.Web.Router do
     "gallia" => %{
       id: "gallia",
       mandate_id: "DIPLOMA-GALLIA-003",
-      signer_name: "Децим Юний Брут",
-      title: "Legatus Pro Praetore — Цизальпийская Галлия (Медиолан)",
+      signer_name: "Президент Берг-коллегии",
+      title: "Президент Берг-коллегии (Табель о рангах 1722 г.)",
       role: :legatus_pro_praetore,
       home_unit: :prov_gallia,
       unit_code: "PROV-GALLIA",
@@ -94,8 +94,8 @@ defmodule FrontierDoc.Web.Router do
     "hispania" => %{
       id: "hispania",
       mandate_id: "DIPLOMA-HISPANIA-004",
-      signer_name: "Гай Азиний Поллион",
-      title: "Legatus Pro Praetore — Тарраконская Испания (Тарракон)",
+      signer_name: "Президент Камер-коллегии",
+      title: "Президент Камер-коллегии (казённые сборы и расчёты)",
       role: :legatus_pro_praetore,
       home_unit: :prov_hispania,
       unit_code: "PROV-HISPANIA",
@@ -105,8 +105,8 @@ defmodule FrontierDoc.Web.Router do
     "syria" => %{
       id: "syria",
       mandate_id: "DIPLOMA-SYRIA-005",
-      signer_name: "Публий Корнелий Долабелла",
-      title: "Proconsul — Восточная дирекция Сирия (Антиохия)",
+      signer_name: "Губернатор Сибирской губернии",
+      title: "Губернатор Сибирской губернии (Тобольск и Иркутск)",
       role: :proconsul,
       home_unit: :prov_syria,
       unit_code: "PROV-SYRIA",
@@ -116,8 +116,8 @@ defmodule FrontierDoc.Web.Router do
     "aegyptus" => %{
       id: "aegyptus",
       mandate_id: "DIPLOMA-AEGYPTUS-006",
-      signer_name: "Гай Корнелий Галл",
-      title: "Praefectus Aegypti — Южная дирекция Египет (Александрия)",
+      signer_name: "Обер-секретарь канцелярии",
+      title: "Обер-секретарь канцелярии (Правительствующий Сенат)",
       role: :praefectus_aegypti,
       home_unit: :prov_aegyptus,
       unit_code: "PROV-AEGYPTUS",
@@ -136,7 +136,7 @@ defmodule FrontierDoc.Web.Router do
     {chain_status, chain_len} = DocumentActor.verify_audit_chain()
     json_resp(conn, 200, %{
       status: "healthy",
-      version: "52.0.0",
+      version: "53.0.0",
       beam_otp_release: to_string(:erlang.system_info(:otp_release)),
       merkle_chain_status: inspect(chain_status),
       verified_blocks: chain_len
@@ -335,7 +335,9 @@ defmodule FrontierDoc.Web.Router do
     meeting_id = conn.path_params["meeting_id"]
 
     # Совещание существует, только если оно есть в реестре демо-совещаний.
-    case Enum.find(demo_meetings(), fn m -> m.id == meeting_id end) do
+    case Enum.find(demo_meetings(), fn m ->
+      m.id == meeting_id or meeting_id in Map.get(m, :aliases, [])
+    end) do
       nil ->
         json_resp(conn, 404, %{error: "meeting_not_found", meeting_id: meeting_id})
 
@@ -422,6 +424,14 @@ defmodule FrontierDoc.Web.Router do
     send_file(conn, 200, ui_dist_path("app.html"))
   end
 
+  # PWA Service Worker (v52.4.0): строгий Content-Type и scope-заголовок.
+  get "/app/sw.js" do
+    conn
+    |> put_resp_header("service-worker-allowed", "/app")
+    |> put_resp_content_type("text/javascript")
+    |> send_file(200, ui_dist_path("sw.js"))
+  end
+
   get "/app/static/*path" do
     # path_info для /app/static/a/b.mjs = ["app", "static", "a", "b.mjs"]
     segments = Enum.drop(conn.path_info, 2)
@@ -462,12 +472,86 @@ defmodule FrontierDoc.Web.Router do
         end
       end)
 
+    # История действий (Audit Timeline): плоский список для клиента.
+    # Никаких ПДн — только роли, события и короткие хеши (ATK-08).
+    audit_events =
+      DocumentActor.list_audit_log()
+      |> Enum.reverse()
+      |> Enum.map(fn entry ->
+        %{
+          seq: Map.get(entry, :seq, 0),
+          event: to_string(Map.get(entry, :event, "")),
+          doc_id: to_string(Map.get(entry, :doc_id, "")),
+          actor: to_string(Map.get(entry, :actor, "")),
+          ts_ms: Map.get(entry, :timestamp_ms, 0),
+          hash_short:
+            entry
+            |> Map.get(:entry_hash, "")
+            |> to_string()
+            |> String.slice(0, 12)
+        }
+      end)
+
+    # v53.0.0 / T-01: пассивные телеметрические хуки. Никаких новых кнопок и ПДн —
+    # только обезличенные агрегаты BEAM и счётчики резолюций из реестра актора.
+    compute = beam_compute_telemetry()
+    resolutions = resolution_telemetry(documents)
+    nlvk_ok = FrontierDoc.Legal.NlvkValidityWatchdog.registry_ok?()
+
     json_resp(conn, 200, %{
       roles: roles,
       storage_adapter: storage_adapter,
+      audit_events: audit_events,
       documents: documents,
-      audit_chain: %{status: inspect(chain_status), verified_entries: chain_len}
+      audit_chain: %{status: inspect(chain_status), verified_entries: chain_len},
+      nlvk_watchdog_ok: nlvk_ok,
+      compute_governance_telemetry: compute,
+      resolution_control_telemetry: resolutions
     })
+  end
+
+  # ─── v53.0.0, Контур B: сторож валидности NLVK (read-only) ───
+  get "/api/legal/nlvk/watchdog" do
+    result = FrontierDoc.Legal.NlvkValidityWatchdog.check()
+
+    json_resp(conn, 200, %{
+      status: to_string(result.status),
+      counts: %{
+        zombie_rule: Map.fetch!(result.counts, :zombie_rule),
+        orphan_rule: Map.fetch!(result.counts, :orphan_rule),
+        temporal_collision: Map.fetch!(result.counts, :temporal_collision),
+        supersede_gap: Map.fetch!(result.counts, :supersede_gap),
+        regulatory_lag_alert: Map.fetch!(result.counts, :regulatory_lag_alert)
+      },
+      affected_codes: result.affected_codes,
+      checked_at_utc: result.checked_at_utc
+    })
+  end
+
+  # ─── v53.0.0, Контур B: теневая репетиция Diff(A, B) без мутации боевого состояния ───
+  post "/api/legal/nlvk/shadow_rehearsal" do
+    params = conn.body_params
+    package_id = Map.get(params, "candidate_package_id")
+    rules = Map.get(params, "rules")
+
+    case {package_id, rules} do
+      {package_id, rules} when is_binary(package_id) and byte_size(package_id) > 0 and is_list(rules) ->
+        case FrontierDoc.Legal.ShadowRehearsalEngine.run(package_id, rules) do
+          {:ok, result} -> json_resp(conn, 200, result)
+
+          {:error, :invalid_rules} ->
+            json_resp(conn, 400, %{
+              error: "INVALID_RULES",
+              detail: "rules must be a non-empty array of normative candidates"
+            })
+        end
+
+      _ ->
+        json_resp(conn, 400, %{
+          error: "INVALID_REQUEST",
+          detail: "candidate_package_id (string) and non-empty rules[] are required"
+        })
+    end
   end
 
   get "/api/ocel2" do
@@ -805,7 +889,9 @@ defmodule FrontierDoc.Web.Router do
     - `GET  /healthz`                    : Проверка готовности узла BEAM OTP 27 и целостности цепи Меркла.
     - `POST /api/demo/reset`             : Мгновенный сброс демонстрационного стенда к эталонному набору документов.
     - `GET  /api/audit/export`           : Выгрузка криптографического пакета доказательств и всей цепи Меркла.
-    - `GET  /api/state`                  : Неблокирующее чтение реестра документов из `:ets` и проверка хеш-цепочки Меркла.
+    - `GET  /api/state`                  : Неблокирующее чтение реестра документов из `:ets`, проверка цепочки Меркла и пассивные телеметрические хуки v53.
+    - `GET  /api/legal/nlvk/watchdog`    : Контур B — сторож валидности NLVK (5 классов аномалий, UTC, read-only).
+    - `POST /api/legal/nlvk/shadow_rehearsal` : Контур B — теневая репетиция Diff(A, B) на 120 документах Golden Corpus без мутации боевого состояния.
     - `POST /api/agent/draft`            : Поручение цифровому референту с циклом самоисправления через `FrontierGate.precheck_draft/2`.
     - `POST /api/dispatch`               : Подписание документа (`Ed25519` + `VerifiedPermit`) и веерная рассылка по подразделениям.
     - `POST /api/acknowledge`            : Квитирование или заявление коллизии подразделением с пересчётом кворума.
@@ -851,14 +937,16 @@ defmodule FrontierDoc.Web.Router do
       openapi: "3.1.0",
       info: %{
         title: "FrontierDoc Enterprise Открытая СЭД, МЭДО/ФНС/B2B-Клиринг, Архив ЭПК, ECM & BPMS API",
-        version: "52.0.0",
+        version: "53.0.0",
         description: "TypeSpec-derived strict contract for Schemathesis property-based fuzzing across 32 Gleam frontiers (109 normative codes)"
       },
       paths: %{
         "/healthz" => %{"get" => %{"summary" => "OTP 27 & Merkle chain healthcheck", "responses" => %{"200" => %{"description" => "OK"}}}},
         "/api/demo/reset" => %{"post" => %{"summary" => "Reset demo state to 6 seed documents", "responses" => %{"200" => %{"description" => "OK"}}}},
         "/api/audit/export" => %{"get" => %{"summary" => "Export signed Merkle audit bundle", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/state" => %{"get" => %{"summary" => "Get ETS state and Merkle chain status", "responses" => %{"200" => %{"description" => "OK"}}}},
+        "/api/state" => %{"get" => %{"summary" => "Get ETS state, Merkle chain status and passive v53 telemetry", "responses" => %{"200" => %{"description" => "OK"}}}},
+        "/api/legal/nlvk/watchdog" => %{"get" => %{"summary" => "NLVK validity watchdog: 5 anomaly classes, UTC, read-only", "responses" => %{"200" => %{"description" => "OK"}}}},
+        "/api/legal/nlvk/shadow_rehearsal" => %{"post" => %{"summary" => "Shadow rehearsal Diff(A, B) on 120-document Golden Corpus (fail-closed promotion gate)", "responses" => %{"200" => %{"description" => "OK"}, "400" => %{"description" => "Invalid rules"}}}},
         "/api/agent/draft" => %{"post" => %{"summary" => "Draft with Gleam self-repair loop", "responses" => %{"200" => %{"description" => "OK"}}}},
         "/api/dispatch" => %{"post" => %{"summary" => "Verify across Gleam frontiers, sign with Ed25519, and broadcast", "responses" => %{"200" => %{"description" => "OK"}}}},
         "/api/acknowledge" => %{"post" => %{"summary" => "Acknowledge or dispute document in province", "responses" => %{"200" => %{"description" => "OK"}, "404" => %{"description" => "Not Found"}}}},
@@ -1215,6 +1303,65 @@ defmodule FrontierDoc.Web.Router do
     send_resp(conn, 404, "Not found")
   end
 
+  # ─── v53.0.0, T-01: честные пассивные счётчики (без фальшивых нулей) ───
+
+  defp beam_compute_telemetry do
+    active = :erlang.system_info(:process_count)
+
+    queue_depth_max =
+      :erlang.processes()
+      |> Enum.reduce(0, fn pid, acc ->
+        case Process.info(pid, :message_queue_len) do
+          {:message_queue_len, depth} when is_integer(depth) -> max(acc, depth)
+          _ -> acc
+        end
+      end)
+
+    %{
+      mode: "passive_v53",
+      active_actors: active,
+      turnstile_p99_ms: audit_interval_p99_ms(),
+      queue_depth_max: queue_depth_max
+    }
+  end
+
+  # Реальная evaluates-метрика: P99 интервалов между последовательными записями
+  # аудита (Turntile). Если событий меньше двух — честный 0.0.
+  defp audit_interval_p99_ms do
+    stamps =
+      DocumentActor.list_audit_log()
+      |> Enum.map(&Map.get(&1, :timestamp_ms))
+      |> Enum.filter(&is_integer/1)
+      |> Enum.sort()
+
+    if length(stamps) < 2 do
+      0.0
+    else
+      gaps = Enum.chunk_every(stamps, 2, 1, :discard) |> Enum.map(fn [a, b] -> b - a end) |> Enum.sort()
+      index = max(0, min(length(gaps) - 1, ceil(length(gaps) * 0.99) - 1))
+      Float.round(Enum.at(gaps, index) / 1, 3)
+    end
+  end
+
+  defp resolution_telemetry(docs) do
+    Enum.reduce(docs, %{
+      mode: "passive_v53",
+      open_resolutions: 0,
+      overdue_resolutions: 0,
+      closed_resolutions: 0
+    }, fn doc, acc ->
+      status = Map.get(doc, :resolution_status) || Map.get(doc, "resolution_status")
+
+      case status do
+        "open" -> Map.update!(acc, :open_resolutions, &(&1 + 1))
+        "in_progress" -> Map.update!(acc, :open_resolutions, &(&1 + 1))
+        "overdue" -> Map.update!(acc, :overdue_resolutions, &(&1 + 1))
+        "closed" -> Map.update!(acc, :closed_resolutions, &(&1 + 1))
+        _ -> acc
+      end
+    end)
+  end
+
   defp parse_int(val, _default) when is_integer(val), do: val
 
   defp parse_int(val, default) when is_binary(val) do
@@ -1319,12 +1466,13 @@ defmodule FrontierDoc.Web.Router do
     [
       %{
         id: "1",
+        aliases: ["СВ-2026-001"],
         rk_number: "РК-РАСП-2026-001",
         participants: [
-          %{name: "Гай Юлий Цезарь", meeting_role: "Председатель", rsvp_status: "подтвердил", rsvp_ts: "2026-11-19T09:00:00Z"},
-          %{name: "Марк Випсаний Агриппа", meeting_role: "Докладчик", rsvp_status: "подтвердил", rsvp_ts: "2026-11-19T09:04:00Z"},
-          %{name: "Децим Юний Брут", meeting_role: "Участник", rsvp_status: "ожидает", rsvp_ts: "—"},
-          %{name: "Цифровой референт Тирон", meeting_role: "Секретарь (ИИ)", rsvp_status: "подтвердил", rsvp_ts: "2026-11-19T09:01:00Z"}
+          %{name: "Генерал-прокурор Правительствующего Сената", meeting_role: "Председатель", rsvp_status: "подтвердил", rsvp_ts: "2026-11-19T09:00:00Z"},
+          %{name: "Президент Адмиралтейств-коллегии", meeting_role: "Докладчик", rsvp_status: "подтвердил", rsvp_ts: "2026-11-19T09:04:00Z"},
+          %{name: "Президент Берг-коллегии", meeting_role: "Участник", rsvp_status: "ожидает", rsvp_ts: "—"},
+          %{name: "Канцелярский помощник (ИИ)", meeting_role: "Секретарь (ИИ)", rsvp_status: "подтвердил", rsvp_ts: "2026-11-19T09:01:00Z"}
         ]
       }
     ]
@@ -1332,17 +1480,17 @@ defmodule FrontierDoc.Web.Router do
 
   defp demo_meeting_participants do
     [
-      %{name: "Гай Юлий Цезарь", role: "Председатель", status: "confirmed"},
-      %{name: "Марк Випсаний Агриппа", role: "Докладчик", status: "confirmed"},
-      %{name: "Децим Юний Брут", role: "Участник", status: "pending"},
-      %{name: "Цифровой референт Тирон", role: "Секретарь (ИИ)", status: "confirmed"}
+      %{name: "Генерал-прокурор Правительствующего Сената", role: "Председатель", status: "confirmed"},
+      %{name: "Президент Адмиралтейств-коллегии", role: "Докладчик", status: "confirmed"},
+      %{name: "Президент Берг-коллегии", role: "Участник", status: "pending"},
+      %{name: "Канцелярский помощник (ИИ)", role: "Секретарь (ИИ)", status: "confirmed"}
     ]
   end
 
   defp demo_vacation_requests do
     [
-      %{employee: "Воронов А. К.", period: "20.11 — 04.12", days: 15, status: "requested", deputy: "Соколов Д. М."},
-      %{employee: "Соколов Д. М.", period: "01.10 — 10.10", days: 10, status: "approved", deputy: "Воронов А. К."}
+      %{employee: "Обер-секретарь канцелярии", period: "20.11 — 04.12", days: 15, status: "на рассмотрении", deputy: "Президент Камер-коллегии"},
+      %{employee: "Губернатор Сибирской губернии", period: "01.10 — 10.10", days: 10, status: "утверждено", deputy: "Обер-секретарь канцелярии"}
     ]
   end
 
@@ -1470,6 +1618,9 @@ defmodule FrontierDoc.Web.Router do
       ".css" -> "text/css"
       ".html" -> "text/html"
       ".map" -> "application/json"
+      ".webmanifest" -> "application/manifest+json"
+      ".svg" -> "image/svg+xml"
+      ".png" -> "image/png"
       _ -> "application/octet-stream"
     end
   end
