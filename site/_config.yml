@@ -1,0 +1,24 @@
+title: "FrontierDoc"
+tagline: "Открытая СЭД и BPMS с детерминированным ядром правил"
+description: "FrontierDoc — открытая система электронного документооборота и BPMS: Gleam-ядро правил, Elixir-сервер, офлайн-клиент и Android-приложение с самопроверкой."
+lang: ru
+
+url: "https://bogorad.gitverse.site"
+baseurl: "/frontierdoc"
+
+markdown: kramdown
+highlighter: rouge
+
+kramdown:
+  input: kramdown
+
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: "default"
+
+exclude:
+  - README.md
+  - Gemfile
+  - Gemfile.lock

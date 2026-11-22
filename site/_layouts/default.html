@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="{{ site.lang | default: 'ru' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.title %}{{ page.title }} · {% endif %}{{ site.title }}</title>
+  <meta name="description" content="{{ page.description | default: site.description | strip_html | truncate: 160 }}">
+  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+</head>
+<body>
+<a class="skip" href="#content">Перейти к содержанию</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="{{ '/' | relative_url }}">
+      <span class="brand-mark">FD</span>
+      <span class="brand-text">{{ site.title }}</span>
+    </a>
+    <nav class="nav" aria-label="Разделы сайта">
+      <a href="{{ '/' | relative_url }}">Обзор</a>
+      <a href="{{ '/architecture.html' | relative_url }}">Архитектура</a>
+      <a href="{{ '/offline.html' | relative_url }}">Офлайн</a>
+      <a href="{{ '/releases.html' | relative_url }}">Релизы</a>
+      <a href="{{ '/testing.html' | relative_url }}">Тестирование</a>
+      <a href="{{ '/roadmap.html' | relative_url }}">Планы</a>
+      <a href="{{ '/docs.html' | relative_url }}">Документы</a>
+    </nav>
+  </div>
+</header>
+<main id="content" class="wrap content">
+{{ content }}
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <span>© {{ site.time | date: "%Y" }} FrontierDoc</span>
+    <span><a href="https://gitverse.ru/Bogorad/frontierdoc">Репозиторий на GitVerse</a></span>
+  </div>
+</footer>
+</body>
+</html>
