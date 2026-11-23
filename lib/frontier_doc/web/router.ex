@@ -24,6 +24,10 @@ defmodule FrontierDoc.Web.Router do
 
   # CORS: Lustre-клиент (отдельный origin при разработке) обращается к /api/*.
   plug(:cors)
+  # V54.1-02: серверная проверка роли. Включение — FRONTIERDOC_REQUIRE_API_AUTH=1
+  # (или Application :frontier_doc, :require_api_auth). Токены задаются во внешней
+  # среде FRONTIERDOC_API_TOKENS=token:role,... — секреты не попадают в репозиторий.
+  plug :authenticate_api
   plug :match
   plug :dispatch
 
@@ -56,6 +60,74 @@ defmodule FrontierDoc.Web.Router do
   end
 
   defp maybe_halt_preflight(conn), do: conn
+
+  defp authenticate_api(
+         %Plug.Conn{path_info: ["api" | _]} = conn,
+         _opts
+       )
+       when conn.method in ["POST", "PUT", "PATCH", "DELETE"] do
+    if auth_required?() do
+      case bearer_role(conn) do
+        {:ok, role_key} ->
+          conn
+          |> Map.put(:body_params, Map.put(conn.body_params, "role_id", role_key))
+          |> put_resp_header("x-frontier-role", role_key)
+          |> assign(:authenticated_role, role_key)
+
+        :error ->
+          conn
+          |> put_resp_content_type("application/json")
+          |> send_resp(401, Jason.encode!(%{error: "unauthorized", hint: "Bearer token required"}))
+          |> halt()
+      end
+    else
+      conn
+    end
+  end
+
+  defp authenticate_api(conn, _opts), do: conn
+
+  defp auth_required? do
+    env_flag = System.get_env("FRONTIERDOC_REQUIRE_API_AUTH") in ["1", "true", "TRUE", "yes"]
+    Application.get_env(:frontier_doc, :require_api_auth, env_flag)
+  end
+
+  defp bearer_role(conn) do
+    with ["Bearer " <> token] <- get_req_header(conn, "authorization"),
+         true <- byte_size(token) > 0,
+         {:ok, role_key} <- token_role(token) do
+      {:ok, role_key}
+    else
+      _ -> :error
+    end
+  end
+
+  defp token_role(token) do
+    tokens =
+      case System.get_env("FRONTIERDOC_API_TOKENS") do
+        nil -> Application.get_env(:frontier_doc, :api_tokens, %{})
+        raw -> parse_token_pairs(raw)
+      end
+
+    case tokens do
+      %{} = map when map_size(map) > 0 -> Map.fetch(map, token)
+      _ -> :error
+    end
+  end
+
+  defp parse_token_pairs(raw) do
+    raw
+    |> String.split(",", trim: true)
+    |> Enum.reduce(%{}, fn pair, acc ->
+      case String.split(pair, ":", parts: 2) do
+        [token, role] when byte_size(token) > 0 and byte_size(role) > 0 ->
+          Map.put(acc, String.trim(token), String.trim(role))
+
+        _ ->
+          acc
+      end
+    end)
+  end
 
   @roles %{
     "caesar" => %{

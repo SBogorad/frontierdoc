@@ -329,4 +329,53 @@ defmodule FrontierDoc.WebRouterTest do
 
     assert bad_conn.status == 400
   end
+
+  test "V54.1-02: серверная проверкаBearer-токена закрывает запись без токена и игнорирует подмену role_id" do
+    previous_required = Application.get_env(:frontier_doc, :require_api_auth)
+    previous_tokens = Application.get_env(:frontier_doc, :api_tokens)
+
+    on_exit(fn ->
+      Application.put_env(:frontier_doc, :require_api_auth, previous_required)
+      Application.put_env(:frontier_doc, :api_tokens, previous_tokens)
+    end)
+
+    Application.put_env(:frontier_doc, :require_api_auth, true)
+    Application.put_env(:frontier_doc, :api_tokens, %{"test-gallia-token" => "gallia"})
+
+    payload = %{
+      "role_id" => "caesar",
+      "doc_id" => "AUTH-DOC-001",
+      "title" => "Директива с проверенной ролью",
+      "amount_sesterces" => 100_000,
+      "target_units" => ["PROV-GALLIA"]
+    }
+    body = Jason.encode!(payload)
+
+    denied =
+      conn(:post, "/api/dispatch", body)
+      |> put_req_header("content-type", "application/json")
+      |> Router.call(@opts)
+
+    assert denied.status == 401
+    assert Jason.decode!(denied.resp_body)["error"] == "unauthorized"
+
+    bad_token =
+      conn(:post, "/api/dispatch", body)
+      |> put_req_header("content-type", "application/json")
+      |> put_req_header("authorization", "Bearer wrong-token")
+      |> Router.call(@opts)
+
+    assert bad_token.status == 401
+
+    allowed =
+      conn(:post, "/api/dispatch", body)
+      |> put_req_header("content-type", "application/json")
+      |> put_req_header("authorization", "Bearer test-gallia-token")
+      |> Router.call(@opts)
+
+    assert allowed.status == 200
+    role = get_resp_header(allowed, "x-frontier-role")
+    assert role == ["gallia"]
+  end
+
 end

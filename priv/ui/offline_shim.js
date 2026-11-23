@@ -24,9 +24,16 @@
   window.__FRONTIER_OFFLINE__ = true;
 
   var realFetch = window.fetch.bind(window);
+  // V54.1-01: очередь офлайн-операций. Адрес сервера задаётся внешней средой;
+  // по умолчанию (zero-server/APK) синхронизация выключена.
+  function localSetting(name) { try { return window.localStorage.getItem(name) || ""; } catch (_) { return ""; } }
+  var SYNC_URL = localSetting("frontierdoc_sync_url");
+  var SYNC_TOKEN = localSetting("frontierdoc_sync_token");
+  var SYNC_INTERVAL_MS = 30000;
   var DB_NAME = "frontierdoc_offline";
   var STORE = "kv";
   var cached = null;
+  var snapshotPromise = null;
 
   function openDb() {
     return new Promise(function (resolve) {
@@ -74,12 +81,19 @@
 
   // v53.3.0 (карточка №85): пользовательские данные сохраняются, но справочники
   // ролей/совещаний/отпусков обновляются из локального seed при смене релиза.
-  var PRESENTATION_VERSION = "54.1.0";
+  var PRESENTATION_VERSION = "54.2.0";
 
-  function snapshot() {
-    if (cached) return Promise.resolve(cached);
+  function ensureSync(state) {
+    if (!state.sync) state.sync = { pending: [], journal: [] };
+    if (!Array.isArray(state.sync.pending)) state.sync.pending = [];
+    if (!Array.isArray(state.sync.journal)) state.sync.journal = [];
+    return state;
+  }
+
+  function loadSnapshot() {
     return idbGet("snapshot").then(function (storedValue) {
       if (storedValue && storedValue.schema === "frontierdoc-offline-state-v1") {
+        ensureSync(storedValue);
         if (storedValue.presentation_version === PRESENTATION_VERSION) {
           cached = storedValue;
           return cached;
@@ -104,10 +118,28 @@
       }
       return seed().then(function (fresh) {
         fresh.presentation_version = PRESENTATION_VERSION;
+        ensureSync(fresh);
         cached = fresh;
         return idbSet("snapshot", fresh).then(function () { return fresh; });
       });
     });
+  }
+
+  // Параллельные первые запросы не должны создавать несколько независимых
+  // копий состояния: последняя загрузка перетирала уже поставленную в очередь
+  // операцию. Один общий promise даёт всем вызывающим одно и то же состояние.
+  function snapshot() {
+    if (cached) return Promise.resolve(cached);
+    if (!snapshotPromise) {
+      snapshotPromise = loadSnapshot().then(function (value) {
+        cached = value;
+        return value;
+      }, function (err) {
+        snapshotPromise = null;
+        throw err;
+      });
+    }
+    return snapshotPromise;
   }
 
   function jsonResponse(body, status, headers) {
@@ -176,11 +208,83 @@
       var docId = decodeURIComponent(path.slice("/api/documents/".length, -12));
       return jsonResponse({ attachments: (state.attachments || {})[docId] || [] });
     }
+    if (path === "/api/sync/status") {
+      var sync = ensureSync(state).sync;
+      return jsonResponse({ enabled: !!SYNC_URL, endpoint: SYNC_URL || null,
+                            pending_count: sync.pending.length, pending: sync.pending,
+                            journal: sync.journal });
+    }
     if (path === "/healthz") return jsonResponse({ status: "ok", mode: "zero-server" });
     return jsonResponse({ error: "offline_endpoint_not_available" }, 404);
   }
 
+  function queueOperation(path, body, state) {
+    if (!SYNC_URL || !body || typeof body !== "object") return null;
+    var op = {
+      op_id: "OP-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 8).toUpperCase(),
+      path: path,
+      body: JSON.stringify(body),
+      attempts: 0,
+      status: "pending",
+      created_at: new Date().toISOString()
+    };
+    ensureSync(state).sync.pending.push(op);
+    return op;
+  }
+
+  function flushQueue() {
+    if (!SYNC_URL || !cached || window.__frontierSyncing) return Promise.resolve(null);
+    window.__frontierSyncing = true;
+    var state = ensureSync(cached);
+    var pending = state.sync.pending.slice();
+    var report = { attempted: 0, delivered: 0, failed: 0, errors: [] };
+    var chain = Promise.resolve();
+    pending.forEach(function (op) {
+      chain = chain.then(function () {
+        if (op.status !== "pending") return null;
+        report.attempted += 1;
+        op.attempts += 1;
+        op.last_attempt_at = new Date().toISOString();
+        var headers = { "Content-Type": "application/json", "X-Idempotency-Key": op.op_id };
+        if (SYNC_TOKEN) headers.Authorization = "Bearer " + SYNC_TOKEN;
+        return realFetch(SYNC_URL.replace(/\/$/, "") + op.path, {
+          method: "POST",
+          headers: headers,
+          body: op.body
+        }).then(function (response) {
+          if (response.ok || response.status === 409 || response.status === 422) {
+            op.status = "synced";
+            op.synced_at = new Date().toISOString();
+            report.delivered += 1;
+          } else {
+            throw new Error("HTTP " + response.status);
+          }
+        }).catch(function (err) {
+          op.status = "pending";
+          op.last_error = String(err && err.message || err);
+          report.failed += 1;
+          report.errors.push(op.op_id + ": " + op.last_error);
+        });
+      });
+    });
+    return chain.then(function () {
+      state.sync.journal = state.sync.journal.concat(pending.map(function (op) {
+        return { op_id: op.op_id, path: op.path, attempts: op.attempts, status: op.status,
+                 last_error: op.last_error || null, last_attempt_at: op.last_attempt_at || null };
+      })).slice(-50);
+      state.sync.pending = state.sync.pending.filter(function (op) { return op.status === "pending"; });
+      return idbSet("snapshot", state).then(function () { return report; });
+    }).finally(function () { window.__frontierSyncing = false; });
+  }
+  window.flushFrontierQueue = flushQueue;
+
   function handlePost(path, body, state, bodyBytes) {
+    if (path === "/api/sync/flush") {
+      return flushQueue().then(function (report) { return jsonResponse(report || { attempted: 0, delivered: 0, failed: 0 }); });
+    }
+    if (path.indexOf("/api/sync/") === 0) {
+      return jsonResponse({ error: "offline_sync_endpoint_not_available" }, 404);
+    }
     if (path === "/api/dispatch") {
       var docId = "LOCAL-" + Date.now().toString(36).toUpperCase();
       var input = {
@@ -212,6 +316,7 @@
         violation_codes: verdict.reason_codes,
       });
       audit(state, verdict.allowed ? "DISPATCH_BROADCASTED_LOCAL" : "DISPATCH_BLOCKED_LOCAL", docId, "local_operator");
+      queueOperation(path, body, state);
       return idbSet("snapshot", state).then(function () {
         return jsonResponse({
           allowed: verdict.allowed,
@@ -236,6 +341,7 @@
         }
       }
       audit(state, "ACK_LOCAL", body.doc_id, body.role_id || "local_operator");
+      queueOperation(path, body, state);
       return idbSet("snapshot", state).then(function () { return jsonResponse({ result: "ok" }); });
     }
 
@@ -246,6 +352,7 @@
       var violations = allowed ? [] : ["EASD-MEETING-QUORUM-IDEMPOTENT-CONFIRM"];
       state.meetings.status = allowed ? "ok" : "blocked";
       state.meetings.violations = violations;
+      queueOperation(path, body, state);
       return idbSet("snapshot", state).then(function () {
         return jsonResponse({ result: allowed ? "ok" : "blocked", violations: violations });
       });
@@ -263,6 +370,7 @@
           deputy: String(body.deputy || ""),
         });
       }
+      queueOperation(path, body, state);
       return idbSet("snapshot", state).then(function () {
         return jsonResponse({ allowed: ok, reason_codes: codes });
       });
@@ -270,6 +378,7 @@
 
     if (path === "/api/demo/reset") {
       cached = null;
+      snapshotPromise = null;
       return idbGet("snapshot").then(function () { return seed(); }).then(function (fresh) {
         cached = fresh;
         return idbSet("snapshot", fresh);
@@ -329,5 +438,10 @@
   // (сигнал офлайна отправляется после загрузки приложения — см. DOMContentLoaded)
   window.addEventListener("DOMContentLoaded", function () {
     window.setTimeout(function () { window.dispatchEvent(new Event("offline")); }, 0);
+    if (SYNC_URL) {
+      window.setTimeout(flushQueue, 1500);
+      window.setInterval(flushQueue, SYNC_INTERVAL_MS);
+    }
   });
+  window.addEventListener("online", function () { if (SYNC_URL) window.setTimeout(flushQueue, 200); });
 })();
