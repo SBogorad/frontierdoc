@@ -1,0 +1,97 @@
+{
+  "title": "Приоритет именного указа над обычной перепиской",
+  "explanation": "Два документа одновременно поступают в Адмиралтейств-коллегию к одному исполнителю. Именной указ (приоритет 10) берётся в работу раньше обычного рапорта (приоритет 1).",
+  "checks": [
+    "Именной указ (приоритет 10) обрабатывается первым.",
+    "Штат исполнителей равен 1.",
+    "Порядок прохождения подтверждается моделированием."
+  ],
+  "model": {
+    "nodes": [
+      {
+        "id": "start",
+        "type": "startEvent",
+        "name": "Входящая почта",
+        "x": 40,
+        "y": 160
+      },
+      {
+        "id": "split",
+        "type": "andGateway",
+        "name": "Параллельно",
+        "x": 160,
+        "y": 160
+      },
+      {
+        "id": "low",
+        "type": "task",
+        "name": "Обычный рапорт",
+        "durationMs": 3000,
+        "priority": 1,
+        "resourceRole": "Советник коллегии",
+        "costPerHour": 2600,
+        "resourceCapacity": 1,
+        "x": 300,
+        "y": 75
+      },
+      {
+        "id": "high",
+        "type": "task",
+        "name": "Именной указ",
+        "durationMs": 3000,
+        "priority": 10,
+        "resourceRole": "Советник коллегии",
+        "costPerHour": 2600,
+        "resourceCapacity": 1,
+        "x": 300,
+        "y": 245
+      },
+      {
+        "id": "join",
+        "type": "andGateway",
+        "name": "Сводка дня",
+        "x": 510,
+        "y": 160
+      },
+      {
+        "id": "end",
+        "type": "endEvent",
+        "name": "Исполнено",
+        "x": 640,
+        "y": 160
+      }
+    ],
+    "flows": [
+      {
+        "id": "f1",
+        "sourceId": "start",
+        "targetId": "split"
+      },
+      {
+        "id": "f2",
+        "sourceId": "split",
+        "targetId": "low"
+      },
+      {
+        "id": "f3",
+        "sourceId": "split",
+        "targetId": "high"
+      },
+      {
+        "id": "f4",
+        "sourceId": "low",
+        "targetId": "join"
+      },
+      {
+        "id": "f5",
+        "sourceId": "high",
+        "targetId": "join"
+      },
+      {
+        "id": "f6",
+        "sourceId": "join",
+        "targetId": "end"
+      }
+    ]
+  }
+}

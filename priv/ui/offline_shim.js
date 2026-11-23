@@ -74,7 +74,7 @@
 
   // v53.3.0 (карточка №85): пользовательские данные сохраняются, но справочники
   // ролей/совещаний/отпусков обновляются из локального seed при смене релиза.
-  var PRESENTATION_VERSION = "53.3.2";
+  var PRESENTATION_VERSION = "54.0.0";
 
   function snapshot() {
     if (cached) return Promise.resolve(cached);

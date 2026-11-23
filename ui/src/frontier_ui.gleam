@@ -5,6 +5,7 @@
 //// очередь решений и отправляет команды.
 
 import api
+import board_core
 import bundle
 import gleam/int
 import gleam/json
@@ -21,6 +22,7 @@ import lustre/element.{type Element}
 import lustre/element/html
 import lustre/event
 import network
+import routes
 import sse
 import upload
 
@@ -38,6 +40,7 @@ pub type Screen {
   Tasks
   Meetings
   Vacations
+  Routes
 }
 
 pub type Model {
@@ -76,6 +79,12 @@ pub type Model {
     chain_verified: Int,
     offline: Bool,
     import_note: Option(String),
+    route_model: String,
+    route_seed: String,
+    route_runs: String,
+    route_validation: Option(routes.RouteValidation),
+    route_simulation: Option(routes.Simulation),
+    route_note: Option(String),
   )
 }
 
@@ -124,6 +133,16 @@ pub type Message {
   ExportBundle
   ImportBundle
   GotBundle(String)
+  SetRouteModel(String)
+  SetRouteSeed(String)
+  SetRouteRuns(String)
+  RouteSimulate
+  GotRouteValidation(String, String, Int)
+  GotRouteSimulation(String)
+  RouteImport
+  RouteExport
+  GotRouteImport(String)
+  GotRouteExport(String)
 }
 
 // ─── Init / update ───────────────────────────────────────────────────────────
@@ -165,6 +184,12 @@ fn init(_) -> #(Model, Effect(Message)) {
       chain_verified: 0,
       offline: False,
       import_note: None,
+      route_model: routes.demo_model_json,
+      route_seed: routes.default_seed,
+      route_runs: routes.default_runs,
+      route_validation: None,
+      route_simulation: None,
+      route_note: None,
     )
 
   #(
@@ -191,6 +216,7 @@ fn apply_url_state(model: Model) -> Model {
   let with_screen = case screen {
     "meetings" -> Model(..model, screen: Meetings)
     "vacations" -> Model(..model, screen: Vacations)
+    "routes" -> Model(..model, screen: Routes)
     _ -> model
   }
 
@@ -322,6 +348,53 @@ fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
     )
 
     GotBundle(result) -> handle_bundle(model, result)
+
+    SetRouteModel(value) -> #(Model(..model, route_model: value), effect.none())
+
+    SetRouteSeed(value) -> #(Model(..model, route_seed: value), effect.none())
+
+    SetRouteRuns(value) -> #(Model(..model, route_runs: value), effect.none())
+
+    RouteSimulate -> start_route_simulation(model)
+
+    GotRouteValidation(result, seed, runs) ->
+      handle_route_validation(model, result, seed, runs)
+
+    GotRouteSimulation(result) ->
+      case routes.parse_simulation(result) {
+        Error(text) -> route_error(model, text)
+        Ok(simulation) -> #(
+          Model(..model, route_simulation: Some(simulation), route_note: None),
+          effect.none(),
+        )
+      }
+
+    RouteImport -> #(
+      model,
+      effect.from(fn(dispatch) {
+        board_core.import_bpmn_xml(fn(result) {
+          dispatch(GotRouteImport(result))
+        })
+      }),
+    )
+
+    RouteExport -> #(
+      model,
+      effect.from(fn(dispatch) {
+        board_core.export_bpmn_xml(
+          model.route_model,
+          routes.export_file_name,
+          fn(result) { dispatch(GotRouteExport(result)) },
+        )
+      }),
+    )
+
+    GotRouteImport(result) -> handle_route_import(model, result)
+
+    GotRouteExport(result) -> #(
+      Model(..model, route_note: Some(routes.export_note(result))),
+      effect.none(),
+    )
 
     Reload -> #(
       Model(..model, loading: True, action_result: None),
@@ -528,6 +601,102 @@ fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
       model,
       api.load_attachments(current_doc_id(model), GotAttachments),
     )
+  }
+}
+
+/// Общая реакция на неверный ввод или ошибку локального движка: технические
+/// детали FFI наружу не выходят, пользователь видит русское сообщение.
+fn route_error(model: Model, text: String) -> #(Model, Effect(Message)) {
+  #(
+    Model(
+      ..model,
+      route_validation: None,
+      route_simulation: None,
+      route_note: Some(text),
+    ),
+    effect.none(),
+  )
+}
+
+fn start_route_simulation(model: Model) -> #(Model, Effect(Message)) {
+  case routes.validate_seed(model.route_seed) {
+    Error(text) -> route_error(model, text)
+    Ok(seed) ->
+      case routes.parse_runs(model.route_runs) {
+        Error(text) -> route_error(model, text)
+        Ok(runs) -> #(
+          Model(
+            ..model,
+            route_validation: None,
+            route_simulation: None,
+            route_note: None,
+          ),
+          effect.from(fn(dispatch) {
+            board_core.validate_bpmn(model.route_model, fn(result) {
+              dispatch(GotRouteValidation(result, seed, runs))
+            })
+          }),
+        )
+      }
+  }
+}
+
+/// Сначала структура маршрута, затем моделирование: при ошибках структуры
+/// симулятор не запускается, а список замечаний показывается пользователю.
+fn handle_route_validation(
+  model: Model,
+  result: String,
+  seed: String,
+  runs: Int,
+) -> #(Model, Effect(Message)) {
+  case routes.parse_validation(result) {
+    Error(text) -> route_error(model, text)
+    Ok(report) ->
+      case report.issues {
+        [] -> #(
+          Model(..model, route_validation: Some(report), route_note: None),
+          effect.from(fn(dispatch) {
+            board_core.simulate_bpmn_seed_string(
+              model.route_model,
+              seed,
+              runs,
+              fn(result) { dispatch(GotRouteSimulation(result)) },
+            )
+          }),
+        )
+        _ -> #(
+          Model(
+            ..model,
+            route_validation: Some(report),
+            route_simulation: None,
+            route_note: None,
+          ),
+          effect.none(),
+        )
+      }
+  }
+}
+
+fn handle_route_import(
+  model: Model,
+  result: String,
+) -> #(Model, Effect(Message)) {
+  case result {
+    text if text == routes.cancelled -> #(model, effect.none())
+    _ ->
+      case routes.parse_imported_model(result) {
+        Ok(model_json) -> #(
+          Model(
+            ..model,
+            route_model: model_json,
+            route_validation: None,
+            route_simulation: None,
+            route_note: Some(routes.import_ok),
+          ),
+          effect.none(),
+        )
+        Error(text) -> #(Model(..model, route_note: Some(text)), effect.none())
+      }
   }
 }
 
@@ -849,6 +1018,9 @@ fn bottom_tabs(_model: Model) -> Element(Message) {
       [attribute.class("bottom-tab"), event.on_click(GoTo(Vacations))],
       [html.text("Отпуска")],
     ),
+    html.button([attribute.class("bottom-tab"), event.on_click(GoTo(Routes))], [
+      html.text(routes.screen_title),
+    ]),
     html.button([attribute.class("bottom-tab"), event.on_click(ToggleForm)], [
       html.text("+ Новый"),
     ]),
@@ -983,6 +1155,7 @@ fn rail(model: Model) -> Element(Message) {
     screen_item("Задачи", Tasks, model.screen),
     screen_item("Совещания", Meetings, model.screen),
     screen_item("Отпуска", Vacations, model.screen),
+    screen_item(routes.screen_title, Routes, model.screen),
     html.div([attribute.class("rail-sep")], []),
     html.div([attribute.class("rail-title")], [html.text("Очереди")]),
     rail_row("Решения", int.to_string(list.length(pending)), True),
@@ -1011,6 +1184,7 @@ fn main_area(model: Model) -> Element(Message) {
   case model.screen {
     Meetings -> meetings_screen(model)
     Vacations -> vacations_screen(model)
+    Routes -> routes_screen(model)
     Tasks ->
       case model.selected {
         Some(id) ->
@@ -1033,6 +1207,7 @@ fn screen_item(
     Tasks, Tasks -> True
     Meetings, Meetings -> True
     Vacations, Vacations -> True
+    Routes, Routes -> True
     _, _ -> False
   }
 
@@ -1281,6 +1456,184 @@ fn vacations_screen(model: Model) -> Element(Message) {
           ),
         ])
     },
+  ])
+}
+
+/// Экран «Маршруты»: описание графа, локальная проверка и прогноз.
+/// Все действия находятся внутри вкладки — шапка не меняется (Calm UI).
+fn routes_screen(model: Model) -> Element(Message) {
+  html.main([attribute.class("main routes-screen")], [
+    html.h1([attribute.class("h1")], [html.text(routes.screen_title)]),
+    html.p([attribute.class("muted")], [html.text(routes.screen_hint)]),
+    html.div([attribute.class("drawer inline route-form")], [
+      html.div([attribute.class("drawer-head")], [
+        html.strong([], [html.text(routes.model_label)]),
+      ]),
+      html.p([attribute.class("hint")], [html.text(routes.model_hint)]),
+      html.label([attribute.class("field")], [
+        html.textarea(
+          [
+            attribute.class("route-model"),
+            attribute.attribute("rows", "12"),
+            event.on_input(SetRouteModel),
+          ],
+          model.route_model,
+        ),
+      ]),
+      html.div([attribute.class("presets route-actions")], [
+        html.button(
+          [
+            attribute.class("action action-secondary"),
+            event.on_click(RouteImport),
+          ],
+          [html.text(routes.import_action)],
+        ),
+        html.button(
+          [
+            attribute.class("action action-secondary"),
+            event.on_click(RouteExport),
+          ],
+          [html.text(routes.export_action)],
+        ),
+      ]),
+      html.div([attribute.class("presets route-params")], [
+        html.label([attribute.class("field")], [
+          html.span([], [html.text(routes.seed_label)]),
+          html.input([
+            attribute.type_("text"),
+            attribute.value(model.route_seed),
+            attribute.attribute("inputmode", "numeric"),
+            attribute.attribute("pattern", "[0-9]*"),
+            event.on_input(SetRouteSeed),
+          ]),
+        ]),
+        html.label([attribute.class("field")], [
+          html.span([], [html.text(routes.runs_label)]),
+          html.input([
+            attribute.type_("number"),
+            attribute.value(model.route_runs),
+            event.on_input(SetRouteRuns),
+          ]),
+        ]),
+      ]),
+      html.button(
+        [
+          attribute.class("action action-primary"),
+          event.on_click(RouteSimulate),
+        ],
+        [html.text(routes.primary_action)],
+      ),
+    ]),
+    case model.route_note {
+      None -> html.div([], [])
+      Some(note) ->
+        html.div([attribute.class("import-note")], [html.text(note)])
+    },
+    case model.route_validation {
+      None -> html.div([], [])
+      Some(report) -> route_validation_view(report)
+    },
+    case model.route_simulation {
+      None -> html.div([], [])
+      Some(simulation) -> route_simulation_view(simulation)
+    },
+  ])
+}
+
+fn route_validation_view(report: routes.RouteValidation) -> Element(Message) {
+  let alert_kind = case report.issues {
+    [] -> "alert alert-ok"
+    _ -> "alert alert-error"
+  }
+
+  html.section([attribute.class("route-report")], [
+    html.h2([attribute.class("h2")], [html.text(routes.validation_heading)]),
+    html.div([attribute.class(alert_kind)], [
+      html.text(report.message),
+      case report.issues {
+        [] -> html.div([], [])
+        issues ->
+          html.ul(
+            [],
+            list.map(issues, fn(issue) { html.li([], [html.text(issue)]) }),
+          )
+      },
+    ]),
+  ])
+}
+
+fn route_simulation_view(simulation: routes.Simulation) -> Element(Message) {
+  html.section([attribute.class("route-report")], [
+    html.h2([attribute.class("h2")], [html.text(routes.simulation_heading)]),
+    html.div([attribute.class("route-grid")], [
+      route_stat(
+        routes.label_min,
+        routes.format_duration(simulation.min_duration_ms),
+      ),
+      route_stat(
+        routes.label_mean,
+        routes.format_duration(simulation.mean_duration_ms),
+      ),
+      route_stat(
+        routes.label_p50,
+        routes.format_duration(simulation.p50_duration_ms),
+      ),
+      route_stat(
+        routes.label_p90,
+        routes.format_duration(simulation.p90_duration_ms),
+      ),
+      route_stat(
+        routes.label_p95,
+        routes.format_duration(simulation.p95_duration_ms),
+      ),
+      route_stat(
+        routes.label_on_time,
+        routes.on_time_text(simulation.on_time_rate),
+      ),
+      route_stat(
+        routes.label_mean_cost,
+        routes.format_rubles(simulation.mean_cost),
+      ),
+    ]),
+    case routes.bottleneck(simulation) {
+      None ->
+        html.div([attribute.class("alert alert-warn")], [
+          html.text(routes.bottleneck_none),
+        ])
+      Some(load) ->
+        html.div([attribute.class("alert alert-warn bottleneck")], [
+          html.strong([], [
+            html.text(routes.bottleneck_prefix <> ": " <> load.role),
+          ]),
+          html.div([attribute.class("small")], [
+            html.text(
+              routes.load_label
+              <> " "
+              <> routes.format_percent(load.utilization)
+              <> ". "
+              <> routes.wait_label
+              <> " "
+              <> routes.format_duration(load.mean_waiting_ms)
+              <> ".",
+            ),
+          ]),
+        ])
+    },
+    html.p([attribute.class("hint")], [
+      html.text(
+        routes.completed_runs_label
+        <> ": "
+        <> int.to_string(simulation.completed_runs)
+        <> ".",
+      ),
+    ]),
+  ])
+}
+
+fn route_stat(label: String, value: String) -> Element(Message) {
+  html.div([attribute.class("stat")], [
+    html.span([attribute.class("stat-label")], [html.text(label)]),
+    html.strong([attribute.class("stat-value")], [html.text(value)]),
   ])
 }
 

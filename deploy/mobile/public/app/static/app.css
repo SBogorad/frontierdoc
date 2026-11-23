@@ -199,6 +199,7 @@ h3{font-size:14px;margin:0 0 12px}.sub{color:var(--muted);font-size:13px;margin:
 .alert ul{margin:6px 0 0;padding-left:18px}
 .alert-ok{border-color:var(--ok);color:var(--ok);background:rgba(4,120,87,.07)}
 .alert-error{border-color:var(--danger);color:var(--danger);background:rgba(185,28,28,.06)}
+.alert-warn{border-color:var(--warn);color:var(--warn);background:rgba(180,83,9,.07)}
 
 /* ─── Вложения ─── */
 .attachments{border-top:1px solid var(--border);padding-top:12px}
@@ -306,4 +307,34 @@ h3{font-size:14px;margin:0 0 12px}.sub{color:var(--muted);font-size:13px;margin:
   background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px}
 @media(max-width:768px){
   .selftest-panel .action{font-size:12px;padding:7px 10px}
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   v54 (V54-03/04/07): экран «Маршруты». Ничего не выходит за пределы
+   контейнера: сетка и тексты имеют min-width:0, длинные строки переносятся.
+   ═══════════════════════════════════════════════════════════════════════ */
+.routes-screen{display:flex;flex-direction:column;gap:12px}
+.route-form{max-width:100%}
+.route-model{font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace!important;
+  min-height:180px!important;resize:vertical;white-space:pre;overflow:auto;max-width:100%}
+.route-actions{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.route-actions .action{flex:1 1 180px;min-width:0}
+.route-params{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.route-report{min-width:0}
+.route-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:8px;min-width:0}
+.stat{display:flex;flex-direction:column;gap:2px;background:var(--raised);
+  border:1px solid var(--border);border-radius:8px;padding:10px;min-width:0}
+.stat-label{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.stat-value{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.bottleneck{display:flex;flex-direction:column;gap:4px}
+.bottleneck strong{overflow-wrap:anywhere}
+@media(max-width:768px){
+  .route-model{min-height:140px!important}
+  .route-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .route-actions .action{font-size:12px;padding:8px 10px}
+  /* Пять вкладок остаются читаемыми и не перекрывают друг друга на 390px. */
+  .bottom-tabs{gap:2px;padding:4px 3px calc(4px + env(safe-area-inset-bottom,0px))}
+  .bottom-tab{font-size:10px;padding:4px 2px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
 }

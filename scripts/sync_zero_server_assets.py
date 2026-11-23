@@ -38,7 +38,17 @@ def main() -> None:
         for icon in icons.iterdir():
             if icon.is_file():
                 shutil.copy2(icon, STATIC / "icons" / icon.name)
-    print(f"Zero-Server assets synchronized: {len(FILES)} files")
+    board_core = SRC / "board-core"
+    if not board_core.is_dir():
+        raise SystemExit(f"нет ассетов board-core: {board_core}")
+    target_core = STATIC / "board-core"
+    target_core.mkdir(parents=True, exist_ok=True)
+    core_files = 0
+    for item in board_core.iterdir():
+        if item.is_file():
+            shutil.copy2(item, target_core / item.name)
+            core_files += 1
+    print(f"Zero-Server assets synchronized: {len(FILES)} files + {core_files} board-core files")
 
 if __name__ == "__main__":
     main()

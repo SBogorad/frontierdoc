@@ -1,11 +1,11 @@
 {
-  "version": "v53.3.2",
-  "tree_sha256": "6b384552ca191ee867433770aa76f0e3852d605654674aa13470e819b900e49f",
-  "artifact_sha256": "0ac6529adb7a46a26095e03e84685379e660ba2f08b1475160b40dc0dae4cb8c",
-  "apk_sha256": "5f9bf3b34f499563565c86236f82c3801ac24fd89f3dc0f6eb8e2236e6b9fcc2",
-  "apk_bytes": 3267989,
-  "apk_name": "frontierdoc-offline-v53.3.2.apk",
-  "parent_artifact_sha256": "035a37c049cb93e06b5313cb590770d65f7bd059e0c6d3b497fc3ac2a3deb96a",
+  "version": "v54.0.0",
+  "tree_sha256": "1f4cac9e3db81e5f1da165692e6cb9aa1c3d8556509e43470d755c17e05f51eb",
+  "artifact_sha256": "4b24378ef31550c0d636cc5aae2c4c1561cc322473f1ad4f6ae1b4781512ac92",
+  "apk_sha256": "ba6ed18c1e4de030ac3ac53ffa90425f22c0653d9983b7cb27052c8bccc945b9",
+  "apk_bytes": 3419192,
+  "apk_name": "app-release.apk",
+  "parent_artifact_sha256": "3eb9cfecae136ca3098028a40d09050a1bd295795dd5b531e4b10f23759e6b72",
   "builder_agent_id": "zed-deepseek-v4.1-flash@omarchy-linux",
   "gleam_version": "gleam 1.19.2",
   "elixir_version": "1.18.2",
@@ -13,11 +13,11 @@
   "gleam_tests": 91,
   "elixir_tests": 46,
   "mutation_score": "93/93",
-  "lustre_bundle_bytes": 155038,
-  "built_at_utc": "2026-11-22T13:47:44Z",
+  "lustre_bundle_bytes": 187113,
+  "built_at_utc": "2026-11-23T03:48:30Z",
   "hash_algorithm": "sha256",
   "signer_id": "zed",
   "signature_alg": "ed25519",
   "accepted_by_human_owner": null,
-  "signature_b64": "YNYHxuR6SdejDL6vAukcFmYYAS6X7z5ExI81r87clMDeIoWJATgZX2q8ddEKc3wDT8JToTF7JC6F2qyaUumACQ=="
+  "signature_b64": "4HjdKlhQ3ZcWxeNJZEqKv3Bl3SFZwycYmxBljxY+BJoliqOyTABR8h8/3a9xdfn6yR1uiMEPYCf+aOZnaSNiCQ=="
 }

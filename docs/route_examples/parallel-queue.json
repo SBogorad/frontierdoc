@@ -1,0 +1,95 @@
+{
+  "title": "Параллельная ревизия Берг-коллегии (очередь у одного секретаря)",
+  "explanation": "После параллельного ветвления две проверки (сметы и чертежа) поступают одному секретарю коллегии. При штате 1 человек вторая задача ждёт освобождения исполнителя.",
+  "checks": [
+    "Проверка маршрута проходит без ошибок.",
+    "Обе ветви сходятся перед подписанием.",
+    "Среднее ожидание в очереди у роли «Секретарь коллегии» больше нуля при штате 1."
+  ],
+  "model": {
+    "nodes": [
+      {
+        "id": "start",
+        "type": "startEvent",
+        "name": "Поступила смета",
+        "x": 40,
+        "y": 160
+      },
+      {
+        "id": "split",
+        "type": "andGateway",
+        "name": "Параллельно",
+        "x": 160,
+        "y": 160
+      },
+      {
+        "id": "left",
+        "type": "task",
+        "name": "Проверка казённой сметы",
+        "durationMs": 4000,
+        "resourceRole": "Секретарь коллегии",
+        "costPerHour": 2200,
+        "resourceCapacity": 1,
+        "x": 300,
+        "y": 75
+      },
+      {
+        "id": "right",
+        "type": "task",
+        "name": "Сверка рудного чертежа",
+        "durationMs": 3000,
+        "resourceRole": "Секретарь коллегии",
+        "costPerHour": 2200,
+        "resourceCapacity": 1,
+        "x": 300,
+        "y": 245
+      },
+      {
+        "id": "join",
+        "type": "andGateway",
+        "name": "Сбор виз",
+        "x": 510,
+        "y": 160
+      },
+      {
+        "id": "end",
+        "type": "endEvent",
+        "name": "Утверждено",
+        "x": 640,
+        "y": 160
+      }
+    ],
+    "flows": [
+      {
+        "id": "f1",
+        "sourceId": "start",
+        "targetId": "split"
+      },
+      {
+        "id": "f2",
+        "sourceId": "split",
+        "targetId": "left"
+      },
+      {
+        "id": "f3",
+        "sourceId": "split",
+        "targetId": "right"
+      },
+      {
+        "id": "f4",
+        "sourceId": "left",
+        "targetId": "join"
+      },
+      {
+        "id": "f5",
+        "sourceId": "right",
+        "targetId": "join"
+      },
+      {
+        "id": "f6",
+        "sourceId": "join",
+        "targetId": "end"
+      }
+    ]
+  }
+}
