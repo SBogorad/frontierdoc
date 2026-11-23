@@ -16,7 +16,7 @@ EXCLUDED_DIRS = frozenset(
     {
         ".git", ".gradle", "_build", "build", "deps", "reports",
         "priv/data", "_tmp", ".venv-e2e", "node_modules", "dist",
-        "__pycache__", "99. Архив", "docs/ui",
+        "__pycache__", "99. Архив", "docs/ui", "target",
     }
 )
 EXCLUDED_FILES = frozenset(
@@ -26,6 +26,7 @@ EXCLUDED_SUFFIXES = (".zip", ".pyc", ".png", ".jpg", ".jpeg", ".webp")
 INCLUDED_TOP = frozenset(
     {
         "src", "lib", "test", "priv", "config", "scripts", "formal", "ui",
+        "wasm",
         "deploy", ".github", "docs", "AGENTS.md", "SPEC.md", "DEMO_TESTING_GUIDE.md",
         "LICENSE", "README.md", "CONTRIBUTING.md", "SECURITY.md",
         "VERSION",

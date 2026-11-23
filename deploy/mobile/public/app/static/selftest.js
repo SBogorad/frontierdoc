@@ -5,7 +5,7 @@
   if (window.__FRONTIER_SELFTEST_LOADED__) return;
   window.__FRONTIER_SELFTEST_LOADED__ = true;
 
-  var VERSION = "54.0.0";
+  var VERSION = "54.1.0";
   var PANEL_ID = "frontier-selftest-panel";
   var logs = [];
   var errors = [];
