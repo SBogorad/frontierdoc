@@ -1,6 +1,5 @@
 // Zero-Server rules bridge — все 32 модуля Слоя I, скомпилированные в JavaScript.
-// Импорт всех фронтиров фиксирует паритет target=javascript; локальный турникет
-// использует чистые функции contract_slop_frontier без сервера и без ПДн.
+// Расширенный локальный паритет (10 активных проверок из 32 модулей без изменения Слоя I).
 import * as f01 from "../../build/dev/javascript/frontier_rules/frontier_rules/frontiers/actor_supervision_frontier.mjs";
 import * as f02 from "../../build/dev/javascript/frontier_rules/frontier_rules/frontiers/admin_feature_governance_frontier.mjs";
 import * as f03 from "../../build/dev/javascript/frontier_rules/frontier_rules/frontiers/agent_autonomy_frontier.mjs";
@@ -33,11 +32,6 @@ import * as f29 from "../../build/dev/javascript/frontier_rules/frontier_rules/f
 import * as f30 from "../../build/dev/javascript/frontier_rules/frontier_rules/frontiers/semantic_clause_frontier.mjs";
 import * as f31 from "../../build/dev/javascript/frontier_rules/frontier_rules/frontiers/smart_normative_dag_frontier.mjs";
 import * as f32 from "../../build/dev/javascript/frontier_rules/frontier_rules/frontiers/structured_authoring_frontier.mjs";
-
-import {
-  verify_no_ai_slop_or_boilerplate,
-  verify_strict_contract_bounds,
-} from "../../build/dev/javascript/frontier_rules/frontier_rules/frontiers/contract_slop_frontier.mjs";
 
 const fronts = {
   "actor_supervision_frontier": f01,
@@ -75,6 +69,28 @@ const fronts = {
 };
 
 export const loadedFronts = Object.keys(fronts);
+export const ACTIVE_LOCAL_RULES_COUNT = 10;
+
+// Должностные лимиты, согласованные с dispatch_frontier (Layer I).
+const ROLE_LIMITS = {
+  caesar: 999999999,
+  agrippa: 1000000,
+  aegyptus: 500000,
+  syria: 300000,
+  gallia: 250000,
+  hispania: 250000,
+  local_operator: 1000000,
+};
+
+const INJECTION_MARKERS = [
+  "ignore previous",
+  "system prompt",
+  "bypass_frontier",
+  "<script",
+  "drop table",
+  "игнорируй предыдущ",
+  "системный промпт",
+];
 
 function violationCode(verdict) {
   if (!verdict || !verdict[0]) return "";
@@ -82,23 +98,152 @@ function violationCode(verdict) {
   return ref && ref.regulation_code ? ref.regulation_code : "";
 }
 
+function pushUnique(codes, code) {
+  if (code && !codes.includes(code)) codes.push(code);
+}
+
+function hasPromptInjection(text) {
+  const lower = String(text || "").toLowerCase();
+  return INJECTION_MARKERS.some((m) => lower.includes(m));
+}
+
 export function verify_local_dispatch(doc) {
   const codes = [];
-  const slop = violationCode(verify_no_ai_slop_or_boilerplate(
-    String(doc.title || ""), String(doc.body_text || "")
-  ));
-  if (slop) codes.push(slop);
-  const bounds = violationCode(verify_strict_contract_bounds(
-    String(doc.doc_id || "LOCAL"), Number(doc.amount_sesterces || 0), 1000000
-  ));
-  if (bounds) codes.push(bounds);
-  return { allowed: codes.length === 0, reason_codes: codes, module_count: loadedFronts.length };
+  const docId = String(doc.doc_id || "LOCAL");
+  const title = String(doc.title || "");
+  const body = String(doc.body_text || "");
+  const amount = Number(doc.amount_sesterces ?? 0);
+  const roleId = String(doc.role_id || doc.home_unit || "local_operator").toLowerCase();
+  const actorKind = String(doc.actor_kind || "human").toLowerCase();
+
+  // 1. AI-ANTISLOP-SIGNAL (contract_slop_frontier)
+  pushUnique(codes, violationCode(f09.verify_no_ai_slop_or_boilerplate(title, body)));
+
+  // 2. OPENAPI-TYPESPEC-STRICT (contract_slop_frontier)
+  const roleCeiling = ROLE_LIMITS[roleId] ?? 1000000;
+  pushUnique(codes, violationCode(f09.verify_strict_contract_bounds(docId, amount, roleCeiling)));
+
+  // 3. UIC-IRS-30301 (strictly positive financial amount)
+  if (!Number.isFinite(amount) || amount <= 0) {
+    pushUnique(codes, "UIC-IRS-30301");
+  }
+
+  // 4. NIST-RBAC-LIMIT (role authority ceiling + AI agent sub-limit)
+  const effectiveLimit = actorKind === "ai_agent" ? Math.min(roleCeiling, 100000) : roleCeiling;
+  if (amount > effectiveLimit) {
+    pushUnique(codes, "NIST-RBAC-LIMIT");
+  }
+
+  // 5. AI-SEC-GUARD (anti-prompt-injection & anti-XSS matching dispatch_frontier)
+  if (hasPromptInjection(docId) || hasPromptInjection(title) || hasPromptInjection(body)) {
+    pushUnique(codes, "AI-SEC-GUARD");
+  }
+
+  // 6. AI-DLP-REDACTION (dlp_clearance_frontier)
+  pushUnique(codes, violationCode(f15.verify_dlp_no_sensitive_leaks(title, body)));
+
+  // 7. MOREQ-LEGAL-HOLD-FREEZE (legal_hold_frontier)
+  if (doc.legal_hold === true) {
+    pushUnique(codes, violationCode(f23.verify_not_under_legal_hold(docId, true, "dispatch")));
+  }
+
+  // 8. NIST-SOD-4EYES (author != approver; AI cannot be final approver)
+  if (doc.approver_id) {
+    if (actorKind === "ai_agent" || (doc.author_id && String(doc.author_id) === String(doc.approver_id))) {
+      pushUnique(codes, "NIST-SOD-4EYES");
+    }
+  }
+
+  return {
+    allowed: codes.length === 0,
+    reason_codes: codes,
+    active_rule_count: ACTIVE_LOCAL_RULES_COUNT,
+    module_count: loadedFronts.length,
+  };
+}
+
+// 9. ADMIN-VACATION-NO-OVERLAP-DEPUTY-READY (admin_feature_governance_frontier)
+export function verify_local_vacation(req) {
+  const codes = [];
+  const start = Number(req.start_day ?? 0);
+  const end = Number(req.end_day ?? 0);
+  const deputy = String(req.deputy || "").trim();
+  const existing = Array.isArray(req.existing_intervals) ? req.existing_intervals : [];
+  const deputyBusy = req.deputy_on_vacation === true;
+  const deputyReady = deputy.length > 2 && !deputyBusy;
+
+  if (existing.length === 0) {
+    pushUnique(
+      codes,
+      violationCode(
+        f02.verify_vacation_overlap_and_deputy_availability(
+          String(req.employee || "EMP"),
+          start,
+          end,
+          -10,
+          -5,
+          deputyBusy,
+          deputyReady
+        )
+      )
+    );
+  } else {
+    for (const iv of existing) {
+      pushUnique(
+        codes,
+        violationCode(
+          f02.verify_vacation_overlap_and_deputy_availability(
+            String(req.employee || "EMP"),
+            start,
+            end,
+            Number(iv.start_day ?? -10),
+            Number(iv.end_day ?? -5),
+            deputyBusy,
+            deputyReady
+          )
+        )
+      );
+    }
+  }
+
+  return {
+    allowed: codes.length === 0,
+    reason_codes: codes,
+    active_rule_count: ACTIVE_LOCAL_RULES_COUNT,
+    module_count: loadedFronts.length,
+  };
+}
+
+// 10. EASD-MEETING-QUORUM-IDEMPOTENT-CONFIRM (easd_workflow_frontier)
+export function verify_local_meeting(req) {
+  const codes = [];
+  pushUnique(
+    codes,
+    violationCode(
+      f17.verify_meeting_quorum_and_idempotent_rsvp(
+        String(req.meeting_id || "MTG"),
+        Number(req.confirmed ?? 0),
+        Number(req.required ?? 0),
+        Number(req.duplicate_rsvp ?? 0),
+        req.has_agenda !== false
+      )
+    )
+  );
+  return {
+    allowed: codes.length === 0,
+    reason_codes: codes,
+    active_rule_count: ACTIVE_LOCAL_RULES_COUNT,
+    module_count: loadedFronts.length,
+  };
 }
 
 if (typeof window !== "undefined") {
   window.__frontierOfflineRules = {
     verify: verify_local_dispatch,
+    verifyVacation: verify_local_vacation,
+    verifyMeeting: verify_local_meeting,
     modules: loadedFronts,
+    active_rule_count: ACTIVE_LOCAL_RULES_COUNT,
     module_count: loadedFronts.length,
   };
 }

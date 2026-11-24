@@ -20,6 +20,21 @@ description: "Артефакты FrontierDoc: версии, размеры, SHA-
 
 ---
 
+## v54.3.0 — актуальный релиз
+
+Исправления по итогам проверки v54.2.0: параметры Changing API требуют Bearer-токен по умолчанию, а офлайн-интерфейс честно сообщает, что локальная предпроверка покрывает 10 правил из 32.
+
+| Артефакт | Размер | SHA-256 |
+| --- | --- | --- |
+| ZIP-архив исходников | см. `frontier_doc_open_enterprise_v54_3_0_russian_ui.zip.sha256` | контрольные суммы и detached-подпись `.zip.sig.json` (zed + droid) |
+| APK для Android | 3 425 702 Б | `3ed6337d6572a6a83b55b74a362252f70c0586c01acfb7cce46c08907288656b` |
+
+Версия приложения: `versionCode` 54300. Аттестация: `v54.3.0`, `tree_sha256` и подпись — в `build_attestation.json`, родитель — архив v54.2.0 `4adb82fd85a0a8ff81fb3d11418ae1f0330b0afa61566798445895989c25d16b` (фактический SHA-256 с Диска). Проверки: 32 фронтира, 109 шифров, 33 теоремы Lean 4 (`lake build FrontierDocInvariants`: exit 0, 0 `sorry`), 93/93 мутации, 91 Gleam + 51 Elixir-тест, локальный паритет 10 правил из 32, Lustre E2E и живой smoke клиента — без ошибок. ZIP подписан раздельно ключами `zed` и `droid` (`scripts/sign_zip_detached.py verify --min-signers 2`). Технический статус сборки — GREEN; поле приёмки владельцем (`accepted_by_human_owner`) ещё пустое.
+
+Рабочий контур: токены задаются переменной `FRONTIERDOC_API_TOKENS=token:role,...`. Локальный демо-стенд явно включает анонимную запись через `FRONTIERDOC_ALLOW_ANONYMOUS_API=1`; в生产 эту переменную задавать нельзя.
+
+---
+
 ## Предыдущий релиз
 
 **v54.1.0** — технический релиз воспроизводимости: Rust/WASM-исходники `board-core` в репозитории и подписанной аттестации.
@@ -72,12 +87,12 @@ v53.2.1 получила статус RED при независимой пров
 ## Как сверить артефакт
 
 ```sh
-sha256sum frontier_doc_open_enterprise_v54_2_0_russian_ui.zip
-sha256sum frontierdoc-offline-v54.2.0.apk
+sha256sum frontier_doc_open_enterprise_v54_3_0_russian_ui.zip
+sha256sum frontierdoc-offline-v54.3.0.apk
 ```
 
 Значения должны совпасть с таблицей выше. Для APK дополнительно проверяется `versionCode`:
 
 ```sh
-aapt dump badging frontierdoc-offline-v54.2.0.apk | head -1
+aapt dump badging frontierdoc-offline-v54.3.0.apk | head -1
 ```

@@ -24,9 +24,10 @@ defmodule FrontierDoc.Web.Router do
 
   # CORS: Lustre-клиент (отдельный origin при разработке) обращается к /api/*.
   plug(:cors)
-  # V54.1-02: серверная проверка роли. Включение — FRONTIERDOC_REQUIRE_API_AUTH=1
-  # (или Application :frontier_doc, :require_api_auth). Токены задаются во внешней
-  # среде FRONTIERDOC_API_TOKENS=token:role,... — секреты не попадают в репозиторий.
+  # V54.3-01: серверная проверка роли включена по умолчанию. Явный демо-opt-out —
+  # FRONTIERDOC_ALLOW_ANONYMOUS_API=1 (или Application :allow_anonymous_api).
+  # Токены задаются во внешней среде FRONTIERDOC_API_TOKENS=token:role,...
+  # — секреты не попадают в репозиторий.
   plug :authenticate_api
   plug :match
   plug :dispatch
@@ -66,30 +67,62 @@ defmodule FrontierDoc.Web.Router do
          _opts
        )
        when conn.method in ["POST", "PUT", "PATCH", "DELETE"] do
-    if auth_required?() do
-      case bearer_role(conn) do
-        {:ok, role_key} ->
-          conn
-          |> Map.put(:body_params, Map.put(conn.body_params, "role_id", role_key))
-          |> put_resp_header("x-frontier-role", role_key)
-          |> assign(:authenticated_role, role_key)
+    cond do
+      not auth_required?() ->
+        conn
 
-        :error ->
-          conn
-          |> put_resp_content_type("application/json")
-          |> send_resp(401, Jason.encode!(%{error: "unauthorized", hint: "Bearer token required"}))
-          |> halt()
-      end
-    else
-      conn
+      # Fail-closed: защита включена, но ни одного токена не задано —
+      # отклоняем любую запись внятным сообщением вместо обычного 401.
+      tokens_empty?(configured_tokens()) ->
+        conn
+        |> put_resp_content_type("application/json")
+        |> send_resp(
+          503,
+          Jason.encode!(%{
+            error: "auth_not_configured",
+            hint:
+              "Задайте FRONTIERDOC_API_TOKENS=token:role или включите демо-режим FRONTIERDOC_ALLOW_ANONYMOUS_API=1"
+          })
+        )
+        |> halt()
+
+      true ->
+        case bearer_role(conn) do
+          {:ok, role_key} ->
+            conn
+            |> Map.put(:body_params, Map.put(conn.body_params, "role_id", role_key))
+            |> put_resp_header("x-frontier-role", role_key)
+            |> assign(:authenticated_role, role_key)
+
+          :error ->
+            conn
+            |> put_resp_content_type("application/json")
+            |> send_resp(401, Jason.encode!(%{error: "unauthorized", hint: "Bearer token required"}))
+            |> halt()
+        end
     end
   end
 
   defp authenticate_api(conn, _opts), do: conn
 
   defp auth_required? do
-    env_flag = System.get_env("FRONTIERDOC_REQUIRE_API_AUTH") in ["1", "true", "TRUE", "yes"]
-    Application.get_env(:frontier_doc, :require_api_auth, env_flag)
+    configured = Application.get_env(:frontier_doc, :require_api_auth)
+
+    cond do
+      is_boolean(configured) -> configured
+      env_flag?("FRONTIERDOC_REQUIRE_API_AUTH") -> true
+      anonymous_api_allowed?() -> false
+      true -> true
+    end
+  end
+
+  defp anonymous_api_allowed? do
+    Application.get_env(:frontier_doc, :allow_anonymous_api) == true or
+      env_flag?("FRONTIERDOC_ALLOW_ANONYMOUS_API")
+  end
+
+  defp env_flag?(name) do
+    System.get_env(name) in ["1", "true", "TRUE", "yes"]
   end
 
   defp bearer_role(conn) do
@@ -102,14 +135,18 @@ defmodule FrontierDoc.Web.Router do
     end
   end
 
-  defp token_role(token) do
-    tokens =
-      case System.get_env("FRONTIERDOC_API_TOKENS") do
-        nil -> Application.get_env(:frontier_doc, :api_tokens, %{})
-        raw -> parse_token_pairs(raw)
-      end
+  defp configured_tokens do
+    case System.get_env("FRONTIERDOC_API_TOKENS") do
+      nil -> Application.get_env(:frontier_doc, :api_tokens, %{})
+      raw -> parse_token_pairs(raw)
+    end
+  end
 
-    case tokens do
+  defp tokens_empty?(tokens) when is_map(tokens), do: map_size(tokens) == 0
+  defp tokens_empty?(_), do: true
+
+  defp token_role(token) do
+    case configured_tokens() do
       %{} = map when map_size(map) > 0 -> Map.fetch(map, token)
       _ -> :error
     end

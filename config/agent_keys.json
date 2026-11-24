@@ -5,6 +5,12 @@
       "role": "builder",
       "status": "active",
       "public_key_b64": "w5VIve1qSyJxi1DVTQg92aS9SgRz2FvensG94E6ub0I="
+    },
+    {
+      "agent_id": "droid",
+      "role": "tester",
+      "status": "active",
+      "public_key_b64": "q/SqA3hfezkvV/qnDcY+7JAbVwkRNCM4yMCDamEphyY="
     }
   ]
 }

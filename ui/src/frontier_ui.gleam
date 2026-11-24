@@ -26,6 +26,16 @@ import routes
 import sse
 import upload
 
+// Настройки синхронизации задаются на устройстве; токен не логируется.
+@external(javascript, "./sync_ffi.mjs", "configure")
+fn js_configure_sync(url: String, token: String) -> Bool
+
+@external(javascript, "./sync_ffi.mjs", "current_url")
+fn js_sync_url() -> String
+
+@external(javascript, "./sync_ffi.mjs", "status")
+fn js_sync_status() -> String
+
 // ─── Model ───────────────────────────────────────────────────────────────────
 
 /// Пресеты формы: 1 клик для проверки документов 32 фронтиров.
@@ -41,6 +51,7 @@ pub type Screen {
   Meetings
   Vacations
   Routes
+  Sync
 }
 
 pub type Model {
@@ -85,6 +96,9 @@ pub type Model {
     route_validation: Option(routes.RouteValidation),
     route_simulation: Option(routes.Simulation),
     route_note: Option(String),
+    sync_url: String,
+    sync_token: String,
+    sync_note: Option(String),
   )
 }
 
@@ -143,6 +157,10 @@ pub type Message {
   RouteExport
   GotRouteImport(String)
   GotRouteExport(String)
+  SetSyncUrl(String)
+  SetSyncToken(String)
+  SaveSyncSettings
+  RefreshSyncStatus
 }
 
 // ─── Init / update ───────────────────────────────────────────────────────────
@@ -190,6 +208,9 @@ fn init(_) -> #(Model, Effect(Message)) {
       route_validation: None,
       route_simulation: None,
       route_note: None,
+      sync_url: js_sync_url(),
+      sync_token: "",
+      sync_note: None,
     )
 
   #(
@@ -217,6 +238,7 @@ fn apply_url_state(model: Model) -> Model {
     "meetings" -> Model(..model, screen: Meetings)
     "vacations" -> Model(..model, screen: Vacations)
     "routes" -> Model(..model, screen: Routes)
+    "sync" -> Model(..model, screen: Sync)
     _ -> model
   }
 
@@ -396,6 +418,31 @@ fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
       effect.none(),
     )
 
+    SetSyncUrl(value) -> #(Model(..model, sync_url: value), effect.none())
+
+    SetSyncToken(value) -> #(Model(..model, sync_token: value), effect.none())
+
+    SaveSyncSettings -> {
+      let url = string.trim(model.sync_url)
+      let token = string.trim(model.sync_token)
+      let saved = js_configure_sync(url, token)
+      let note = case saved {
+        True ->
+          "Настройки сохранены на этом устройстве. Очередь отправляется при появлении сети; токен не отображается."
+        False ->
+          "Некорректный адрес: нужен http(s) URL. Синхронизация осталась выключенной."
+      }
+      #(
+        Model(..model, sync_url: url, sync_token: "", sync_note: Some(note)),
+        effect.none(),
+      )
+    }
+
+    RefreshSyncStatus -> #(
+      Model(..model, sync_note: Some(js_sync_status())),
+      effect.none(),
+    )
+
     Reload -> #(
       Model(..model, loading: True, action_result: None),
       effect.batch([
@@ -435,7 +482,10 @@ fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
     )
 
     GoTo(screen) -> #(
-      Model(..model, screen: screen, selected: None),
+      Model(..model, screen: screen, selected: None, sync_note: case screen {
+        Sync -> Some(js_sync_status())
+        _ -> model.sync_note
+      }),
       effect.none(),
     )
 
@@ -937,7 +987,7 @@ fn apply_preset(model: Model, preset: Preset) -> Model {
     ValidContract ->
       Model(
         ..model,
-        form_title: "Приказ о выделении нитки графика на декабрь",
+        form_title: "Распоряжение о служебном переводе на декабрь",
         form_amount: "150000",
       )
     SlopTest -> Model(..model, form_title: "Коротко", form_amount: "150000")
@@ -1156,6 +1206,7 @@ fn rail(model: Model) -> Element(Message) {
     screen_item("Совещания", Meetings, model.screen),
     screen_item("Отпуска", Vacations, model.screen),
     screen_item(routes.screen_title, Routes, model.screen),
+    screen_item("Синхронизация", Sync, model.screen),
     html.div([attribute.class("rail-sep")], []),
     html.div([attribute.class("rail-title")], [html.text("Очереди")]),
     rail_row("Решения", int.to_string(list.length(pending)), True),
@@ -1185,6 +1236,7 @@ fn main_area(model: Model) -> Element(Message) {
     Meetings -> meetings_screen(model)
     Vacations -> vacations_screen(model)
     Routes -> routes_screen(model)
+    Sync -> sync_screen(model)
     Tasks ->
       case model.selected {
         Some(id) ->
@@ -1208,6 +1260,7 @@ fn screen_item(
     Meetings, Meetings -> True
     Vacations, Vacations -> True
     Routes, Routes -> True
+    Sync, Sync -> True
     _, _ -> False
   }
 
@@ -1940,7 +1993,7 @@ fn new_document_drawer(model: Model) -> Element(Message) {
       html.input([
         attribute.type_("text"),
         attribute.value(model.form_title),
-        attribute.placeholder("Приказ о выделении нитки графика"),
+        attribute.placeholder("Распоряжение о служебном переводе"),
         event.on_input(SetTitle),
       ]),
     ]),
@@ -2028,6 +2081,62 @@ fn new_document_drawer(model: Model) -> Element(Message) {
   ])
 }
 
+/// Экран настройки синхронизации. Пустой адрес = zero-server (значение по умолчанию).
+fn sync_screen(model: Model) -> Element(Message) {
+  html.main([attribute.class("main")], [
+    html.h1([attribute.class("h1")], [html.text("Синхронизация")]),
+    html.p([attribute.class("muted")], [
+      html.text(
+        "По умолчанию документы остаются на устройстве. Укажите адрес сервера, чтобы отправлять очередь операций.",
+      ),
+    ]),
+    html.label([attribute.class("field")], [
+      html.span([], [html.text("Адрес сервера")]),
+      html.input([
+        attribute.type_("url"),
+        attribute.value(model.sync_url),
+        attribute.placeholder("http://localhost:4000/app"),
+        event.on_input(SetSyncUrl),
+      ]),
+    ]),
+    html.label([attribute.class("field")], [
+      html.span([], [html.text("Токен доступа")]),
+      html.input([
+        attribute.type_("password"),
+        attribute.value(model.sync_token),
+        attribute.placeholder("необязательно"),
+        event.on_input(SetSyncToken),
+      ]),
+    ]),
+    html.div([attribute.class("bundle-actions")], [
+      html.button(
+        [
+          attribute.class("action action-primary"),
+          event.on_click(SaveSyncSettings),
+        ],
+        [html.text("Сохранить на устройстве")],
+      ),
+      html.button(
+        [
+          attribute.class("action action-secondary"),
+          event.on_click(RefreshSyncStatus),
+        ],
+        [html.text("Обновить статус")],
+      ),
+    ]),
+    html.p([attribute.class("aside-note")], [
+      html.text(
+        "Токен хранится в localStorage этого устройства и не показывается повторно. Не вводите общие учётные данные на публичном терминале.",
+      ),
+    ]),
+    case model.sync_note {
+      None -> html.div([], [])
+      Some(note) ->
+        html.div([attribute.class("import-note")], [html.text(note)])
+    },
+  ])
+}
+
 fn context_panel(model: Model) -> Element(Message) {
   case model.form_open {
     True -> new_document_drawer(model)
@@ -2045,6 +2154,10 @@ fn context_panel_inner(model: Model) -> Element(Message) {
     html.button(
       [attribute.class("action action-secondary"), event.on_click(ResetDemo)],
       [html.text("Сбросить демо-стенд")],
+    ),
+    html.button(
+      [attribute.class("action action-secondary"), event.on_click(GoTo(Sync))],
+      [html.text("Настройки синхронизации")],
     ),
     html.dl([attribute.class("aside-list")], [
       html.div([], [
@@ -2092,9 +2205,8 @@ fn context_panel_inner(model: Model) -> Element(Message) {
     html.p([attribute.class("aside-note")], [
       html.text(case model.offline {
         True ->
-          "Правила проверяются локально на устройстве: 32 фронтира, 109 шифров."
-        False ->
-          "Правила проверяются ядром Gleam на сервере: 32 фронтира, 109 шифров."
+          "Локальная предпроверка: 10 правил из 32 (полная проверка — на сервере)."
+        False -> "Правила проверяются ядром Gleam на сервере: 32 фронтира."
       }),
     ]),
   ])

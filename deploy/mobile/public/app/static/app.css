@@ -193,7 +193,7 @@ h3{font-size:14px;margin:0 0 12px}.sub{color:var(--muted);font-size:13px;margin:
   background:transparent;color:var(--muted);cursor:pointer}
 .preset:hover{border-style:solid;color:var(--accent);border-color:var(--accent)}
 
-/* ─── Статусы турникета ─── */
+/* ─── Статусы проверки документа ─── */
 .alert{border-radius:8px;padding:10px 12px;font-size:13px;border:1px solid var(--border);
   overflow-wrap:anywhere}
 .alert ul{margin:6px 0 0;padding-left:18px}

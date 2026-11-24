@@ -83,6 +83,7 @@ defmodule FrontierDoc.WebRouterTest do
     assert is_list(ocel["events"])
 
     object_ids = MapSet.new(ocel["objects"], & &1["id"])
+
     for evt <- ocel["events"], rel <- evt["relationships"] do
       assert MapSet.member?(object_ids, rel["objectId"])
     end
@@ -258,6 +259,7 @@ defmodule FrontierDoc.WebRouterTest do
 
   test "GET /api/meetings/:id/participants.docx отвечает на числовой id и на alias СВ-2026-001" do
     numeric = conn(:get, "/api/meetings/1/participants.docx") |> Router.call(@opts)
+
     alias_conn =
       conn(:get, "/api/meetings/" <> URI.encode("СВ-2026-001") <> "/participants.docx")
       |> Router.call(@opts)
@@ -289,9 +291,17 @@ defmodule FrontierDoc.WebRouterTest do
     assert conn.status == 200
     body = Jason.decode!(conn.resp_body)
     assert body["status"] in ["ok", "alert"]
-    for key <- ["zombie_rule", "orphan_rule", "temporal_collision", "supersede_gap", "regulatory_lag_alert"] do
+
+    for key <- [
+          "zombie_rule",
+          "orphan_rule",
+          "temporal_collision",
+          "supersede_gap",
+          "regulatory_lag_alert"
+        ] do
       assert Map.has_key?(body["counts"], key)
     end
+
     assert is_list(body["affected_codes"])
     assert String.ends_with?(body["checked_at_utc"], "Z")
   end
@@ -349,6 +359,7 @@ defmodule FrontierDoc.WebRouterTest do
       "amount_sesterces" => 100_000,
       "target_units" => ["PROV-GALLIA"]
     }
+
     body = Jason.encode!(payload)
 
     denied =
@@ -376,6 +387,135 @@ defmodule FrontierDoc.WebRouterTest do
     assert allowed.status == 200
     role = get_resp_header(allowed, "x-frontier-role")
     assert role == ["gallia"]
+  end
+
+  test "V54.3-01 default auth requires token" do
+    previous_required = Application.get_env(:frontier_doc, :require_api_auth)
+    previous_anonymous = Application.get_env(:frontier_doc, :allow_anonymous_api)
+    previous_tokens = Application.get_env(:frontier_doc, :api_tokens)
+
+    on_exit(fn ->
+      Application.put_env(:frontier_doc, :require_api_auth, previous_required)
+      Application.put_env(:frontier_doc, :allow_anonymous_api, previous_anonymous)
+      Application.put_env(:frontier_doc, :api_tokens, previous_tokens)
+    end)
+
+    Application.put_env(:frontier_doc, :require_api_auth, nil)
+    Application.put_env(:frontier_doc, :allow_anonymous_api, false)
+    Application.put_env(:frontier_doc, :api_tokens, %{"default-token" => "gallia"})
+
+    payload =
+      Jason.encode!(%{
+        "doc_id" => "DEFAULT-AUTH-DOC",
+        "title" => "Проверка высокой grade",
+        "amount_sesterces" => 120_000,
+        "target_units" => ["PROV-GALLIA"]
+      })
+
+    denied =
+      conn(:post, "/api/dispatch", payload)
+      |> put_req_header("content-type", "application/json")
+      |> Router.call(@opts)
+
+    assert denied.status == 401
+
+    allowed =
+      conn(:post, "/api/dispatch", payload)
+      |> put_req_header("content-type", "application/json")
+      |> put_req_header("authorization", "Bearer default-token")
+      |> Router.call(@opts)
+
+    assert allowed.status == 200
+    assert get_resp_header(allowed, "x-frontier-role") == ["gallia"]
+
+    Application.put_env(:frontier_doc, :allow_anonymous_api, true)
+
+    anonymous =
+      conn(:post, "/api/dispatch", payload)
+      |> put_req_header("content-type", "application/json")
+      |> Router.call(@opts)
+
+    assert anonymous.status == 200
+  end
+
+  test "V54.3-01 fail-closed without tokens returns 503 auth_not_configured" do
+    previous_required = Application.get_env(:frontier_doc, :require_api_auth)
+    previous_anonymous = Application.get_env(:frontier_doc, :allow_anonymous_api)
+    previous_tokens = Application.get_env(:frontier_doc, :api_tokens)
+
+    on_exit(fn ->
+      Application.put_env(:frontier_doc, :require_api_auth, previous_required)
+      Application.put_env(:frontier_doc, :allow_anonymous_api, previous_anonymous)
+      Application.put_env(:frontier_doc, :api_tokens, previous_tokens)
+    end)
+
+    Application.put_env(:frontier_doc, :require_api_auth, true)
+    Application.put_env(:frontier_doc, :allow_anonymous_api, false)
+    Application.put_env(:frontier_doc, :api_tokens, %{})
+
+    denied =
+      conn(:post, "/api/dispatch", Jason.encode!(%{"doc_id" => "AUTH-DOC-503"}))
+      |> put_req_header("content-type", "application/json")
+      |> Router.call(@opts)
+
+    assert denied.status == 503
+    assert Jason.decode!(denied.resp_body)["error"] == "auth_not_configured"
+  end
+
+  test "V54.3-01 bad token 401, valid token overrides role_id" do
+    previous_required = Application.get_env(:frontier_doc, :require_api_auth)
+    previous_anonymous = Application.get_env(:frontier_doc, :allow_anonymous_api)
+    previous_tokens = Application.get_env(:frontier_doc, :api_tokens)
+
+    on_exit(fn ->
+      Application.put_env(:frontier_doc, :require_api_auth, previous_required)
+      Application.put_env(:frontier_doc, :allow_anonymous_api, previous_anonymous)
+      Application.put_env(:frontier_doc, :api_tokens, previous_tokens)
+    end)
+
+    Application.put_env(:frontier_doc, :require_api_auth, true)
+    Application.put_env(:frontier_doc, :allow_anonymous_api, false)
+    Application.put_env(:frontier_doc, :api_tokens, %{"tok-gallia" => "gallia"})
+
+    payload =
+      Jason.encode!(%{"doc_id" => "AUTH-DOC-ROLE", "role_id" => "caesar", "amount_sesterces" => 1000})
+
+    denied =
+      conn(:post, "/api/dispatch", payload)
+      |> put_req_header("content-type", "application/json")
+      |> put_req_header("authorization", "Bearer wrong-token")
+      |> Router.call(@opts)
+
+    assert denied.status == 401
+
+    allowed =
+      conn(:post, "/api/dispatch", payload)
+      |> put_req_header("content-type", "application/json")
+      |> put_req_header("authorization", "Bearer tok-gallia")
+      |> Router.call(@opts)
+
+    assert allowed.status == 200
+    assert get_resp_header(allowed, "x-frontier-role") == ["gallia"]
+  end
+
+  test "V54.3-01 explicit demo opt-out keeps anonymous writes working" do
+    previous_required = Application.get_env(:frontier_doc, :require_api_auth)
+    previous_anonymous = Application.get_env(:frontier_doc, :allow_anonymous_api)
+
+    on_exit(fn ->
+      Application.put_env(:frontier_doc, :require_api_auth, previous_required)
+      Application.put_env(:frontier_doc, :allow_anonymous_api, previous_anonymous)
+    end)
+
+    Application.put_env(:frontier_doc, :require_api_auth, nil)
+    Application.put_env(:frontier_doc, :allow_anonymous_api, true)
+
+    response =
+      conn(:post, "/api/dispatch", Jason.encode!(%{"doc_id" => "AUTH-DOC-DEMO"}))
+      |> put_req_header("content-type", "application/json")
+      |> Router.call(@opts)
+
+    assert response.status == 200
   end
 
 end

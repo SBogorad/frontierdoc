@@ -1,7 +1,7 @@
 {
   "name": "FrontierDoc",
   "short_name": "FrontierDoc",
-  "description": "Спокойное рабочее место — доверенный документооборот и турникет 32 фронтиров",
+  "description": "Спокойное рабочее место — доверенный документооборот с формальной проверкой правил",
   "start_url": "/app",
   "scope": "/app",
   "display": "standalone",
