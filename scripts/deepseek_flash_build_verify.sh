@@ -109,6 +109,8 @@ python3 scripts/contract_fuzzer.py
 python3 scripts/mutation_verify.py
 echo "[STEP 6.1/6] LEGAL_PARITY_CORPUS (Laplace, 24 cases)"
 python3 scripts/parity_corpus_verify.py
+echo "[STEP 6.2/6] FULL_OFFLINE_32 (Archimedes, 32/32 + inspector)"
+node scripts/offline_full_32_test.mjs
 python3 scripts/dual_app_server_client_test.py
 python3 scripts/golden_corpus_shadow_benchmark.py
 python3 scripts/e2e_playwright_ui_verify.py
