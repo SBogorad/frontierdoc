@@ -54,6 +54,19 @@ def main() -> int:
         if before == after:
             report["errors"].append("routes: one-click edit did not recalculate estimate")
 
+        page.locator("#fd-ri-fab").wait_for(timeout=10000)
+        page.locator("#fd-ri-fab").click()
+        page.locator("#fd-ri-drawer.open").wait_for(timeout=10000)
+        inspector_tabs = page.locator(".fd-ri-tab").count()
+        report["inspector"] = {
+            "visible": True,
+            "tabs": inspector_tabs,
+            "title": page.locator(".fd-ri-title").inner_text(),
+        }
+        if inspector_tabs != 3:
+            report["errors"].append("inspector: expected 3 tabs, got " + str(inspector_tabs))
+        page.locator("#fd-ri-close-btn").click()
+
         page.goto(BASE + "/app?screen=meetings&nosse=1", wait_until="domcontentloaded")
         page.get_by_role("button", name="Проверить до совещания").click()
         page.locator(".meeting-preflight").wait_for(timeout=20000)

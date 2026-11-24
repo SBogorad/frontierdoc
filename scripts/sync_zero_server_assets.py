@@ -17,6 +17,7 @@ FILES = [
     "sw.js",
     "manifest.webmanifest",
     "offline_rules.js",
+    "rule_inspector_panel.js",
     "offline_shim.js",
     "selftest.js",
     "offline_state.json",

@@ -1,11 +1,11 @@
 {
-  "version": "v55.0.0",
-  "tree_sha256": "a615d563a42f87df2e79d89bd44a9af45005602cfc2f1a519219134dd281899b",
+  "version": "v55.1.0",
+  "tree_sha256": "0ad2e6af346950d78849fdc11b791e2825ef6c005e218997042e8fa2100bc791",
   "artifact_sha256": "8ebf777a5a5c0ff0ea3125c9dd46957bcfa88bfc6525f7f48ad5bbc0e34e4d47",
-  "apk_sha256": "843fa6f92498a741a5fd28093eafd294ca47627dc894affe00cf0919c0106d25",
-  "apk_bytes": 3567733,
-  "apk_name": "frontierdoc-offline-v55.0.0.apk",
-  "parent_artifact_sha256": "53e69e7d21e933b227b7324005b4e145d8f60ec466b4979d2d3a1fdae727fbe6",
+  "apk_sha256": "9fe67f2b411e3090063fe6b5a381db90ae672ab3072ebb9fc96bfee526fc4317",
+  "apk_bytes": 3590859,
+  "apk_name": "frontierdoc-offline-v55.1.0.apk",
+  "parent_artifact_sha256": "c2f053f542dbfd58336009540bf501eb91d68bc2874849536c162747b5359a8f",
   "builder_agent_id": "zed-deepseek-v4.1-flash@omarchy-linux",
   "gleam_version": "gleam 1.19.2",
   "elixir_version": "1.18.2",
@@ -14,10 +14,10 @@
   "elixir_tests": 95,
   "mutation_score": "93/93",
   "lustre_bundle_bytes": 210604,
-  "built_at_utc": "2026-11-24T13:20:23Z",
+  "built_at_utc": "2026-11-24T14:12:11Z",
   "hash_algorithm": "sha256",
   "signer_id": "zed",
   "signature_alg": "ed25519",
   "accepted_by_human_owner": null,
-  "signature_b64": "bkGAV04k4UDaqWXmbXPmwV3ZqyuOiwPv2/1SKq7QjAjahGt86yz6cg1zsumg/ug0242s63PPdjv6iNQ2G9ewCw=="
+  "signature_b64": "Z3/PUfBEKzGr+IIW5q4889viwcXG0qqgk2wW2yFc+q49tsvJdmJjzMCkoA8V7manPvunqolxLrA1D12sQzOdBg=="
 }
