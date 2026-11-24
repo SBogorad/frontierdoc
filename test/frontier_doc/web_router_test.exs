@@ -257,6 +257,120 @@ defmodule FrontierDoc.WebRouterTest do
     assert conn2.status == 200
   end
 
+  test "GET /api/meetings отдаёт метрики М6 и обезличенные грейды участников" do
+    conn = conn(:get, "/api/meetings?elapsed_seconds=600&reglament_seconds=1800") |> Router.call(@opts)
+
+    assert conn.status == 200
+    body = Jason.decode!(conn.resp_body)
+
+    assert body["reglament_seconds"] == 1800
+    assert body["elapsed_seconds"] == 600
+    assert body["burn_rate_per_min_rub"] == 1_768
+    assert body["current_cost_rub"] == 17_683
+    assert body["overtime"] == false
+    assert is_nil(body["linked_resolutions_effect_rub"])
+    assert is_nil(body["meeting_roi"])
+
+    for participant <- body["participants"] do
+      assert is_binary(participant["grade_code"])
+      assert String.starts_with?(participant["pii_token"], "PII-TOKEN-")
+      refute Map.has_key?(participant, "salary_rub")
+      refute Map.has_key?(participant, "personal_salary_rub")
+    end
+  end
+
+  test "GET /api/meetings фиксирует переработку и ROI по эффекту резолюций" do
+    url = "/api/meetings?elapsed_seconds=1801&reglament_seconds=1800&linked_resolutions_effect_rub=50000"
+    body = conn(:get, url) |> Router.call(@opts) |> Map.get(:resp_body) |> Jason.decode!()
+
+    assert body["overtime"] == true
+    assert body["elapsed_seconds"] == 1801
+    assert is_float(body["meeting_roi"])
+    assert body["linked_resolutions_effect_rub"] == 50_000
+  end
+
+  test "GET /api/meetings/preflight документирует параметры и форму ответа" do
+    # URL: /api/meetings/preflight?meeting_id=СВ-2026-001&confirmed=5&required=4
+    #   &duplicates=0&agenda=true&elapsed_seconds=600&reglament_seconds=1800
+    #   &grade_codes=G-16,G-14,G-13&linked_resolutions_effect_rub=250000
+    # Ответ: need_meeting, reason_code, reason, cost_rub, burn_rate_per_min_rub,
+    #   overtime, zero_meeting_saving_rub, meeting_roi,
+    #   linked_resolutions_effect_rub, confirmed, required, duplicates,
+    #   agenda_present, reglament_seconds, elapsed_seconds, meeting_id.
+    query = URI.encode_query(%{
+      "meeting_id" => "СВ-2026-001",
+      "confirmed" => "5",
+      "required" => "4",
+      "duplicates" => "0",
+      "agenda" => "true",
+      "elapsed_seconds" => "600",
+      "reglament_seconds" => "1800",
+      "grade_codes" => "G-16,G-14,G-13",
+      "linked_resolutions_effect_rub" => "250000"
+    })
+
+    conn = conn(:get, "/api/meetings/preflight?" <> query) |> Router.call(@opts)
+    assert conn.status == 200
+    body = Jason.decode!(conn.resp_body)
+
+    assert body["meeting_id"] == "СВ-2026-001"
+    assert body["need_meeting"] == false
+    assert body["reason_code"] == "УСЛОВИЯ_УЖЕ_СХОДЯТСЯ"
+    assert body["cost_rub"] == 17_683
+    assert body["burn_rate_per_min_rub"] == 1_768
+    assert body["overtime"] == false
+    assert body["zero_meeting_saving_rub"] == 53_050
+    assert body["meeting_roi"] == 14.14
+    assert body["confirmed"] == 5
+    assert body["required"] == 4
+    assert body["duplicates"] == 0
+    assert body["agenda_present"] == true
+    assert body["reglament_seconds"] == 1800
+    assert body["elapsed_seconds"] == 600
+    refute Map.has_key?(body, "names")
+    refute Map.has_key?(body, "salaries_rub")
+  end
+
+  test "GET /api/meetings/preflight возвращает причину при нехватке кворума" do
+    conn = conn(:get, "/api/meetings/preflight?confirmed=3&required=4") |> Router.call(@opts)
+    assert conn.status == 200
+    body = Jason.decode!(conn.resp_body)
+    assert body["need_meeting"] == true
+    assert body["reason_code"] == "КВОРУМ_НЕ_СОБРАН"
+  end
+
+  test "GET /api/meetings/preflight возвращает причину при повторных подтверждениях" do
+    conn = conn(:get, "/api/meetings/preflight?duplicates=1") |> Router.call(@opts)
+    assert conn.status == 200
+    body = Jason.decode!(conn.resp_body)
+    assert body["need_meeting"] == true
+    assert body["reason_code"] == "ПОВТОРНЫЕ_ПОДТВЕРЖДЕНИЯ"
+  end
+
+  test "GET /api/meetings/preflight возвращает причину без повестки" do
+    conn = conn(:get, "/api/meetings/preflight?agenda=false") |> Router.call(@opts)
+    assert conn.status == 200
+    body = Jason.decode!(conn.resp_body)
+    assert body["need_meeting"] == true
+    assert body["reason_code"] == "ПОВЕСТКА_НЕ_ГОТОВА"
+  end
+
+  test "GET /api/meetings/preflight возвращает причину при переработке" do
+    conn = conn(:get, "/api/meetings/preflight?elapsed_seconds=1801") |> Router.call(@opts)
+    assert conn.status == 200
+    body = Jason.decode!(conn.resp_body)
+    assert body["need_meeting"] == true
+    assert body["reason_code"] == "РЕГЛАМЕНТ_ПРЕВЫШЕН"
+  end
+
+  test "GET /api/meetings/preflight возвращает причину при низкой отдаче" do
+    conn = conn(:get, "/api/meetings/preflight?elapsed_seconds=600&linked_resolutions_effect_rub=1") |> Router.call(@opts)
+    assert conn.status == 200
+    body = Jason.decode!(conn.resp_body)
+    assert body["need_meeting"] == true
+    assert body["reason_code"] == "НИЗКАЯ_ОТДАЧА"
+  end
+
   test "GET /api/meetings/:id/participants.docx отвечает на числовой id и на alias СВ-2026-001" do
     numeric = conn(:get, "/api/meetings/1/participants.docx") |> Router.call(@opts)
 

@@ -294,6 +294,106 @@ pub fn decode_meeting() -> decode.Decoder(Meeting) {
   ))
 }
 
+/// M6 «Нулевое совещание»: обезличенный предподписной расчёт.
+pub type MeetingPreflight {
+  MeetingPreflight(
+    call_needed: Bool,
+    reason_codes: List(String),
+    cost_rub: Int,
+    burn_rate_per_min_rub: Int,
+    duration_minutes: Int,
+    participant_grades: List(String),
+    overtime: Bool,
+  )
+}
+
+pub fn decode_meeting_preflight() -> decode.Decoder(MeetingPreflight) {
+  use call_needed <- decode.field("call_needed", decode.bool)
+  use reason_codes <- decode.field("reason_codes", decode.list(decode.string))
+  use cost_rub <- decode.field("cost_rub", decode.int)
+  use burn_rate <- decode.field("burn_rate_per_min_rub", decode.int)
+  use duration_minutes <- decode.field("duration_minutes", decode.int)
+  use participant_grades <- decode.field(
+    "participant_grades",
+    decode.list(decode.string),
+  )
+  use overtime <- decode.field("overtime", decode.bool)
+  decode.success(MeetingPreflight(
+    call_needed: call_needed,
+    reason_codes: reason_codes,
+    cost_rub: cost_rub,
+    burn_rate_per_min_rub: burn_rate,
+    duration_minutes: duration_minutes,
+    participant_grades: participant_grades,
+    overtime: overtime,
+  ))
+}
+
+fn grade_at(codes: List(String), index: Int) -> String {
+  case codes {
+    [] -> "G-16"
+    _ ->
+      case list.drop(codes, index % list.length(codes)) {
+        [grade, ..] -> grade
+        _ -> "G-16"
+      }
+  }
+}
+
+fn participant_jsons(
+  codes: List(String),
+  remaining: Int,
+  index: Int,
+) -> List(json.Json) {
+  case remaining {
+    value if value > 0 -> [
+      json.object([
+        #("grade_code", json.string(grade_at(codes, index))),
+        #("status", json.string("confirmed")),
+      ]),
+      ..participant_jsons(codes, remaining - 1, index + 1)
+    ]
+    _ -> []
+  }
+}
+
+/// Отправляет только грейды и агрегаты: никаких имён, окладов и тем повестки.
+pub fn preflight_meeting(
+  meeting_id: String,
+  confirmed: Int,
+  required: Int,
+  duration_minutes: Int,
+  grade_codes: String,
+  on_result: fn(Result(MeetingPreflight, ApiError)) -> msg,
+) -> Effect(msg) {
+  let codes =
+    grade_codes
+    |> string.split(",")
+    |> list.map(string.trim)
+    |> list.filter(fn(code) { code != "" })
+
+  let participants = participant_jsons(codes, confirmed, 0)
+
+  let body_json =
+    json.object([
+      #("meeting_id", json.string(meeting_id)),
+      #("duration_minutes", json.int(duration_minutes)),
+      #("confirmed", json.int(confirmed)),
+      #("required", json.int(required)),
+      #("duplicates", json.int(0)),
+      #("agenda", json.bool(True)),
+      #("participants", json.array(from: participants, of: fn(value) { value })),
+    ])
+
+  rsvp.post(
+    "/api/meetings/preflight",
+    body_json,
+    rsvp.expect_json(decode_meeting_preflight(), fn(result) {
+      on_result(map_error(result))
+    }),
+  )
+}
+
 pub fn load_meeting(
   on_result: fn(Result(Meeting, ApiError)) -> msg,
 ) -> Effect(msg) {

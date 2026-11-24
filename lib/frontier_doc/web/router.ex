@@ -11,6 +11,7 @@ defmodule FrontierDoc.Web.Router do
   @sse_stats :frontier_doc_sse_stats
   alias FrontierDoc.Dispatch.DocumentActor
   alias FrontierDoc.Agents.AgentWorker
+  alias FrontierDoc.Meetings.CostMeter
 
   plug Plug.Logger
   # multipart нужен для загрузки вложений; сырое тело читаем отдельным plug.
@@ -284,6 +285,70 @@ defmodule FrontierDoc.Web.Router do
 
   # ─── Совещания (M1–M4) и отпуска (V1–V3): проверки идут через ядро Gleam ───
 
+  # M6 (Слой II): чистое решение «нулевое совещание» без персональных данных.
+  # GET /api/meetings/preflight?meeting_id=...&confirmed=5&required=4&duplicates=0
+  #   &agenda=true&elapsed_seconds=600&reglament_seconds=1800
+  #   &grade_codes=G-16,G-14,G-13&linked_resolutions_effect_rub=250000
+  get "/api/meetings/preflight" do
+    conn = fetch_query_params(conn)
+    params = conn.query_params
+
+    decision =
+      CostMeter.preflight(%{
+        meeting_id: Map.get(params, "meeting_id", "СВ-2026-001"),
+        confirmed: parse_int(Map.get(params, "confirmed", "5"), 5),
+        required: parse_int(Map.get(params, "required", "4"), 4),
+        duplicates: parse_int(Map.get(params, "duplicates", "0"), 0),
+        agenda: Map.get(params, "agenda", "true") == "true",
+        elapsed_seconds: parse_int(Map.get(params, "elapsed_seconds", "0"), 0),
+        reglament_seconds: parse_int(Map.get(params, "reglament_seconds", "1800"), 1800),
+        grade_codes: Map.get(params, "grade_codes", "G-16,G-14,G-13"),
+        linked_resolutions_effect_rub: parse_optional_int(Map.get(params, "linked_resolutions_effect_rub"))
+      })
+
+    json_resp(conn, 200, decision)
+  end
+
+  # M6 «нулевое совещание»: POST-префлайт для кнопки в АРМ. Решение по кворуму
+  # и стоимость считаются раздельно; в ответе нет имён, окладов и другой ПДн.
+  post "/api/meetings/preflight" do
+    case preflight_request(conn.body_params) do
+      {:ok, request} ->
+        cost =
+          CostMeter.preview(
+            request.duration_minutes,
+            request.participants,
+            request.duration_minutes * 60,
+            request.effect_rub
+          )
+        decision = CostMeter.call_decision(request)
+
+        json_resp(conn, 200, %{
+          meeting_id: request.meeting_id,
+          frontier: 18,
+          code: "EASD-MEETING-QUORUM-IDEMPOTENT-CONFIRM",
+          call_needed: decision.call_needed,
+          reason_codes: decision.reason_codes,
+          cost_rub: cost.cost_rub,
+          burn_rate_per_min_rub: cost.burn_rate_per_min_rub,
+          reglament_seconds: cost.reglament_seconds,
+          elapsed_seconds: cost.elapsed_seconds,
+          overtime: cost.overtime,
+          linked_resolutions_effect_rub: cost.linked_resolutions_effect_rub,
+          meeting_roi: cost.meeting_roi,
+          participant_grades: cost.participant_grades,
+          duration_minutes: request.duration_minutes,
+          confirmed: request.confirmed,
+          required: request.required,
+          duplicates: request.duplicates,
+          agenda: request.agenda
+        })
+
+      {:error, reason_codes} ->
+        json_resp(conn, 400, %{error: "INVALID_REQUEST", reason_codes: Enum.uniq(reason_codes)})
+    end
+  end
+
   get "/api/meetings" do
     conn = fetch_query_params(conn)
     params = conn.query_params
@@ -297,12 +362,39 @@ defmodule FrontierDoc.Web.Router do
         Map.get(params, "agenda", "true") == "true"
       )
 
+    duration_minutes = bounded_int(Map.get(params, "duration_minutes", "30"), 30, 1, 480)
+    grade_codes = parse_grades(Map.get(params, "grades", "G-16,G-14,G-13"))
+    reglament_seconds =
+      parse_int(
+        Map.get(params, "reglament_seconds", Integer.to_string(duration_minutes * 60)),
+        duration_minutes * 60
+      )
+
+    elapsed_seconds =
+      parse_int(
+        Map.get(params, "elapsed_seconds", Integer.to_string(reglament_seconds)),
+        reglament_seconds
+      )
+    effect = parse_optional_int(Map.get(params, "linked_resolutions_effect_rub"))
+    planned = CostMeter.preview(duration_minutes, grade_codes)
+    live = CostMeter.preview(duration_minutes, grade_codes, elapsed_seconds, effect)
+
     json_resp(conn, 200, %{
       meeting_id: Map.get(params, "meeting_id", "СВ-2026-001"),
       frontier: 18,
       code: "EASD-MEETING-QUORUM-IDEMPOTENT-CONFIRM",
       status: if(check == :ok, do: "ok", else: "quarantine"),
       violations: elem_or_empty(check),
+      duration_minutes: duration_minutes,
+      reglament_seconds: reglament_seconds,
+      elapsed_seconds: live.elapsed_seconds,
+      cost_rub: planned.cost_rub,
+      burn_rate_per_min_rub: live.burn_rate_per_min_rub,
+      current_cost_rub: live.cost_rub,
+      overtime: live.overtime,
+      linked_resolutions_effect_rub: effect,
+      meeting_roi: if(is_nil(effect), do: nil, else: live.meeting_roi),
+      participant_grades: planned.participant_grades,
       participants: demo_meeting_participants()
     })
   end
@@ -1062,6 +1154,10 @@ defmodule FrontierDoc.Web.Router do
         "/api/demo/reset" => %{"post" => %{"summary" => "Reset demo state to 6 seed documents", "responses" => %{"200" => %{"description" => "OK"}}}},
         "/api/audit/export" => %{"get" => %{"summary" => "Export signed Merkle audit bundle", "responses" => %{"200" => %{"description" => "OK"}}}},
         "/api/state" => %{"get" => %{"summary" => "Get ETS state, Merkle chain status and passive v53 telemetry", "responses" => %{"200" => %{"description" => "OK"}}}},
+        "/api/meetings/preflight" => %{
+          "get" => %{"summary" => "М6: спокойное решение о нулевом совещании по кворуму, повторным подтверждениям, повестке, переработке и отдаче (параметры: meeting_id, confirmed, required, duplicates, agenda, elapsed_seconds, reglament_seconds, grade_codes, linked_resolutions_effect_rub)", "responses" => %{"200" => %{"description" => "OK"}}},
+          "post" => %{"summary" => "M6 preflight: JSON body meeting_id, duration_minutes (1..480), confirmed, required, duplicates, agenda, participants[{grade_code,status}], optional linked_resolutions_effect_rub; returns call_needed, reason_codes and anonymous cost fields", "responses" => %{"200" => %{"description" => "OK"}, "400" => %{"description" => "Invalid request"}}}
+        },
         "/api/legal/nlvk/watchdog" => %{"get" => %{"summary" => "NLVK validity watchdog: 5 anomaly classes, UTC, read-only", "responses" => %{"200" => %{"description" => "OK"}}}},
         "/api/legal/nlvk/shadow_rehearsal" => %{"post" => %{"summary" => "Shadow rehearsal Diff(A, B) on 120-document Golden Corpus (fail-closed promotion gate)", "responses" => %{"200" => %{"description" => "OK"}, "400" => %{"description" => "Invalid rules"}}}},
         "/api/agent/draft" => %{"post" => %{"summary" => "Draft with Gleam self-repair loop", "responses" => %{"200" => %{"description" => "OK"}}}},
@@ -1490,6 +1586,103 @@ defmodule FrontierDoc.Web.Router do
 
   defp parse_int(_, default), do: default
 
+  # Незаданный эффект резолюций != нулевой: ROI считается только по явному числу.
+  defp parse_optional_int(value) when is_binary(value) and value != "",
+    do: parse_int(value, nil)
+
+  defp parse_optional_int(_), do: nil
+
+  defp bounded_int(value, default, min, max) do
+    parsed = parse_int(value, default)
+    if is_integer(parsed) and parsed >= min and parsed <= max, do: parsed, else: default
+  end
+
+  defp parse_grades(value) when is_binary(value) do
+    value |> String.split(",", trim: true) |> Enum.map(&String.trim/1) |> Enum.reject(&(&1 == ""))
+  end
+
+  defp parse_grades(_), do: []
+
+  defp request_int(params, key, default) do
+    case Map.get(params, key, default) do
+      value when is_integer(value) -> value
+      value when is_binary(value) ->
+        case Integer.parse(value) do
+          {number, ""} -> number
+          _ -> :invalid
+        end
+
+      _ -> :invalid
+    end
+  end
+
+  defp request_bool(params, key, default) do
+    case Map.get(params, key, default) do
+      value when is_boolean(value) -> value
+      "true" -> true
+      "false" -> false
+      _ -> :invalid
+    end
+  end
+
+  defp bad_int?(value), do: not is_integer(value) or value < 0
+
+  defp preflight_request(params) when is_map(params) do
+    duration = request_int(params, "duration_minutes", 30)
+    confirmed = request_int(params, "confirmed", nil)
+    required = request_int(params, "required", nil)
+    duplicates = request_int(params, "duplicates", 0)
+    agenda = request_bool(params, "agenda", true)
+    effect = request_int(params, "linked_resolutions_effect_rub", 0)
+    meeting_id = Map.get(params, "meeting_id", "")
+    participants = Map.get(params, "participants", [])
+
+    errors =
+      []
+      |> append_error(not is_binary(meeting_id), "INVALID_MEETING_ID")
+      |> append_error(
+        not is_integer(duration) or duration < 1 or duration > 480,
+        "INVALID_DURATION_MINUTES"
+      )
+      |> append_error(bad_int?(confirmed), "INVALID_CONFIRMED")
+      |> append_error(bad_int?(required), "INVALID_REQUIRED")
+      |> append_error(bad_int?(duplicates), "INVALID_DUPLICATES")
+      |> append_error(agenda == :invalid, "INVALID_AGENDA")
+      |> append_error(bad_int?(effect), "INVALID_LINKED_RESOLUTIONS_EFFECT_RUB")
+      |> append_error(not valid_preflight_participants?(participants), "INVALID_PARTICIPANTS")
+
+    if errors == [] do
+      {:ok,
+       %{
+         meeting_id: meeting_id,
+         duration_minutes: duration,
+         confirmed: confirmed,
+         required: required,
+         duplicates: duplicates,
+         agenda: agenda,
+         participants: participants,
+         effect_rub: effect
+       }}
+    else
+      {:error, errors}
+    end
+  end
+
+  defp preflight_request(_), do: {:error, ["INVALID_REQUEST"]}
+
+  defp append_error(errors, true, code), do: errors ++ [code]
+  defp append_error(errors, false, _code), do: errors
+
+  defp valid_preflight_participants?(participants) when is_list(participants) do
+    Enum.all?(participants, fn
+      participant when is_binary(participant) -> true
+      participant when is_map(participant) -> true
+      _ -> false
+    end)
+  end
+
+  defp valid_preflight_participants?(_), do: false
+
   defp normalize_actor_kind(:human), do: "human"
   defp normalize_actor_kind(:human_official), do: "human"
   defp normalize_actor_kind({:ai_agent, _role, _limit}), do: "ai_agent"
@@ -1597,10 +1790,10 @@ defmodule FrontierDoc.Web.Router do
 
   defp demo_meeting_participants do
     [
-      %{name: "Генерал-прокурор Правительствующего Сената", role: "Председатель", status: "confirmed"},
-      %{name: "Президент Адмиралтейств-коллегии", role: "Докладчик", status: "confirmed"},
-      %{name: "Президент Берг-коллегии", role: "Участник", status: "pending"},
-      %{name: "Канцелярский помощник (ИИ)", role: "Секретарь (ИИ)", status: "confirmed"}
+      %{name: "Генерал-прокурор Правительствующего Сената", role: "Председатель", status: "confirmed", grade_code: "G-16", pii_token: "PII-TOKEN-M6-001"},
+      %{name: "Президент Адмиралтейств-коллегии", role: "Докладчик", status: "confirmed", grade_code: "G-14", pii_token: "PII-TOKEN-M6-002"},
+      %{name: "Президент Берг-коллегии", role: "Участник", status: "pending", grade_code: "G-13", pii_token: "PII-TOKEN-M6-003"},
+      %{name: "Канцелярский помощник (ИИ)", role: "Секретарь (ИИ)", status: "confirmed", grade_code: "G-13", pii_token: "PII-TOKEN-M6-004"}
     ]
   end
 

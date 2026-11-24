@@ -12,6 +12,7 @@ import gleam/json
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/order
+import gleam/result
 import gleam/string
 import keys
 import layout
@@ -83,6 +84,9 @@ pub type Model {
     meeting_confirmed: String,
     meeting_required: String,
     meeting_result: Option(api.MeetingDecision),
+    meeting_minutes: String,
+    meeting_grades: String,
+    meeting_preflight: Option(api.MeetingPreflight),
     storage_adapter: String,
     attachments: List(api.Attachment),
     audit_events: List(api.AuditEvent),
@@ -127,6 +131,10 @@ pub type Message {
   SetMeetingRequired(String)
   SubmitMeeting
   GotMeetingCreated(Result(api.MeetingDecision, api.ApiError))
+  SetMeetingMinutes(String)
+  SetMeetingGrades(String)
+  PreflightMeeting
+  GotMeetingPreflight(Result(api.MeetingPreflight, api.ApiError))
   ApplyPreset(Preset)
   ResetDemo
   GotReset(Result(String, api.ApiError))
@@ -195,6 +203,9 @@ fn init(_) -> #(Model, Effect(Message)) {
       meeting_confirmed: "5",
       meeting_required: "4",
       meeting_result: None,
+      meeting_minutes: "30",
+      meeting_grades: "G-16,G-14,G-13",
+      meeting_preflight: None,
       storage_adapter: "ETS",
       attachments: [],
       audit_events: [],
@@ -596,6 +607,41 @@ fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
     )
 
     GotMeetingCreated(Error(err)) -> #(
+      Model(..model, error: Some(error_text(err))),
+      effect.none(),
+    )
+
+    SetMeetingMinutes(v) -> #(Model(..model, meeting_minutes: v), effect.none())
+
+    SetMeetingGrades(v) -> #(Model(..model, meeting_grades: v), effect.none())
+
+    PreflightMeeting ->
+      case int.parse(string.trim(model.meeting_minutes)) {
+        Ok(minutes) if minutes >= 1 && minutes <= 480 -> #(
+          Model(..model, meeting_preflight: None),
+          api.preflight_meeting(
+            model.meeting_id,
+            int.parse(string.trim(model.meeting_confirmed))
+              |> result.unwrap(0),
+            int.parse(string.trim(model.meeting_required))
+              |> result.unwrap(0),
+            minutes,
+            model.meeting_grades,
+            GotMeetingPreflight,
+          ),
+        )
+        _ -> #(
+          Model(..model, error: Some("Длительность: от 1 до 480 минут.")),
+          effect.none(),
+        )
+      }
+
+    GotMeetingPreflight(Ok(decision)) -> #(
+      Model(..model, meeting_preflight: Some(decision)),
+      effect.none(),
+    )
+
+    GotMeetingPreflight(Error(err)) -> #(
       Model(..model, error: Some(error_text(err))),
       effect.none(),
     )
@@ -1359,6 +1405,24 @@ fn meeting_form(model: Model) -> Element(Message) {
         event.on_input(SetMeetingId),
       ]),
     ]),
+    html.div([attribute.class("presets meeting-m6")], [
+      html.label([attribute.class("field")], [
+        html.span([], [html.text("Длительность, мин")]),
+        html.input([
+          attribute.type_("number"),
+          attribute.value(model.meeting_minutes),
+          event.on_input(SetMeetingMinutes),
+        ]),
+      ]),
+      html.label([attribute.class("field")], [
+        html.span([], [html.text("Грейды")]),
+        html.input([
+          attribute.type_("text"),
+          attribute.value(model.meeting_grades),
+          event.on_input(SetMeetingGrades),
+        ]),
+      ]),
+    ]),
     html.div([attribute.class("presets")], [
       html.label([attribute.class("field")], [
         html.span([], [html.text("Подтвердили")]),
@@ -1377,13 +1441,57 @@ fn meeting_form(model: Model) -> Element(Message) {
         ]),
       ]),
     ]),
-    html.button(
-      [
-        attribute.class("action action-primary"),
-        event.on_click(SubmitMeeting),
-      ],
-      [html.text("Проверить кворум")],
-    ),
+    html.div([attribute.class("meeting-actions")], [
+      html.button(
+        [
+          attribute.class("action action-primary"),
+          event.on_click(PreflightMeeting),
+        ],
+        [html.text("Проверить до совещания")],
+      ),
+      html.button(
+        [
+          attribute.class("action action-secondary"),
+          event.on_click(SubmitMeeting),
+        ],
+        [html.text("Проверить кворум")],
+      ),
+    ]),
+    case model.meeting_preflight {
+      None -> html.div([], [])
+      Some(preflight) ->
+        html.div([attribute.class("meeting-preflight")], [
+          html.div([attribute.class("stat-value")], [
+            html.text(
+              "Стоимость "
+              <> int.to_string(preflight.cost_rub)
+              <> " ₽ · "
+              <> int.to_string(preflight.burn_rate_per_min_rub)
+              <> " ₽/мин",
+            ),
+          ]),
+          html.div(
+            [
+              attribute.class(case preflight.call_needed {
+                False -> "alert alert-ok"
+                True -> "alert alert-warn"
+              }),
+            ],
+            [
+              html.text(case preflight.call_needed {
+                False ->
+                  "Совещание не нужно: условия уже сходятся автоматически."
+                True ->
+                  "Нужен созвон: "
+                  <> case preflight.reason_codes {
+                    [] -> "уточните параметры."
+                    codes -> string.join(codes, ", ")
+                  }
+              }),
+            ],
+          ),
+        ])
+    },
     case model.meeting_result {
       None -> html.div([], [])
       Some(decision) ->
@@ -1514,69 +1622,81 @@ fn vacations_screen(model: Model) -> Element(Message) {
 
 /// Экран «Маршруты»: описание графа, локальная проверка и прогноз.
 /// Все действия находятся внутри вкладки — шапка не меняется (Calm UI).
+/// Экран «Маршруты»: визуальный конструктор + локальная проверка движком.
+/// Все действия внутри вкладки; шапка не меняется (Calm UI).
 fn routes_screen(model: Model) -> Element(Message) {
   html.main([attribute.class("main routes-screen")], [
     html.h1([attribute.class("h1")], [html.text(routes.screen_title)]),
     html.p([attribute.class("muted")], [html.text(routes.screen_hint)]),
-    html.div([attribute.class("drawer inline route-form")], [
-      html.div([attribute.class("drawer-head")], [
-        html.strong([], [html.text(routes.model_label)]),
-      ]),
-      html.p([attribute.class("hint")], [html.text(routes.model_hint)]),
-      html.label([attribute.class("field")], [
-        html.textarea(
-          [
-            attribute.class("route-model"),
-            attribute.attribute("rows", "12"),
-            event.on_input(SetRouteModel),
-          ],
-          model.route_model,
-        ),
-      ]),
-      html.div([attribute.class("presets route-actions")], [
-        html.button(
-          [
-            attribute.class("action action-secondary"),
-            event.on_click(RouteImport),
-          ],
-          [html.text(routes.import_action)],
-        ),
-        html.button(
-          [
-            attribute.class("action action-secondary"),
-            event.on_click(RouteExport),
-          ],
-          [html.text(routes.export_action)],
-        ),
-      ]),
-      html.div([attribute.class("presets route-params")], [
+    html.div(
+      [
+        attribute.class("route-studio-host"),
+        attribute.attribute("id", "route-studio"),
+      ],
+      [],
+    ),
+    html.details(
+      [
+        attribute.class("route-technical"),
+        attribute.attribute("open", ""),
+      ],
+      [
+        html.summary([], [html.text("Технический контур маршрута (BPMN)")]),
         html.label([attribute.class("field")], [
-          html.span([], [html.text(routes.seed_label)]),
-          html.input([
-            attribute.type_("text"),
-            attribute.value(model.route_seed),
-            attribute.attribute("inputmode", "numeric"),
-            attribute.attribute("pattern", "[0-9]*"),
-            event.on_input(SetRouteSeed),
+          html.textarea(
+            [
+              attribute.class("route-model route-model-compact"),
+              attribute.attribute("rows", "4"),
+              event.on_input(SetRouteModel),
+            ],
+            model.route_model,
+          ),
+        ]),
+        html.div([attribute.class("presets route-actions")], [
+          html.button(
+            [
+              attribute.class("action action-secondary"),
+              event.on_click(RouteImport),
+            ],
+            [html.text(routes.import_action)],
+          ),
+          html.button(
+            [
+              attribute.class("action action-secondary"),
+              event.on_click(RouteExport),
+            ],
+            [html.text(routes.export_action)],
+          ),
+        ]),
+        html.div([attribute.class("presets route-params")], [
+          html.label([attribute.class("field")], [
+            html.span([], [html.text(routes.seed_label)]),
+            html.input([
+              attribute.type_("text"),
+              attribute.value(model.route_seed),
+              attribute.attribute("inputmode", "numeric"),
+              attribute.attribute("pattern", "[0-9]*"),
+              event.on_input(SetRouteSeed),
+            ]),
+          ]),
+          html.label([attribute.class("field")], [
+            html.span([], [html.text(routes.runs_label)]),
+            html.input([
+              attribute.type_("number"),
+              attribute.value(model.route_runs),
+              event.on_input(SetRouteRuns),
+            ]),
           ]),
         ]),
-        html.label([attribute.class("field")], [
-          html.span([], [html.text(routes.runs_label)]),
-          html.input([
-            attribute.type_("number"),
-            attribute.value(model.route_runs),
-            event.on_input(SetRouteRuns),
-          ]),
-        ]),
-      ]),
-      html.button(
-        [
-          attribute.class("action action-primary"),
-          event.on_click(RouteSimulate),
-        ],
-        [html.text(routes.primary_action)],
-      ),
-    ]),
+        html.button(
+          [
+            attribute.class("action action-primary"),
+            event.on_click(RouteSimulate),
+          ],
+          [html.text(routes.primary_action)],
+        ),
+      ],
+    ),
     case model.route_note {
       None -> html.div([], [])
       Some(note) ->
