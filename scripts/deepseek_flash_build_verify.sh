@@ -25,6 +25,8 @@ if command -v gleam >/dev/null 2>&1; then
 
   echo "[STEP 3/6] GLEAM_BEAM_TARGET_BUILD"
   gleam build --target erlang
+  # Инспектор и full-offline мост импортируют скомпилированные JS-модули Слоя I.
+  gleam build --target javascript
 else
   echo "[STEP 2-3/6] GLEAM_CLI_NOT_IN_CONTAINER_PATH -> USING_PYTHON_AST_PARITY_VERIFIER"
 fi
@@ -109,6 +111,8 @@ python3 scripts/contract_fuzzer.py
 python3 scripts/mutation_verify.py
 echo "[STEP 6.1/6] LEGAL_PARITY_CORPUS (Laplace, 24 cases)"
 python3 scripts/parity_corpus_verify.py
+python3 scripts/parity_corpus_runner.py --mode self
+python3 scripts/parity_corpus_runner.py --mode offline
 echo "[STEP 6.2/6] FULL_OFFLINE_32 (Archimedes, 32/32 + inspector)"
 node scripts/offline_full_32_test.mjs
 python3 scripts/dual_app_server_client_test.py
