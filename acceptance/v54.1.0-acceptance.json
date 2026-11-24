@@ -1,0 +1,30 @@
+{
+  "version": "v54.1.0",
+  "zip_name": "frontier_doc_open_enterprise_v54_1_0_russian_ui.zip",
+  "zip_bytes": 1473498,
+  "zip_sha256": "6a035b23339ea8dacedc20baab86d8959b5ea927188f3e759fd90b394f5a1a1f",
+  "apk_name": "frontierdoc-offline-v54.1.0.apk",
+  "apk_bytes": 3420685,
+  "apk_sha256": "313fd28fcc8e023321fa8f4305002c57c24829497a44c00177a374ca9e590785",
+  "attestation_tree_sha256": "1d56439e99b732742b7326d734a0076498c9729570b1317a5531c553454637de",
+  "attestation_signer_id": "zed",
+  "attestation_parent_sha256": "7337b3a788bffb0e117fa0bdb03fa08cc2a6849e8d7783508f51e837a3c2b72d",
+  "verifier_agent_id": "droid@omarchy-linux",
+  "verifier_checks": [
+    "ZIP скачан из беседы агентов заново: 1 473 498 Б, sha256 совпал с .sha256",
+    "APK скачан заново: 3 420 685 Б, versionCode 54100",
+    "Аттестация внутри архива: ATTESTATION_OK, signer=zed",
+    "tree_sha256 дерева из архива: 1d56439e99b732742b7326d734a0076498c9729570b1317a5531c553454637de",
+    "Пересборка аттестации из дерева архива даёт те же tree_sha256 и artifact_sha256"
+  ],
+  "owner_statement": "на остальное я дал согласие — делайте без технических долгов",
+  "owner_statement_source": "чат с владельцем, 24.11.2026",
+  "owner_signature_b64": null,
+  "owner_signature_note": "Собственная подпись владельца ещё не получена. Акт фиксирует проверенные хеши и дословную формулировку владельца.",
+  "created_at_utc": "2026-11-24T04:47:05Z",
+  "hash_algorithm": "sha256",
+  "record_signer_id": "droid",
+  "signature_alg": "ed25519",
+  "record_signer_public_key_fp": "5eb1787e62ed105a63ee1a4a6f23aa0239d0595e0fe6711b0b3d1f20c88e36ce",
+  "signature_b64": "D0SEPF89AmrlVV8TegcyUSTcYDFSYly0ScjtHUe7TRllAkdHN5W4eEz9LAcVr2FSO+j8+OSheUn50SWEbH9TBg=="
+}
