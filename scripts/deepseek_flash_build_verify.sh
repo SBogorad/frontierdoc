@@ -107,9 +107,20 @@ fi
 echo "[STEP 6/6] MUTATION_AND_PROPERTY_FUZZ_GATE (full mutation corpus + 1000 fuzz runs across HTTP contracts)"
 python3 scripts/contract_fuzzer.py
 python3 scripts/mutation_verify.py
+echo "[STEP 6.1/6] LEGAL_PARITY_CORPUS (Laplace, 24 cases)"
+python3 scripts/parity_corpus_verify.py
 python3 scripts/dual_app_server_client_test.py
 python3 scripts/golden_corpus_shadow_benchmark.py
 python3 scripts/e2e_playwright_ui_verify.py
+if curl -fsS --max-time 2 http://127.0.0.1:4000/api/state >/dev/null 2>&1; then
+  E2E_PY="${FRONTIERDOC_E2E_PYTHON:-python3}"
+  if [ -x .venv-e2e/bin/python ]; then
+    E2E_PY=.venv-e2e/bin/python
+  fi
+  "$E2E_PY" scripts/v55_product_ui_verify.py
+else
+  echo "[SKIP-PRECONDITION] v55 product UI smoke: сервер :4000 недоступен"
+fi
 
 echo "[STEP 6.5/6] TIER3_MIGRATIONS (PostgreSQL 16, если доступен Docker)"
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
