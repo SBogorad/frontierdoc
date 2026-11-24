@@ -191,7 +191,9 @@ def check_open_product_clean_room() -> list[str]:
         if "docs" in p.parts and p.suffix == ".md":
             # Исследовательские документы ссылаются на исторические названия.
             continue
-        if p.name == "docs_as_code_sync.py":
+        # Guard scripts must contain the forbidden tokens as detection patterns;
+        # they are scanners, not product surface. Keep the exemption narrow.
+        if p.name in {"docs_as_code_sync.py", "aegis_tamper_and_hygiene_gate.py"}:
             continue
         try:
             txt = p.read_text(encoding="utf-8")
