@@ -1141,7 +1141,7 @@
 
             <label>Профиль нормативного контроля СЭД</label>
             <select id="doc_type" onchange="renderPayloadFields()">
-              <option value="cui_capacity">Приказ / Распоряжение выделения нитки графика и окна (COTIF CUI / UIC 406)</option>
+              <option value="cui_capacity">Приказ / Распоряжение выделения графика перевозок и окна (COTIF CUI / UIC 406)</option>
               <option value="cim_consignment">Грузовая накладная / Спецификация поставки (COTIF CIM / RID)</option>
               <option value="irs_settlement">Расчетно-клиринговая ведомость / УПД / Акт СМР (UIC IRS 30301)</option>
             </select>
@@ -2039,6 +2039,8 @@
     </div>
   </div>
 
+  <!-- V54.4: панель настроек синхронизации; монтируется в aside.aside при наличии контейнера. -->
+  <script src="/app/static/sync_settings_panel.js" defer></script>
   <script>
     let syntheticDomain = "ru";
     let activeWorkspace = "ops";
@@ -3980,7 +3982,7 @@
           opaque_permit_id: "PERMIT-DIR-UIC406-709-A"
         },
         approval_sheet: [
-          { unit: "ROME-DISPATCH", approver: "Главный диспетчер полигона (ЦД-02)", status: "approved", comment: "Согласовано ЭП: нитки графика UIC 406 проверены (78% <= 85%)" },
+          { unit: "ROME-DISPATCH", approver: "Главный диспетчер полигона (ЦД-02)", status: "approved", comment: "Согласовано ЭП: графика перевозок UIC 406 проверены (78% <= 85%)" },
           { unit: "PROV-GALLIA", approver: "Главный инженер филиала (КРС-03)", status: "approved", comment: "Согласовано ЭП по Восточному полигону" },
           { unit: "ROME-HQ", approver: "Правовой департамент (ЦЮ)", status: "approved", comment: "Нарушений Типового регламента СЭД (ГОСТ Р 7.0.97-2016) не выявлено" }
         ],

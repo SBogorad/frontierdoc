@@ -7,3 +7,7 @@ package frontierdoc_formal where
 lean_lib FrontierDocInvariants where
   srcDir := "formal"
   roots := #[`FrontierDocInvariants]
+
+lean_lib LegalBaselineInvariants where
+  srcDir := "formal"
+  roots := #[`LegalBaselineInvariants]

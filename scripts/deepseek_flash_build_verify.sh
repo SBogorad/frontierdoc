@@ -78,11 +78,23 @@ if command -v gleam >/dev/null 2>&1 && [ -f "ui/gleam.toml" ]; then
   fi
 fi
 
-python3 scripts/lustre_client_test.py || echo "ПРЕДУПРЕЖДЕНИЕ: живой smoke клиента требует запущенного сервера"
-if [ -x .venv-e2e/bin/python ]; then
-  .venv-e2e/bin/python scripts/e2e_lustre_app.py || echo "ПРЕДУПРЕЖДЕНИЕ: E2E Lustre требует запущенного сервера"
+if curl -fsS --max-time 2 http://127.0.0.1:4000/api/state >/dev/null 2>&1; then
+  python3 scripts/lustre_client_test.py
 else
-  python3 scripts/e2e_lustre_app.py || echo "ПРЕДУПРЕЖДЕНИЕ: E2E Lustre требует запущенного сервера (playwright опционален)"
+  echo "[SKIP-PRECONDITION] lustre_client_test: сервер :4000 недоступен (запустите сервер и повторите)"
+fi
+if [ -x .venv-e2e/bin/python ]; then
+  if curl -fsS --max-time 2 http://127.0.0.1:4000/api/state >/dev/null 2>&1; then
+    .venv-e2e/bin/python scripts/e2e_lustre_app.py
+  else
+    echo "[SKIP-PRECONDITION] E2E Lustre: сервер :4000 недоступен (запустите сервер и повторите)"
+  fi
+else
+  if curl -fsS --max-time 2 http://127.0.0.1:4000/api/state >/dev/null 2>&1; then
+    python3 scripts/e2e_lustre_app.py
+  else
+    echo "[SKIP-PRECONDITION] E2E Lustre: сервер :4000 недоступен (запустите сервер и повторите)"
+  fi
 fi
 
 echo "  [UI] LOCAL-ZERO-SERVER E2E (без сервера, IndexedDB + .fdoc-bundle)"
@@ -100,8 +112,12 @@ python3 scripts/golden_corpus_shadow_benchmark.py
 python3 scripts/e2e_playwright_ui_verify.py
 
 echo "[STEP 6.5/6] TIER3_MIGRATIONS (PostgreSQL 16, если доступен Docker)"
-python3 scripts/migrations_test.py || echo "ПРЕДУПРЕЖДЕНИЕ: миграции Tier 3 не проверены (нет Docker)"
-python3 scripts/postgres_adapter_test.py || echo "ПРЕДУПРЕЖДЕНИЕ: PostgresAdapter не проверен (нет Docker)"
+if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+  python3 scripts/migrations_test.py
+  python3 scripts/postgres_adapter_test.py
+else
+  echo "[SKIP-PRECONDITION] Tier3/PostgresAdapter: Docker недоступен (запустите Docker и повторите)"
+fi
 
 echo "[STEP 7/7] BUILD_ATTESTATION (SHA-256 вместо MD5, Том 44)"
 # Счётчики берём из уже выполненных шагов, а не повторным прогоном тестов.

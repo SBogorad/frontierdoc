@@ -29,6 +29,8 @@ defmodule FrontierDoc.Web.Router do
   # Токены задаются во внешней среде FRONTIERDOC_API_TOKENS=token:role,...
   # — секреты не попадают в репозиторий.
   plug :authenticate_api
+  # V54.4: дедупликация повторных мутирующих API-запросов по X-Idempotency-Key.
+  plug FrontierDoc.Web.IdempotencyPlug
   plug :match
   plug :dispatch
 

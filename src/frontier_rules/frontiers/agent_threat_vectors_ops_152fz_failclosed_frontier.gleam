@@ -9,7 +9,7 @@
 ////    записываются только криптохэши (сами ПДн хранятся во внешнем отчуждаемом хранилище с поддержкой удаления по 152-ФЗ);
 //// 9) `ATK-09-ANTI-RITUAL-BATCH-SIGNATURE-GUARD`: Защита от «ритуальной подписи» человека в РМР — жёсткий потолок
 ////    размера пакета УКЭП, запрет пакетного подписания высокорисковых актов, минимальное время ознакомления и выборочный аудит;
-//// 10) `ATK-10-FAIL-CLOSED-NONCE-ANTI-REPLAY`: Режим Fail-Closed при недоступности или рассинхронизации турникета
+//// 10) `ATK-10-FAIL-CLOSED-NONCE-ANTI-REPLAY`: Режим Fail-Closed при недоступности или рассинхронизации шлюза проверок
 ////     плюс криптографическая защита от повторного воспроизведения перехваченных пакетов (Nonce + TTL).
 
 import frontier_rules/frontiers/dispatch_frontier.{
@@ -55,7 +55,7 @@ pub fn verify_kill_switch_and_circuit_breaker(
       normative: NormativeRef(
         regulation_code: "ATK-06-KILL-SWITCH-CIRCUIT-BREAKER",
         clause: "Стандарт аварийного отключения агентов и размыкания цепи (Kill-Switch & Circuit Breaker Sec. 6)",
-        description: "Автостоп агента: машиночитаемая доверенность отозвана в реальном времени либо сработал автоматический предохранитель из-за всплеска отказов турникета / аномалии поведения",
+        description: "Автостоп агента: машиночитаемая доверенность отозвана в реальном времени либо сработал автоматический предохранитель из-за всплеска отказов шлюза проверок / аномалии поведения",
       ),
     )),
   )
@@ -193,7 +193,7 @@ pub fn verify_anti_ritual_human_signature(
   None
 }
 
-/// Вектор 10: Режим Fail-Closed при сбое турникета и защита от Replay-атак через одноразовый Nonce и окно TTL (ATK-10-FAIL-CLOSED-NONCE-ANTI-REPLAY)
+/// Вектор 10: Режим Fail-Closed при сбое шлюза проверок и защита от Replay-атак через одноразовый Nonce и окно TTL (ATK-10-FAIL-CLOSED-NONCE-ANTI-REPLAY)
 pub fn verify_fail_closed_and_nonce_anti_replay(
   request_id: String,
   turnstile_health_ok: Bool,
@@ -229,7 +229,7 @@ pub fn verify_fail_closed_and_nonce_anti_replay(
       normative: NormativeRef(
         regulation_code: "ATK-10-FAIL-CLOSED-NONCE-ANTI-REPLAY",
         clause: "Стандарт отказобезопасного закрытия шлюза и защиты от повтора (Fail-Closed & Nonce Anti-Replay Sec. 10)",
-        description: "Сработал режим Fail-Closed: турникет или реестр правил недоступен/рассинхронизирован, либо обнаружена попытка повторной отправки ранее использованного криптографического Nonce (Replay Attack)",
+        description: "Сработал режим Fail-Closed: шлюз проверок или реестр правил недоступен/рассинхронизирован, либо обнаружена попытка повторной отправки ранее использованного криптографического Nonce (Replay Attack)",
       ),
     )),
   )
