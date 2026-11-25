@@ -16,3 +16,8 @@ lean_lib LegalBaselineInvariants where
 lean_lib TwinMeshInvariants where
   srcDir := "formal"
   roots := #[`TwinMeshInvariants]
+
+-- Companion-пакет математики балансировки нагрузки v56.0.0, отдельный счётчик 8/8.
+lean_lib WorkloadBalanceInvariants where
+  srcDir := "formal"
+  roots := #[`WorkloadBalanceInvariants]

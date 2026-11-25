@@ -117,6 +117,8 @@ echo "[STEP 6.2/6] FULL_OFFLINE_32 (Archimedes, 32/32 + inspector)"
 node scripts/offline_full_32_test.mjs
 echo "[STEP 6.2.1/6] POTENTIAL_GUARD_AND_VPS_SMOKE (Aegis r2 / Orca)"
 node scripts/test_potential_guard.mjs
+node scripts/test_day_without_routine.mjs
+python3 scripts/verify_workload_balancer_math.py
 python3 scripts/check_privacy_whitelist.py --self-test
 python3 scripts/orca_vps_smoke_v56.py --self-test
 python3 scripts/dual_app_server_client_test.py

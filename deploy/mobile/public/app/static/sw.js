@@ -12,6 +12,8 @@ const PRECACHE = [
   "/app/static/offline_rules.js",
   "/app/static/rule_inspector_panel.js",
   "/app/static/route_studio.js",
+  "/app/static/potential_guard.js",
+  "/app/static/day_without_routine_panel.js",
   "/app/static/offline_shim.js",
   "/app/static/offline_state.json",
   "/app/static/selftest.js",

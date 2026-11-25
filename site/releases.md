@@ -9,12 +9,12 @@ description: "Артефакты FrontierDoc: версии, размеры, SHA-
 
 ## Текущий релиз
 
-**v56.0.0** — VPS-патч Orca и пакет «Эгиды» r2: `/app` отдаёт `Content-Type: text/html`, отсутствующий `/app/static/*` даёт 404 вместо 500, `priv/ui/*.js` гарантированно включены в `mix release`, Docker собран из коробки (VERSION, pinned Hex/rebar3 с SHA-512+SHA-256, `ERL_FLAGS="+S 1:1"`). Подключены HTTP-ручки `/api/v1/potential/{evaluate,recommend,fairness}` и офлайн Potential Guard. Родитель аттестации — архив v55.2.1 `883f89facd132a360b271c230ee17c3691750fa604905e9074606a528d71cc3e`. Слой I заморожен (32 / 109 / 33 / 93).
+**v56.0.0** — VPS-патч Orca и пакет «Эгиды» r2: `/app` отдаёт `Content-Type: text/html`, отсутствующий `/app/static/*` даёт 404 вместо 500, `priv/ui/*.js` гарантированно включены в `mix release`, Docker собран из коробки (VERSION, pinned Hex/rebar3 с SHA-512+SHA-256, `ERL_FLAGS="+S 1:1"`). Подключены HTTP-ручки `/api/v1/potential/{evaluate,recommend,fairness}`, офлайн Potential Guard, панель «Мой день без рутины» и симулятор масштаба до 700 тыс. сотрудников («Архимед»), математический балансировщик нагрузки и 8 теорем WorkloadBalanceInvariants WB-01..WB-08 («Лаплас»). Родитель аттестации — архив v55.2.1 `883f89facd132a360b271c230ee17c3691750fa604905e9074606a528d71cc3e`. Слой I заморожен (32 / 109 / 33 / 93).
 
 | Артефакт | Размер | SHA-256 |
 | --- | --- | --- |
 | ZIP-архив исходников | см. файл `.sha256` рядом с архивом | контрольная сумма в sidecar |
-| APK для Android | 3460764 Б | `5ec6861aa2aae28b1f9a495e9f400ecf0f57790436c3b9e39ec5848066931bde` |
+| APK для Android | 3469971 Б | `feb8ceecd189e1c728f33793aacb54ae845526c35aa30428aaa82d56d43902b1` |
 
 Версия приложения: `versionCode` 56000. SHA-256 ZIP публикуется отдельным файлом `.sha256`, чтобы хеш архива нельзя было испортить самоссылкой внутри архива.
 
