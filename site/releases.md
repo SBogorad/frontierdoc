@@ -9,14 +9,14 @@ description: "Артефакты FrontierDoc: версии, размеры, SHA-
 
 ## Текущий релиз
 
-**v57.0.0** — веха Dogfooding и своего WebRTC P2P (`release/v57.0.0`): реестр документации, ветки обсуждений PubSub/SSE и сигнальный сервер WebRTC P2P Mesh («Лаплас»), контур доверия Ed25519 с честным бейджем шифрования, серверным `author_kind` и Zero-PII санитайзером («Эгида»), а также автономная панель «Реестр и ветки», «Видеовстреча» и «Пульт самопроверки» с QR Offer/Answer («Архимед»). Добавлены разрешения `CAMERA`/`RECORD_AUDIO`/`MODIFY_AUDIO_SETTINGS` в APK. Счётчики Lean: ядро 33/33 плюс 16 правовой контур, 6 TwinMesh, 8 WorkloadBalance и 7 SignalingDogfooding (все 0 `sorry`). Родитель аттестации — архив v56.0.0 `682f3e3d9ae98f6d770af6913b9b5471f3e15c4eb78d2907e1f5db49e93407dd`. Слой I заморожен (32 / 109 / 33 / 93).
+**v57.2.0** — продолжение вехи v57: сквозной пилотный цикл совещания «Обзор поручений → Протокол → Поручения с потолком 85% → Контроль» в автономной панели и воспроизводимый нагрузочный стенд BEAM 10k–50k соединений (№168); внешний пакет Grafana k6 с профилями smoke/average/stress/spike и чеклистом VPS (№169). Сохранены все модули v57.0.0 (Dogfooding, WebRTC P2P, доверие Ed25519). Родитель аттестации — архив v57.0.0 `86d8b47074cf393ccce00e031060ce439e1b20fdc8fe7fcdcdec7ec94d4ff4c8`. Слой I заморожен (32 / 109 / 33 / 93).
 
 | Артефакт | Размер | SHA-256 |
 | --- | --- | --- |
 | ZIP-архив исходников | см. файл `.sha256` рядом с архивом | контрольная сумма в sidecar |
 | APK для Android | 3480157 Б | `38c7c3486e40ee71bc1faa8da8011d58c81aafe4c83c99ecd0079b87ba08f5db` |
 
-Версия приложения: `versionCode` 57000. SHA-256 ZIP публикуется отдельным файлом `.sha256`, чтобы хеш архива нельзя было испортить самоссылкой внутри архива.
+Версия приложения: `versionCode` 57200. SHA-256 ZIP публикуется отдельным файлом `.sha256`, чтобы хеш архива нельзя было испортить самоссылкой внутри архива.
 
 ## Как скачать и проверить
 
@@ -26,21 +26,21 @@ description: "Артефакты FrontierDoc: версии, размеры, SHA-
 2. **Сверьте SHA-256** с файлом `.sha256` и таблицей выше:
 
 ```sh
-sha256sum frontier_doc_open_enterprise_v57_0_0_russian_ui.zip
-sha256sum frontierdoc-offline-v57.0.0.apk
+sha256sum frontier_doc_open_enterprise_v57_2_0_russian_ui.zip
+sha256sum frontierdoc-offline-v57.2.0.apk
 ```
 
-3. **Проверьте `versionCode` APK.** Для v57.0.0 ожидается `57000`:
+3. **Проверьте `versionCode` APK.** Для v57.2.0 ожидается `57200`:
 
 ```sh
-aapt dump badging frontierdoc-offline-v57.0.0.apk | head -1
+aapt dump badging frontierdoc-offline-v57.2.0.apk | head -1
 ```
 
-4. **Проверьте аттестацию** — подпись Ed25519, дерево исходников и родителя v56.0.0:
+4. **Проверьте аттестацию** — подпись Ed25519, дерево исходников и родителя v57.0.0:
 
 ```sh
 unzip -o build_attestation.json -d attestation_check
-python3 scripts/verify_attestation.py --expected-parent-sha256 682f3e3d9ae98f6d770af6913b9b5471f3e15c4eb78d2907e1f5db49e93407dd
+python3 scripts/verify_attestation.py --expected-parent-sha256 86d8b47074cf393ccce00e031060ce439e1b20fdc8fe7fcdcdec7ec94d4ff4c8
 ```
 
 Ожидаемый вывод — `ATTESTATION_OK`. Негативные тесты в репозитории проверяют отклонение подмены полей и неверной подписи.
@@ -51,6 +51,8 @@ python3 scripts/verify_attestation.py --expected-parent-sha256 682f3e3d9ae98f6d7
 Набор считается полным, когда есть ZIP, APK, файл `.sha256` и `build_attestation.json`. Без аттестации и хеша версия не подтверждена.
 
 Предыдущий релиз **v56.0.0** остаётся доступным: исправление Docker/`/app` от Orca, potential guard «Эгиды» и математический балансировщик «Лапласа»; артефакты и SHA-256 сохранены в архиве релизов.
+
+Предыдущий релиз **v57.0.0** остаётся доступным: Dogfooding, WebRTC P2P и двойная подпись; артефакты остаются в корне общего каталога.
 
 ---
 

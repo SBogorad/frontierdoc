@@ -123,6 +123,8 @@ echo "[STEP 6.2.2/6] V57_DOGFOODING_AND_WEBRTC (Laplace + Aegis + Archimedes)"
 python3 scripts/verify_v57_signaling_and_dogfooding.py
 node scripts/test_v57_trust_guard.mjs
 node scripts/test_v57_dogfooding_webrtc.mjs
+node scripts/test_meeting_cycle.mjs
+node scripts/test_k6_load_kit.mjs
 if command -v lake >/dev/null 2>&1; then
   echo "[STEP 6.2.3/6] LEAN4_COMPANION_SIGNALING_7_OF_7"
   lake build SignalingAndDogfoodingInvariants
