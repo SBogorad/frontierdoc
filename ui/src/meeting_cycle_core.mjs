@@ -1,6 +1,5 @@
-// FrontierDoc v57.1 — Ядро сквозного пилотного цикла:
-// «Обзор ранее выданных поручений -> Разбор совещания -> Протокол -> Поручения -> Исполнение».
-// Clean-Room, MIT, 0 внешних зависимостей. Совместимо с FrontierPotentialGuard (v56.0.0).
+// FrontierDoc v58.0.0 — Ядро сквозного пилотного цикла + офлайн-двойник PreMeetingAnalyzer (PM-01..PM-07).
+// Clean-Room, MIT, 0 внешних зависимостей. Совместимо с FrontierPotentialGuard и PreMeetingAnalyzer.
 
 export const ITEM_STATUSES = {
   open: { id: "open", label: "В работе" },
@@ -9,38 +8,165 @@ export const ITEM_STATUSES = {
   done: { id: "done", label: "Исполнено" },
 };
 
-export function reviewPriorActionItems(items = [], nowIso = new Date().toISOString()) {
-  const nowMs = Date.parse(nowIso) || Date.now();
-  const list = Array.isArray(items) ? items : [];
-  const summary = { total: list.length, done: 0, open: 0, overdue: 0, blocked: 0 };
-  const enriched = [];
+const DEFAULT_CHRONIC_DEFERRALS = 3;
+const DEFAULT_MIN_PER_ITEM = 7;
 
-  for (const raw of list) {
-    const dueMs = raw.due_utc ? Date.parse(raw.due_utc) : null;
-    let status = String(raw.status || "open");
-    if (status !== "done" && status !== "blocked" && dueMs && dueMs < nowMs) {
-      status = "overdue";
+export function detectDependencyCycles(items) {
+  const byId = new Map(items.map((it) => [it.item_id, it]));
+  const color = new Map(); // 0=white, 1=gray, 2=black
+  const stack = [];
+  const cycles = [];
+
+  function dfs(id) {
+    color.set(id, 1);
+    stack.push(id);
+    const node = byId.get(id);
+    const deps = node && Array.isArray(node.depends_on) ? node.depends_on : [];
+    for (const dep of deps) {
+      if (!byId.has(dep)) continue;
+      const c = color.get(dep) || 0;
+      if (c === 1) {
+        const idx = stack.indexOf(dep);
+        cycles.push(stack.slice(idx).concat(dep));
+      } else if (c === 0) {
+        dfs(dep);
+      }
     }
-    if (summary[status] !== undefined) summary[status] += 1;
-    enriched.push({
-      id: String(raw.id || "ACT-0"),
-      title: String(raw.title || ""),
-      owner_id: String(raw.owner_id || "unassigned"),
-      due_utc: raw.due_utc || "",
-      status,
-      status_label: (ITEM_STATUSES[status] && ITEM_STATUSES[status].label) || status,
-      blocker: String(raw.blocker || ""),
-      duration_min: Math.max(Math.trunc(Number(raw.duration_min) || 30), 5),
-    });
+    stack.pop();
+    color.set(id, 2);
   }
 
-  const agendaAttention = enriched.filter((i) => i.status === "overdue" || i.status === "blocked");
+  for (const it of items) {
+    if ((color.get(it.item_id) || 0) === 0) dfs(it.item_id);
+  }
+  return cycles;
+}
+
+export function findCriticalPath(items, cycleNodes) {
+  const byId = new Map(items.map((it) => [it.item_id, it]));
+  const memo = new Map();
+
+  function longestFrom(id) {
+    if (cycleNodes.has(id)) return [];
+    if (memo.has(id)) return memo.get(id);
+    const node = byId.get(id);
+    if (!node || node.status === "done" || node.status === "closed") {
+      memo.set(id, []);
+      return [];
+    }
+    let bestTail = [];
+    for (const dep of node.depends_on || []) {
+      if (!byId.has(dep) || cycleNodes.has(dep)) continue;
+      const cand = longestFrom(dep);
+      if (cand.length > bestTail.length) bestTail = cand;
+    }
+    const path = [id].concat(bestTail);
+    memo.set(id, path);
+    return path;
+  }
+
+  let best = [];
+  for (const it of items) {
+    const p = longestFrom(it.item_id);
+    if (p.length > best.length) best = p;
+  }
+  return best;
+}
+
+// Точный офлайн-двойник FrontierDoc.PreMeetingAnalyzer.analyze/3 (PM-01..PM-07)
+export function analyzePreMeeting(rawItems = [], rawProfiles = [], opts = {}) {
+  const nowUnix = Number(opts.now_unix ?? Math.floor(Date.now() / 1000));
+  const chronicLimit = Number(opts.chronic_deferral_limit ?? DEFAULT_CHRONIC_DEFERRALS);
+  const minPerItem = Number(opts.min_per_item ?? DEFAULT_MIN_PER_ITEM);
+
+  const items = (Array.isArray(rawItems) ? rawItems : []).map((r, i) => ({
+    item_id: String(r.item_id || r.id || `ACT-${i + 1}`),
+    title: String(r.title || ""),
+    owner_id: String(r.owner_id || "unassigned"),
+    status: String(r.status || "open").toLowerCase(),
+    due_unix: Number(r.due_unix ?? (r.due_utc ? Math.floor(Date.parse(r.due_utc) / 1000) : 0)),
+    deferral_count: Math.max(Math.trunc(Number(r.deferral_count) || 0), 0),
+    depends_on: Array.isArray(r.depends_on) ? r.depends_on.map(String) : [],
+  }));
+
+  const overloadedOwners = new Set();
+  for (const p of Array.isArray(rawProfiles) ? rawProfiles : []) {
+    const cap = Math.floor((Number(p.daily_capacity_min) || 480) * (Number(p.max_load_ratio) || 0.85));
+    if ((Number(p.assigned_min) || 0) > cap) {
+      overloadedOwners.add(String(p.employee_id || "unknown"));
+    }
+  }
+
+  const cycles = detectDependencyCycles(items);
+  const cycleNodeSet = new Set(cycles.flat());
+  const criticalPath = findCriticalPath(items, cycleNodeSet);
+
+  const agendaItems = [];
+  const autoClearedItems = [];
+  let overdueCount = 0;
+  let chronicCount = 0;
+  let overloadedCount = 0;
+
+  for (const it of items) {
+    const isClosed = it.status === "done" || it.status === "closed";
+    const overdueSec = !isClosed && it.due_unix > 0 && nowUnix > it.due_unix ? nowUnix - it.due_unix : 0;
+    const isOverdue = overdueSec > 0;
+    const isChronic = !isClosed && it.deferral_count >= chronicLimit;
+    const inCycle = cycleNodeSet.has(it.item_id);
+    const ownerOverloaded = !isClosed && overloadedOwners.has(it.owner_id);
+
+    const reasons = [];
+    if (isOverdue) { reasons.push("overdue"); overdueCount += 1; }
+    if (isChronic) { reasons.push("chronic_deferral"); chronicCount += 1; }
+    if (inCycle) { reasons.push("dependency_cycle"); }
+    if (ownerOverloaded) { reasons.push("owner_overloaded"); overloadedCount += 1; }
+
+    const entry = Object.assign({}, it, {
+      overdue_sec: overdueSec,
+      blocker_reasons: reasons,
+      requires_live_discussion: reasons.length > 0,
+    });
+    if (entry.requires_live_discussion) agendaItems.push(entry);
+    else autoClearedItems.push(entry);
+  }
+
+  const decision =
+    overdueCount === 0 && chronicCount === 0 && overloadedCount === 0 && cycles.length === 0
+      ? "zero_meeting_approved"
+      : "live_meeting_required";
+
+  return {
+    decision,
+    decision_label:
+      decision === "zero_meeting_approved"
+        ? "Нулевое совещание одобрено (конфликтов 0)"
+        : "Требуется разбор блокеров на совещании",
+    agenda_items: agendaItems,
+    auto_cleared_items: autoClearedItems,
+    cycles,
+    critical_path: criticalPath,
+    overloaded_owners: Array.from(overloadedOwners).sort(),
+    metrics: {
+      total_items: items.length,
+      agenda_items_count: agendaItems.length,
+      auto_cleared_count: autoClearedItems.length,
+      overdue_count: overdueCount,
+      chronic_deferral_count: chronicCount,
+      cycle_count: cycles.length,
+      overloaded_items_count: overloadedCount,
+      estimated_meeting_min_saved: autoClearedItems.length * minPerItem,
+    },
+  };
+}
+
+export function reviewPriorActionItems(items = [], nowIso = new Date().toISOString()) {
+  const nowUnix = Math.floor((Date.parse(nowIso) || Date.now()) / 1000);
+  const report = analyzePreMeeting(items, [], { now_unix: nowUnix });
   return {
     reviewed_at_utc: nowIso,
-    summary,
-    items: enriched,
-    agenda_attention: agendaAttention,
-    zero_meeting_ready: agendaAttention.length === 0,
+    report,
+    agenda_attention: report.agenda_items,
+    zero_meeting_ready: report.decision === "zero_meeting_approved",
   };
 }
 

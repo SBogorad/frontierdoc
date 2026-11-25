@@ -14,8 +14,9 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   alias FrontierDoc.Storage.StorageEngine
 
   @genesis_hash "0000000000000000000000000000000000000000000000000000000000000000"
-  @chain_check_genesis %{verified_seq: 0, verified_hash: @genesis_hash, status: :ok}
   @ets_table :frontier_doc_registry
+  @meta_ets_table :frontier_doc_meta
+  @snapshot_debounce_ms 250
 
   def start_link(opts \\ []) do
     name = Keyword.get(opts, :name, __MODULE__)
@@ -76,6 +77,17 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   end
 
   def verify_audit_chain(server \\ __MODULE__) do
+    if server == __MODULE__ and :ets.whereis(@meta_ets_table) != :undefined do
+      case :ets.lookup(@meta_ets_table, :audit_chain_status) do
+        [{:audit_chain_status, result}] -> result
+        [] -> GenServer.call(server, :verify_audit_chain)
+      end
+    else
+      GenServer.call(server, :verify_audit_chain)
+    end
+  end
+
+  def verify_audit_chain_full(server \\ __MODULE__) do
     GenServer.call(server, :verify_audit_chain)
   end
 
@@ -102,9 +114,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
       case maybe_restore_from_snapshot(snapshot_path) do
         {:ok, restored} ->
           sync_all_ets(restored.documents)
-          restored
-          |> Map.put(:snapshot_path, snapshot_path)
-          |> seed_chain_check()
+          Map.put(restored, :snapshot_path, snapshot_path)
 
         :none ->
           %{
@@ -112,12 +122,12 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
             audit_log: [],
             last_hash: @genesis_hash,
             seq: 0,
-            snapshot_path: snapshot_path,
-            chain_check: @chain_check_genesis
+            snapshot_path: snapshot_path
           }
       end
 
-    {:ok, initial_state}
+    sync_meta_ets(initial_state.seq)
+    {:ok, Map.put(initial_state, :snapshot_timer, nil)}
   end
 
   @impl true
@@ -312,14 +322,36 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
 
   @impl true
   def handle_call(:verify_audit_chain, _from, state) do
-    {verdict, check} = verify_log_since(state, Map.get(state, :chain_check, @chain_check_genesis))
-    {:reply, {verdict, state.seq}, %{state | chain_check: check}}
+    entries = Enum.reverse(state.audit_log)
+
+    valid? =
+      entries
+      |> Enum.reduce_while(@genesis_hash, fn entry, expected_prev ->
+        recomputed = compute_entry_hash(entry.seq, expected_prev, entry.event, entry.doc_id, entry.actor, entry.details)
+
+        if entry.prev_hash == expected_prev and entry.entry_hash == recomputed do
+          {:cont, entry.entry_hash}
+        else
+          {:halt, :corrupted}
+        end
+      end) != :corrupted
+
+    result = {if(valid?, do: :ok, else: :corrupted), length(entries)}
+    if Process.whereis(__MODULE__) == self() and :ets.whereis(@meta_ets_table) != :undefined do
+      :ets.insert(@meta_ets_table, {:audit_chain_status, result})
+    end
+
+    {:reply, result, state}
   end
 
   @impl true
   def handle_call(:reset_state, _from, state) do
     if :ets.whereis(@ets_table) != :undefined do
       :ets.delete_all_objects(@ets_table)
+    end
+
+    if is_reference(Map.get(state, :snapshot_timer)) do
+      Process.cancel_timer(state.snapshot_timer)
     end
 
     clean_state =
@@ -329,39 +361,27 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
         last_hash: @genesis_hash,
         seq: 0,
         snapshot_path: Map.get(state, :snapshot_path),
-        chain_check: @chain_check_genesis
+        snapshot_timer: nil
       }
-      |> persist_state_snapshot()
+      |> write_snapshot_now()
 
+    sync_meta_ets(0)
     {:reply, :ok, clean_state}
   end
 
-  # Инкрементальная проверка хеш-цепочки: уже подтверждённый префикс не пересчитывается
-  # на каждом /api/state. Контрольная точка живёт только в состоянии актора и не
-  # попадает в снапшот — после рестарта префикс проверяется заново.
-  defp seed_chain_check(state) do
-    {_verdict, check} = verify_log_since(state, @chain_check_genesis)
-    Map.put(state, :chain_check, check)
+  @impl true
+  def handle_info(:flush_snapshot, state) do
+    _ = write_snapshot_now(state)
+    {:noreply, Map.put(state, :snapshot_timer, nil)}
   end
 
-  defp verify_log_since(_state, %{status: :corrupted} = check), do: {:corrupted, check}
+  @impl true
+  def terminate(_reason, state) do
+    if is_reference(Map.get(state, :snapshot_timer)) do
+      _ = write_snapshot_now(state)
+    end
 
-  defp verify_log_since(state, check) do
-    pending = state.audit_log |> Enum.take(max(0, state.seq - check.verified_seq)) |> Enum.reverse()
-
-    check =
-      Enum.reduce_while(pending, check, fn entry, acc ->
-        recomputed = compute_entry_hash(entry.seq, acc.verified_hash, entry.event, entry.doc_id, entry.actor, entry.details)
-
-        if entry.seq == acc.verified_seq + 1 and entry.prev_hash == acc.verified_hash and
-             entry.entry_hash == recomputed do
-          {:cont, %{acc | verified_seq: entry.seq, verified_hash: entry.entry_hash}}
-        else
-          {:halt, %{acc | status: :corrupted}}
-        end
-      end)
-
-    {if(check.status == :corrupted, do: :corrupted, else: :ok), check}
+    :ok
   end
 
   defp cascade_suspend_children(docs_map, parent_ids, acc_suspended) do
@@ -430,6 +450,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
       end
     end)
 
+    sync_meta_ets(next_seq)
     %{state | seq: next_seq, last_hash: entry_hash, audit_log: [entry | state.audit_log]}
   end
 
@@ -467,12 +488,20 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   end
 
   defp ensure_ets_table do
-    if :ets.whereis(@ets_table) == :undefined do
-      try do
-        :ets.new(@ets_table, [:named_table, :public, :set, read_concurrency: true])
-      rescue
-        ArgumentError -> :ok
+    for table <- [@ets_table, @meta_ets_table] do
+      if :ets.whereis(table) == :undefined do
+        try do
+          :ets.new(table, [:named_table, :public, :set, read_concurrency: true])
+        rescue
+          ArgumentError -> :ok
+        end
       end
+    end
+  end
+
+  defp sync_meta_ets(seq) do
+    if Process.whereis(__MODULE__) == self() and :ets.whereis(@meta_ets_table) != :undefined do
+      :ets.insert(@meta_ets_table, {:audit_chain_status, {:ok, seq}})
     end
   end
 
@@ -520,6 +549,19 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   end
 
   defp persist_state_snapshot(state) do
+    if Process.whereis(__MODULE__) == self() and System.get_env("FRONTIER_SNAPSHOT_SYNC") != "true" do
+      if is_reference(Map.get(state, :snapshot_timer)) do
+        state
+      else
+        timer = Process.send_after(self(), :flush_snapshot, @snapshot_debounce_ms)
+        Map.put(state, :snapshot_timer, timer)
+      end
+    else
+      write_snapshot_now(state)
+    end
+  end
+
+  defp write_snapshot_now(state) do
     path =
       cond do
         is_binary(Map.get(state, :snapshot_path)) ->

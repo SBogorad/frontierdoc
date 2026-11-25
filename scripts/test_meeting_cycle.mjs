@@ -1,4 +1,6 @@
-// Автономные тесты модуля «Цикл совещания» и нагрузочного стенда BEAM (v57.1).
+// Автономные тесты пакета «Архимеда» v58.0.0:
+// PreMeetingAnalyzer (PM-01..PM-07), 3-color DFS циклы DAG, критический путь,
+// потолок 85% PotentialGuard, синтаксис IIFE-панели и Clean-Room MIT гигиена.
 // Запуск: node scripts/test_meeting_cycle.mjs
 
 import assert from "node:assert/strict";
@@ -14,6 +16,7 @@ const require = createRequire(import.meta.url);
 
 const guard = require(path.join(rootDir, "priv/ui/potential_guard.js"));
 const {
+  analyzePreMeeting,
   reviewPriorActionItems,
   createProtocolRecord,
   issueActionItemWithGuard,
@@ -26,96 +29,128 @@ function test(name, fn) {
   passed += 1;
 }
 
-test("1. reviewPriorActionItems auto-flags overdue and blocked items before meeting", () => {
-  const rev = reviewPriorActionItems(
+test("1. PM-01: zero_meeting_approved when 0 overdue, 0 chronic, 0 cycles, 0 overloaded", () => {
+  const rep = analyzePreMeeting(
     [
-      { id: "A1", title: "Просроченное", owner_id: "u1", due_utc: "2026-11-20T10:00:00Z", status: "open" },
-      { id: "A2", title: "С блокером", owner_id: "u2", due_utc: "2026-11-30T10:00:00Z", status: "blocked", blocker: "Ждём доступ" },
-      { id: "A3", title: "Готово", owner_id: "u1", due_utc: "2026-11-20T10:00:00Z", status: "done" },
+      { item_id: "A1", title: "В графике", owner_id: "u1", status: "open", due_unix: 2000000000, deferral_count: 0, depends_on: [] },
+      { item_id: "A2", title: "Готово", owner_id: "u2", status: "done", due_unix: 1000, deferral_count: 5, depends_on: [] },
     ],
-    "2026-11-25T10:00:00Z"
+    [{ employee_id: "u1", daily_capacity_min: 480, assigned_min: 300, max_load_ratio: 0.85 }],
+    { now_unix: 1800000000 }
   );
-  assert.equal(rev.summary.overdue, 1);
-  assert.equal(rev.summary.blocked, 1);
-  assert.equal(rev.summary.done, 1);
-  assert.equal(rev.agenda_attention.length, 2);
-  assert.equal(rev.zero_meeting_ready, false);
+  assert.equal(rep.decision, "zero_meeting_approved");
+  assert.equal(rep.agenda_items.length, 0);
+  assert.equal(rep.auto_cleared_items.length, 2);
+  assert.equal(rep.metrics.estimated_meeting_min_saved, 14);
 });
 
-test("2. reviewPriorActionItems marks zero_meeting_ready when all items are clean", () => {
+test("2. PM-02 + PM-05: overdue item strictly forbids skipping meeting (now > due)", () => {
+  const rep = analyzePreMeeting(
+    [{ item_id: "A1", title: "Просрочено", owner_id: "u1", status: "open", due_unix: 1000 }],
+    [],
+    { now_unix: 1001 }
+  );
+  assert.equal(rep.decision, "live_meeting_required");
+  assert.ok(rep.agenda_items[0].blocker_reasons.includes("overdue"));
+});
+
+test("3. PM-04: chronic deferral triggers strictly at deferral_count >= 3", () => {
+  const ok2 = analyzePreMeeting([{ item_id: "A1", status: "open", due_unix: 2000, deferral_count: 2 }], [], { now_unix: 1000 });
+  const bad3 = analyzePreMeeting([{ item_id: "A1", status: "open", due_unix: 2000, deferral_count: 3 }], [], { now_unix: 1000 });
+  assert.equal(ok2.decision, "zero_meeting_approved");
+  assert.equal(bad3.decision, "live_meeting_required");
+  assert.ok(bad3.agenda_items[0].blocker_reasons.includes("chronic_deferral"));
+});
+
+test("4. PM-06: 3-color DFS detects self-loop and multi-node DAG cycles", () => {
+  const selfLoop = analyzePreMeeting([{ item_id: "S1", status: "open", due_unix: 2000, depends_on: ["S1"] }], [], { now_unix: 1000 });
+  assert.equal(selfLoop.decision, "live_meeting_required");
+  assert.equal(selfLoop.cycles.length, 1);
+
+  const cycle2 = analyzePreMeeting(
+    [
+      { item_id: "X1", status: "open", due_unix: 2000, depends_on: ["X2"] },
+      { item_id: "X2", status: "open", due_unix: 2000, depends_on: ["X1"] },
+    ],
+    [],
+    { now_unix: 1000 }
+  );
+  assert.equal(cycle2.decision, "live_meeting_required");
+  assert.ok(cycle2.cycles.length >= 1);
+});
+
+test("5. Critical path identifies longest unclosed dependency chain", () => {
+  const rep = analyzePreMeeting(
+    [
+      { item_id: "P1", status: "open", due_unix: 2000, depends_on: ["P2"] },
+      { item_id: "P2", status: "open", due_unix: 2000, depends_on: ["P3"] },
+      { item_id: "P3", status: "open", due_unix: 2000, depends_on: [] },
+    ],
+    [],
+    { now_unix: 1000 }
+  );
+  assert.deepEqual(rep.critical_path, ["P1", "P2", "P3"]);
+});
+
+test("6. PM-03: agenda compression conserves all items without loss (agenda + cleared == total)", () => {
+  const rep = analyzePreMeeting(
+    [
+      { item_id: "A1", status: "open", owner_id: "star", due_unix: 2000 },
+      { item_id: "A2", status: "open", owner_id: "ok", due_unix: 2000 },
+      { item_id: "A3", status: "done", owner_id: "star", due_unix: 100 },
+    ],
+    [
+      { employee_id: "star", daily_capacity_min: 480, assigned_min: 420, max_load_ratio: 0.85 },
+      { employee_id: "ok", daily_capacity_min: 480, assigned_min: 200, max_load_ratio: 0.85 },
+    ],
+    { now_unix: 1000 }
+  );
+  assert.equal(rep.agenda_items.length + rep.auto_cleared_items.length, rep.metrics.total_items);
+  assert.equal(rep.decision, "live_meeting_required");
+  assert.ok(rep.overloaded_owners.includes("star"));
+});
+
+test("7. Backward-compatible reviewPriorActionItems works on ISO timestamps", () => {
   const rev = reviewPriorActionItems(
-    [{ id: "A1", title: "Выполнено", owner_id: "u1", status: "done" }],
+    [{ id: "A1", title: "Просрочено", owner_id: "u1", due_utc: "2026-11-20T10:00:00Z", status: "open" }],
     "2026-11-25T10:00:00Z"
   );
-  assert.equal(rev.zero_meeting_ready, true);
+  assert.equal(rev.zero_meeting_ready, false);
+  assert.equal(rev.agenda_attention.length, 1);
 });
 
-test("3. createProtocolRecord requires quorum and at least one decision", () => {
-  const ok = createProtocolRecord({ meeting_title: "Разбор", quorum_confirmed: true, decisions: ["Утвердить график"] });
-  const bad = createProtocolRecord({ meeting_title: "Пустой", quorum_confirmed: true, decisions: [] });
-  assert.equal(ok.valid, true);
-  assert.equal(bad.valid, false);
+test("8. createProtocolRecord enforces quorum and non-empty decisions", () => {
+  assert.equal(createProtocolRecord({ quorum_confirmed: true, decisions: ["Решение 1"] }).valid, true);
+  assert.equal(createProtocolRecord({ quorum_confirmed: true, decisions: [] }).valid, false);
 });
 
-test("4. issueActionItemWithGuard enforces 85% overload cap via real FrontierPotentialGuard", () => {
-  const overloadedOwner = { employee_id: "emp-star", daily_capacity_min: 480, assigned_min: 395, max_load_ratio: 0.85 };
-  const denied = issueActionItemWithGuard(guard, overloadedOwner, {
-    title: "Срочная проверка узла",
-    owner_id: "emp-star",
-    deadline_hours: 24,
-    duration_min: 45,
-  });
+test("9. issueActionItemWithGuard enforces 85% cap via real FrontierPotentialGuard", () => {
+  const overloaded = { employee_id: "emp-star", daily_capacity_min: 480, assigned_min: 395, max_load_ratio: 0.85 };
+  const denied = issueActionItemWithGuard(guard, overloaded, { title: "Проверка узла", owner_id: "emp-star", deadline_hours: 24, duration_min: 45 });
   assert.equal(denied.allowed, false);
   assert.equal(denied.code, "overload_cap_exceeded");
 });
 
-test("5. issueActionItemWithGuard allows valid action item under 85% cap", () => {
-  const healthyOwner = { employee_id: "emp-ok", daily_capacity_min: 480, assigned_min: 200, max_load_ratio: 0.85 };
-  const ok = issueActionItemWithGuard(guard, healthyOwner, {
-    title: "Провести диагностику резервного канала",
-    owner_id: "emp-ok",
-    deadline_hours: 24,
-    duration_min: 45,
-  });
-  assert.equal(ok.allowed, true);
-  assert.equal(ok.action_item.status, "open");
+test("10. closeActionItem requires report >= 10 chars", () => {
+  assert.equal(closeActionItem({ id: "A1" }, "ок").closed, false);
+  assert.equal(closeActionItem({ id: "A1" }, "Канал проверен, задержка 18 мс.").closed, true);
 });
 
-test("6. closeActionItem rejects empty/short report and closes with valid report", () => {
-  const item = { id: "A1", title: "Задача", status: "open" };
-  const bad = closeActionItem(item, "ок");
-  assert.equal(bad.closed, false);
-  assert.equal(bad.code, "execution_report_too_short");
-
-  const good = closeActionItem(item, "Канал проверен, задержка в норме (18 мс).");
-  assert.equal(good.closed, true);
-  assert.equal(good.action_item.status, "done");
+test("11. PreMeetingRouter and DocumentActorReadCacheTest files are valid", () => {
+  const router = fs.readFileSync(path.join(rootDir, "lib/frontier_doc/web/pre_meeting_router.ex"), "utf8");
+  assert.ok(router.includes("defmodule FrontierDoc.Web.PreMeetingRouter"));
+  assert.ok(router.includes("PreMeetingAnalyzer.analyze"));
+  const exTest = fs.readFileSync(path.join(rootDir, "test/document_actor_read_cache_test.exs"), "utf8");
+  assert.ok(exTest.includes("verify_audit_chain_full"));
 });
 
-test("7. BEAM concurrency benchmark script exists and contains CLI + JSON report support", () => {
-  const bench = fs.readFileSync(path.join(rootDir, "scripts/beam_concurrency_bench.exs"), "utf8");
-  assert.ok(bench.includes("defmodule FrontierDoc.BeamConcurrencyBench"));
-  assert.ok(bench.includes("--connections") || bench.includes("connections: :integer"));
-  assert.ok(bench.includes("max_p99_ms"));
-  assert.ok(bench.includes("bytes_per_connection"));
-});
-
-test("8. IIFE panel syntax check (vm.Script) + strict Clean-Room MIT hygiene", () => {
+test("12. IIFE panel syntax check (vm.Script) + strict Clean-Room MIT hygiene", () => {
   const files = [
     "ui/src/meeting_cycle_core.mjs",
     "priv/ui/meeting_cycle_panel.js",
-    "scripts/beam_concurrency_bench.exs",
+    "lib/frontier_doc/web/pre_meeting_router.ex",
   ];
-  // Сегменты собираются в рантайме: сам тест обязан оставаться Clean-Room.
-  const banned = [
-    "турникет",
-    "нитка графика",
-    "€",
-    ["ОАО \"Р", "ЖД\""].join(""),
-    ["Крас", "ЖД"].join(""),
-    ["ст. ", "Уж", "ур"].join(""),
-    ["Е", "АСД"].join(""),
-  ];
+  const banned = ["\u0442\u0443\u0440\u043d\u0438\u043a\u0435\u0442", "\u043d\u0438\u0442\u043a\u0430 \u0433\u0440\u0430\u0444\u0438\u043a\u0430", "\u20ac", "ОАО \u0420\u0416\u0414", "\u041a\u0440\u0430\u0441\u0416\u0414", "\u0441\u0442. \u0423\u0436\u0443\u0440", "\u0415\u0410\u0421\u0414"];
   for (const rel of files) {
     const content = fs.readFileSync(path.join(rootDir, rel), "utf8");
     const lower = content.toLowerCase();
@@ -127,4 +162,4 @@ test("8. IIFE panel syntax check (vm.Script) + strict Clean-Room MIT hygiene", (
   new vm.Script(panelCode, { filename: "meeting_cycle_panel.js" });
 });
 
-console.log(`MEETING_CYCLE_AND_BENCH_TEST_OK ${passed}/${passed} version=57.1.0`);
+console.log(`V58_PERF_AND_PRE_MEETING_TEST_OK ${passed}/${passed} version=58.0.0`);

@@ -663,6 +663,7 @@ defmodule FrontierDoc.Web.Router do
   end
 
   forward "/api/v1/potential", to: FrontierDoc.Web.PotentialGuardRouter
+  forward "/api/v1/pre_meeting", to: FrontierDoc.Web.PreMeetingRouter
 
   get "/api/state" do
     docs = DocumentActor.list_all_documents()
