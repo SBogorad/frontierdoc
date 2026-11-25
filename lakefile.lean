@@ -21,3 +21,8 @@ lean_lib TwinMeshInvariants where
 lean_lib WorkloadBalanceInvariants where
   srcDir := "formal"
   roots := #[`WorkloadBalanceInvariants]
+
+-- Companion-пакет сигналинга и dogfooding v57.0.0, отдельный счётчик 7/7.
+lean_lib SignalingAndDogfoodingInvariants where
+  srcDir := "formal"
+  roots := #[`SignalingAndDogfoodingInvariants]

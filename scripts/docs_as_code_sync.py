@@ -239,6 +239,28 @@ def check_no_stale_doc_counters() -> list[str]:
             errors.append(f"[STALE-DOC-COUNTER] В {doc_name} обнаружен устаревший счётчик '{m.group(0)}'")
     return errors
 
+def check_signaling_dogfooding_companion() -> list[str]:
+    """v57: отдельный companion-счётчик 7/7, не смешиваем с ядром 33/33."""
+    errors = []
+    path = ROOT / "formal" / "SignalingAndDogfoodingInvariants.lean"
+    if not path.exists():
+        return ["[V57-COMPANION-MISSING] Нет formal/SignalingAndDogfoodingInvariants.lean"]
+
+    text = path.read_text(encoding="utf-8")
+    stripped = re.sub(r"/\-.*?\-/", "", text, flags=re.DOTALL)
+    stripped = re.sub(r"--[^\n]*", "", stripped)
+    theorems = re.findall(r"^\s*theorem\s+[a-zA-Z0-9_]+", stripped, re.M)
+    if len(theorems) != 7:
+        errors.append(f"[V57-COMPANION-COUNT] Ожидалось 7 теорем SD-01..SD-07, найдено: {len(theorems)}")
+    for forbidden in ("sorry", "axiom", "native_decide", "admit"):
+        if re.search(r"\b" + forbidden + r"\b", stripped):
+            errors.append(f"[V57-COMPANION-{forbidden.upper()}] Запрещённый примитив в компаньоне:")
+    lake = (ROOT / "lakefile.lean").read_text(encoding="utf-8")
+    if "lean_lib SignalingAndDogfoodingInvariants where" not in lake:
+        errors.append("[V57-LEAN-TARGET] Нет цели SignalingAndDogfoodingInvariants в lakefile.lean")
+    return errors
+
+
 def main() -> int:
     all_errors = (
         check_gleam_local_imports_exist()
@@ -252,6 +274,7 @@ def main() -> int:
         + check_open_product_clean_room()
         + check_no_stale_doc_counters()
         + check_elixir_default_args_and_cqrs_parity()
+        + check_signaling_dogfooding_companion()
     )
 
     if all_errors:
@@ -260,6 +283,7 @@ def main() -> int:
             print("  -", e)
         return 1
 
+    print("✅ V57 COMPANION OK: SignalingDogfooding 7/7 (отдельно от core 33/33)")
     version = (Path(__file__).resolve().parent.parent / "VERSION").read_text(encoding="utf-8").strip()
     print(f"✅ DOCS-AS-CODE PARITY OK (v{version}): Все 32 модуля Фронтира, 109 шифров (включая 20-летнюю базу OAIS/Bitemporal и UI-ATTN-*), 33 теоремы Lean 4 (0 sorry, 0 axiom, 0 native_decide), 93 мутации, AST-импорты тестов и Elixir FFI синхронизированы.")
     return 0

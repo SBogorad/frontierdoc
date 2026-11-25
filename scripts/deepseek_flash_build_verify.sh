@@ -119,6 +119,14 @@ echo "[STEP 6.2.1/6] POTENTIAL_GUARD_AND_VPS_SMOKE (Aegis r2 / Orca)"
 node scripts/test_potential_guard.mjs
 node scripts/test_day_without_routine.mjs
 python3 scripts/verify_workload_balancer_math.py
+echo "[STEP 6.2.2/6] V57_DOGFOODING_AND_WEBRTC (Laplace + Aegis + Archimedes)"
+python3 scripts/verify_v57_signaling_and_dogfooding.py
+node scripts/test_v57_trust_guard.mjs
+node scripts/test_v57_dogfooding_webrtc.mjs
+if command -v lake >/dev/null 2>&1; then
+  echo "[STEP 6.2.3/6] LEAN4_COMPANION_SIGNALING_7_OF_7"
+  lake build SignalingAndDogfoodingInvariants
+fi
 python3 scripts/check_privacy_whitelist.py --self-test
 python3 scripts/orca_vps_smoke_v56.py --self-test
 python3 scripts/dual_app_server_client_test.py

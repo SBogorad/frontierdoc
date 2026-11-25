@@ -12,6 +12,8 @@ defmodule FrontierDoc.Web.Router do
   alias FrontierDoc.Dispatch.DocumentActor
   alias FrontierDoc.Agents.AgentWorker
   alias FrontierDoc.Meetings.CostMeter
+  alias FrontierDoc.DogfoodingHub
+  alias FrontierDoc.WebRtcSignaling
 
   plug Plug.Logger
   # multipart нужен для загрузки вложений; сырое тело читаем отдельным plug.
@@ -1522,6 +1524,102 @@ defmodule FrontierDoc.Web.Router do
     json_resp(conn, 200, res)
   end
 
+  # ─── v57.0.0 Слой II: реестр документации, ветки обсуждений и WebRTC P2P ───
+  # Доверие SDP и авторство комментариев проверяются сервером (V57TrustGuard),
+  # клиентские поля author_kind / signature в запросе не влияют на решение.
+  get "/api/v1/dogfooding/documents" do
+    conn = fetch_query_params(conn)
+    status = to_string(Map.get(conn.query_params, "status", "all"))
+
+    json_resp(conn, 200, %{
+      documents: DogfoodingHub.list_documents(DogfoodingHub, status)
+    })
+  end
+
+  post "/api/v1/dogfooding/documents" do
+    case DogfoodingHub.register_document(DogfoodingHub, conn.body_params || %{}) do
+      {:ok, doc} -> json_resp(conn, 201, %{document: doc})
+      {:error, reason} -> json_resp(conn, 400, %{error: Atom.to_string(reason)})
+    end
+  end
+
+  get "/api/v1/dogfooding/documents/:doc_id/discussions" do
+    comments = DogfoodingHub.list_comments(DogfoodingHub, conn.path_params["doc_id"])
+
+    json_resp(conn, 200, %{comments: comments})
+  end
+
+  post "/api/v1/dogfooding/documents/:doc_id/discussions" do
+    # author_kind формируется сервером из bearer-роли, подмена в JSON игнорируется.
+    verified_auth = v57_verified_auth(conn)
+    raw = Map.put(conn.body_params || %{}, "doc_id", conn.path_params["doc_id"])
+
+    case DogfoodingHub.add_comment(DogfoodingHub, verified_auth, raw) do
+      {:ok, comment} -> json_resp(conn, 201, %{comment: comment})
+      {:error, reason} -> json_resp(conn, 400, %{error: Atom.to_string(reason)})
+    end
+  end
+
+  post "/api/v1/dogfooding/diagnostics" do
+    case DogfoodingHub.submit_diagnostic(DogfoodingHub, conn.body_params || %{}) do
+      {:ok, record} -> json_resp(conn, 201, %{diagnostic: record})
+    end
+  end
+
+  get "/api/v1/dogfooding/events/stream" do
+    conn = fetch_query_params(conn)
+    :ok = DogfoodingHub.subscribe(DogfoodingHub, self())
+
+    conn =
+      conn
+      |> put_resp_content_type("text/event-stream")
+      |> put_resp_header("cache-control", "no-cache")
+      |> put_resp_header("connection", "keep-alive")
+      |> send_chunked(200)
+
+    stream_dogfooding_sse(conn, parse_int(conn.query_params["frames"], 3))
+  end
+
+  # SDP проверяется внутри relay_sdp/3 через V57TrustGuard.verify_sdp_envelope/3
+  # (Ed25519 + TTL + anti-replay nonce). Клиент не передаёт время и ключ пира.
+  get "/api/v1/webrtc/rooms/:room_id/events" do
+    conn = fetch_query_params(conn)
+    room_id = conn.path_params["room_id"]
+    peer_id = to_string(Map.get(conn.query_params, "peer_id", ""))
+
+    case Base.decode64(to_string(Map.get(conn.query_params, "pub_key_b64", ""))) do
+      {:ok, pub_key} when byte_size(pub_key) == 32 ->
+        case WebRtcSignaling.join_room(WebRtcSignaling, room_id, peer_id, pub_key, self()) do
+          {:ok, info} ->
+            conn =
+              conn
+              |> put_resp_content_type("text/event-stream")
+              |> put_resp_header("cache-control", "no-cache")
+              |> put_resp_header("connection", "keep-alive")
+              |> send_chunked(200)
+
+            case chunk(conn, "event: room_joined\ndata: " <> Jason.encode!(info) <> "\n\n") do
+              {:ok, conn} -> stream_webrtc_sse(conn, parse_int(conn.query_params["frames"], 3))
+              {:error, _} -> conn
+            end
+
+          {:deny, reason} -> json_resp(conn, 403, %{error: Atom.to_string(reason)})
+          {:error, reason} -> json_resp(conn, 400, %{error: Atom.to_string(reason)})
+        end
+
+      _ ->
+        json_resp(conn, 400, %{error: "invalid_public_key"})
+    end
+  end
+
+  post "/api/v1/webrtc/rooms/:room_id/sdp/offer" do
+    v57_relay_sdp(conn, "offer")
+  end
+
+  post "/api/v1/webrtc/rooms/:room_id/sdp/answer" do
+    v57_relay_sdp(conn, "answer")
+  end
+
   match _ do
     send_resp(conn, 404, "Not found")
   end
@@ -1698,6 +1796,89 @@ defmodule FrontierDoc.Web.Router do
   defp normalize_actor_kind({:ai_agent, _role, _limit}), do: "ai_agent"
   defp normalize_actor_kind(other) when is_binary(other), do: other
   defp normalize_actor_kind(_), do: "human"
+
+  # v57: author_kind определяется только сервером из проверенного Bearer-токена
+  # (роль из токена), никогда не из тела JSON. Список ролей ИИ — конфигурация сервера.
+  defp v57_verified_auth(conn) do
+    role = conn.assigns[:authenticated_role]
+
+    if is_binary(role) and role in v57_ai_roles() do
+      %{role: role, actor_kind: :ai_agent}
+    else
+      %{role: to_string(role || "anonymous"), actor_kind: :human}
+    end
+  end
+
+  defp v57_ai_roles do
+    System.get_env("FRONTIERDOC_V57_AI_ROLES", "laplace,agent_zed,zed,droid")
+    |> String.split(",", trim: true)
+  end
+
+  defp v57_relay_sdp(conn, expected_type) do
+    envelope = conn.body_params || %{}
+
+    if to_string(Map.get(envelope, "sdp_type", "")) != expected_type do
+      json_resp(conn, 400, %{error: "sdp_type_mismatch", expected: expected_type})
+    else
+      envelope = Map.put(envelope, "room_id", conn.path_params["room_id"])
+
+      target =
+        case Map.get(envelope, "target_peer_id") do
+          nil -> :broadcast
+          "broadcast" -> :broadcast
+          other -> to_string(other)
+        end
+
+      case WebRtcSignaling.relay_sdp(WebRtcSignaling, envelope, target) do
+        {:ok, result} -> json_resp(conn, 200, result)
+        {:deny, reason} -> json_resp(conn, 403, %{error: Atom.to_string(reason)})
+      end
+    end
+  end
+
+  defp stream_dogfooding_sse(conn, 0), do: conn
+
+  defp stream_dogfooding_sse(conn, remaining) do
+    receive do
+      {:dogfooding_event, kind, payload} ->
+        frame =
+          "event: dogfooding\ndata: " <>
+            Jason.encode!(%{event: Atom.to_string(kind), payload: payload}) <> "\n\n"
+
+        case chunk(conn, frame) do
+          {:ok, conn} -> stream_dogfooding_sse(conn, remaining - 1)
+          {:error, _} -> conn
+        end
+    after
+      30_000 ->
+        case chunk(conn, ": keepalive\n\n") do
+          {:ok, conn} -> stream_dogfooding_sse(conn, remaining)
+          {:error, _} -> conn
+        end
+    end
+  end
+
+  defp stream_webrtc_sse(conn, 0), do: conn
+
+  defp stream_webrtc_sse(conn, remaining) do
+    receive do
+      {:webrtc_signal, kind, payload} ->
+        frame =
+          "event: webrtc_signal\ndata: " <>
+            Jason.encode!(%{event: Atom.to_string(kind), payload: payload}) <> "\n\n"
+
+        case chunk(conn, frame) do
+          {:ok, conn} -> stream_webrtc_sse(conn, remaining - 1)
+          {:error, _} -> conn
+        end
+    after
+      30_000 ->
+        case chunk(conn, ": keepalive\n\n") do
+          {:ok, conn} -> stream_webrtc_sse(conn, remaining)
+          {:error, _} -> conn
+        end
+    end
+  end
 
   defp json_resp(conn, status, data) do
     conn

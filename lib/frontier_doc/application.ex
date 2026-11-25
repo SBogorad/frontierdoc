@@ -59,6 +59,8 @@ defmodule FrontierDoc.Application do
       {PartitionSupervisor, child_spec: DynamicSupervisor, name: FrontierDoc.DocPartitionSupervisor},
       {DynamicSupervisor, strategy: :one_for_one, name: FrontierDoc.AgentSupervisor},
       {FrontierDoc.Dispatch.DocumentActor, []},
+      {FrontierDoc.DogfoodingHub, []},
+      {FrontierDoc.WebRtcSignaling, []},
       {Task, fn -> FrontierDoc.Dispatch.SeedDemo.seed!() end}
     ]
     |> then(fn children -> [postgres_pool_spec() | children] |> Enum.reject(&is_nil/1) end)
