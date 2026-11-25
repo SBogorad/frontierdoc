@@ -14,10 +14,10 @@
   "elixir_tests": 98,
   "mutation_score": "93/93",
   "lustre_bundle_bytes": 210604,
-  "built_at_utc": "2026-11-25T02:35:58Z",
+  "built_at_utc": "2026-11-25T02:45:06Z",
   "hash_algorithm": "sha256",
   "signer_id": "zed",
   "signature_alg": "ed25519",
   "accepted_by_human_owner": null,
-  "signature_b64": "/PFUT5WJsKp0Hx0OcMRL5fJGYz+o375A7CEhcJvwg+lL6FYQ7jyodT18hp8iSA/vZiKpJgKBy9E56/vFJ+3UDw=="
+  "signature_b64": "q2kNJocZyaPtRmWaGsmvCESzjBkD93jHgw0Bai7EPf21uN0kGvTfLJ9DGLS+eonyz9hEcGN6NQnzzOTuf8qTCQ=="
 }
