@@ -9,7 +9,7 @@ description: "Артефакты FrontierDoc: версии, размеры, SHA-
 
 ## Текущий релиз
 
-**v56.0.0** — VPS-патч Orca и пакет «Эгиды» r2: `/app` отдаёт `Content-Type: text/html`, отсутствующий `/app/static/*` даёт 404 вместо 500, `priv/ui/*.js` гарантированно включены в `mix release`, Docker собран из коробки (VERSION, pinned Hex/rebar3 с SHA-512+SHA-256, `ERL_FLAGS="+S 1:1"`). Подключены HTTP-ручки `/api/v1/potential/{evaluate,recommend,fairness}`, офлайн Potential Guard, панель «Мой день без рутины» и симулятор масштаба до 700 тыс. сотрудников («Архимед»), математический балансировщик нагрузки и 8 теорем WorkloadBalanceInvariants WB-01..WB-08 («Лаплас»). Родитель аттестации — архив v55.2.1 `883f89facd132a360b271c230ee17c3691750fa604905e9074606a528d71cc3e`. Слой I заморожен (32 / 109 / 33 / 93).
+**v56.0.0** — VPS-патч Orca и пакет «Эгиды» r2: `/app` отдаёт `Content-Type: text/html`, отсутствующий `/app/static/*` даёт 404 вместо 500, `priv/ui/*.js` гарантированно включены в `mix release`, Docker собран из коробки (VERSION, pinned Hex/rebar3 с SHA-512+SHA-256, `ERL_FLAGS="+S 1:1"`); `priv/ui/app.js` собирается из `ui/` прямо в образе через зафиксированный Bun 1.4.2, поэтому чистый `git clone && docker compose up -d --build` сразу отдаёт рабочий `/app`. Подключены HTTP-ручки `/api/v1/potential/{evaluate,recommend,fairness}`, офлайн Potential Guard, панель «Мой день без рутины» и симулятор масштаба до 700 тыс. сотрудников («Архимед»), математический балансировщик нагрузки и 8 теорем WorkloadBalanceInvariants WB-01..WB-08 («Лаплас»). Родитель аттестации — архив v55.2.1 `883f89facd132a360b271c230ee17c3691750fa604905e9074606a528d71cc3e`. Слой I заморожен (32 / 109 / 33 / 93).
 
 | Артефакт | Размер | SHA-256 |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ description: "Артефакты FrontierDoc: версии, размеры, SHA-
 2. **Сверьте SHA-256** с файлом `.sha256` и таблицей выше:
 
 ```sh
-sha256sum frontier_doc_open_enterprise_v55_2_1_russian_ui.zip
+sha256sum frontier_doc_open_enterprise_v56_0_0_russian_ui.zip
 sha256sum frontierdoc-offline-v56.0.0.apk
 ```
 
