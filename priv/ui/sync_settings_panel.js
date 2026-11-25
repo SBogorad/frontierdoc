@@ -109,7 +109,7 @@
         const resp = await fetch("/api/sync/flush", { method: "POST" });
         const data = await resp.json();
         msgEl.style.color = "#065f46";
-        msgEl.textContent = "Очередь проверена: отправлено " + (data.sent ?? 0) + ", в ожидании " + (data.pending ?? 0) + ".";
+        msgEl.textContent = "Очередь проверена: доставлено " + (data.delivered ?? 0) + ", неудач " + (data.failed ?? 0) + ".";
       } catch (err) {
         msgEl.style.color = "#991b1b";
         msgEl.textContent = "Не удалось отправить очередь: " + String(err);

@@ -11,18 +11,18 @@ description: "Реестр основных документов FrontierDoc: с
 
 | Документ | О чём |
 | --- | --- |
-| [SPEC.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v54.2.0/SPEC.md) | Единая спецификация: концепция, контуры ответственности, функциональные требования к СЭД и BPMS |
-| [AGENTS.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v54.2.0/AGENTS.md) | Протокол автономной сборки и доработки проекта для ИИ-агентов: команды, проверки, запреты |
-| [f3.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v54.2.0/f3.md) | Пользовательские истории и требования, собранные из практики внедрения СЭД |
+| [SPEC.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v55.2.1/SPEC.md) | Единая спецификация: концепция, контуры ответственности, функциональные требования к СЭД и BPMS |
+| [AGENTS.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v55.2.1/AGENTS.md) | Протокол автономной сборки и доработки проекта для ИИ-агентов: команды, проверки, запреты |
+| [f3.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v55.2.1/f3.md) | Пользовательские истории и требования, собранные из практики внедрения СЭД |
 
 ## Проверка продукта
 
 | Документ | О чём |
 | --- | --- |
-| [DEMO_TESTING_GUIDE.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v54.2.0/DEMO_TESTING_GUIDE.md) | Быстрый локальный тест-драйв рабочего места на демо-данных |
-| [manual_test_scenario_v53.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v54.2.0/docs/manual_test_scenario_v53.md) | Сценарий ручной проверки v53.0.0: рабочее место и PWA |
-| [manual_test_scenario_v53_2.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v54.2.0/docs/manual_test_scenario_v53_2.md) | Сценарий проверки v53.2.2: автономный клиент, установка APK, офлайн-шлюз проверок, самопроверка |
-| [manual_test_scenario_v53_3.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v54.2.0/docs/manual_test_scenario_v53_3.md) | Сценарий проверки v53.3.2: три стадии приёмки, тело офлайн-документа, запуск без сети, геометрия и самопроверка |
+| [DEMO_TESTING_GUIDE.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v55.2.1/DEMO_TESTING_GUIDE.md) | Быстрый локальный тест-драйв рабочего места на демо-данных |
+| [manual_test_scenario_v53.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v55.2.1/docs/manual_test_scenario_v53.md) | Сценарий ручной проверки v53.0.0: рабочее место и PWA |
+| [manual_test_scenario_v53_2.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v55.2.1/docs/manual_test_scenario_v53_2.md) | Сценарий проверки v53.2.2: автономный клиент, установка APK, офлайн-шлюз проверок, самопроверка |
+| [manual_test_scenario_v53_3.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v55.2.1/docs/manual_test_scenario_v53_3.md) | Сценарий проверки v53.3.2: три стадии приёмки, тело офлайн-документа, запуск без сети, геометрия и самопроверка |
 
 ## Что публикуется на сайте
 
@@ -36,12 +36,12 @@ description: "Реестр основных документов FrontierDoc: с
 
 | Документ | О чём |
 | --- | --- |
-| [V54_2_OFFLINE_SYNC_AND_AUTH.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v54.2.0/docs/V54_2_OFFLINE_SYNC_AND_AUTH.md) | Офлайн-очередь с автосинхронизацией и проверка роли сервером |
-| [README.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v54.2.0/README.md) | Обзор, состав репозитория, быстрый старт, статус |
-| [CONTRIBUTING.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v54.2.0/CONTRIBUTING.md) | Правила участия: ветки, коммиты, обязательные проверки, заморозка ядра |
-| [SECURITY.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v54.2.0/SECURITY.md) | Политика безопасности, известные ограничения, порядок сообщений |
-| [ADR-0007](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v54.2.0/docs/ADR/0007-public-development-mit.md) | Решение о публичной разработке под лицензией MIT |
-| [LICENSE](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v54.2.0/LICENSE) | Лицензия MIT |
+| [V54_2_OFFLINE_SYNC_AND_AUTH.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v55.2.1/docs/V54_2_OFFLINE_SYNC_AND_AUTH.md) | Офлайн-очередь с автосинхронизацией и проверка роли сервером |
+| [README.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v55.2.1/README.md) | Обзор, состав репозитория, быстрый старт, статус |
+| [CONTRIBUTING.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v55.2.1/CONTRIBUTING.md) | Правила участия: ветки, коммиты, обязательные проверки, заморозка ядра |
+| [SECURITY.md](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v55.2.1/SECURITY.md) | Политика безопасности, известные ограничения, порядок сообщений |
+| [ADR-0007](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v55.2.1/docs/ADR/0007-public-development-mit.md) | Решение о публичной разработке под лицензией MIT |
+| [LICENSE](https://gitverse.ru/Bogorad/frontierdoc/blob/release/v55.2.1/LICENSE) | Лицензия MIT |
 
 ## Принципы работы с документами
 

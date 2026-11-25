@@ -38,6 +38,11 @@ def collect_files() -> list[tuple[Path, str]]:
         path = ROOT / name
         if path.is_file():
             entries[name] = path
+    # Витрина проверяется в распакованном архиве (site_parity), поэтому site/
+    # включается в ZIP, хотя и не входит в tree_sha256.
+    for path in sorted((ROOT / "site").rglob("*")):
+        if path.is_file() and "__pycache__" not in path.parts:
+            entries[path.relative_to(ROOT).as_posix()] = path
     return [(entries[rel], rel) for rel in sorted(entries)]
 
 
