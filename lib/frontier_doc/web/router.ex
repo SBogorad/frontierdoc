@@ -630,7 +630,9 @@ defmodule FrontierDoc.Web.Router do
 
   # ─── Lustre-клиент (v49): сборка ui/ отдаётся как SPA ───
   get "/app" do
-    send_file(conn, 200, ui_dist_path("app.html"))
+    conn
+    |> put_resp_content_type("text/html")
+    |> send_file(200, ui_dist_path("app.html"))
   end
 
   # PWA Service Worker (v52.4.0): строгий Content-Type и scope-заголовок.
@@ -647,10 +649,18 @@ defmodule FrontierDoc.Web.Router do
     path = ui_dist_path(Path.join(segments))
 
     # Браузер требует строгий MIME для ES-модулей: .mjs без content-type не грузится.
-    conn
-    |> put_resp_content_type(mime_for(path))
-    |> send_file(200, path)
+    if File.regular?(path) do
+      conn
+      |> put_resp_content_type(mime_for(path))
+      |> send_file(200, path)
+    else
+      conn
+      |> put_resp_content_type("text/plain; charset=utf-8")
+      |> send_resp(404, "Not Found")
+    end
   end
+
+  forward "/api/v1/potential", to: FrontierDoc.Web.PotentialGuardRouter
 
   get "/api/state" do
     docs = DocumentActor.list_all_documents()

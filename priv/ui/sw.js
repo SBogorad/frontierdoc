@@ -3,7 +3,7 @@
  * с откатом на кэшированную оболочку, API-снимки — Network-First с откатом
  * на кэш и маркером X-Frontier-Offline-Cache: 1 (ATK-08: только обезличенные
  * агрегаты /api/state, /api/meetings, /api/vacations). */
-const CACHE = "frontierdoc-pwa-v55.2.1";
+const CACHE = "frontierdoc-pwa-v56.0.0";
 
 const PRECACHE = [
   "/app",

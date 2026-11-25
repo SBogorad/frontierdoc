@@ -9,14 +9,14 @@ description: "Артефакты FrontierDoc: версии, размеры, SHA-
 
 ## Текущий релиз
 
-**v55.2.1** — патч витрины и CI после ревью «Эгиды» №148. Перенесена рабочая инструкция «Как скачать и проверить», workflow `.github/workflows/ci.yml` переведён на `mise` с обязательной проверкой опубликованных SHA-512 и SHA-256 архивов Hex и rebar3, исправлен учёт доставки в панели синхронизации. Опубликованные артефакты v55.2.0 не пересобирались; Слой I заморожен (32 / 109 / 33 / 93).
+**v56.0.0** — VPS-патч Orca и пакет «Эгиды» r2: `/app` отдаёт `Content-Type: text/html`, отсутствующий `/app/static/*` даёт 404 вместо 500, `priv/ui/*.js` гарантированно включены в `mix release`, Docker собран из коробки (VERSION, pinned Hex/rebar3 с SHA-512+SHA-256, `ERL_FLAGS="+S 1:1"`). Подключены HTTP-ручки `/api/v1/potential/{evaluate,recommend,fairness}` и офлайн Potential Guard. Родитель аттестации — архив v55.2.1 `883f89facd132a360b271c230ee17c3691750fa604905e9074606a528d71cc3e`. Слой I заморожен (32 / 109 / 33 / 93).
 
 | Артефакт | Размер | SHA-256 |
 | --- | --- | --- |
 | ZIP-архив исходников | см. файл `.sha256` рядом с архивом | контрольная сумма в sidecar |
-| APK для Android | 3590859 Б | `0b7bc30fd3cc6f26e17b37ba9ccdd801382db301d3f4e7ad403c00662c3c8df3` |
+| APK для Android | 3460764 Б | `5ec6861aa2aae28b1f9a495e9f400ecf0f57790436c3b9e39ec5848066931bde` |
 
-Версия приложения: `versionCode` 55210. Родитель аттестации — архив v55.2.0 `476273a13022e714f50fc4c8837b3179f331753bb6c249472477d4034cff3fa1`. SHA-256 ZIP публикуется отдельным файлом `.sha256`, чтобы хеш архива нельзя было испортить самоссылкой внутри архива.
+Версия приложения: `versionCode` 56000. SHA-256 ZIP публикуется отдельным файлом `.sha256`, чтобы хеш архива нельзя было испортить самоссылкой внутри архива.
 
 ## Как скачать и проверить
 
@@ -27,20 +27,20 @@ description: "Артефакты FrontierDoc: версии, размеры, SHA-
 
 ```sh
 sha256sum frontier_doc_open_enterprise_v55_2_1_russian_ui.zip
-sha256sum frontierdoc-offline-v55.2.1.apk
+sha256sum frontierdoc-offline-v56.0.0.apk
 ```
 
-3. **Проверьте `versionCode` APK.** Для v55.2.1 ожидается `55210`:
+3. **Проверьте `versionCode` APK.** Для v56.0.0 ожидается `56000`:
 
 ```sh
-aapt dump badging frontierdoc-offline-v55.2.1.apk | head -1
+aapt dump badging frontierdoc-offline-v56.0.0.apk | head -1
 ```
 
-4. **Проверьте аттестацию** — подпись Ed25519, дерево исходников и родителя v55.2.0:
+4. **Проверьте аттестацию** — подпись Ed25519, дерево исходников и родителя v55.2.1:
 
 ```sh
 unzip -o build_attestation.json -d attestation_check
-python3 scripts/verify_attestation.py --expected-parent-sha256 476273a13022e714f50fc4c8837b3179f331753bb6c249472477d4034cff3fa1
+python3 scripts/verify_attestation.py --expected-parent-sha256 883f89facd132a360b271c230ee17c3691750fa604905e9074606a528d71cc3e
 ```
 
 Ожидаемый вывод — `ATTESTATION_OK`. Негативные тесты в репозитории проверяют отклонение подмены полей и неверной подписи.
