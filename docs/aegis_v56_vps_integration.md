@@ -20,3 +20,7 @@
    - После выката `v56.0.0`:
      `python3 scripts/orca_vps_smoke_v56.py --base-url http://127.0.0.1:4000 --stage v56 --token "$TOKEN"`
 6. `scripts/check_privacy_whitelist.py` — автономный шлюз проверки белого списка полей профиля (`PRIVACY_WHITELIST_GATE_OK 2/2`).
+
+## Чистая сборка на VPS (fix empty `/app`, уточнение Orca)
+
+`priv/ui/app.js` намеренно не хранится в git (огромный сгенерированный бандл). Раньше Docker-образ проверял наличие готового файла, но не создавал его, поэтому `git clone && docker compose up -d --build` отдавал `/app` с 500 на `/app/static/app.js`. Теперь `Dockerfile` собирает Lustre UI из `ui/` directly: фиксированный Bun 1.4.2 (musl, SHA-512 + SHA-256), `gleam build --target javascript` и `bun build ... --outfile=../../../../priv/ui/app.js`. Проверено на чистом `git archive HEAD` без `priv/ui/app.js`: `docker build --no-cache` зелёный, живой контейнер отдаёт `/app` (`text/html`), `/app/static/app.js` (`text/javascript`, 200, sha256 `8ebf777a…`) и 404 для отсутствующего ассета.

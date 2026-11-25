@@ -1,7 +1,7 @@
 # Multi-stage production & demo container for FrontierDoc v51.1+ (Elixir 1.18.2 + Erlang/OTP 27 + Gleam 1.19.2)
 FROM hexpm/elixir:1.18.2-erlang-27.2-alpine-3.21.2 AS builder
 
-RUN apk add --no-cache git curl bash python3 tar xz build-base
+RUN apk add --no-cache git curl bash python3 tar xz unzip build-base
 
 # Install Gleam 1.19.2 static binary
 RUN curl -fsSL https://github.com/gleam-lang/gleam/releases/download/v1.19.2/gleam-v1.19.2-x86_64-unknown-linux-musl.tar.gz \
@@ -37,6 +37,22 @@ COPY test ./test
 COPY scripts ./scripts
 COPY formal ./formal
 COPY SPEC.md AGENTS.md ./
+
+# Lustre UI: priv/ui/app.js собирается из ui/ во время чистого docker build,
+# чтобы git clone + docker compose up -d --build сразу отдавал рабочий /app.
+# Bun 1.4.2 (musl) зафиксирован по SHA-512 и SHA-256 официального релиза.
+RUN set -eux; \
+    [ "$(uname -m)" = x86_64 ] || { echo 'UI build: unsupported arch'; exit 1; }; \
+    curl -fsSL -m 180 https://github.com/oven-sh/bun/releases/download/bun-v1.4.2/bun-linux-x64-musl.zip -o /tmp/bun.zip; \
+    echo '4835eca59d6da70f4674f5642f6e459dcadab773695b2ed9922d131057989742  /tmp/bun.zip' | sha256sum -c -; \
+    echo 'b10c1263b56cbf8fb242ad0727bc92f84d445a0ec18892509da7e132b3150fb85e0df981501aabaea11555e758e6cc31aacc878915cc72813fb82d473322d2d2  /tmp/bun.zip' | sha512sum -c -; \
+    unzip -q /tmp/bun.zip -d /tmp/bun; \
+    install -m 0755 /tmp/bun/bun-linux-x64-musl/bun /usr/local/bin/bun; \
+    bun --version; \
+    (cd ui && gleam build --target javascript); \
+    (cd ui/build/dev/javascript && \
+      bun build frontier_ui/frontier_ui.mjs \
+        --outfile=../../../../priv/ui/app.js --target=browser --minify)
 
 RUN ERL_FLAGS="+S 1:1" gleam build --target erlang && \
     ERL_FLAGS="+S 1:1" mix compile --warnings-as-errors && \
