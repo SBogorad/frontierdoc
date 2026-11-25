@@ -125,9 +125,11 @@ node scripts/test_v57_trust_guard.mjs
 node scripts/test_v57_dogfooding_webrtc.mjs
 node scripts/test_meeting_cycle.mjs
 node scripts/test_k6_load_kit.mjs
+python3 scripts/verify_pre_meeting_analyzer.py
 if command -v lake >/dev/null 2>&1; then
   echo "[STEP 6.2.3/6] LEAN4_COMPANION_SIGNALING_7_OF_7"
   lake build SignalingAndDogfoodingInvariants
+  lake build PreMeetingInvariants
 fi
 python3 scripts/check_privacy_whitelist.py --self-test
 python3 scripts/orca_vps_smoke_v56.py --self-test

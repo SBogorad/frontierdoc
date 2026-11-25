@@ -49,6 +49,31 @@ defmodule FrontierDoc.DispatchTest do
     assert {:ok, 2} = DocumentActor.verify_audit_chain(pid)
   end
 
+  test "chain checkpoint advances across calls", %{server: pid} do
+    mandate = %{mandate_id: "DIPLOMA-CHAIN-1", signer_name: "Tester", role: :consul_imperator,
+      home_unit: :rome_h_q, actor_kind: :human, evectio_valid: true}
+    doc = %{doc_id: "DOC-CHAIN-1", title: "Циркуляр о проверке инкрементальной цепочки аудита",
+      amount_sesterces: 10,
+      payload: %{type: :cui_capacity, corridor: "Roma", util_pct: 50, headway_min: 5}}
+
+    assert {:ok, _} = DocumentActor.sign_and_broadcast(pid, mandate, doc, ["PROV-GALLIA"])
+    assert {:ok, 1} = DocumentActor.verify_audit_chain(pid)
+    assert {:ok, 1} = DocumentActor.verify_audit_chain(pid)
+
+    assert {:ok, _} = DocumentActor.acknowledge_receipt(pid, "DOC-CHAIN-1", "PROV-GALLIA", "Tester", :acknowledged, "ok")
+    assert {:ok, 2} = DocumentActor.verify_audit_chain(pid)
+    assert {:ok, 2} = DocumentActor.verify_audit_chain(pid)
+  end
+
+  test "chain corruption stays sticky", %{server: pid} do
+    :sys.replace_state(pid, fn state ->
+      %{state | chain_check: %{verified_seq: 0, verified_hash: "0000", status: :corrupted}}
+    end)
+
+    assert {:corrupted, 0} = DocumentActor.verify_audit_chain(pid)
+    assert {:corrupted, 0} = DocumentActor.verify_audit_chain(pid)
+  end
+
   test "Топологический контроль блокирует отправку в Испанию (PROV-HISPANIA) без транзитной Галлии (PROV-GALLIA)", %{server: pid} do
     caesar_mandate = %{
       mandate_id: "DIPLOMA-CAESAR-709",

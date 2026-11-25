@@ -715,7 +715,7 @@ defmodule FrontierDoc.Web.Router do
 
     # v53.0.0 / T-01: пассивные телеметрические хуки. Никаких новых кнопок и ПДн —
     # только обезличенные агрегаты BEAM и счётчики резолюций из реестра актора.
-    compute = beam_compute_telemetry()
+    compute = beam_compute_telemetry(audit_events)
     resolutions = resolution_telemetry(documents)
     nlvk_ok = FrontierDoc.Legal.NlvkValidityWatchdog.registry_ok?()
 
@@ -1626,7 +1626,7 @@ defmodule FrontierDoc.Web.Router do
 
   # ─── v53.0.0, T-01: честные пассивные счётчики (без фальшивых нулей) ───
 
-  defp beam_compute_telemetry do
+  defp beam_compute_telemetry(audit_events) do
     active = :erlang.system_info(:process_count)
 
     queue_depth_max =
@@ -1641,17 +1641,17 @@ defmodule FrontierDoc.Web.Router do
     %{
       mode: "passive_v53",
       active_actors: active,
-      turnstile_p99_ms: audit_interval_p99_ms(),
+      turnstile_p99_ms: audit_interval_p99_ms(audit_events),
       queue_depth_max: queue_depth_max
     }
   end
 
   # Реальная evaluates-метрика: P99 интервалов между последовательными записями
   # аудита (Turntile). Если событий меньше двух — честный 0.0.
-  defp audit_interval_p99_ms do
+  defp audit_interval_p99_ms(audit_events) do
     stamps =
-      DocumentActor.list_audit_log()
-      |> Enum.map(&Map.get(&1, :timestamp_ms))
+      audit_events
+      |> Enum.map(&Map.get(&1, :ts_ms))
       |> Enum.filter(&is_integer/1)
       |> Enum.sort()
 

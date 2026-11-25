@@ -32,6 +32,7 @@ INCLUDED_TOP = frozenset(
         "VERSION",
         "f3.md", "mix.exs", "mix.lock", "manifest.toml", "mise.toml",
         "gleam.toml", "Dockerfile", "docker-compose.yml", "Makefile",
+        "lakefile.lean", "lean-toolchain", "loadtest",
     }
 )
 

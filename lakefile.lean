@@ -26,3 +26,8 @@ lean_lib WorkloadBalanceInvariants where
 lean_lib SignalingAndDogfoodingInvariants where
   srcDir := "formal"
   roots := #[`SignalingAndDogfoodingInvariants]
+
+-- Companion-пакет движка «Нулевое совещание» v58.0.0, отдельный счётчик 7/7.
+lean_lib PreMeetingInvariants where
+  srcDir := "formal"
+  roots := #[`PreMeetingInvariants]

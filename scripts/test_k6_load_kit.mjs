@@ -87,4 +87,4 @@ test("6. Clean-Room MIT hygiene (0 banned words across all kit files)", () => {
   }
 });
 
-console.log(`K6_LOAD_KIT_TEST_OK ${passed}/${passed} version=57.2.0`);
+console.log(`K6_LOAD_KIT_TEST_OK ${passed}/${passed} version=58.0.0`);

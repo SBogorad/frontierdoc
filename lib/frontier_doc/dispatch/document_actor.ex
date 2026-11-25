@@ -14,6 +14,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   alias FrontierDoc.Storage.StorageEngine
 
   @genesis_hash "0000000000000000000000000000000000000000000000000000000000000000"
+  @chain_check_genesis %{verified_seq: 0, verified_hash: @genesis_hash, status: :ok}
   @ets_table :frontier_doc_registry
 
   def start_link(opts \\ []) do
@@ -101,7 +102,9 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
       case maybe_restore_from_snapshot(snapshot_path) do
         {:ok, restored} ->
           sync_all_ets(restored.documents)
-          Map.put(restored, :snapshot_path, snapshot_path)
+          restored
+          |> Map.put(:snapshot_path, snapshot_path)
+          |> seed_chain_check()
 
         :none ->
           %{
@@ -109,7 +112,8 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
             audit_log: [],
             last_hash: @genesis_hash,
             seq: 0,
-            snapshot_path: snapshot_path
+            snapshot_path: snapshot_path,
+            chain_check: @chain_check_genesis
           }
       end
 
@@ -308,21 +312,8 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
 
   @impl true
   def handle_call(:verify_audit_chain, _from, state) do
-    entries = Enum.reverse(state.audit_log)
-
-    valid? =
-      entries
-      |> Enum.reduce_while(@genesis_hash, fn entry, expected_prev ->
-        recomputed = compute_entry_hash(entry.seq, expected_prev, entry.event, entry.doc_id, entry.actor, entry.details)
-
-        if entry.prev_hash == expected_prev and entry.entry_hash == recomputed do
-          {:cont, entry.entry_hash}
-        else
-          {:halt, :corrupted}
-        end
-      end) != :corrupted
-
-    {:reply, {if(valid?, do: :ok, else: :corrupted), length(entries)}, state}
+    {verdict, check} = verify_log_since(state, Map.get(state, :chain_check, @chain_check_genesis))
+    {:reply, {verdict, state.seq}, %{state | chain_check: check}}
   end
 
   @impl true
@@ -337,11 +328,40 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
         audit_log: [],
         last_hash: @genesis_hash,
         seq: 0,
-        snapshot_path: Map.get(state, :snapshot_path)
+        snapshot_path: Map.get(state, :snapshot_path),
+        chain_check: @chain_check_genesis
       }
       |> persist_state_snapshot()
 
     {:reply, :ok, clean_state}
+  end
+
+  # Инкрементальная проверка хеш-цепочки: уже подтверждённый префикс не пересчитывается
+  # на каждом /api/state. Контрольная точка живёт только в состоянии актора и не
+  # попадает в снапшот — после рестарта префикс проверяется заново.
+  defp seed_chain_check(state) do
+    {_verdict, check} = verify_log_since(state, @chain_check_genesis)
+    Map.put(state, :chain_check, check)
+  end
+
+  defp verify_log_since(_state, %{status: :corrupted} = check), do: {:corrupted, check}
+
+  defp verify_log_since(state, check) do
+    pending = state.audit_log |> Enum.take(max(0, state.seq - check.verified_seq)) |> Enum.reverse()
+
+    check =
+      Enum.reduce_while(pending, check, fn entry, acc ->
+        recomputed = compute_entry_hash(entry.seq, acc.verified_hash, entry.event, entry.doc_id, entry.actor, entry.details)
+
+        if entry.seq == acc.verified_seq + 1 and entry.prev_hash == acc.verified_hash and
+             entry.entry_hash == recomputed do
+          {:cont, %{acc | verified_seq: entry.seq, verified_hash: entry.entry_hash}}
+        else
+          {:halt, %{acc | status: :corrupted}}
+        end
+      end)
+
+    {if(check.status == :corrupted, do: :corrupted, else: :ok), check}
   end
 
   defp cascade_suspend_children(docs_map, parent_ids, acc_suspended) do
