@@ -19,10 +19,11 @@ defmodule FrontierDoc.Web.IdempotencyPlugTest do
 
   setup do
     IdempotencyPlug.clear_cache()
-    {:ok, _pid} = Agent.start_link(fn -> 0 end, name: :idemp_test_counter)
-    on_exit(fn ->
-      if Process.whereis(:idemp_test_counter), do: Agent.stop(:idemp_test_counter)
-    end)
+    start_supervised!(%{
+      id: :idemp_test_counter,
+      start: {Agent, :start_link, [fn -> 0 end, [name: :idemp_test_counter]]}
+    })
+
     :ok
   end
 
