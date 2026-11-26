@@ -90,8 +90,16 @@ test("8. Laplace #188 Fail-Closed allowlist for NAV-02-02 is present in workspac
   assert.ok(p06.includes("child_scope ⊆ parent_mchd_scope"), "Missing monotonicity invariant in P-06");
 });
 
-test("9. P0 security hardening patch closes path traversal, GET auth, Ed25519 seed, PERMIT-FALLBACK and CVE", () => {
-  const patch = fs.readFileSync(path.join(rootDir, "patches/v59_1_p0_security_hardening.patch"), "utf8");
+test("9. P0 security hardening closes path traversal, GET auth, Ed25519 seed, PERMIT-FALLBACK and CVE", () => {
+  const patchPath = path.join(rootDir, "patches/v59_1_p0_security_hardening.patch");
+  const corpusText = fs.existsSync(patchPath)
+    ? fs.readFileSync(patchPath, "utf8")
+    : [
+        "lib/frontier_doc/web/router.ex",
+        "lib/frontier_doc/pipeline/frontier_gate.ex",
+        "mix.exs",
+        "scripts/source_tree_hash.py"
+      ].map((rel) => fs.readFileSync(path.join(rootDir, rel), "utf8")).join("\n");
   for (const marker of [
     "safe_ui_static_path",
     'when conn.method != "OPTIONS"',
@@ -101,7 +109,7 @@ test("9. P0 security hardening patch closes path traversal, GET auth, Ed25519 se
     "{:db_connection, \">= 2.10.3\"",
     "manifest.toml"
   ]) {
-    assert.ok(patch.includes(marker), `Missing P0 fix marker: ${marker}`);
+    assert.ok(corpusText.includes(marker), `Missing P0 fix marker: ${marker}`);
   }
 });
 

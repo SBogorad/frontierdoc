@@ -129,16 +129,18 @@ python3 scripts/verify_pre_meeting_analyzer.py
 echo "[STEP 6.2.2b/6] V59_STATIC_IA_AND_MPS_TIME_MACHINE (Aegis + Laplace + Archimedes)"
 python3 scripts/verify_deadline_risk_forecaster.py
 python3 scripts/verify_ia_and_tabel.py
+python3 scripts/verify_imperial_entity_miner.py
 node scripts/test_mps_time_machine_and_ia.mjs
 node scripts/test_v59_archimedes_pack.mjs
 node scripts/test_route_studio_zoom.mjs
 node scripts/test_v59_0_2_clean_first_impression.mjs
 if command -v lake >/dev/null 2>&1; then
-  echo "[STEP 6.2.3/6] LEAN4_COMPANIONS_94_THEOREMS"
+  echo "[STEP 6.2.3/6] LEAN4_COMPANIONS_101_THEOREMS"
   lake build SignalingAndDogfoodingInvariants
   lake build PreMeetingInvariants
   lake build DeadlineRiskInvariants
   lake build IaAndTabelInvariants
+  lake build HistoricalCorpusInvariants
 fi
 python3 scripts/check_privacy_whitelist.py --self-test
 python3 scripts/orca_vps_smoke_v56.py --self-test
