@@ -328,6 +328,29 @@ def check_iatabel_companion() -> list[str]:
     return errors
 
 
+
+def check_historical_corpus_companion() -> list[str]:
+    """v60: отдельный companion-счётчик 7/7 исторического корпуса ПСЗРИ/МПС."""
+    errors = []
+    path = ROOT / "formal" / "HistoricalCorpusInvariants.lean"
+    if not path.exists():
+        return ["[V60-COMPANION-MISSING] Нет formal/HistoricalCorpusInvariants.lean"]
+
+    text = path.read_text(encoding="utf-8")
+    stripped = re.sub(r"/\-.*?\-/", "", text, flags=re.DOTALL)
+    stripped = re.sub(r"--[^\n]*", "", stripped)
+    theorems = re.findall(r"^\s*theorem\s+[a-zA-Z0-9_]+", stripped, re.M)
+    if len(theorems) != 7:
+        errors.append(f"[V60-COMPANION-COUNT] Ожидалось 7 теорем HC-01..HC-07, найдено: {len(theorems)}")
+    for forbidden in ("sorry", "axiom", "native_decide", "admit"):
+        if re.search(r"\b" + forbidden + r"\b", stripped):
+            errors.append(f"[V60-COMPANION-{forbidden.upper()}] Запрещённый примитив в компаньоне HistoricalCorpus")
+    lake = (ROOT / "lakefile.lean").read_text(encoding="utf-8")
+    if "lean_lib HistoricalCorpusInvariants where" not in lake:
+        errors.append("[V60-LEAN-TARGET] Нет цели HistoricalCorpusInvariants в lakefile.lean")
+    return errors
+
+
 def main() -> int:
     all_errors = (
         check_gleam_local_imports_exist()
@@ -345,6 +368,7 @@ def main() -> int:
         + check_premeeting_companion()
         + check_deadline_risk_companion()
         + check_iatabel_companion()
+        + check_historical_corpus_companion()
     )
 
     if all_errors:
@@ -353,7 +377,7 @@ def main() -> int:
             print("  -", e)
         return 1
 
-    print("✅ V57/V58/V59 COMPANIONS OK: SignalingDogfooding 7/7, PreMeeting 7/7, DeadlineRisk 7/7, IaAndTabel 10/10 (отдельно от core 33/33)")
+    print("✅ V57/V58/V59/V60 COMPANIONS OK: SignalingDogfooding 7/7, PreMeeting 7/7, DeadlineRisk 7/7, IaAndTabel 10/10, HistoricalCorpus 7/7 (итого 101, отдельно от core 33/33)")
     version = (Path(__file__).resolve().parent.parent / "VERSION").read_text(encoding="utf-8").strip()
     print(f"✅ DOCS-AS-CODE PARITY OK (v{version}): Все 32 модуля Фронтира, 109 шифров (включая 20-летнюю базу OAIS/Bitemporal и UI-ATTN-*), 33 теоремы Lean 4 (0 sorry, 0 axiom, 0 native_decide), 93 мутации, AST-импорты тестов и Elixir FFI синхронизированы.")
     return 0

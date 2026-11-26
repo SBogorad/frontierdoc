@@ -41,3 +41,8 @@ lean_lib DeadlineRiskInvariants where
 lean_lib IaAndTabelInvariants where
   srcDir := "formal"
   roots := #[`IaAndTabelInvariants]
+
+-- Companion-пакет исторического корпуса ПСЗРИ/МПС v60.0.0, отдельный счётчик 7/7.
+lean_lib HistoricalCorpusInvariants where
+  srcDir := "formal"
+  roots := #[`HistoricalCorpusInvariants]
