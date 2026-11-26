@@ -43,7 +43,7 @@
 
   function mountPanel() {
     if (typeof document === "undefined") return;
-    const aside = document.querySelector("aside.aside");
+    const aside = document.querySelector("#fd-aside-tech") || document.querySelector("aside.aside");
     if (!aside || document.getElementById("frontier-sync-settings")) return;
 
     const current = readSyncSettings(window.localStorage);

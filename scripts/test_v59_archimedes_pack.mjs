@@ -62,7 +62,7 @@ test("4. workspace_ia_nav.js and mps_time_machine_player.js pass vm.Script synta
 
 test("5. workspace_ia_nav.js matches all 4 root IDs, persistent sidebar and Q-03/Q-04/Q-07 rules", () => {
   const code = fs.readFileSync(path.join(rootDir, "priv/ui/workspace_ia_nav.js"), "utf8");
-  for (const id of ["NAV-01", "NAV-02", "NAV-03", "NAV-04", "NAV-02-02", "1.0-static", "STATIC_ONLY", "side_menu_persistent: true", "fd-ia-has-sidebar"]) {
+  for (const id of ["NAV-01", "NAV-02", "NAV-03", "NAV-04", "NAV-02-02", "1.0-static", "STATIC_ONLY", "side_menu_persistent: true", "data-ia-action"]) {
     assert.ok(code.includes(id), `Missing ${id} in workspace_ia_nav.js`);
   }
 });
@@ -76,7 +76,7 @@ test("6. RoleExpectation advisory highlighting matches Letter 31 §5 (operationa
 
 test("7. NAV-01-03 Forecast is decoupled from MPS Time Machine player", () => {
   const code = fs.readFileSync(path.join(rootDir, "priv/ui/workspace_ia_nav.js"), "utf8");
-  assert.ok(!code.includes("FrontierMpsPlayer.open()"), "NAV-01-03 must not hijack MPS player");
+  assert.ok(code.includes('if (action === "forecast")') && code.includes("showForecastNotice()"), "NAV-01-03 must route to showForecastNotice");
   assert.ok(code.includes('confidence: "hypothesis"'), "NAV-01-03 must retain hypothesis marker");
 });
 

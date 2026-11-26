@@ -310,7 +310,7 @@
   }
 
   function ensurePanel() {
-    var aside = q("aside.aside");
+    var aside = q("#fd-aside-tech") || q("aside.aside");
     if (!aside || q("#" + PANEL_ID)) return;
     var panel = document.createElement("section");
     panel.id = PANEL_ID;

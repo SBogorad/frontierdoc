@@ -13,6 +13,8 @@ cd "$ROOT_DIR"
 GLEAM_TEST_COUNT=""
 ELIXIR_TEST_COUNT=""
 
+python3 scripts/sync_ui_version.py
+
 echo "[STEP 1/6] DOCS_AS_CODE_PARITY_CHECK"
 python3 scripts/docs_as_code_sync.py
 
@@ -134,6 +136,9 @@ node scripts/test_mps_time_machine_and_ia.mjs
 node scripts/test_v59_archimedes_pack.mjs
 node scripts/test_route_studio_zoom.mjs
 node scripts/test_v59_0_2_clean_first_impression.mjs
+echo "[STEP 6.2.2c/6] V61_UI_REDESIGN_AND_MPS_MC_PROFILES"
+python3 scripts/verify_mps_mc_profiles_v61.py
+node scripts/test_v61_ui_redesign.mjs
 if command -v lake >/dev/null 2>&1; then
   echo "[STEP 6.2.3/6] LEAN4_COMPANIONS_101_THEOREMS"
   lake build SignalingAndDogfoodingInvariants

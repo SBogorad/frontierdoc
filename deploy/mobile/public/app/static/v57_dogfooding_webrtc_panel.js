@@ -321,14 +321,7 @@
 
   function ensureDom() {
     injectStyles();
-    if (!document.getElementById("fd-v57-fab")) {
-      var fab = document.createElement("button");
-      fab.id = "fd-v57-fab";
-      fab.type = "button";
-      fab.textContent = "v57 · Dogfooding & WebRTC";
-      fab.addEventListener("click", toggleDrawer);
-      document.body.appendChild(fab);
-    }
+    /* v61.0.0 (ТЗ №221): плавающая кнопка удалена — экран открывается из единого дерева. */
     if (!document.getElementById("fd-v57-backdrop")) {
       var bd = document.createElement("div");
       bd.id = "fd-v57-backdrop";
@@ -338,7 +331,7 @@
     if (!document.getElementById("fd-v57-drawer")) {
       var dr = document.createElement("aside");
       dr.id = "fd-v57-drawer";
-      dr.setAttribute("aria-label", "Dogfooding и WebRTC FrontierDoc v57");
+      dr.setAttribute("aria-label", "Цифровые помощники FrontierDoc");
       document.body.appendChild(dr);
     }
   }
@@ -435,8 +428,8 @@
     var checks = [
       ["Офлайн-движок 32/32", Boolean(window.__frontierOfflineRules)],
       ["PotentialGuard (v56)", Boolean(window.FrontierPotentialGuard)],
-      ["Мой день без рутины (v56)", Boolean(window.FrontierDayWithoutRoutine)],
-      ["V57TrustGuard (v57)", Boolean(window.FrontierV57TrustGuard)],
+      ["Мой день без рутины", Boolean(window.FrontierDayWithoutRoutine)],
+      ["Контур доверия", Boolean(window.FrontierV57TrustGuard)],
       ["Сеть браузера", typeof navigator !== "undefined" ? navigator.onLine : false],
     ];
     var rows = checks.map(function (c) {
@@ -478,7 +471,7 @@
 
     dr.innerHTML = [
       '<div class="fd-v57-hdr">',
-      '  <div><h3 class="fd-v57-title">FrontierDoc v57 · Dogfooding & WebRTC</h3><div class="fd-v57-sub">Реестр, ветки CRDT, P2P-видеосвязь и пульт самопроверки</div></div>',
+      '  <div><h3 class="fd-v57-title">Цифровые помощники и обсуждения</h3><div class="fd-v57-sub">Реестр, ветки CRDT, P2P-видеосвязь и пульт самопроверки</div></div>',
       '  <button type="button" class="fd-v57-btn" id="fd-v57-close">Закрыть</button>',
       "</div>",
       '<div class="fd-v57-tabs">',

@@ -619,7 +619,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
       end
     end)
 
-    new_log = [entry | state.audit_log]
+    new_log = Enum.take([entry | state.audit_log], 500)
     sync_meta_ets(next_seq, new_log)
     %{state | seq: next_seq, last_hash: entry_hash, audit_log: new_log}
   end
@@ -730,7 +730,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   defp maybe_restore_from_snapshot(path) when is_binary(path) do
     case StorageEngine.load_snapshot(path) do
       {:ok, %{documents: docs, audit_log: log, last_hash: lh, seq: s}} when is_map(docs) and is_list(log) ->
-        {:ok, %{documents: docs, audit_log: log, last_hash: lh, seq: s}}
+        {:ok, %{documents: docs, audit_log: Enum.take(log, 500), last_hash: lh, seq: s}}
 
       _ ->
         :none

@@ -243,16 +243,7 @@
 
   function ensureDom() {
     injectStyles();
-    if (!document.getElementById("fd-ri-fab")) {
-      var fab = document.createElement("button");
-      fab.id = "fd-ri-fab";
-      fab.type = "button";
-      fab.innerHTML = '<span id="fd-ri-dot"></span><span id="fd-ri-fab-label">Инспектор правил · 32/32</span>';
-      fab.addEventListener("click", function () {
-        toggleDrawer();
-      });
-      document.body.appendChild(fab);
-    }
+    /* v61.0.0 (ТЗ №221): плавающая кнопка удалена — экран открывается из единого дерева. */
     if (!document.getElementById("fd-ri-backdrop")) {
       var bd = document.createElement("div");
       bd.id = "fd-ri-backdrop";

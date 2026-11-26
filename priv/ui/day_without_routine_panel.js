@@ -342,14 +342,7 @@
 
   function ensureDom() {
     injectStyles();
-    if (!document.getElementById("fd-dwr-fab")) {
-      var fab = document.createElement("button");
-      fab.id = "fd-dwr-fab";
-      fab.type = "button";
-      fab.innerHTML = '<span>Мой день без рутины</span><span id="fd-dwr-badge">v56</span>';
-      fab.addEventListener("click", toggleDrawer);
-      document.body.appendChild(fab);
-    }
+    /* v61.0.0 (ТЗ №221): плавающая кнопка удалена — экран открывается из единого дерева. */
     if (!document.getElementById("fd-dwr-backdrop")) {
       var bd = document.createElement("div");
       bd.id = "fd-dwr-backdrop";
@@ -532,7 +525,7 @@
 
     dr.innerHTML = [
       '<div class="fd-dwr-hdr">',
-      '  <div><h3 class="fd-dwr-title">Мой день без рутины</h3><div class="fd-dwr-sub">v56.0.0 · PotentialGuard (потолок 85%, фокус, масштаб до 700 тыс.)</div></div>',
+      '  <div><h3 class="fd-dwr-title">Мой день без рутины</h3><div class="fd-dwr-sub">Контроль нагрузки (потолок 85%, фокус, масштаб до 700 тыс.)</div></div>',
       '  <button type="button" class="fd-dwr-close" id="fd-dwr-close-btn">Закрыть</button>',
       "</div>",
       '<div class="fd-dwr-tabs">',

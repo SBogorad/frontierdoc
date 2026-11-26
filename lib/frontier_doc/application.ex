@@ -58,7 +58,6 @@ defmodule FrontierDoc.Application do
       {Registry, keys: :duplicate, name: FrontierDoc.EventBus},
       {Registry, keys: :unique, name: FrontierDoc.AgentRegistry},
       {Task.Supervisor, name: FrontierDoc.LlmTaskSupervisor},
-      {PartitionSupervisor, child_spec: DynamicSupervisor, name: FrontierDoc.DocPartitionSupervisor},
       {DynamicSupervisor, strategy: :one_for_one, name: FrontierDoc.AgentSupervisor},
       {FrontierDoc.Dispatch.DocumentActor, []},
       {FrontierDoc.DogfoodingHub, []},
