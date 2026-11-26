@@ -55,6 +55,29 @@ pub type Screen {
   Sync
 }
 
+/// Отдельный идентификатор пункта левого навигационного дерева.
+/// Несколько пунктов ведут на один экран, но подсвечиваться должен только
+/// тот, который пользователь выбрал.
+pub type RailItem {
+  RailDocuments
+  RailRoutes
+  RailMeetings
+  RailPending
+  RailVacations
+  RailQuarantine
+  RailSyncToken
+  RailCapsules
+}
+
+/// Роли по умолчанию для автономного режима и неполного ответа сервера.
+const default_roles: List(#(String, String)) = [
+  #("caesar", "Руководитель"),
+  #("gallia", "Руководитель подразделения"),
+  #("hispania", "Координатор"),
+  #("britannia", "Специалист"),
+  #("admin", "Администратор системы"),
+]
+
 pub type Model {
   Model(
     documents: List(api.Document),
@@ -64,6 +87,7 @@ pub type Model {
     role_id: String,
     selected: Option(String),
     screen: Screen,
+    rail_item: RailItem,
     loading: Bool,
     error: Option(String),
     action_result: Option(String),
@@ -111,6 +135,7 @@ pub type Message {
   GotMeeting(Result(api.Meeting, api.ApiError))
   GotVacations(Result(api.Vacations, api.ApiError))
   GoTo(Screen)
+  GoToRail(RailItem)
   SseFrame(String)
   SseStatus(String)
   ToggleForm
@@ -179,14 +204,15 @@ fn init(_) -> #(Model, Effect(Message)) {
       documents: [],
       meeting: None,
       vacations: None,
-      roles: [],
+      roles: default_roles,
       role_id: "caesar",
       selected: None,
+      screen: Tasks,
+      rail_item: RailDocuments,
       loading: True,
       error: None,
       action_result: None,
       last_action: None,
-      screen: Tasks,
       sse_status: sse.Disconnected,
       form_open: False,
       form_title: "",
@@ -309,7 +335,7 @@ fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
         ..model,
         storage_adapter: state.storage_adapter,
         documents: state.documents,
-        roles: state.roles,
+        roles: effective_roles(state.roles),
         audit_events: state.audit_events,
         chain_verified: state.chain_verified,
         loading: False,
@@ -499,16 +525,35 @@ fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
       effect.none(),
     )
 
-    SwitchRole(role_id) -> #(
-      Model(..model, role_id: role_id, selected: None),
+    // Смена роли не закрывает карточку: правый селектор должен сразу
+    // показать выбранную роль и её понятное название.
+    SwitchRole(role_id) -> #(Model(..model, role_id: role_id), effect.none())
+
+    GoTo(screen) -> #(
+      Model(
+        ..model,
+        screen: screen,
+        rail_item: default_rail_item(screen),
+        selected: None,
+        sync_note: case screen {
+          Sync -> Some(js_sync_status())
+          _ -> model.sync_note
+        },
+      ),
       effect.none(),
     )
 
-    GoTo(screen) -> #(
-      Model(..model, screen: screen, selected: None, sync_note: case screen {
-        Sync -> Some(js_sync_status())
-        _ -> model.sync_note
-      }),
+    GoToRail(item) -> #(
+      Model(
+        ..model,
+        screen: rail_screen(item),
+        rail_item: item,
+        selected: None,
+        sync_note: case rail_screen(item) {
+          Sync -> Some(js_sync_status())
+          _ -> model.sync_note
+        },
+      ),
       effect.none(),
     )
 
@@ -913,12 +958,12 @@ fn handle_key(model: Model, raw: String) -> #(Model, Effect(Message)) {
       }
 
     Ok(keys.Section(1)) -> #(
-      Model(..model, screen: Tasks, selected: None),
+      Model(..model, screen: Tasks, rail_item: RailDocuments, selected: None),
       effect.none(),
     )
 
     Ok(keys.Section(_)) -> #(
-      Model(..model, screen: Meetings, selected: None),
+      Model(..model, screen: Meetings, rail_item: RailMeetings, selected: None),
       effect.none(),
     )
 
@@ -1175,13 +1220,13 @@ fn header(model: Model) -> Element(Message) {
   html.header([attribute.class("header")], [
     html.div([attribute.class("brand")], [
       html.strong([], [html.text("FrontierDoc")]),
-      html.span([], [html.text("Спокойное рабочее место")]),
+      html.span([], [html.text("СЭД и моделирование процессов")]),
     ]),
     html.div([attribute.class("role-switch")], [
       html.span([attribute.class("muted")], [html.text("Роль:")]),
       html.select(
         [event.on_change(SwitchRole)],
-        list.map(model.roles, fn(role) {
+        list.map(effective_roles(model.roles), fn(role) {
           let #(id, title) = role
           html.option(
             [attribute.value(id), attribute.selected(id == model.role_id)],
@@ -1247,6 +1292,38 @@ fn role_option_label(title: String) -> String {
   }
 }
 
+/// Серверные роли предпочитаются, но неполный или пустой список заменяется
+/// встроенными должностями — селектор никогда не бывает пустым.
+fn effective_roles(roles: List(#(String, String))) -> List(#(String, String)) {
+  case list.length(roles) >= list.length(default_roles) {
+    True -> roles
+    False -> default_roles
+  }
+}
+
+fn rail_screen(item: RailItem) -> Screen {
+  case item {
+    RailDocuments -> Tasks
+    RailRoutes -> Routes
+    RailMeetings -> Meetings
+    RailPending -> Tasks
+    RailVacations -> Vacations
+    RailQuarantine -> Tasks
+    RailSyncToken -> Sync
+    RailCapsules -> Sync
+  }
+}
+
+fn default_rail_item(screen: Screen) -> RailItem {
+  case screen {
+    Tasks -> RailDocuments
+    Routes -> RailRoutes
+    Meetings -> RailMeetings
+    Vacations -> RailVacations
+    Sync -> RailSyncToken
+  }
+}
+
 /// Единое встроенное раскрывающееся дерево навигации (v61.0.0, ТЗ №221).
 fn rail(model: Model) -> Element(Message) {
   let pending =
@@ -1268,9 +1345,9 @@ fn rail(model: Model) -> Element(Message) {
           html.summary([attribute.class("ia-branch-hdr")], [
             html.text("Инициатива"),
           ]),
-          screen_item("Документы", Tasks, model.screen),
-          screen_item("Маршруты и Монте-Карло", Routes, model.screen),
-          screen_item("Совещания", Meetings, model.screen),
+          screen_item("Документы", RailDocuments, model.rail_item),
+          screen_item("Маршруты и Монте-Карло", RailRoutes, model.rail_item),
+          screen_item("Совещания", RailMeetings, model.rail_item),
           tree_action_item("Прогноз", "forecast", ""),
         ],
       ),
@@ -1282,16 +1359,16 @@ fn rail(model: Model) -> Element(Message) {
           ]),
           screen_item_badge(
             "В ожидании решения",
-            Tasks,
-            model.screen,
+            RailPending,
+            model.rail_item,
             int.to_string(list.length(pending)),
           ),
           tree_action_item("Решено помощником", "day_without_routine", ""),
-          screen_item("Отпуска", Vacations, model.screen),
+          screen_item("Отпуска", RailVacations, model.rail_item),
           screen_item_badge(
             "Карантин",
-            Tasks,
-            model.screen,
+            RailQuarantine,
+            model.rail_item,
             int.to_string(list.length(quarantine)),
           ),
         ],
@@ -1311,8 +1388,8 @@ fn rail(model: Model) -> Element(Message) {
         html.summary([attribute.class("ia-branch-hdr")], [
           html.text("Настройки и сервер"),
         ]),
-        screen_item("Синхронизация и токен", Sync, model.screen),
-        screen_item("Экспорт и импорт капсул", Sync, model.screen),
+        screen_item("Синхронизация и токен", RailSyncToken, model.rail_item),
+        screen_item("Экспорт и импорт капсул", RailCapsules, model.rail_item),
         tree_action_item("Диагностика и Инспектор правил", "rule_inspector", ""),
       ]),
     ],
@@ -1342,26 +1419,17 @@ fn tree_action_item(
 
 fn screen_item_badge(
   label: String,
-  target: Screen,
-  current: Screen,
+  target: RailItem,
+  current: RailItem,
   count: String,
 ) -> Element(Message) {
-  let active = case target, current {
-    Tasks, Tasks -> True
-    Meetings, Meetings -> True
-    Vacations, Vacations -> True
-    Routes, Routes -> True
-    Sync, Sync -> True
-    _, _ -> False
-  }
-
   html.button(
     [
-      attribute.class(case active {
+      attribute.class(case target == current {
         True -> "rail-item active"
         False -> "rail-item"
       }),
-      event.on_click(GoTo(target)),
+      event.on_click(GoToRail(target)),
     ],
     [
       html.span([], [html.text(label)]),
@@ -1409,7 +1477,7 @@ fn role_display_name(
   role_id: String,
   roles: List(#(String, String)),
 ) -> String {
-  case list.find(roles, fn(r) { r.0 == role_id }) {
+  case list.find(effective_roles(roles), fn(r) { r.0 == role_id }) {
     Ok(#(_, title)) -> short_title(title)
     Error(_) ->
       case role_id {
@@ -1417,6 +1485,7 @@ fn role_display_name(
         "gallia" -> "Руководитель подразделения"
         "hispania" -> "Координатор"
         "britannia" -> "Специалист"
+        "admin" -> "Администратор системы"
         _ -> "Специалист"
       }
   }
@@ -1459,25 +1528,16 @@ fn main_area(model: Model) -> Element(Message) {
 
 fn screen_item(
   label: String,
-  target: Screen,
-  current: Screen,
+  target: RailItem,
+  current: RailItem,
 ) -> Element(Message) {
-  let active = case target, current {
-    Tasks, Tasks -> True
-    Meetings, Meetings -> True
-    Vacations, Vacations -> True
-    Routes, Routes -> True
-    Sync, Sync -> True
-    _, _ -> False
-  }
-
   html.button(
     [
-      attribute.class(case active {
+      attribute.class(case target == current {
         True -> "rail-item active"
         False -> "rail-item"
       }),
-      event.on_click(GoTo(target)),
+      event.on_click(GoToRail(target)),
     ],
     [html.text(label)],
   )
@@ -2149,7 +2209,7 @@ fn decision_screen(model: Model, doc: api.Document) -> Element(Message) {
             attribute.class("doc-role-select"),
             event.on_change(SwitchRole),
           ],
-          list.map(model.roles, fn(role) {
+          list.map(effective_roles(model.roles), fn(role) {
             let #(id, title) = role
             html.option(
               [attribute.value(id), attribute.selected(id == model.role_id)],

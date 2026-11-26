@@ -138,7 +138,9 @@ node scripts/test_route_studio_zoom.mjs
 node scripts/test_v59_0_2_clean_first_impression.mjs
 echo "[STEP 6.2.2c/6] V61_UI_REDESIGN_AND_MPS_MC_PROFILES"
 python3 scripts/verify_mps_mc_profiles_v61.py
+python3 scripts/verify_mps_mc_profiles_v62.py
 node scripts/test_v61_ui_redesign.mjs
+node scripts/test_v62_mc_route_presets.mjs
 if command -v lake >/dev/null 2>&1; then
   echo "[STEP 6.2.3/6] LEAN4_COMPANIONS_101_THEOREMS"
   lake build SignalingAndDogfoodingInvariants
