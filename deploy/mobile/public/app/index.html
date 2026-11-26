@@ -57,7 +57,7 @@
     window.addEventListener('resize', measureOverflow);
   </script>
   <script>
-    // PWA: регистрация Service Worker с областью /app (релиз v59.0.2).
+    // PWA: регистрация Service Worker с областью /app (релиз v61.0.0).
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/app/sw.js', { scope: '/app' }).catch(() => {});

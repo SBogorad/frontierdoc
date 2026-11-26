@@ -9,14 +9,14 @@ description: "Артефакты FrontierDoc: версии, размеры, SHA-
 
 ## Текущий релиз
 
-**v60.0.0** — исторический корпус ПСЗРИ/МПС от «Лапласа» №205 (`HistoricalCorpusInvariants` 7/7, HC-01..HC-07, итого **101 теорема Lean 4** на 9 целей, 0 `sorry`), пакет «Архимеда» №216: TTL-кеш `NlvkValidityWatchdog` (5 000 мс, `FRONTIER_NLVK_CACHE_TTL_MS`), двухфазная развязка `DocumentActor` с сохранением Fail-Closed, `FRONTIER_WAL_SYNC` вместо безусловного fsync, O(1)-выборка `list_recent_documents/2` в `/api/state`, safe-area CSS и свежий тест «Пробника». Все 145 Elixir-тестов, 10/10 тестов пакета №206, 6/6 тестов развязки DocumentActor и 93/93 мутаций зелёные. Родитель аттестации — архив v59.0.2 `55d3788ed4c09390c942421803f9b50fb0e482932111fb1806e5ab21636351aa`. Слой I заморожен (32 / 109 / 33 / 93).
+**v61.0.0** — чистый интерфейс по ТЗ «Эгиды» №221 и пакету «Архимеда» №223: единое раскрывающееся дерево слева вместо двойного сайдбара, ноль плавающих кнопок по углам, спокойный автономный режим с демонстрационными документами вместо красной ошибки, русские названия ролей, технические настройки убраны в свёрнутый раздел. Подключены калиброванные профили Монте-Карло «Лапласа» №223 (`config/mps_monte_carlo_profiles_v61.json`, 89 чистых указов ПСЗРИ-III, 5 профилей). Версия из `VERSION` автоматически синхронизируется с UI-ассетами; `sync_zero_server_assets.py` стал обязательным гейтом CI, оперативная память `DocumentActor` ограничена 500 записями аудита (полный лог — в `:disk_log`), удалён мёртвый `DocPartitionSupervisor`. Сохранены 101 теорема Lean 4 на 9 целей, 145 Elixir-тестов, 10/10 `test_v61_ui_redesign.mjs` и 93/93 мутаций. Родитель аттестации — архив v60.0.0 `304c0786a7f75a6818f05214617a339810253ab350fa3b2a7eaf2f9c03258b39`. Слой I заморожен (32 / 109 / 33 / 93).
 
 | Артефакт | Размер | SHA-256 |
 | --- | --- | --- |
 | ZIP-архив исходников | см. файл `.sha256` рядом с архивом | контрольная сумма в sidecar |
-| APK для Android | 3504908 Б | `963f08792fbeb0ec92daf71ba827cd0b91b3cc291a6e6490b255026ea758f524` |
+| APK для Android | 3502900 Б | `f47381ee54963ce55ba6c7feef157c018db3dd9d8bfa6b74b9d6ce0f0bada4c9` |
 
-Версия приложения: `versionCode` 60000, `versionName` 60.0.0. SHA-256 ZIP публикуется отдельным файлом `.sha256`, чтобы хеш архива нельзя было испортить самоссылкой внутри архива.
+Версия приложения: `versionCode` 61000, `versionName` 61.0.0. SHA-256 ZIP публикуется отдельным файлом `.sha256`, чтобы хеш архива нельзя было испортить самоссылкой внутри архива.
 
 ## Как скачать и проверить
 
@@ -26,21 +26,21 @@ description: "Артефакты FrontierDoc: версии, размеры, SHA-
 2. **Сверьте SHA-256** с файлом `.sha256` и таблицей выше:
 
 ```sh
-sha256sum frontier_doc_open_enterprise_v60_0_0_russian_ui.zip
-sha256sum frontierdoc-offline-v60.0.0.apk
+sha256sum frontier_doc_open_enterprise_v61_0_0_russian_ui.zip
+sha256sum frontierdoc-offline-v61.0.0.apk
 ```
 
-3. **Проверьте `versionCode` APK.** Для v60.0.0 ожидается `60000`:
+3. **Проверьте `versionCode` APK.** Для v61.0.0 ожидается `61000`:
 
 ```sh
-aapt dump badging frontierdoc-offline-v60.0.0.apk | head -1
+aapt dump badging frontierdoc-offline-v61.0.0.apk | head -1
 ```
 
-4. **Проверьте аттестацию** — подпись Ed25519, дерево исходников и родителя v59.0.2:
+4. **Проверьте аттестацию** — подпись Ed25519, дерево исходников и родителя v60.0.0:
 
 ```sh
 unzip -o build_attestation.json -d attestation_check
-python3 scripts/verify_attestation.py --expected-parent-sha256 55d3788ed4c09390c942421803f9b50fb0e482932111fb1806e5ab21636351aa
+python3 scripts/verify_attestation.py --expected-parent-sha256 304c0786a7f75a6818f05214617a339810253ab350fa3b2a7eaf2f9c03258b39
 ```
 
 Ожидаемый вывод — `ATTESTATION_OK`. Негативные тесты в репозитории проверяют отклонение подмены полей и неверной подписи.

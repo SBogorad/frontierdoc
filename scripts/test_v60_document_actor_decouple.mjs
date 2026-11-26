@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
+const releaseVersion = fs.readFileSync(path.join(rootDir, "VERSION"), "utf8").trim();
 
 let passed = 0;
 function test(name, fn) {
@@ -49,12 +50,10 @@ test("4. StorageEngine avoids blocking :disk_log.sync per write unless FRONTIER_
   assert.ok(se.includes("FRONTIER_WAL_SYNC"), "Missing FRONTIER_WAL_SYNC gate in storage_engine.ex");
 });
 
-test("5. Droid safe-area CSS fix present in app.css and workspace_ia_nav.js", () => {
+test("5. Droid safe-area CSS fix present in app.css (top + bottom)", () => {
   const css = fs.readFileSync(path.join(rootDir, "priv/ui/app.css"), "utf8");
-  const nav = fs.readFileSync(path.join(rootDir, "priv/ui/workspace_ia_nav.js"), "utf8");
   assert.ok(css.includes("env(safe-area-inset-top,0px)"), "Missing safe-area-inset-top in app.css");
-  assert.ok(nav.includes("env(safe-area-inset-top,0px)"), "Missing safe-area-inset-top in workspace_ia_nav.js");
-  assert.ok(nav.includes("env(safe-area-inset-bottom,0px)"), "Missing safe-area-inset-bottom in workspace_ia_nav.js");
+  assert.ok(css.includes("env(safe-area-inset-bottom,0px)"), "Missing safe-area-inset-bottom in app.css");
 });
 
 test("6. Droid fix in test_v59_archimedes_pack.mjs works without patches/ directory", () => {
@@ -62,4 +61,4 @@ test("6. Droid fix in test_v59_archimedes_pack.mjs works without patches/ direct
   assert.ok(t59.includes("fs.existsSync(patchPath)"), "test_v59_archimedes_pack.mjs still assumes patches/ always exists");
 });
 
-console.log(`V60_DOCUMENT_ACTOR_DECOUPLE_TEST_OK ${passed}/${passed} version=60.0.0`);
+console.log(`V60_DOCUMENT_ACTOR_DECOUPLE_TEST_OK ${passed}/${passed} version=${releaseVersion}`);

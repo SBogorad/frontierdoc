@@ -323,7 +323,19 @@ fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
       Model(
         ..model,
         loading: False,
-        error: Some(error_text(err)),
+        documents: case err, model.documents {
+          api.NetworkError, [] -> offline_demo_documents()
+          _, docs -> docs
+        },
+        error: case err {
+          api.NetworkError -> None
+          _ -> Some(error_text(err))
+        },
+        action_result: case err {
+          api.NetworkError ->
+            Some("Автономный режим: показан демонстрационный набор документов")
+          _ -> model.action_result
+        },
         offline: case err {
           api.NetworkError -> True
           _ -> model.offline
@@ -1056,7 +1068,7 @@ fn parse_amount(raw: String) -> Int {
 
 fn error_text(err: api.ApiError) -> String {
   case err {
-    api.NetworkError -> "Сервер недоступен. Проверьте соединение и повторите."
+    api.NetworkError -> "Автономный режим: показан локальный набор данных"
     api.DecodeError(detail) -> "Не удалось разобрать ответ сервера: " <> detail
     api.Rejected(_, detail) -> "Действие отклонено: " <> detail
   }
@@ -1178,18 +1190,15 @@ fn header(model: Model) -> Element(Message) {
         }),
       ),
     ]),
-    // Периферийные индикаторы: поток и контур хранилища (Calm UI).
-    html.span([attribute.class("sse-indicator")], [
-      html.text(sse.status_label(model.sse_status)),
-    ]),
-    html.span([attribute.class("storage-badge")], [
-      html.text("Storage: " <> model.storage_adapter),
-    ]),
+    // Единая спокойная строка статуса (v61.0.0, ТЗ №221: без Storage: ETS).
     case model.offline {
-      False -> html.div([], [])
       True ->
         html.span([attribute.class("offline-badge")], [
-          html.text("○ Автономно (на устройстве)"),
+          html.text("○ Автономно (демо на устройстве)"),
+        ])
+      False ->
+        html.span([attribute.class("sse-indicator")], [
+          html.text(sse.status_label(model.sse_status)),
         ])
     },
     html.button([attribute.class("header-btn"), event.on_click(Reload)], [
@@ -1238,7 +1247,7 @@ fn role_option_label(title: String) -> String {
   }
 }
 
-/// Левая панель: очереди по статусу.
+/// Единое встроенное раскрывающееся дерево навигации (v61.0.0, ТЗ №221).
 fn rail(model: Model) -> Element(Message) {
   let pending =
     list.filter(model.documents, fn(d) { api.needs_action(d.status) })
@@ -1246,19 +1255,171 @@ fn rail(model: Model) -> Element(Message) {
   let quarantine =
     list.filter(model.documents, fn(d) { d.status == "quarantined" })
 
-  html.nav([attribute.class("rail")], [
-    html.div([attribute.class("rail-title")], [html.text("Разделы")]),
-    screen_item("Задачи", Tasks, model.screen),
-    screen_item("Совещания", Meetings, model.screen),
-    screen_item("Отпуска", Vacations, model.screen),
-    screen_item(routes.screen_title, Routes, model.screen),
-    screen_item("Синхронизация", Sync, model.screen),
-    html.div([attribute.class("rail-sep")], []),
-    html.div([attribute.class("rail-title")], [html.text("Очереди")]),
-    rail_row("Решения", int.to_string(list.length(pending)), True),
-    rail_row("Карантин", int.to_string(list.length(quarantine)), False),
-    rail_row("Всего", int.to_string(list.length(model.documents)), False),
-  ])
+  html.nav(
+    [
+      attribute.class("rail"),
+      attribute.id("fd-ia-nav"),
+      attribute.attribute("aria-label", "Навигация FrontierDoc"),
+    ],
+    [
+      html.details(
+        [attribute.class("ia-branch"), attribute.attribute("open", "")],
+        [
+          html.summary([attribute.class("ia-branch-hdr")], [
+            html.text("Инициатива"),
+          ]),
+          screen_item("Документы", Tasks, model.screen),
+          screen_item("Маршруты и Монте-Карло", Routes, model.screen),
+          screen_item("Совещания", Meetings, model.screen),
+          tree_action_item("Прогноз", "forecast", ""),
+        ],
+      ),
+      html.details(
+        [attribute.class("ia-branch"), attribute.attribute("open", "")],
+        [
+          html.summary([attribute.class("ia-branch-hdr")], [
+            html.text("Исполнение"),
+          ]),
+          screen_item_badge(
+            "В ожидании решения",
+            Tasks,
+            model.screen,
+            int.to_string(list.length(pending)),
+          ),
+          tree_action_item("Решено помощником", "day_without_routine", ""),
+          screen_item("Отпуска", Vacations, model.screen),
+          screen_item_badge(
+            "Карантин",
+            Tasks,
+            model.screen,
+            int.to_string(list.length(quarantine)),
+          ),
+        ],
+      ),
+      html.details(
+        [attribute.class("ia-branch"), attribute.attribute("open", "")],
+        [
+          html.summary([attribute.class("ia-branch-hdr")], [
+            html.text("Координация"),
+          ]),
+          tree_action_item("Цифровые помощники (Агенты)", "agents_hub", ""),
+          tree_action_item("Полномочия", "rule_inspector", ""),
+          tree_action_item("Тест-полигон МПС (1885–1913)", "mps_player", ""),
+        ],
+      ),
+      html.details([attribute.class("ia-branch")], [
+        html.summary([attribute.class("ia-branch-hdr")], [
+          html.text("Настройки и сервер"),
+        ]),
+        screen_item("Синхронизация и токен", Sync, model.screen),
+        screen_item("Экспорт и импорт капсул", Sync, model.screen),
+        tree_action_item("Диагностика и Инспектор правил", "rule_inspector", ""),
+      ]),
+    ],
+  )
+}
+
+fn tree_action_item(
+  label: String,
+  action: String,
+  count: String,
+) -> Element(Message) {
+  html.button(
+    [
+      attribute.type_("button"),
+      attribute.class("rail-item"),
+      attribute.attribute("data-ia-action", action),
+    ],
+    [
+      html.span([], [html.text(label)]),
+      case count {
+        "" -> html.span([], [])
+        n -> html.span([attribute.class("badge")], [html.text(n)])
+      },
+    ],
+  )
+}
+
+fn screen_item_badge(
+  label: String,
+  target: Screen,
+  current: Screen,
+  count: String,
+) -> Element(Message) {
+  let active = case target, current {
+    Tasks, Tasks -> True
+    Meetings, Meetings -> True
+    Vacations, Vacations -> True
+    Routes, Routes -> True
+    Sync, Sync -> True
+    _, _ -> False
+  }
+
+  html.button(
+    [
+      attribute.class(case active {
+        True -> "rail-item active"
+        False -> "rail-item"
+      }),
+      event.on_click(GoTo(target)),
+    ],
+    [
+      html.span([], [html.text(label)]),
+      html.span([attribute.class("badge")], [html.text(count)]),
+    ],
+  )
+}
+
+fn offline_demo_documents() -> List(api.Document) {
+  [
+    api.Document(
+      id: "DEMO-2026-01",
+      title: "Поручение по итогам оперативного совещания (демо)",
+      status: "broadcasted",
+      amount: 120_000,
+      quorum_met: False,
+      addressees: 3,
+      signer: "Руководитель",
+      home_unit: "Центральный офис",
+    ),
+    api.Document(
+      id: "DEMO-2026-02",
+      title: "Согласование маршрута обработки обращений (демо)",
+      status: "broadcasted",
+      amount: 85_000,
+      quorum_met: False,
+      addressees: 2,
+      signer: "Руководитель подразделения",
+      home_unit: "Отдел процессов",
+    ),
+    api.Document(
+      id: "DEMO-2026-03",
+      title: "Техническая сводка помощника по срокам исполнения (демо)",
+      status: "quorum_reached",
+      amount: 0,
+      quorum_met: True,
+      addressees: 1,
+      signer: "Руководитель",
+      home_unit: "Аналитика",
+    ),
+  ]
+}
+
+fn role_display_name(
+  role_id: String,
+  roles: List(#(String, String)),
+) -> String {
+  case list.find(roles, fn(r) { r.0 == role_id }) {
+    Ok(#(_, title)) -> short_title(title)
+    Error(_) ->
+      case role_id {
+        "caesar" -> "Руководитель"
+        "gallia" -> "Руководитель подразделения"
+        "hispania" -> "Координатор"
+        "britannia" -> "Специалист"
+        _ -> "Специалист"
+      }
+  }
 }
 
 fn rail_row(label: String, count: String, active: Bool) -> Element(Message) {
@@ -1838,7 +1999,15 @@ fn queue_screen(model: Model) -> Element(Message) {
     ]),
     case model.error {
       Some(err) ->
-        html.div([attribute.class("alert alert-error")], [html.text(err)])
+        html.div(
+          [
+            attribute.class(case model.offline {
+              True -> "alert alert-ok"
+              False -> "alert alert-error"
+            }),
+          ],
+          [html.text(err)],
+        )
       None -> html.div([], [])
     },
     case model.action_result {
@@ -2271,14 +2440,6 @@ fn context_panel_inner(model: Model) -> Element(Message) {
       [attribute.class("action action-primary"), event.on_click(ToggleForm)],
       [html.text("+ Новый документ")],
     ),
-    html.button(
-      [attribute.class("action action-secondary"), event.on_click(ResetDemo)],
-      [html.text("Сбросить демо-стенд")],
-    ),
-    html.button(
-      [attribute.class("action action-secondary"), event.on_click(GoTo(Sync))],
-      [html.text("Настройки синхронизации")],
-    ),
     html.dl([attribute.class("aside-list")], [
       html.div([], [
         html.dt([], [html.text("Документов")]),
@@ -2286,49 +2447,63 @@ fn context_panel_inner(model: Model) -> Element(Message) {
       ]),
       html.div([], [
         html.dt([], [html.text("Роль")]),
-        html.dd([], [html.text(model.role_id)]),
+        html.dd([], [html.text(role_display_name(model.role_id, model.roles))]),
       ]),
       html.div([], [
-        html.dt([], [html.text("Состояние")]),
+        html.dt([], [html.text("Режим")]),
         html.dd([], [
-          html.text(case model.loading {
-            True -> "загрузка"
-            False -> "актуально"
+          html.text(case model.offline {
+            True -> "автономный"
+            False ->
+              case model.loading {
+                True -> "обновление"
+                False -> "подключён"
+              }
           }),
         ]),
       ]),
     ]),
-    html.div([attribute.class("bundle-actions")], [
-      html.div([attribute.class("aside-title")], [
-        html.text("Капсулы (без ЦОД)"),
-      ]),
-      html.button(
-        [
-          attribute.class("action action-secondary"),
-          event.on_click(ExportBundle),
-        ],
-        [html.text("Экспорт пакета (.fdoc-bundle)")],
-      ),
-      html.button(
-        [
-          attribute.class("action action-secondary"),
-          event.on_click(ImportBundle),
-        ],
-        [html.text("Импорт пакета (.fdoc-bundle)")],
-      ),
-      case model.import_note {
-        None -> html.div([], [])
-        Some(note) ->
-          html.div([attribute.class("import-note")], [html.text(note)])
-      },
-    ]),
-    html.p([attribute.class("aside-note")], [
-      html.text(case model.offline {
-        True ->
-          "Локальная предпроверка: 10 правил из 32 (полная проверка — на сервере)."
-        False -> "Правила проверяются ядром Gleam на сервере: 32 фронтира."
-      }),
-    ]),
+    html.details(
+      [attribute.class("aside-tech"), attribute.id("fd-aside-tech")],
+      [
+        html.summary([attribute.class("aside-tech-hdr")], [
+          html.text("Настройки и диагностика"),
+        ]),
+        html.button(
+          [
+            attribute.class("action action-secondary"),
+            event.on_click(GoTo(Sync)),
+          ],
+          [html.text("Настройки синхронизации")],
+        ),
+        html.button(
+          [
+            attribute.class("action action-secondary"),
+            event.on_click(ResetDemo),
+          ],
+          [html.text("Сбросить демо-стенд")],
+        ),
+        html.button(
+          [
+            attribute.class("action action-secondary"),
+            event.on_click(ExportBundle),
+          ],
+          [html.text("Экспорт пакета (.fdoc-bundle)")],
+        ),
+        html.button(
+          [
+            attribute.class("action action-secondary"),
+            event.on_click(ImportBundle),
+          ],
+          [html.text("Импорт пакета (.fdoc-bundle)")],
+        ),
+        case model.import_note {
+          None -> html.div([], [])
+          Some(note) ->
+            html.div([attribute.class("import-note")], [html.text(note)])
+        },
+      ],
+    ),
   ])
 }
 

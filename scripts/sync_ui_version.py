@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Детерминированная подстановка версии релиза из VERSION в статические UI-ассеты.
+
+Меняем только версии с префиксом «v» (v59.0.2 → v61.0.0) и ключ онбординга
+с подчёркиваниями; номера ГОСТ/даты/прочие числа не трогаем. Fail-Closed.
+"""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TARGETS = (
+    "priv/ui/first_run_onboarding.js",
+    "priv/ui/sw.js",
+    "priv/ui/index.html",
+    "priv/ui/app.html",
+)
+
+
+def main() -> int:
+    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        print(f"UI_VERSION_SYNC_FAIL: VERSION={version!r} не X.Y.Z", file=sys.stderr)
+        return 1
+    changed = []
+    for rel in TARGETS:
+        path = ROOT / rel
+        if not path.is_file():
+            print(f"UI_VERSION_SYNC_FAIL: нет файла {rel}", file=sys.stderr)
+            return 1
+        original = path.read_text(encoding="utf-8")
+        text = re.sub(r"(?<=v)\d+\.\d+\.\d+", version, original)
+        text = re.sub(r"(?<=onboarding_v)\d+_\d+_\d+", version.replace(".", "_"), text)
+        text = re.sub(r'(?<=version === ")\d+\.\d+\.\d+', version, text)
+        text = re.sub(r'(?<=version: ")\d+\.\d+\.\d+', version, text)
+        if text != original:
+            path.write_text(text, encoding="utf-8")
+            changed.append(rel)
+        leftovers = []
+        for pattern in (r"(?<=v)\d+\.\d+\.\d+", r'(?<=version === ")\d+\.\d+\.\d+', r'(?<=version: ")\d+\.\d+\.\d+'):
+            leftovers += [m.group(0) for m in re.finditer(pattern, text) if m.group(0) != version]
+        if leftovers:
+            print(f"UI_VERSION_SYNC_FAIL: {rel}: остались версии {sorted(set(leftovers))}", file=sys.stderr)
+            return 1
+    print(f"UI_VERSION_SYNC_OK version={version} files_changed={len(changed)} ({', '.join(changed)})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

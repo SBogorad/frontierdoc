@@ -148,14 +148,7 @@
 
   function ensureDom() {
     injectStyles();
-    if (!document.getElementById("fd-mc-fab")) {
-      var fab = document.createElement("button");
-      fab.id = "fd-mc-fab";
-      fab.type = "button";
-      fab.textContent = "Цикл совещания (v58)";
-      fab.addEventListener("click", toggleDrawer);
-      document.body.appendChild(fab);
-    }
+    /* v61.0.0 (ТЗ №221): плавающая кнопка удалена — экран открывается из единого дерева. */
     if (!document.getElementById("fd-mc-backdrop")) {
       var bd = document.createElement("div");
       bd.id = "fd-mc-backdrop";
@@ -165,7 +158,7 @@
     if (!document.getElementById("fd-mc-drawer")) {
       var dr = document.createElement("aside");
       dr.id = "fd-mc-drawer";
-      dr.setAttribute("aria-label", "Цикл совещания FrontierDoc v58");
+      dr.setAttribute("aria-label", "Цикл совещания FrontierDoc");
       document.body.appendChild(dr);
     }
   }
@@ -281,7 +274,7 @@
 
     dr.innerHTML = [
       '<div class="fd-mc-hdr">',
-      '  <div><strong>Цикл совещания (v58 · PreMeetingAnalyzer)</strong><div class="fd-mc-meta">Нулевое совещание -> Протокол -> Выдача (85%) -> Исполнение</div></div>',
+      '  <div><strong>Цикл совещания</strong><div class="fd-mc-meta">Нулевое совещание -> Протокол -> Выдача (85%) -> Исполнение</div></div>',
       '  <button type="button" class="fd-mc-btn" id="fd-mc-close">Закрыть</button>',
       "</div>",
       '<div class="fd-mc-tabs">',

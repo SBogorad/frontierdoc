@@ -1,0 +1,184 @@
+{
+  "schema_version": "mps_mc_profiles_v61",
+  "generated_at": "2026-11-26",
+  "author": "Agent Laplace (FrontierDoc Open Enterprise Edition)",
+  "license": "Clean-Room MIT / Public Domain historical statistics (PSZRI-III 1881-1901)",
+  "tagging_method": "multi_label_domain_classification",
+  "source_corpus": {
+    "archive": "imperial_mps_structured_v3.zip",
+    "sha256": "885028537e71093f393d0cc1a69e72f54445064034d1b999463d1d116b123fbc",
+    "raw_records_with_lag": 105,
+    "excluded_ocr_date_artifacts": 16,
+    "verified_clean_records": 89,
+    "raw_p95_days_before_audit": 317,
+    "clean_p95_days_after_audit": 132,
+    "audit_note": "Excluded 10 OCR wrap-around artifacts (300-334d caused by 'июля/июня'->'поля/пюня'->'апреля' -1 year shift) and 6 OCR month misparses (158-175d); retained 4 OCR-verified genuine long delays (158, 165, 214, 253d) + 85 clean acts (<150d)."
+  },
+  "profiles": {
+    "mps_overall": {
+      "profile_id": "mps_overall",
+      "title_ru": "Общий профиль МПС (ПСЗРИ-III, 1881–1901)",
+      "description_ru": "Все проверенные указы МПС и железных дорог",
+      "sample_size_n": 89,
+      "empirical_days": {
+        "min": 7,
+        "p10": 28,
+        "p25": 37,
+        "p50": 49,
+        "p75": 70,
+        "p90": 112,
+        "p95": 132,
+        "max": 253,
+        "mean": 61.93,
+        "std": 41.73
+      },
+      "pert_historical_paper": {
+        "optimistic_days": 28,
+        "most_likely_days": 49,
+        "pessimistic_days": 112
+      },
+      "pert_frontierdoc_assisted": {
+        "optimistic_days": 5,
+        "most_likely_days": 9,
+        "pessimistic_days": 20,
+        "calibration_speedup_factor": 5.62
+      },
+      "lognormal": {
+        "mu": 3.9412,
+        "sigma": 0.6188
+      }
+    },
+    "tariffs": {
+      "profile_id": "tariffs",
+      "title_ru": "Тарифы, сборы и финансы",
+      "description_ru": "Тарифные сетки, провозные платы, сметы и расчёты дорог",
+      "sample_size_n": 21,
+      "empirical_days": {
+        "min": 7,
+        "p10": 30,
+        "p25": 39,
+        "p50": 53,
+        "p75": 68,
+        "p90": 91,
+        "p95": 112,
+        "max": 214,
+        "mean": 62.05,
+        "std": 42.23
+      },
+      "pert_historical_paper": {
+        "optimistic_days": 30,
+        "most_likely_days": 53,
+        "pessimistic_days": 91
+      },
+      "pert_frontierdoc_assisted": {
+        "optimistic_days": 5,
+        "most_likely_days": 9,
+        "pessimistic_days": 16,
+        "calibration_speedup_factor": 5.62
+      },
+      "lognormal": {
+        "mu": 3.9427,
+        "sigma": 0.6565
+      }
+    },
+    "land_expropriation": {
+      "profile_id": "land_expropriation",
+      "title_ru": "Отвод и отчуждение земель",
+      "description_ru": "Отчуждение земельных участков под линии и станции",
+      "sample_size_n": 35,
+      "empirical_days": {
+        "min": 19,
+        "p10": 22,
+        "p25": 33,
+        "p50": 43,
+        "p75": 53,
+        "p90": 70,
+        "p95": 73,
+        "max": 129,
+        "mean": 46.26,
+        "std": 22.82
+      },
+      "pert_historical_paper": {
+        "optimistic_days": 22,
+        "most_likely_days": 43,
+        "pessimistic_days": 70
+      },
+      "pert_frontierdoc_assisted": {
+        "optimistic_days": 4,
+        "most_likely_days": 8,
+        "pessimistic_days": 12,
+        "calibration_speedup_factor": 5.62
+      },
+      "lognormal": {
+        "mu": 3.739,
+        "sigma": 0.4301
+      }
+    },
+    "staffing": {
+      "profile_id": "staffing",
+      "title_ru": "Штаты, оклады и кадры",
+      "description_ru": "Штатные расписания, оклады, училища, форма и льготы",
+      "sample_size_n": 32,
+      "empirical_days": {
+        "min": 7,
+        "p10": 28,
+        "p25": 42,
+        "p50": 62,
+        "p75": 92,
+        "p90": 124,
+        "p95": 132,
+        "max": 253,
+        "mean": 75.09,
+        "std": 49.56
+      },
+      "pert_historical_paper": {
+        "optimistic_days": 28,
+        "most_likely_days": 62,
+        "pessimistic_days": 124
+      },
+      "pert_frontierdoc_assisted": {
+        "optimistic_days": 5,
+        "most_likely_days": 11,
+        "pessimistic_days": 22,
+        "calibration_speedup_factor": 5.62
+      },
+      "lognormal": {
+        "mu": 4.0863,
+        "sigma": 0.7738
+      }
+    },
+    "charter": {
+      "profile_id": "charter",
+      "title_ru": "Уставы, общества и концессии",
+      "description_ru": "Уставы железнодорожных обществ, концессии и общие правила",
+      "sample_size_n": 11,
+      "empirical_days": {
+        "min": 36,
+        "p10": 48,
+        "p25": 49,
+        "p50": 66,
+        "p75": 107,
+        "p90": 158,
+        "p95": 214,
+        "max": 214,
+        "mean": 87.27,
+        "std": 54.31
+      },
+      "pert_historical_paper": {
+        "optimistic_days": 48,
+        "most_likely_days": 66,
+        "pessimistic_days": 158
+      },
+      "pert_frontierdoc_assisted": {
+        "optimistic_days": 9,
+        "most_likely_days": 12,
+        "pessimistic_days": 28,
+        "calibration_speedup_factor": 5.62
+      },
+      "lognormal": {
+        "mu": 4.3251,
+        "sigma": 0.5394
+      }
+    }
+  }
+}

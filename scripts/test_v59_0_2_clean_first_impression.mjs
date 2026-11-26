@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
+const releaseVersion = fs.readFileSync(path.join(rootDir, "VERSION"), "utf8").trim();
 
 let passed = 0;
 function test(name, fn) {
@@ -27,7 +28,7 @@ test("1. first_run_onboarding.js passes vm.Script syntax check and covers all 4 
     "только человек",
     "1885–1913",
     "Понятно, скрыть",
-    "frontierdoc_onboarding_v59_0_2_dismissed",
+    `frontierdoc_onboarding_v${releaseVersion.replaceAll('.', '_')}_dismissed`,
     "STATIC_ONLY"
   ]) {
     assert.ok(code.includes(phrase), `Missing required onboarding phrase: ${phrase}`);
@@ -57,9 +58,9 @@ test("3. priv/ui/index.html visible titles and headers have zero Cursus Publicus
   }
 });
 
-test("4. Service Worker sw.js is synced to v59.0.2, precaches onboarding and does NOT cache /api/* responses", () => {
+test(`4. Service Worker sw.js is synced to v${releaseVersion}, precaches onboarding and does NOT cache /api/* responses`, () => {
   const sw = fs.readFileSync(path.join(rootDir, "priv/ui/sw.js"), "utf8");
-  assert.ok(sw.includes('frontierdoc-pwa-v59.0.2'), "sw.js CACHE version not synced to v59.0.2");
+  assert.ok(sw.includes(`frontierdoc-pwa-v${releaseVersion}`), `sw.js CACHE version not synced to v${releaseVersion}`);
   assert.ok(sw.includes('/app/static/first_run_onboarding.js'), "sw.js missing onboarding in PRECACHE");
   assert.ok(!sw.includes('const API_PATHS = ["/api/state"'), "sw.js must not cache sensitive /api/* responses");
 });
@@ -84,4 +85,4 @@ test("6. Clean-Room MIT hygiene across new v59.0.2 files", () => {
   }
 });
 
-console.log(`V59_0_2_CLEAN_FIRST_IMPRESSION_TEST_OK ${passed}/${passed} version=59.0.2`);
+console.log(`V59_0_2_CLEAN_FIRST_IMPRESSION_TEST_OK ${passed}/${passed} version=${releaseVersion}`);
