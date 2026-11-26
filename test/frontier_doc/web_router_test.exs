@@ -8,7 +8,7 @@ defmodule FrontierDoc.WebRouterTest do
   test "GET / открывает 3-панельное рабочее место Открытой СЭД (Навигатор папок, Входящие, Создание и 5-вкладочный Редактор документов)" do
     conn = conn(:get, "/") |> Router.call(@opts)
     assert conn.status == 200
-    assert conn.resp_body =~ "FrontierDoc — открытая система документооборота и моделирования процессов"
+    assert conn.resp_body =~ "FrontierDoc: Cursus Publicus"
     assert conn.resp_body =~ "Поручение цифровому референту"
     assert conn.resp_body =~ "easd-folder-tree"
     assert conn.resp_body =~ "easd_body_editor"
@@ -108,7 +108,7 @@ defmodule FrontierDoc.WebRouterTest do
   test "GET /llms.txt и GET /openapi.json отдают машиночитаемый контекст v25 для ИИ-агентов и фаззинга Schemathesis" do
     conn_llms = conn(:get, "/llms.txt") |> Router.call(@opts)
     assert conn_llms.status == 200
-    assert conn_llms.resp_body =~ "FrontierDoc"
+    assert conn_llms.resp_body =~ "FrontierDoc: Cursus Publicus"
     assert conn_llms.resp_body =~ "/api/easd/workflow"
 
     conn_oas = conn(:get, "/openapi.json") |> Router.call(@opts)

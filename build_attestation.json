@@ -1,11 +1,11 @@
 {
-  "version": "v59.0.2",
-  "tree_sha256": "aee80e584e410085ec3512f6eb226a7ff3088c3a9fd5b0ddfe23b0b1c67d362a",
-  "artifact_sha256": "d6273255bb29be1c2e4d8cac2777286223b58dc18cb826d6765bd1b40da608b4",
-  "apk_sha256": "c9ba2aee4fe458156cc939c8d964a932336492664716d6aca3333ea7e65991aa",
-  "apk_bytes": 3503935,
+  "version": "v59.0.1",
+  "tree_sha256": "3bad3094ec482524a717df99f8f51922b7db86ffcf87afe21ba4d8aef2915ca3",
+  "artifact_sha256": "8ebf777a5a5c0ff0ea3125c9dd46957bcfa88bfc6525f7f48ad5bbc0e34e4d47",
+  "apk_sha256": "5be7c9404289f46bc437554d819e75050fbec7886dc5a78c1c8dde690c621674",
+  "apk_bytes": 3501754,
   "apk_name": "app-release.apk",
-  "parent_artifact_sha256": "703132ca11fab055edd8455b890a93f473ae7e35b6203941992330c2db2c6052",
+  "parent_artifact_sha256": "99960fbd69dd6cb426032c9f2a1bc0ab7df62c1709ffe532ad08880255239658",
   "builder_agent_id": "zed-deepseek-v4.1-flash@omarchy-linux",
   "gleam_version": "gleam 1.19.2",
   "elixir_version": "1.18.2",
@@ -13,11 +13,11 @@
   "gleam_tests": 91,
   "elixir_tests": 145,
   "mutation_score": "93/93",
-  "lustre_bundle_bytes": 210584,
-  "built_at_utc": "2026-11-26T05:17:11Z",
+  "lustre_bundle_bytes": 210604,
+  "built_at_utc": "2026-11-26T04:06:41Z",
   "hash_algorithm": "sha256",
   "signer_id": "zed",
   "signature_alg": "ed25519",
   "accepted_by_human_owner": null,
-  "signature_b64": "ZhuQahgAb+3EGTMjV6k7ONCT5JaJZohr0hvcKysGcTbRdx7xdlaM4GleQMfK+F4r8gSA5Gj9qY+62/d0NfYHBA=="
+  "signature_b64": "Sk06F/cWyoE0RfZaBO3kf6IteRUDDc4FSoF4miPIuhilYp7CiYVzfQJMiRm7stHt3rgJR0pEFZSo/+Ex9zCxAw=="
 }

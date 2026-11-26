@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FrontierDoc — открытая система документооборота и моделирования процессов</title>
+  <title>FrontierDoc: Cursus Publicus v54.3.0 — Открытая СЭД Enterprise (32 фронтира Gleam)</title>
   <style>
     :root {
       /* Корпоративная светлая тема — основная: система используется в офисе днём. */
@@ -574,22 +574,22 @@
 <body class="calm-attention-v42 theme-light-corp">
   <header>
     <div>
-      <div class="brand-title">FrontierDoc — открытая система документооборота и моделирования процессов</div>
-      <div class="brand-sub">Документы, маршруты, поручения и прогноз сроков — в одном спокойном рабочем месте.</div>
+      <div class="brand-title">🇷🇺 FrontierDoc v54.3.0 — Спокойное рабочее место СЭД (Calm UI 4±1 • 32 фронтира)</div>
+      <div class="brand-sub">Бюджет внимания Коуэна 4±1 (72/100 AU) • Закон Хика (≤ 3 решения) • Модель SEEV (0 ложных пятен) • 32 фронтира Gleam • 106 шифров • 32 теоремы Lean 4 • 90/90 мутаций</div>
     </div>
     <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
-      <button class="preset-btn" style="border-color:#10b981; color:#6ee7b7; font-weight:800;" onclick="openEasdCreateWizard('order')">➕ Создать документ</button>
-      <button class="preset-btn" style="border-color:#60a5fa; color:#93c5fd; font-weight:700;" onclick="switchWorkspace('ops'); selectEasdFolder('inbox');">📥 Входящие</button>
+      <button class="preset-btn" style="border-color:#10b981; color:#6ee7b7; font-weight:800;" onclick="openEasdCreateWizard('order')">➕ Создать документ в Открытая СЭД</button>
+      <button class="preset-btn" style="border-color:#60a5fa; color:#93c5fd; font-weight:700;" onclick="switchWorkspace('ops'); selectEasdFolder('inbox');">📥 Входящие Открытая СЭД</button>
       <button class="preset-btn calm-hide-secondary" style="border-color:#f59e0b; color:#fde68a; font-weight:700;" onclick="switchWorkspace('ops'); switchRkTab('editor');">✏️ Редактор документа</button>
-      <button class="preset-btn calm-hide-secondary" style="border-color:#a855f7; color:#e9d5ff; font-weight:700;" onclick="switchWorkspace('ops'); switchRkTab('dispatch');">📡 Рассылка и инструктаж</button>
-      <button class="preset-btn calm-hide-secondary" style="border-color:#ec4899; color:#fbcfe8; font-weight:800;" onclick="switchWorkspace('workload');">🖥️ Задачи и нагрузка</button>
-      <button class="preset-btn calm-hide-secondary" id="tab-btn-demo" style="border-color:var(--gold); font-weight:700;" onclick="switchTopTab('demo')">🎛️ Обзор системы</button>
-      <button class="preset-btn calm-hide-secondary" id="tab-btn-guide" onclick="switchTopTab('guide')">📖 О системе</button>
-            <button class="preset-btn" id="btn-cmd-palette" style="border-color:#38bdf8; color:#bae6fd; font-weight:800;" onclick="openCommandPalette()">⌨️ Поиск (Ctrl+K)</button>
-      <button class="preset-btn calm-hide-secondary" id="btn-mobile-rmr-mode" style="border-color:#f59e0b; color:#fde68a; font-weight:800;" onclick="toggleMobileRmrMode()">📱 Мобильный режим</button>
-      <button class="preset-btn" id="btn-sla-bell" style="border-color:#ef4444; color:#fecaca; font-weight:800; position:relative;" onclick="toggleSlaNotificationDrawer()" class="calm-hide-secondary">🔔 Горящие сроки <span id="sla-bell-counter" style="background:#dc2626;color:#fff;padding:1px 6px;border-radius:999px;font-size:0.68rem;margin-left:4px;">3</span></button>
-      <button class="preset-btn calm-hide-secondary" id="btn-theme-toggle" style="border-color:#fde047; color:#fef08a; font-weight:700;" onclick="toggleEdmsTheme()">☀️ Светлая тема</button>
-      <button class="preset-btn calm-hide-secondary" id="btn-pure-edms-mode" style="border-color:#10b981; color:#a7f3d0; font-weight:700;" onclick="togglePureEdmsMode()">🎯 Режим документооборота</button>
+      <button class="preset-btn calm-hide-secondary" style="border-color:#a855f7; color:#e9d5ff; font-weight:700;" onclick="switchWorkspace('ops'); switchRkTab('dispatch');">📡 Рассылка &amp; Инструктаж (#19–20)</button>
+      <button class="preset-btn calm-hide-secondary" style="border-color:#ec4899; color:#fbcfe8; font-weight:800;" onclick="switchWorkspace('workload');">🖥️↔️💻 Сервер↔Клиент &amp; Нагрузка в работе (#21–24)</button>
+      <button class="preset-btn calm-hide-secondary" id="tab-btn-demo" style="border-color:var(--gold); font-weight:700;" onclick="switchTopTab('demo')">🎛️ Пульт Открытая СЭД &amp; Фронтиров</button>
+      <button class="preset-btn calm-hide-secondary" id="tab-btn-guide" onclick="switchTopTab('guide')">📖 О системе и Открытая СЭД</button>
+            <button class="preset-btn" id="btn-cmd-palette" style="border-color:#38bdf8; color:#bae6fd; font-weight:800;" onclick="openCommandPalette()">⌨️ Поиск &amp; T-коды (Ctrl+K)</button>
+      <button class="preset-btn calm-hide-secondary" id="btn-mobile-rmr-mode" style="border-color:#f59e0b; color:#fde68a; font-weight:800;" onclick="toggleMobileRmrMode()">📱 Мобильный РМР (В пути)</button>
+      <button class="preset-btn" id="btn-sla-bell" style="border-color:#ef4444; color:#fecaca; font-weight:800; position:relative;" onclick="toggleSlaNotificationDrawer()" class="calm-hide-secondary">🔔 Горящие SLA &lt; 2 ч <span id="sla-bell-counter" style="background:#dc2626;color:#fff;padding:1px 6px;border-radius:999px;font-size:0.68rem;margin-left:4px;">3</span></button>
+      <button class="preset-btn calm-hide-secondary" id="btn-theme-toggle" style="border-color:#fde047; color:#fef08a; font-weight:700;" onclick="toggleEdmsTheme()">☀️ Светлая тема Корпорация</button>
+      <button class="preset-btn calm-hide-secondary" id="btn-pure-edms-mode" style="border-color:#10b981; color:#a7f3d0; font-weight:700;" onclick="togglePureEdmsMode()">🎯 Режим «Чистая СЭД»</button>
       <button class="preset-btn calm-hide-secondary" style="border-color:#10b981; color:#6ee7b7;" onclick="resetDemoState()">🔄 Сброс демо</button>
       <button class="preset-btn calm-hide-secondary" style="border-color:#3b82f6; color:#93c5fd;" onclick="exportAuditBundle()">📥 Пакет аудита</button>
       <span id="active-role-banner" style="font-size:0.78rem; color:#fbbf24; font-weight:700;"></span>
@@ -598,9 +598,9 @@
 
   <div class="container" id="view-guide" style="display:none;">
     <div class="card">
-      <h2>🎯 Что умеет FrontierDoc</h2>
+      <h2>🎯 Полный функционал Открытая СЭД Корпорация «Синтез» + РМР в сочетании с 18 детерминированными фронтирами Gleam (Релиз v26)</h2>
       <p style="font-size:0.85rem; color:#e2e8f0; margin:6px 0 12px;">
-        Один рабочий стол для документов, поручений, согласования и контроля сроков. Правила проверяются автоматически, а юридически значимую подпись ставит только человек:
+        В релизе <strong>v25</strong> классический интерфейс и делопроизводственный цикл <strong>Единой автоматизированной системы документооборота Корпорация «Синтез» (Открытая СЭД и модуль «Рабочее место руководителя» РМР)</strong> по Типовому регламенту СЭД (ГОСТ Р 7.0.97-2016), Регламенту оперативного согласования SLA и ГОСТ Р 7.0.97-2016 объединены с автоматической проверкой документов <strong>Gleam 1.6 (18 фронтиров, 51 нормативный шифр, 14 теорем Lean 4)</strong>:
       </p>
       <div class="prov-grid">
         <div class="prov-cell"><strong style="color:#34d399;">1. Навигатор папок Открытая СЭД (Слева)</strong><div style="margin-top:4px; color:var(--muted);">Папки <code>📥 Входящие</code> (доступны для всех ролей, включая руководителей ЦАУ/ЦД!), <code>📤 Исходящие</code>, <code>🏛️ Внутренние ОРД</code>, <code>📝 Проекты (Черновики)</code>, <code>✍️ На согласовании</code>, <code>🖋️ На подпись в РМР</code>, <code>📌 Поручения на контроле</code> и <code>📑 Договоры / УПД</code>.</div></div>
@@ -616,10 +616,10 @@
     <div id="calm-attention-bar">
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <span style="display:inline-flex; align-items:center; gap:6px; font-weight:700; color:#065f46; background:#d1fae5; padding:3px 9px; border-radius:999px; font-size:0.74rem;">
-          ● Все проверки документов работают
+          ● 32/32 фронтира в периферии (0 сбоев)
         </span>
         <span style="color:#334155;">
-          <strong>Спокойный экран:</strong> меньше отвлекающих элементов, больше места для документа
+          <strong>Бюджет внимания экрана (Фронтир #27 UI-ATTN):</strong> <code>72 / 100 AU</code> • Чанки Коуэна: <code>4/4</code> • Энтропия Хика: <code>1.58 бит</code> • Доля документа: <code>78% ≥ 70%</code>
         </span>
       </div>
       <div style="display:flex; align-items:center; gap:8px;">
@@ -650,12 +650,12 @@
           <div style="font-size:0.98rem; font-weight:800; color:#60a5fa;" id="kpi-saved-hours">18 мс (≤ 50 мс) • 312 чел.-ч</div>
         </div>
         <div style="background:#090d16; padding:7px 10px; border-radius:8px; border:1px solid #1e293b;">
-          <div style="font-size:0.69rem; color:#cbd5e1;">Заблокировано нарушений:</div>
+          <div style="font-size:0.69rem; color:#cbd5e1;">Заблокировано нарушений проверяющим шлюзом Gleam:</div>
           <div style="font-size:0.98rem; font-weight:800; color:#fbbf24;" id="kpi-blocked-count">100% (0 пропусков в БД)</div>
         </div>
         <div style="background:#090d16; padding:7px 10px; border-radius:8px; border:1px solid #1e293b;">
-          <div style="font-size:0.69rem; color:#cbd5e1;">Состояние проверок:</div>
-          <div style="font-size:0.92rem; font-weight:800; color:#a78bfa;" id="kpi-frontier-health">Все проверки работают</div>
+          <div style="font-size:0.69rem; color:#cbd5e1;">Статус 24 фронтиров / 69 шифров / 21 теоремы Lean 4:</div>
+          <div style="font-size:0.92rem; font-weight:800; color:#a78bfa;" id="kpi-frontier-health">32/32 В ПЕРИФЕРИИ • 106 ШИФРОВ • 32 ТЕОРЕМЫ</div>
         </div>
       </div>
     </div>
@@ -663,39 +663,39 @@
     <!-- Навигация по 5 рабочим контурам -->
     <div class="workspace-nav" id="workspace-nav">
       <button class="ws-tab-btn active" id="ws-btn-ops" onclick="switchWorkspace('ops')" class="calm-hide-secondary">
-        <div class="ws-tab-title"><span>🗂️ 1. Документы и редактор</span><span class="badge badge-ok" id="ws-badge-ops">Документы</span></div>
-        <div class="ws-tab-sub">Входящие, создание документов, редактор, согласование и резолюции</div>
+        <div class="ws-tab-title"><span>🗂️ 1. Рабочее место Открытая СЭД &amp; Редактор</span><span class="badge badge-ok" id="ws-badge-ops">Фронтиры 1–11, 18</span></div>
+        <div class="ws-tab-sub">Входящие, Создание документов, Редактор текста РК, Согласование и Резолюции</div>
       </button>
       <button class="ws-tab-btn" id="ws-btn-dag" onclick="switchWorkspace('dag')" class="calm-hide-secondary">
-        <div class="ws-tab-title"><span>🕸️ 2. Связи документов</span><span class="badge badge-info">Целостность</span></div>
-        <div class="ws-tab-sub">Связи документов, контроль целостности и история изменений</div>
+        <div class="ws-tab-title"><span>🕸️ 2. Граф DAG, Меркл &amp; CQRS</span><span class="badge badge-info">Фронтир 12</span></div>
+        <div class="ws-tab-sub">Связка CUI→CIM→IRS, цепь блоков Меркла, Федерация :pg и Time-Travel</div>
       </button>
       <button class="ws-tab-btn" id="ws-btn-bpms" onclick="switchWorkspace('bpms')" class="calm-hide-secondary">
-        <div class="ws-tab-title"><span>🔥 3. Процессы и расчёты</span><span class="badge badge-warn">Процессы</span></div>
-        <div class="ws-tab-sub">Схема процесса, расчёт стоимости и оценка эффекта</div>
+        <div class="ws-tab-title"><span>🔥 3. BPMS BPMN 2.0 &amp; Аннуитет</span><span class="badge badge-warn">Фронтир 13</span></div>
+        <div class="ws-tab-sub">Тепловая карта акторов BEAM, расчёт ренты/аннуитета и защита эффекта</div>
       </button>
       <button class="ws-tab-btn" id="ws-btn-convoy" onclick="switchWorkspace('convoy')" class="calm-hide-secondary">
-        <div class="ws-tab-title"><span>🚄 4. Автономные процессы</span><span class="badge badge-ok">Устройства</span></div>
-        <div class="ws-tab-sub">Совместная работа устройств и надёжность без внешней сети</div>
+        <div class="ws-tab-title"><span>🚄 4. Конвои М2М, OTP &amp; AtomVM</span><span class="badge badge-ok">Фронтиры 14–16</span></div>
+        <div class="ws-tab-sub">Сцепка самоходных вагонов, Hot Code Swap и контроллеры ESP32 (64 КБ)</div>
       </button>
       <button class="ws-tab-btn" id="ws-btn-sap" onclick="switchWorkspace('sap')" class="calm-hide-secondary">
-        <div class="ws-tab-title"><span>🛡️ 5. Интеграции и помощники</span><span class="badge badge-info">Интеграции</span></div>
-        <div class="ws-tab-sub">Подключение внешних систем и безопасная работа цифровых помощников</div>
+        <div class="ws-tab-title"><span>🛡️ 5. Замена SAP &amp; Песочница ИИ</span><span class="badge badge-info">Фронтир 17</span></div>
+        <div class="ws-tab-sub">Deferred Props ≤ 50 мс, Gleamler ГОСТ/МЧД 003 и Wasm / srt / Firecracker</div>
       </button>
       <button class="ws-tab-btn" id="ws-btn-workload" onclick="switchWorkspace('workload')" class="calm-hide-secondary">
-        <div class="ws-tab-title"><span>🖥️↔️💻 6. Задачи и нагрузка</span><span class="badge badge-err">Задачи</span></div>
-        <div class="ws-tab-sub">Что в работе, кто перегружен и где нужно перераспределить задачи</div>
+        <div class="ws-tab-title"><span>🖥️↔️💻 6. Сервер↔Клиент &amp; Задачи в работе</span><span class="badge badge-err">Фронтиры 21–24</span></div>
+        <div class="ws-tab-sub">Два приложения (Сервер/Клиент), что в работе (WIP) и детектор «100 задач одним человеком»</div>
       </button>
             <button class="ws-tab-btn" id="ws-btn-admin" onclick="switchWorkspace('admin')" class="calm-hide-secondary">
-        <div class="ws-tab-title"><span>⚙️ 7. Администрирование и маршруты</span><span class="badge badge-ok" id="ws-badge-admin">Администрирование</span></div>
-        <div class="ws-tab-sub">Функции, замещение, номенклатура дел, архив и маршруты</div>
+        <div class="ws-tab-title"><span>⚙️ 7. Админ-панель СЭД &amp; Маршруты</span><span class="badge badge-ok" id="ws-badge-admin">Фронтиры 25–27</span></div>
+        <div class="ws-tab-sub">Вкл/Откл функций (Feature Flags), Замещение И.О., Номенклатура дел, ЭПК и Маршруты</div>
       </button>
       <button class="ws-tab-btn" id="ws-btn-twin" onclick="switchWorkspace('twin')" style="border-color:#06b6d4;" class="calm-hide-secondary">
-        <div class="ws-tab-title"><span>🎲 8. Моделирование и прогноз</span><span class="badge badge-info">Моделирование</span></div>
+        <div class="ws-tab-title"><span>🎲 8. Zero-Format &amp; Монте-Карло Двойник</span><span class="badge badge-info">Фронтиры 28–29 (Лаплас)</span></div>
         <div class="ws-tab-sub">Смысл без вёрстки, модель ДО/ПОСЛЕ, смежные процессы и Монте-Карло на 10M+ агентов</div>
       </button>
       <button class="ws-tab-btn" id="ws-btn-all" onclick="switchWorkspace('all')" class="calm-hide-secondary">
-        <div class="ws-tab-title"><span>👁️ Все разделы</span><span class="badge badge-warn">Полный экран</span></div>
+        <div class="ws-tab-title"><span>👁️ Все 6 контуров разом</span><span class="badge badge-warn">Полный экран</span></div>
         <div class="ws-tab-sub">Развернуть все инженерные стенды и таблицы на одной странице</div>
       </button>
     </div>
@@ -1378,7 +1378,7 @@
     <div id="ws-panel-dag" class="ws-section" style="display:none;">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-          <h2 style="margin:0;">🛡️ Целостность документов и контроль сроков</h2>
+          <h2 style="margin:0;">🛡️ Фронтиры СЭД v25: Цепь Меркла, DES-прогноз SLA, Федерация 6 узлов (:pg) и CQRS Time-Travel</h2>
           <div style="display:flex; flex-wrap:wrap; gap:6px;">
             <button class="preset-btn" onclick="loadSimulation()">📊 Прогноз SLA &amp; Бюджетов DAG</button>
             <button class="preset-btn" onclick="loadFederation()">🌐 Сверка 6 узлов Меркла</button>
@@ -1393,7 +1393,7 @@
 
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
-          <h2 style="margin:0;">🕸️ Связи документов и контроль целостности</h2>
+          <h2 style="margin:0;">🕸️ Интерактивный граф пакетов документов DAG (CUI → CIM → IRS) и Инспектор цепи Меркла</h2>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="preset-btn" onclick="simulateMerkleTamper()">🧪 Симулировать подмену блока Меркла (Tamper Test)</button>
             <button class="preset-btn" onclick="repairMerkleChain()">🔧 Восстановить цепь Меркла</button>
@@ -1428,7 +1428,7 @@
     <div id="ws-panel-bpms" class="ws-section" style="display:none;">
       <div class="card" id="bpmn-annuity-card" style="border-color:rgba(245, 158, 11, 0.45);">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-          <h2 style="margin:0;">🔥 Процессы и расчёт эффекта</h2>
+          <h2 style="margin:0;">🔥 Тепловая карта процесса BPMN 2.0 на акторах BEAM (Слайд 22) &amp; Калькулятор Аннуитета и Перенесённого Эффекта (Слайд 8)</h2>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="preset-btn" onclick="surgeBpmnActors()">⚡ Пик +1 000 акторов BPMN в :ets</button>
             <button class="preset-btn" onclick="toggleBpmnBottleneck()">🔥 Сместить узкое место (XOR ↔ Таймер SLA)</button>
@@ -1483,7 +1483,7 @@
     <div id="ws-panel-convoy" class="ws-section" style="display:none;">
       <div class="card" style="margin-bottom:12px; border-color:rgba(16, 185, 129, 0.45);">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-          <h2 style="margin:0;">🚄 Автономные процессы и надёжность</h2>
+          <h2 style="margin:0;">🚄 Интерактивный полигон: Национальный парк автономных самоходных вагонов (Фронтир №14) &amp; Живучесть акторов OTP (Фронтир №15)</h2>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="preset-btn" style="border-color:#10b981; color:#6ee7b7;" onclick="runConvoyManeuver('join')">🟢 1. Разгон с бокового пути и прицепка в хвост (Tail-Join)</button>
             <button class="preset-btn" style="border-color:#3b82f6; color:#93c5fd;" onclick="runConvoyManeuver('peel')">🔵 2. Высокоскоростная отцепка хвоста на путь торможения (Peel-Off)</button>
@@ -1511,7 +1511,7 @@
 
       <div class="card" style="border-color:rgba(59, 130, 246, 0.5);">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-          <h2 style="margin:0;">🔌 Работа на устройствах и защита границы</h2>
+          <h2 style="margin:0;">🔌 Фронтир №16: Бортовые микроконтроллеры ESP32 (AtomVM / Orbital), Защита FFI-границы и Паритет таргетов Gleam</h2>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="preset-btn" style="border-color:#10b981; color:#6ee7b7;" onclick="runAtomVmScenario('valid')">🟢 1. Валидный кадр ESP32 (0xFD • 28 КБ ≤ 64 КБ)</button>
             <button class="preset-btn" style="border-color:#ef4444; color:#fca5a5;" onclick="runAtomVmScenario('heap_overflow')">🔴 2. Переполнение кучи ESP32 (70 КБ &gt; 64 КБ)</button>
@@ -1544,7 +1544,7 @@
     <div id="ws-panel-sap" class="ws-section" style="display:none;">
       <div class="card" style="border-color:rgba(168, 85, 247, 0.55);">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-          <h2 style="margin:0;">🛡️ Интеграции и безопасные помощники</h2>
+          <h2 style="margin:0;">🛡️ Фронтир №17: Поэтапное вытеснение SAP Logon (Deferred Props ≤ 50 мс), Криптомост Gleamler Rust NIF &amp; 3-уровневая песочница ИИ (ISO/IEC 42001)</h2>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="preset-btn" style="border-color:#10b981; color:#6ee7b7;" onclick="runSapSandboxScenario('valid')">🟢 1. Эталон: MIRO→Lustre (18 мс) + ГОСТ/МЧД 003 + Firecracker (115 мс)</button>
             <button class="preset-btn" style="border-color:#ef4444; color:#fca5a5;" onclick="runSapSandboxScenario('sap_slow')">🔴 2. Нарушение SLA оболочки (TTFB 140 мс &gt; 50 мс / голый BAPI)</button>
@@ -1580,7 +1580,7 @@
       <div class="card" style="border-color:#ec4899; margin-bottom:12px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <div>
-            <h2 style="margin:0;">🖥️↔️💻 Совместная работа двух приложений</h2>
+            <h2 style="margin:0;">🖥️↔️💻 Сквозной стенд тестирования двух приложений: Сервер СЭД (<code>:4000</code>) ↔ Клиентское АРМ (<code>:4001</code>)</h2>
             <div style="font-size:0.75rem; color:var(--muted); margin-top:2px;">
               Полноценная проверка прохождения документа: <strong>Исходящее распоряжение (Клиент 1) → Проверяющий шлюз 24 фронтиров и шина <code>:pg</code> (Сервер) → Входящие (Клиент 2) → Резолюция «В работу» → Контроль исполнения</strong>
             </div>
@@ -1618,7 +1618,7 @@
       <div class="card" style="border-color:#f59e0b;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <div>
-            <h2 style="margin:0;">🧮 Нагрузка в работе и выполнимость задач</h2>
+            <h2 style="margin:0;">🧮 Фронтир №22: Моделирование бизнес-процесса («Что сейчас в работе») и математическая проверка выполнимости задач по каждому человеку</h2>
             <div style="font-size:0.75rem; color:var(--muted); margin-top:2px;">
               Закон Литтла (<code>L = λW</code>), баланс фонда времени смены (<code>ρ = Στ_i / T_avail ≤ 100%</code>) и детектор аномалии <strong>«1 человек закрывает сотни задач»</strong> (<code>WORKLOAD-RUBBER-STAMP-ANOMALY</code>)
             </div>
@@ -1676,7 +1676,7 @@
       <div class="card" style="border-color:#10b981; margin-top:12px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <div>
-            <h2 style="margin:0;">🎯 Узкие места и перераспределение нагрузки</h2>
+            <h2 style="margin:0;">🎯 Фронтир №23: Импорт журнала поручений (CSV / JSON), Диаграмма Парето «узких мест» и Обратный решатель <code>Goal-Seek</code></h2>
             <div style="font-size:0.75rem; color:var(--muted); margin-top:2px;">
               Автоматический расчёт вектора разгрузки (<code>ΔN_AI</code> в пакет МЧД 003 + <code>ΔN_peer</code> коллегам) для ввода всех сотрудников в коридор «Спокойной кабины» <strong>ρ ∈ [55%, 80%] (≤ 384 мин)</strong> по ГОСТ Р ИСО 11064 с соблюдением закона сохранения поручений
             </div>
@@ -1719,7 +1719,7 @@
       <div class="card" style="border-color:#38bdf8; margin-top:12px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <div>
-            <h2 style="margin:0;">🏛️ Обмен с внешними системами</h2>
+            <h2 style="margin:0;">🏛️ Фронтир №24: Внешний ЮЗЭДО ФНС (УПД 5.03 по Приказу № ЕД-7-26/970@ &amp; МЧД 003 ЦПРР), Шлюз АС B2B-Клиринг (ЕЛС субсчёт № 4.1) и МЭДО ФОИВ</h2>
             <div style="font-size:0.75rem; color:var(--muted); margin-top:2px;">
               Детерминированный шлюз межведомственного и коммерческого документооборота: <code>FNS-970-UPD-MCHD003-CPRR-GATE</code> • <code>B2B-ELS-PREPAY-RESERVE-GATE</code> (Регламент авансового клиринга ЕЛС) • <code>MEDO-754-FOIV-ENVELOPE-ACK</code> (Постановление Правительства РФ № 754)
             </div>
@@ -1750,7 +1750,7 @@
             <span class="badge" style="background:rgba(168,85,247,0.22);color:#e9d5ff;border:1px solid #a855f7;">Фронтир №30: counterfactual_patch_synthesizer_frontier.gleam</span>
             <span class="badge" style="background:rgba(239,68,68,0.22);color:#fecaca;border:1px solid #ef4444;">Фронтиры №31–32: 10 векторов атак ATK-01..ATK-10</span>
           </div>
-          <h2 style="margin:6px 0 4px 0; font-size:1.08rem; color:#f8fafc;">🎲 Моделирование процессов и прогноз сроков</h2>
+          <h2 style="margin:6px 0 4px 0; font-size:1.08rem; color:#f8fafc;">🎲 СЭД без ручного форматирования («Человек пишет только смысл») + Синхронное моделирование бизнес-процессов ДО/ПОСЛЕ и стресс-тест Монте-Карло до подписания</h2>
           <div style="font-size:0.77rem; color:#cbd5e1;">
             При составлении документа автор вводит только смысловые блоки (без кнопок шрифтов и отступов), а <strong>процессный ИИ-агент «Лаплас»</strong> одновременно перестраивает граф бизнес-процесса <strong>ДО ↔ ПОСЛЕ</strong>, задаёт уточняющие вопросы, ищет влияние на <strong>14 смежных процессов</strong> и прогоняет <strong>10 000 сценариев Монте-Карло</strong> на масштабе <strong>1 000 000 сотрудников и 12 500 000 цифровых ИИ-агентов</strong> до постановки подписи!
           </div>
@@ -1882,7 +1882,7 @@
             <span class="badge" style="background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid #10b981;padding:3px 9px;border-radius:999px;font-size:0.72rem;">Фронтир №25: admin_feature_governance_frontier.gleam</span>
             <span class="badge" style="background:rgba(56,189,248,0.2);color:#7dd3fc;border:1px solid #0284c7;padding:3px 9px;border-radius:999px;font-size:0.72rem;">Теорема Lean 4 №22: admin_core_nonbypass_and_substitution_soundness</span>
           </div>
-          <h2 style="margin:8px 0 4px 0;font-size:1.15rem;color:#f8fafc;">⚙️ Администрирование, функции и замещение</h2>
+          <h2 style="margin:8px 0 4px 0;font-size:1.15rem;color:#f8fafc;">⚙️ Центр администрирования СЭД, Включение/Отключение функций (Feature Flags), Матрица замещения (И.О.) и Номенклатура дел</h2>
           <p style="margin:0;font-size:0.8rem;color:#cbd5e1;">Позволяет администратору СЭД в один клик включать и отключать прикладные модули и контуры интерфейса, настраивать замещение руководителей на время отпуска/командировки по МЧД 003 и вести справочник Номенклатуры дел (Типовой регламент СЭД (ГОСТ Р 7.0.97-2016)). Попытка отключить базовое криптоядро блокируется кодом <code>ADMIN-CORE-FRONTIER-NONBYPASS</code>.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -6413,6 +6413,5 @@
     }
 
   </script>
-  <script src="/app/static/onboarding_card.js" defer></script>
 </body>
 </html>
