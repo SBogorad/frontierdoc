@@ -1326,7 +1326,7 @@ fn meetings_screen(model: Model) -> Element(Message) {
   html.main([attribute.class("main")], [
     html.h1([attribute.class("h1")], [html.text("Совещания")]),
     html.p([attribute.class("muted")], [
-      html.text("Кворум и идемпотентность подтверждений — Фронтир #18."),
+      html.text("Кворум и защита от повторов — правило документа."),
     ]),
     meeting_form(model),
     case model.meeting {
@@ -1573,9 +1573,7 @@ fn vacations_screen(model: Model) -> Element(Message) {
   html.main([attribute.class("main")], [
     html.h1([attribute.class("h1")], [html.text("Отпуска и замещения")]),
     html.p([attribute.class("muted")], [
-      html.text(
-        "Пересечения интервалов и готовность замещающего — Фронтир #25.",
-      ),
+      html.text("Проверка пересечений и замещения — правило отпусков."),
     ]),
     vacation_form(model),
     case model.vacations {
@@ -2326,7 +2324,7 @@ fn context_panel_inner(model: Model) -> Element(Message) {
       html.text(case model.offline {
         True ->
           "Локальная предпроверка: 10 правил из 32 (полная проверка — на сервере)."
-        False -> "Правила проверяются ядром Gleam на сервере: 32 фронтира."
+        False -> "Правила проверяются на сервере: 32 проверки документов."
       }),
     ]),
   ])

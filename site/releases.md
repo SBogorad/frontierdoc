@@ -9,14 +9,14 @@ description: "Артефакты FrontierDoc: версии, размеры, SHA-
 
 ## Текущий релиз
 
-**v59.0.1** — векторный зум, панорамирование, щипок и полноэкранный режим схем процессов (патч «Эгиды» v59.0.1, 4/4), статическое меню IA 1.0-static и плеер «Машины времени МПС (1885–1913)» по акту «Эгиды» №182 и пакету «Архимеда» №192 (v59.1.0), фикс пула PostgreSQL/`api/state` и `route_studio.js` по отчётам Orca №183/184, P0-харднинг по аудиту №189 (path traversal, security headers/CORS, fail-closed permit, HMAC-ключ подписи, `db_connection` 2.10.3 — `mix hex.audit` чист), формальный компаньон `IaAndTabelInvariants` 10/10 и исправление `DeadlineRiskInvariants` 7/7 (всего 94 теоремы Lean 4 на 8 целей, 0 `sorry`). Родитель аттестации — архив v59.0.0 `99960fbd69dd6cb426032c9f2a1bc0ab7df62c1709ffe532ad08880255239658`. Слой I заморожен (32 / 109 / 33 / 93).
+**v59.0.2** — чистое первое впечатление: убраны латынь, устаревшие номера версий и IT-жаргон из видимых заголовков и вкладок, добавлена закрываемая 30-секундная карточка онбординга (документооборот, конструктор маршрутов, метод Монте-Карло, человеческая подпись, исторические документы МПС 1885–1913); сохранены векторный зум, панорамирование, щипок и полноэкранный режим схем (патч «Эгиды» v59.0.1, 4/4), статическое меню IA 1.0-static и плеер «Машины времени МПС (1885–1913)» по акту «Эгиды» №182 и пакету «Архимеда» №192 (v59.1.0), фикс пула PostgreSQL/`api/state` и `route_studio.js` по отчётам Orca №183/184, P0-харднинг по аудиту №189 (path traversal, security headers/CORS, fail-closed permit, HMAC-ключ подписи, `db_connection` 2.10.3 — `mix hex.audit` чист), формальный компаньон `IaAndTabelInvariants` 10/10 и исправление `DeadlineRiskInvariants` 7/7 (всего 94 теоремы Lean 4 на 8 целей, 0 `sorry`). Родитель аттестации — архив v59.0.1 `703132ca11fab055edd8455b890a93f473ae7e35b6203941992330c2db2c6052`. Слой I заморожен (32 / 109 / 33 / 93).
 
 | Артефакт | Размер | SHA-256 |
 | --- | --- | --- |
 | ZIP-архив исходников | см. файл `.sha256` рядом с архивом | контрольная сумма в sidecar |
-| APK для Android | 3501754 Б | `5be7c9404289f46bc437554d819e75050fbec7886dc5a78c1c8dde690c621674` |
+| APK для Android | 3503935 Б | `c9ba2aee4fe458156cc939c8d964a932336492664716d6aca3333ea7e65991aa` |
 
-Версия приложения: `versionCode` 59001. SHA-256 ZIP публикуется отдельным файлом `.sha256`, чтобы хеш архива нельзя было испортить самоссылкой внутри архива.
+Версия приложения: `versionCode` 59002. SHA-256 ZIP публикуется отдельным файлом `.sha256`, чтобы хеш архива нельзя было испортить самоссылкой внутри архива.
 
 ## Как скачать и проверить
 
@@ -26,21 +26,21 @@ description: "Артефакты FrontierDoc: версии, размеры, SHA-
 2. **Сверьте SHA-256** с файлом `.sha256` и таблицей выше:
 
 ```sh
-sha256sum frontier_doc_open_enterprise_v59_0_1_russian_ui.zip
-sha256sum frontierdoc-offline-v59.0.1.apk
+sha256sum frontier_doc_open_enterprise_v59_0_2_russian_ui.zip
+sha256sum frontierdoc-offline-v59.0.2.apk
 ```
 
-3. **Проверьте `versionCode` APK.** Для v59.0.1 ожидается `59001`:
+3. **Проверьте `versionCode` APK.** Для v59.0.2 ожидается `59002`:
 
 ```sh
-aapt dump badging frontierdoc-offline-v59.0.1.apk | head -1
+aapt dump badging frontierdoc-offline-v59.0.2.apk | head -1
 ```
 
-4. **Проверьте аттестацию** — подпись Ed25519, дерево исходников и родителя v59.0.0:
+4. **Проверьте аттестацию** — подпись Ed25519, дерево исходников и родителя v59.0.1:
 
 ```sh
 unzip -o build_attestation.json -d attestation_check
-python3 scripts/verify_attestation.py --expected-parent-sha256 99960fbd69dd6cb426032c9f2a1bc0ab7df62c1709ffe532ad08880255239658
+python3 scripts/verify_attestation.py --expected-parent-sha256 703132ca11fab055edd8455b890a93f473ae7e35b6203941992330c2db2c6052
 ```
 
 Ожидаемый вывод — `ATTESTATION_OK`. Негативные тесты в репозитории проверяют отклонение подмены полей и неверной подписи.
