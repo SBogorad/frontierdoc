@@ -33,7 +33,10 @@ defmodule FrontierDoc.Web.V57RouterTest do
   end
 
   test "dogfooding registry answers with a clean JSON list" do
-    conn = conn(:get, "/api/v1/dogfooding/documents?status=all") |> Router.call([])
+    conn =
+      conn(:get, "/api/v1/dogfooding/documents?status=all")
+      |> put_req_header("authorization", "Bearer v57-test-token")
+      |> Router.call([])
 
     assert conn.status == 200
     assert %{"documents" => documents} = Jason.decode!(conn.resp_body)

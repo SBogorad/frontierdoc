@@ -28,7 +28,9 @@ defmodule FrontierDoc.Application do
              [
                [
                  name: FrontierDoc.PostgresPool,
-                 pool_size: 5,
+                 pool_size: parse_db_pool_size(System.get_env("FRONTIER_DB_POOL_SIZE"), 20),
+                 queue_target: 500,
+                 queue_interval: 5_000,
                  hostname: uri.host || "localhost",
                  port: uri.port || 5432,
                  username: username,
@@ -85,4 +87,12 @@ defmodule FrontierDoc.Application do
     opts = [strategy: :one_for_one, name: FrontierDoc.Supervisor]
     Supervisor.start_link(children, opts)
   end
+  defp parse_db_pool_size(nil, default), do: default
+  defp parse_db_pool_size(raw, default) when is_binary(raw) do
+    case Integer.parse(String.trim(raw)) do
+      {n, ""} when n >= 2 and n <= 100 -> n
+      _ -> default
+    end
+  end
+
 end

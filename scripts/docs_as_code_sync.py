@@ -283,6 +283,51 @@ def check_premeeting_companion() -> list[str]:
     return errors
 
 
+
+def check_deadline_risk_companion() -> list[str]:
+    """v58.1: отдельный companion-счётчик 7/7 стохастического прогноза сроков."""
+    errors = []
+    path = ROOT / "formal" / "DeadlineRiskInvariants.lean"
+    if not path.exists():
+        return ["[V58-1-COMPANION-MISSING] Нет formal/DeadlineRiskInvariants.lean"]
+
+    text = path.read_text(encoding="utf-8")
+    stripped = re.sub(r"/\-.*?\-/", "", text, flags=re.DOTALL)
+    stripped = re.sub(r"--[^\n]*", "", stripped)
+    theorems = re.findall(r"^\s*theorem\s+[a-zA-Z0-9_]+", stripped, re.M)
+    if len(theorems) != 7:
+        errors.append(f"[V58-1-COMPANION-COUNT] Ожидалось 7 теорем DR-01..DR-07, найдено: {len(theorems)}")
+    for forbidden in ("sorry", "axiom", "native_decide", "admit"):
+        if re.search(r"\b" + forbidden + r"\b", stripped):
+            errors.append(f"[V58-1-COMPANION-{forbidden.upper()}] Запрещённый примитив в компаньоне DeadlineRisk")
+    lake = (ROOT / "lakefile.lean").read_text(encoding="utf-8")
+    if "lean_lib DeadlineRiskInvariants where" not in lake:
+        errors.append("[V58-1-LEAN-TARGET] Нет цели DeadlineRiskInvariants в lakefile.lean")
+    return errors
+
+
+def check_iatabel_companion() -> list[str]:
+    """v59: отдельный companion-счётчик 10/10 статической IA и Табели о рангах."""
+    errors = []
+    path = ROOT / "formal" / "IaAndTabelInvariants.lean"
+    if not path.exists():
+        return ["[V59-COMPANION-MISSING] Нет formal/IaAndTabelInvariants.lean"]
+
+    text = path.read_text(encoding="utf-8")
+    stripped = re.sub(r"/\-.*?\-/", "", text, flags=re.DOTALL)
+    stripped = re.sub(r"--[^\n]*", "", stripped)
+    theorems = re.findall(r"^\s*theorem\s+[a-zA-Z0-9_]+", stripped, re.M)
+    if len(theorems) != 10:
+        errors.append(f"[V59-COMPANION-COUNT] Ожидалось 10 теорем IT-01..IT-10, найдено: {len(theorems)}")
+    for forbidden in ("sorry", "axiom", "native_decide", "admit"):
+        if re.search(r"\b" + forbidden + r"\b", stripped):
+            errors.append(f"[V59-COMPANION-{forbidden.upper()}] Запрещённый примитив в компаньоне IaAndTabel")
+    lake = (ROOT / "lakefile.lean").read_text(encoding="utf-8")
+    if "lean_lib IaAndTabelInvariants where" not in lake:
+        errors.append("[V59-LEAN-TARGET] Нет цели IaAndTabelInvariants в lakefile.lean")
+    return errors
+
+
 def main() -> int:
     all_errors = (
         check_gleam_local_imports_exist()
@@ -298,6 +343,8 @@ def main() -> int:
         + check_elixir_default_args_and_cqrs_parity()
         + check_signaling_dogfooding_companion()
         + check_premeeting_companion()
+        + check_deadline_risk_companion()
+        + check_iatabel_companion()
     )
 
     if all_errors:
@@ -306,7 +353,7 @@ def main() -> int:
             print("  -", e)
         return 1
 
-    print("✅ V57/V58 COMPANIONS OK: SignalingDogfooding 7/7, PreMeeting 7/7 (отдельно от core 33/33)")
+    print("✅ V57/V58/V59 COMPANIONS OK: SignalingDogfooding 7/7, PreMeeting 7/7, DeadlineRisk 7/7, IaAndTabel 10/10 (отдельно от core 33/33)")
     version = (Path(__file__).resolve().parent.parent / "VERSION").read_text(encoding="utf-8").strip()
     print(f"✅ DOCS-AS-CODE PARITY OK (v{version}): Все 32 модуля Фронтира, 109 шифров (включая 20-летнюю базу OAIS/Bitemporal и UI-ATTN-*), 33 теоремы Lean 4 (0 sorry, 0 axiom, 0 native_decide), 93 мутации, AST-импорты тестов и Elixir FFI синхронизированы.")
     return 0

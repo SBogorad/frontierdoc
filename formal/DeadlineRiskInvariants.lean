@@ -74,7 +74,8 @@ theorem cascade_delay_non_decreasing (upstreamDelay localSlip : Nat) :
 theorem reassignment_respects_85_cap (targetLoad taskLoad : Nat)
     (h : canReassign targetLoad taskLoad = true) :
     targetLoad + taskLoad ≤ maxSafeLoadBp := by
-  unfold canReassign maxSafeLoadBp at h ⊢
+  unfold canReassign at h
+  unfold maxSafeLoadBp at h ⊢
   split at h
   · omega
   · cases h

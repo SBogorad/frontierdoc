@@ -76,6 +76,17 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
     GenServer.call(server, :list_audit_log)
   end
 
+  def list_recent_audit_log(server \\ __MODULE__) do
+    if server == __MODULE__ and :ets.whereis(@meta_ets_table) != :undefined do
+      case :ets.lookup(@meta_ets_table, :audit_log_recent) do
+        [{:audit_log_recent, entries}] -> entries
+        [] -> GenServer.call(server, :list_audit_log)
+      end
+    else
+      GenServer.call(server, :list_audit_log)
+    end
+  end
+
   def verify_audit_chain(server \\ __MODULE__) do
     if server == __MODULE__ and :ets.whereis(@meta_ets_table) != :undefined do
       case :ets.lookup(@meta_ets_table, :audit_chain_status) do
@@ -126,7 +137,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
           }
       end
 
-    sync_meta_ets(initial_state.seq)
+    sync_meta_ets(initial_state.seq, initial_state.audit_log)
     {:ok, Map.put(initial_state, :snapshot_timer, nil)}
   end
 
@@ -365,7 +376,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
       }
       |> write_snapshot_now()
 
-    sync_meta_ets(0)
+    sync_meta_ets(0, [])
     {:reply, :ok, clean_state}
   end
 
@@ -450,8 +461,9 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
       end
     end)
 
-    sync_meta_ets(next_seq)
-    %{state | seq: next_seq, last_hash: entry_hash, audit_log: [entry | state.audit_log]}
+    new_log = [entry | state.audit_log]
+    sync_meta_ets(next_seq, new_log)
+    %{state | seq: next_seq, last_hash: entry_hash, audit_log: new_log}
   end
 
   @resolution_statuses ~w(open in_progress overdue closed)
@@ -499,9 +511,10 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
     end
   end
 
-  defp sync_meta_ets(seq) do
+  defp sync_meta_ets(seq, audit_log) do
     if Process.whereis(__MODULE__) == self() and :ets.whereis(@meta_ets_table) != :undefined do
       :ets.insert(@meta_ets_table, {:audit_chain_status, {:ok, seq}})
+      :ets.insert(@meta_ets_table, {:audit_log_recent, Enum.take(audit_log, 50)})
     end
   end
 

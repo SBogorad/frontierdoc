@@ -54,10 +54,16 @@ defmodule FrontierDoc.Web.Router do
   end
 
   defp cors(conn, _opts) do
+    origin = System.get_env("FRONTIERDOC_CORS_ORIGIN") || "*"
+
     conn
-    |> put_resp_header("access-control-allow-origin", "*")
-    |> put_resp_header("access-control-allow-methods", "GET, POST, OPTIONS")
+    |> put_resp_header("access-control-allow-origin", origin)
+    |> put_resp_header("access-control-allow-methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
     |> put_resp_header("access-control-allow-headers", "content-type, authorization")
+    |> put_resp_header("x-content-type-options", "nosniff")
+    |> put_resp_header("x-frame-options", "DENY")
+    |> put_resp_header("referrer-policy", "no-referrer")
+    |> put_resp_header("permissions-policy", "geolocation=(), microphone=(), camera=()")
     |> maybe_halt_preflight()
   end
 
@@ -71,7 +77,7 @@ defmodule FrontierDoc.Web.Router do
          %Plug.Conn{path_info: ["api" | _]} = conn,
          _opts
        )
-       when conn.method in ["POST", "PUT", "PATCH", "DELETE"] do
+       when conn.method != "OPTIONS" do
     cond do
       not auth_required?() ->
         conn
@@ -94,8 +100,14 @@ defmodule FrontierDoc.Web.Router do
       true ->
         case bearer_role(conn) do
           {:ok, role_key} ->
+            conn =
+              if is_map(conn.body_params) and conn.method in ["POST", "PUT", "PATCH", "DELETE"] do
+                Map.put(conn, :body_params, Map.put(conn.body_params, "role_id", role_key))
+              else
+                conn
+              end
+
             conn
-            |> Map.put(:body_params, Map.put(conn.body_params, "role_id", role_key))
             |> put_resp_header("x-frontier-role", role_key)
             |> assign(:authenticated_role, role_key)
 
@@ -648,17 +660,23 @@ defmodule FrontierDoc.Web.Router do
   get "/app/static/*path" do
     # path_info для /app/static/a/b.mjs = ["app", "static", "a", "b.mjs"]
     segments = Enum.drop(conn.path_info, 2)
-    path = ui_dist_path(Path.join(segments))
 
-    # Браузер требует строгий MIME для ES-модулей: .mjs без content-type не грузится.
-    if File.regular?(path) do
-      conn
-      |> put_resp_content_type(mime_for(path))
-      |> send_file(200, path)
-    else
-      conn
-      |> put_resp_content_type("text/plain; charset=utf-8")
-      |> send_resp(404, "Not Found")
+    case safe_ui_static_path(segments) do
+      {:ok, path} ->
+        if File.regular?(path) do
+          conn
+          |> put_resp_content_type(mime_for(path))
+          |> send_file(200, path)
+        else
+          conn
+          |> put_resp_content_type("text/plain; charset=utf-8")
+          |> send_resp(404, "Not Found")
+        end
+
+      :error ->
+        conn
+        |> put_resp_content_type("text/plain; charset=utf-8")
+        |> send_resp(403, "Forbidden static path")
     end
   end
 
@@ -666,7 +684,18 @@ defmodule FrontierDoc.Web.Router do
   forward "/api/v1/pre_meeting", to: FrontierDoc.Web.PreMeetingRouter
 
   get "/api/state" do
-    docs = DocumentActor.list_all_documents()
+    all_docs = DocumentActor.list_all_documents()
+    total_documents = length(all_docs)
+    docs =
+      case Map.get(conn.query_params, "limit") do
+        "all" -> all_docs
+        raw when is_binary(raw) ->
+          case Integer.parse(raw) do
+            {n, ""} when n > 0 -> Enum.take(all_docs, min(n, 500))
+            _ -> Enum.take(all_docs, 50)
+          end
+        _ -> Enum.take(all_docs, 50)
+      end
     {chain_status, chain_len} = DocumentActor.verify_audit_chain()
 
     # actor_kind у ИИ-агентов — кортеж ({:ai_agent, role, limit}); Jason его не кодирует,
@@ -697,7 +726,7 @@ defmodule FrontierDoc.Web.Router do
     # История действий (Audit Timeline): плоский список для клиента.
     # Никаких ПДн — только роли, события и короткие хеши (ATK-08).
     audit_events =
-      DocumentActor.list_audit_log()
+      DocumentActor.list_recent_audit_log()
       |> Enum.reverse()
       |> Enum.map(fn entry ->
         %{
@@ -724,6 +753,7 @@ defmodule FrontierDoc.Web.Router do
       roles: roles,
       storage_adapter: storage_adapter,
       audit_events: audit_events,
+      total_documents: total_documents,
       documents: documents,
       audit_chain: %{status: inspect(chain_status), verified_entries: chain_len},
       nlvk_watchdog_ok: nlvk_ok,
@@ -2126,6 +2156,30 @@ defmodule FrontierDoc.Web.Router do
       _ -> "application/octet-stream"
     end
   end
+
+  defp safe_ui_static_path(segments) when is_list(segments) and segments != [] do
+    forbidden =
+      Enum.any?(segments, fn seg ->
+        seg in ["", ".", ".."] or
+          String.contains?(seg, ["..", "/", "\\", <<0>>]) or
+          String.ends_with?(String.downcase(seg), [".ex", ".exs", ".env", ".pem", ".key"])
+      end)
+
+    if forbidden do
+      :error
+    else
+      base = Path.expand(ui_dist_path(""))
+      candidate = Path.expand(Path.join([base | segments]))
+
+      if String.starts_with?(candidate, base <> "/") do
+        {:ok, candidate}
+      else
+        :error
+      end
+    end
+  end
+
+  defp safe_ui_static_path(_), do: :error
 
   defp ui_dist_path(relative) do
     Path.join([Application.app_dir(:frontier_doc, "priv/ui"), relative])

@@ -20,7 +20,7 @@ EXCLUDED_DIRS = frozenset(
     }
 )
 EXCLUDED_FILES = frozenset(
-    {"build_attestation.json", ".DS_Store", ".gitignore", "local.properties"}
+    {"build_attestation.json", ".DS_Store", ".gitignore", "local.properties", "manifest.toml"}
 )
 EXCLUDED_SUFFIXES = (".zip", ".pyc", ".png", ".jpg", ".jpeg", ".webp")
 INCLUDED_TOP = frozenset(

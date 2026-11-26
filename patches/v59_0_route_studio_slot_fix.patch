@@ -1,0 +1,76 @@
+diff --git a/priv/ui/route_studio.js b/priv/ui/route_studio.js
+index bec13af..b62776b 100644
+--- a/priv/ui/route_studio.js
++++ b/priv/ui/route_studio.js
+@@ -149,7 +149,13 @@
+       : '<div class="studio-hint">Выберите узел на схеме, чтобы за один клик изменить штат роли или длительность.</div>';
+     state.summary = 'Срок ' + time(result.total) + ' · Стоимость ' + money.format(result.cost) + ' ₽ · Узкое место: ' +
+       (result.bottleneck ? String((state.model.nodes.find((n) => n.id === result.bottleneck) || {}).resourceRole || result.bottleneck) : 'не определено');
+-    host.innerHTML =
++    let slot = host.querySelector('[data-route-studio-slot="1"]');
++    if (!slot) {
++      slot = document.createElement('div');
++      slot.dataset.routeStudioSlot = '1';
++      host.appendChild(slot);
++    }
++    slot.innerHTML =
+       '<section class="route-studio" aria-label="Конструктор маршрута">' +
+       '<ol class="studio-routes">' + list + '</ol>' +
+       '<div class="studio-stage">' + svg(state.model, result) + editor + '</div>' +
+@@ -157,26 +163,45 @@
+       '</section>';
+   }
+ 
++  function unmount() {
++    if (state.host) {
++      const slot = state.host.querySelector('[data-route-studio-slot="1"]');
++      if (slot) slot.remove();
++      delete state.host.dataset.routeStudioMounted;
++      state.host = null;
++    }
++  }
++
+   function mount(host) {
++    if (state.host && state.host !== host) unmount();
+     state.host = host;
+     host.dataset.routeStudioMounted = '1';
+-    host.addEventListener('click', (event) => {
+-      const target = event.target.closest('[data-route],[data-node],[data-edit]');
+-      if (!target) return;
+-      if (target.dataset.route !== undefined) { selectRoute(Number(target.dataset.route)); return; }
+-      if (target.dataset.node !== undefined) { state.active = target.dataset.node; render(); return; }
+-      if (target.dataset.edit !== undefined) { edit(target.dataset.edit, Number(target.dataset.delta)); }
+-    });
++    if (!host.dataset.routeStudioBound) {
++      host.dataset.routeStudioBound = '1';
++      host.addEventListener('click', (event) => {
++        const target = event.target.closest('[data-route],[data-node],[data-edit]');
++        if (!target) return;
++        if (target.dataset.route !== undefined) { selectRoute(Number(target.dataset.route)); return; }
++        if (target.dataset.node !== undefined) { state.active = target.dataset.node; render(); return; }
++        if (target.dataset.edit !== undefined) { edit(target.dataset.edit, Number(target.dataset.delta)); }
++      });
++    }
+     render();
+   }
+ 
+   function observe() {
+-    const tryMount = () => {
++    const syncMount = () => {
+       const host = document.querySelector('#route-studio');
+-      if (host && !host.dataset.routeStudioMounted) mount(host);
++      if (!host || !document.body.contains(host)) {
++        if (state.host) unmount();
++        return;
++      }
++      if (!host.dataset.routeStudioMounted || state.host !== host) {
++        mount(host);
++      }
+     };
+-    tryMount();
+-    const observer = new MutationObserver(tryMount);
++    syncMount();
++    const observer = new MutationObserver(syncMount);
+     observer.observe(document.body, { childList: true, subtree: true });
+   }
+ 

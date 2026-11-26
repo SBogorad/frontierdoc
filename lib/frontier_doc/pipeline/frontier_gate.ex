@@ -139,23 +139,34 @@ defmodule FrontierDoc.Pipeline.FrontierGate do
         {ed25519_sig_hex, ed25519_pub_hex, ed25519_verified} =
           sign_and_verify_ed25519(signature_hash, to_string(mandate_map.mandate_id))
 
-        opaque_permit_id = mint_gleam_opaque_permit(doc_id, canonical_fp, ed25519_pub_hex)
+        case mint_gleam_opaque_permit(doc_id, canonical_fp, ed25519_pub_hex) do
+          {:ok, opaque_permit_id} when ed25519_verified == true ->
+            {:ok,
+             %{
+               frontier_name: frontier_name,
+               doc_id: doc_id,
+               signer_name: signer_name,
+               actor_kind: actor_kind,
+               origin_unit: origin_unit,
+               policy_version: policy_vsn,
+               canonical_fingerprint: canonical_fp,
+               signature_sha256: signature_hash,
+               ed25519_signature: ed25519_sig_hex,
+               ed25519_public_key: ed25519_pub_hex,
+               ed25519_verified: ed25519_verified,
+               opaque_permit_id: opaque_permit_id
+             }}
 
-        {:ok,
-         %{
-           frontier_name: frontier_name,
-           doc_id: doc_id,
-           signer_name: signer_name,
-           actor_kind: actor_kind,
-           origin_unit: origin_unit,
-           policy_version: policy_vsn,
-           canonical_fingerprint: canonical_fp,
-           signature_sha256: signature_hash,
-           ed25519_signature: ed25519_sig_hex,
-           ed25519_public_key: ed25519_pub_hex,
-           ed25519_verified: ed25519_verified,
-           opaque_permit_id: opaque_permit_id
-         }}
+          _ ->
+            {:quarantine,
+             [
+               %{
+                 regulation_code: "F10-PERMIT-FAIL-CLOSED",
+                 clause: "P0-SIGN-01",
+                 description: "Fail-closed: невозможно выпустить криптографический permit или подтвердить подпись Ed25519"
+               }
+             ]}
+        end
 
       {{:ok, _}, extra_errs} ->
         {:quarantine, extra_errs}
@@ -1826,9 +1837,10 @@ defmodule FrontierDoc.Pipeline.FrontierGate do
     end
   end
 
-  @doc "Асимметричная криптоподпись Ed25519 (RFC 8032) на базе :crypto OTP 27 с немедленной самопроверкой открытым ключом"
-  def sign_and_verify_ed25519(message_digest, seed_context) do
-    priv_seed = :crypto.hash(:sha256, "ED25519-SEED|" <> to_string(seed_context))
+  @doc "Асимметричная криптоподпись Ed25519 (RFC 8032) на базе :crypto OTP 27 с серверным секретом (без вывода ключа из публичного mandate_id)"
+  def sign_and_verify_ed25519(message_digest, signer_context) do
+    master_secret = signing_master_secret()
+    priv_seed = :crypto.mac(:hmac, :sha256, master_secret, "ED25519-SIGNER-V2|" <> to_string(signer_context))
     {pub_key, priv_key} = :crypto.generate_key(:eddsa, :ed25519, priv_seed)
     signature = :crypto.sign(:eddsa, :none, message_digest, [priv_key, :ed25519])
     verified = :crypto.verify(:eddsa, :none, message_digest, signature, [pub_key, :ed25519])
@@ -1840,14 +1852,32 @@ defmodule FrontierDoc.Pipeline.FrontierGate do
     }
   end
 
+  defp signing_master_secret do
+    case System.get_env("FRONTIERDOC_SIGNING_MASTER_KEY") do
+      key when is_binary(key) and byte_size(key) >= 16 ->
+        key
+
+      _ ->
+        case :persistent_term.get({__MODULE__, :ephemeral_signing_secret}, nil) do
+          nil ->
+            secret = :crypto.strong_rand_bytes(32)
+            :persistent_term.put({__MODULE__, :ephemeral_signing_secret}, secret)
+            secret
+
+          secret ->
+            secret
+        end
+    end
+  end
+
   defp mint_gleam_opaque_permit(doc_id, canonical_fp, pub_key_hex) do
     draft_tok = @gleam_opaque.init_draft_token(to_string(doc_id), to_string(canonical_fp))
 
     with {:ok, pre_tok} <- @gleam_opaque.promote_to_prechecked(draft_tok),
          {:ok, permit} <- @gleam_opaque.issue_opaque_permit(pre_tok, 0, pub_key_hex) do
-      @gleam_opaque.permit_id(permit)
+      {:ok, @gleam_opaque.permit_id(permit)}
     else
-      _ -> "PERMIT-FALLBACK-" <> to_string(doc_id)
+      _ -> {:error, :permit_mint_failed}
     end
   end
 

@@ -632,4 +632,10 @@ defmodule FrontierDoc.WebRouterTest do
     assert response.status == 200
   end
 
+  test "V59-P0 path traversal in /app/static is rejected" do
+    conn = conn(:get, "/app/static/../../mix.exs") |> Router.call(@opts)
+    assert conn.status == 403
+    refute conn.resp_body =~ "defmodule FrontierDoc.MixProject"
+  end
+
 end

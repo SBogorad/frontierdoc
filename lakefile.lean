@@ -31,3 +31,13 @@ lean_lib SignalingAndDogfoodingInvariants where
 lean_lib PreMeetingInvariants where
   srcDir := "formal"
   roots := #[`PreMeetingInvariants]
+
+-- Companion-пакет стохастического прогноза срывов сроков v58.0.1, отдельный счётчик 7/7.
+lean_lib DeadlineRiskInvariants where
+  srcDir := "formal"
+  roots := #[`DeadlineRiskInvariants]
+
+-- Companion-пакет статической IA и Табели о рангах МПС v59.0.0, отдельный счётчик 10/10.
+lean_lib IaAndTabelInvariants where
+  srcDir := "formal"
+  roots := #[`IaAndTabelInvariants]
