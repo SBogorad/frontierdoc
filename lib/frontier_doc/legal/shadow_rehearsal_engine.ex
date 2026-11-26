@@ -334,10 +334,14 @@ defmodule FrontierDoc.Legal.ShadowRehearsalEngine do
     end
   end
 
+  # Application.app_dir/2 для незагруженного приложения бросает ArgumentError,
+  # а не возвращает nil — поэтому прежний fallback-кейс был мёртвым (dialyzer).
+  # Проверка загрузки приложения делает поведение явным и без исключений.
   defp attestation_path do
-    case Application.app_dir(:frontier_doc, "build_attestation.json") do
-      path when is_binary(path) -> path
-      _ -> Path.join([File.cwd!(), "build_attestation.json"])
+    if Application.spec(:frontier_doc, :vsn) != nil do
+      Application.app_dir(:frontier_doc, "build_attestation.json")
+    else
+      Path.join([File.cwd!(), "build_attestation.json"])
     end
   end
 

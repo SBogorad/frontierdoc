@@ -7,6 +7,7 @@ defmodule FrontierDoc.Web.Router do
   """
   use Plug.Router
   require Logger
+  import FrontierDoc.Web.RouterHelpers
 
   @sse_stats :frontier_doc_sse_stats
   alias FrontierDoc.Dispatch.DocumentActor
@@ -283,18 +284,7 @@ defmodule FrontierDoc.Web.Router do
   end
 
   get "/api/audit/export" do
-    docs = DocumentActor.list_all_documents()
-    audit = DocumentActor.list_audit_log()
-    {chain_status, chain_len} = DocumentActor.verify_audit_chain()
-    bundle = %{
-      exported_at: DateTime.utc_now() |> DateTime.to_iso8601(),
-      system: "FrontierDoc v25 Unified Enterprise Открытая СЭД & BPMS",
-      merkle_integrity: %{status: inspect(chain_status), blocks: chain_len},
-      documents_count: length(docs),
-      documents: docs,
-      audit_chain: Enum.reverse(audit)
-    }
-    json_resp(conn, 200, bundle)
+    FrontierDoc.Web.Handlers.LegalAudit.export(conn)
   end
 
   # ─── Совещания (M1–M4) и отпуска (V1–V3): проверки идут через ядро Gleam ───
@@ -767,51 +757,17 @@ defmodule FrontierDoc.Web.Router do
 
   # ─── v53.0.0, Контур B: сторож валидности NLVK (read-only) ───
   get "/api/legal/nlvk/watchdog" do
-    result = FrontierDoc.Legal.NlvkValidityWatchdog.check()
-
-    json_resp(conn, 200, %{
-      status: to_string(result.status),
-      counts: %{
-        zombie_rule: Map.fetch!(result.counts, :zombie_rule),
-        orphan_rule: Map.fetch!(result.counts, :orphan_rule),
-        temporal_collision: Map.fetch!(result.counts, :temporal_collision),
-        supersede_gap: Map.fetch!(result.counts, :supersede_gap),
-        regulatory_lag_alert: Map.fetch!(result.counts, :regulatory_lag_alert)
-      },
-      affected_codes: result.affected_codes,
-      checked_at_utc: result.checked_at_utc
-    })
+    FrontierDoc.Web.Handlers.LegalAudit.nlvk_watchdog(conn)
   end
 
   # ─── v53.0.0, Контур B: теневая репетиция Diff(A, B) без мутации боевого состояния ───
   post "/api/legal/nlvk/shadow_rehearsal" do
-    params = conn.body_params
-    package_id = Map.get(params, "candidate_package_id")
-    rules = Map.get(params, "rules")
-
-    case {package_id, rules} do
-      {package_id, rules} when is_binary(package_id) and byte_size(package_id) > 0 and is_list(rules) ->
-        case FrontierDoc.Legal.ShadowRehearsalEngine.run(package_id, rules) do
-          {:ok, result} -> json_resp(conn, 200, result)
-
-          {:error, :invalid_rules} ->
-            json_resp(conn, 400, %{
-              error: "INVALID_RULES",
-              detail: "rules must be a non-empty array of normative candidates"
-            })
-        end
-
-      _ ->
-        json_resp(conn, 400, %{
-          error: "INVALID_REQUEST",
-          detail: "candidate_package_id (string) and non-empty rules[] are required"
-        })
-    end
+    FrontierDoc.Web.Handlers.LegalAudit.shadow_rehearsal(conn)
   end
 
   get "/api/ocel2" do
     docs = DocumentActor.list_all_documents()
-    audit = DocumentActor.list_audit_log()
+    audit = DocumentActor.list_full_audit_log()
     ocel = FrontierDoc.Telemetry.OcelExporter.export_ocel2_json(docs, audit)
     json_resp(conn, 200, ocel)
   end
@@ -824,7 +780,7 @@ defmodule FrontierDoc.Web.Router do
 
   get "/api/federation/sync" do
     docs = DocumentActor.list_all_documents()
-    audit = DocumentActor.list_audit_log()
+    audit = DocumentActor.list_full_audit_log()
     manifest = FrontierDoc.Storage.StorageEngine.build_federation_sync_manifest(docs, audit)
     json_resp(conn, 200, manifest)
   end
@@ -1121,7 +1077,7 @@ defmodule FrontierDoc.Web.Router do
 
   get "/api/cqrs/stream" do
     conn = fetch_query_params(conn)
-    audit = DocumentActor.list_audit_log()
+    audit = DocumentActor.list_full_audit_log()
 
     max_seq =
       case Map.get(conn.query_params, "up_to_seq") do
@@ -1463,24 +1419,11 @@ defmodule FrontierDoc.Web.Router do
   end
 
   get "/api/admin/governance" do
-    res = FrontierDoc.Admin.AdminFeatureGovernanceEngine.verify_governance(%{
-      "toggle_id" => "FF-AI-COPILOT",
-      "core_mandatory_frontiers_disabled" => 0,
-      "has_admin_signature" => true,
-      "toggled_by_ai" => false,
-      "audit_reason" => "Плановая проверка панели администрирования СЭД Открытая СЭД v30",
-      "substitution_active" => true,
-      "principal_clearance_rank" => 4,
-      "deputy_clearance_rank" => 4,
-      "has_delegation_mchd" => true,
-      "principal_same_as_deputy" => false
-    })
-    json_resp(conn, 200, res)
+    FrontierDoc.Web.Handlers.Admin.governance(conn)
   end
 
   post "/api/admin/feature_flags" do
-    res = FrontierDoc.Admin.AdminFeatureGovernanceEngine.verify_governance(conn.body_params || %{})
-    json_resp(conn, 200, res)
+    FrontierDoc.Web.Handlers.Admin.feature_flags(conn)
   end
 
   get "/api/easd/ux_redline_hierarchy" do
@@ -1495,7 +1438,7 @@ defmodule FrontierDoc.Web.Router do
 
   get "/api/easd/structured_authoring" do
     conn = fetch_query_params(conn)
-    res = FrontierDoc.EASD.SemanticTemplateEngine.evaluate_structured_authoring(conn.query_params || %{})
+    res = FrontierDoc.EASD.SemanticTemplateEngine.evaluate_structured_authoring(conn.query_params)
     json_resp(conn, 200, res)
   end
 
@@ -1506,7 +1449,7 @@ defmodule FrontierDoc.Web.Router do
 
   get "/api/simulation/monte_carlo_twin" do
     conn = fetch_query_params(conn)
-    res = FrontierDoc.Simulation.MonteCarloProcessTwinEngine.evaluate_monte_carlo_twin(conn.query_params || %{})
+    res = FrontierDoc.Simulation.MonteCarloProcessTwinEngine.evaluate_monte_carlo_twin(conn.query_params)
     json_resp(conn, 200, res)
   end
 
@@ -1517,7 +1460,7 @@ defmodule FrontierDoc.Web.Router do
 
   get "/api/simulation/counterfactual_patch" do
     conn = fetch_query_params(conn)
-    res = FrontierDoc.Simulation.CounterfactualPatchSynthesizerEngine.evaluate_counterfactual_patch(conn.query_params || %{})
+    res = FrontierDoc.Simulation.CounterfactualPatchSynthesizerEngine.evaluate_counterfactual_patch(conn.query_params)
     json_resp(conn, 200, res)
   end
 
@@ -1528,7 +1471,7 @@ defmodule FrontierDoc.Web.Router do
 
   get "/api/security/ten_attack_vectors" do
     conn = fetch_query_params(conn)
-    res = FrontierDoc.Security.AgentThreatVectorsEngine.evaluate_ten_attack_vectors(conn.query_params || %{})
+    res = FrontierDoc.Security.AgentThreatVectorsEngine.evaluate_ten_attack_vectors(conn.query_params)
     json_resp(conn, 200, res)
   end
 
@@ -1549,7 +1492,7 @@ defmodule FrontierDoc.Web.Router do
 
   get "/api/storage/longevity_20yr" do
     conn = fetch_query_params(conn)
-    res = FrontierDoc.Storage.StorageEngine.evaluate_20yr_longevity_architecture(conn.query_params || %{})
+    res = FrontierDoc.Storage.StorageEngine.evaluate_20yr_longevity_architecture(conn.query_params)
     json_resp(conn, 200, res)
   end
 
@@ -1715,28 +1658,6 @@ defmodule FrontierDoc.Web.Router do
         _ -> acc
       end
     end)
-  end
-
-  defp parse_int(val, _default) when is_integer(val), do: val
-
-  defp parse_int(val, default) when is_binary(val) do
-    case Integer.parse(val) do
-      {num, _} -> num
-      :error -> default
-    end
-  end
-
-  defp parse_int(_, default), do: default
-
-  # Незаданный эффект резолюций != нулевой: ROI считается только по явному числу.
-  defp parse_optional_int(value) when is_binary(value) and value != "",
-    do: parse_int(value, nil)
-
-  defp parse_optional_int(_), do: nil
-
-  defp bounded_int(value, default, min, max) do
-    parsed = parse_int(value, default)
-    if is_integer(parsed) and parsed >= min and parsed <= max, do: parsed, else: default
   end
 
   defp parse_grades(value) when is_binary(value) do
@@ -1914,12 +1835,6 @@ defmodule FrontierDoc.Web.Router do
     end
   end
 
-  defp json_resp(conn, status, data) do
-    conn
-    |> put_resp_content_type("application/json; charset=utf-8")
-    |> send_resp(status, Jason.encode!(data))
-  end
-
   # UI читается из priv приложения: путь не зависит от рабочей директории,
   # поэтому работает и под systemd, и из mix release.
   defp sse_bump(field) do
@@ -2059,12 +1974,6 @@ defmodule FrontierDoc.Web.Router do
     end
   end
 
-  defp safe_id?(value) when is_binary(value) and byte_size(value) > 0 and byte_size(value) <= 128 do
-    Regex.match?(~r/^[a-zA-Z0-9_-]+$/, value)
-  end
-
-  defp safe_id?(_), do: false
-
   defp attachments_dir, do: FrontierDoc.Storage.StorageEngine.attachments_dir()
 
   defp attach_upload(conn, doc_id, %Plug.Upload{} = upload) do
@@ -2146,19 +2055,6 @@ defmodule FrontierDoc.Web.Router do
     name |> to_string() |> String.replace(~r/[^a-zA-Z0-9._-]/, "_") |> String.slice(0, 120)
   end
 
-  defp mime_for(path) do
-    case Path.extname(path) do
-      ".mjs" -> "text/javascript"
-      ".js" -> "text/javascript"
-      ".css" -> "text/css"
-      ".html" -> "text/html"
-      ".map" -> "application/json"
-      ".webmanifest" -> "application/manifest+json"
-      ".svg" -> "image/svg+xml"
-      ".png" -> "image/png"
-      _ -> "application/octet-stream"
-    end
-  end
 
   defp safe_ui_static_path(segments) when is_list(segments) and segments != [] do
     forbidden =
