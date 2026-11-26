@@ -105,5 +105,22 @@ test("10. Clean-Room MIT hygiene across all v61.0.0 UI files", () => {
   }
 });
 
+test("11. Мобильное дерево: кнопка «☰ Разделы» и выдвижная панель (<= 768 px)", () => {
+  assert.ok(fui.includes('attribute.id("fd-rail-toggle")'), "Нет кнопки #fd-rail-toggle в шапке");
+  assert.ok(fui.includes('"aria-controls"') && fui.includes('"fd-ia-nav"'), "Кнопка не связана с деревом через aria-controls");
+  assert.ok(fui.includes("ToggleRail ->") && fui.includes("CloseRail ->"), "Нет обработки ToggleRail / CloseRail в update");
+  assert.ok(fui.includes("rail_open: False"), "GoTo не закрывает мобильную панель дерева");
+  assert.ok(fui.includes("drawer-open"), "Класс drawer-open не выставляется на .rail");
+  const actionItem = fui.slice(fui.indexOf("fn tree_action_item"));
+  assert.ok(actionItem.includes("CloseRail"), "Выбор JS-пункта дерева не закрывает панель");
+  assert.ok(css.includes(".rail-toggle{display:none}"), "Кнопка не скрыта на широкой ширине");
+  assert.ok(css.includes(".rail.drawer-open{display:flex}"), "Нет правила раскрытия панели на мобильной ширине");
+  const mobileBlock = css.slice(css.indexOf("@media(max-width:768px)"));
+  assert.ok(
+    !mobileBlock.includes('.splitter,.splitter[data-split="right"],.rail,.context{display:none}'),
+    "Дерево по-прежнему скрыто намертво на мобильной ширине",
+  );
+});
+
 const releaseVersion = fs.readFileSync(path.join(rootDir, "VERSION"), "utf8").trim();
 console.log(`V61_UI_REDESIGN_TEST_OK ${passed}/${passed} version=${releaseVersion}`);

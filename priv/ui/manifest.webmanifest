@@ -1,7 +1,7 @@
 {
   "name": "FrontierDoc",
   "short_name": "FrontierDoc",
-  "description": "Спокойное рабочее место — доверенный документооборот с формальной проверкой правил",
+  "description": "СЭД и моделирование процессов — доверенный документооборот с формальной проверкой правил",
   "start_url": "/app",
   "scope": "/app",
   "display": "standalone",

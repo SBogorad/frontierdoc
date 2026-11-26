@@ -23,6 +23,8 @@ EXCLUDED_FILES = frozenset(
     {"build_attestation.json", ".DS_Store", ".gitignore", "local.properties", "manifest.toml"}
 )
 EXCLUDED_SUFFIXES = (".zip", ".pyc", ".png", ".jpg", ".jpeg", ".webp")
+CAP_SYNCED_ASSETS = "deploy/mobile/android/app/src/main/assets/public"
+
 INCLUDED_TOP = frozenset(
     {
         "src", "lib", "test", "priv", "config", "scripts", "formal", "ui",
@@ -55,6 +57,12 @@ def iter_source_files(root: Path):
             if any(posix == ex or posix.startswith(ex + "/") for ex in EXCLUDED_DIRS if "/" in ex):
                 continue
             if rel.name in EXCLUDED_FILES or posix.endswith(EXCLUDED_SUFFIXES):
+                continue
+            # v63.0.0: копия интерфейса, которую `cap sync` кладёт в Android-проект,
+            # в git не отслеживается (.gitignore) и в APK попадает сборкой gradle.
+            # В tree_sha256 и релизный ZIP она не входит — иначе хеш зависел бы от того,
+            # была ли локально запущена `cap sync`.
+            if posix == CAP_SYNCED_ASSETS or posix.startswith(CAP_SYNCED_ASSETS + "/"):
                 continue
             yield file
 
