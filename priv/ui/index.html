@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FrontierDoc: Cursus Publicus v53.3.0 — Открытая СЭД Enterprise (32 фронтира Gleam)</title>
+  <title>FrontierDoc: Cursus Publicus v54.3.0 — Открытая СЭД Enterprise (32 фронтира Gleam)</title>
   <style>
     :root {
       /* Корпоративная светлая тема — основная: система используется в офисе днём. */
@@ -574,7 +574,7 @@
 <body class="calm-attention-v42 theme-light-corp">
   <header>
     <div>
-      <div class="brand-title">🇷🇺 FrontierDoc v44.0.0 — Спокойное рабочее место СЭД & Информационная база на 20 лет (Calm UI 4±1 • 32 фронтира • 109 шифров)</div>
+      <div class="brand-title">🇷🇺 FrontierDoc v54.3.0 — Спокойное рабочее место СЭД (Calm UI 4±1 • 32 фронтира)</div>
       <div class="brand-sub">Бюджет внимания Коуэна 4±1 (72/100 AU) • Закон Хика (≤ 3 решения) • Модель SEEV (0 ложных пятен) • 32 фронтира Gleam • 106 шифров • 32 теоремы Lean 4 • 90/90 мутаций</div>
     </div>
     <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
@@ -1141,7 +1141,7 @@
 
             <label>Профиль нормативного контроля СЭД</label>
             <select id="doc_type" onchange="renderPayloadFields()">
-              <option value="cui_capacity">Приказ / Распоряжение выделения нитки графика и окна (COTIF CUI / UIC 406)</option>
+              <option value="cui_capacity">Приказ / Распоряжение выделения графика перевозок и окна (COTIF CUI / UIC 406)</option>
               <option value="cim_consignment">Грузовая накладная / Спецификация поставки (COTIF CIM / RID)</option>
               <option value="irs_settlement">Расчетно-клиринговая ведомость / УПД / Акт СМР (UIC IRS 30301)</option>
             </select>
@@ -2039,6 +2039,8 @@
     </div>
   </div>
 
+  <!-- V54.4: панель настроек синхронизации; монтируется в aside.aside при наличии контейнера. -->
+  <script src="/app/static/sync_settings_panel.js" defer></script>
   <script>
     let syntheticDomain = "ru";
     let activeWorkspace = "ops";
@@ -2386,7 +2388,7 @@
         executor: executor,
         deadline_hours: deadline,
         status: "on_control",
-        report: "Исполнено в полном объёме: технологическое окно и нитка графика проведены в системе без замечаний."
+        report: "Распоряжение исполнено в полном объёме, без замечаний."
       });
       d.easd_category = "resolutions";
       appendAudit("EASD_RESOLUTION_ISSUED", d.doc_id, ROLES[currentRole].signer_name, "human", simpleHash(resId));
@@ -3980,7 +3982,7 @@
           opaque_permit_id: "PERMIT-DIR-UIC406-709-A"
         },
         approval_sheet: [
-          { unit: "ROME-DISPATCH", approver: "Главный диспетчер полигона (ЦД-02)", status: "approved", comment: "Согласовано ЭП: нитки графика UIC 406 проверены (78% <= 85%)" },
+          { unit: "ROME-DISPATCH", approver: "Главный диспетчер полигона (ЦД-02)", status: "approved", comment: "Согласовано ЭП: графика перевозок UIC 406 проверены (78% <= 85%)" },
           { unit: "PROV-GALLIA", approver: "Главный инженер филиала (КРС-03)", status: "approved", comment: "Согласовано ЭП по Восточному полигону" },
           { unit: "ROME-HQ", approver: "Правовой департамент (ЦЮ)", status: "approved", comment: "Нарушений Типового регламента СЭД (ГОСТ Р 7.0.97-2016) не выявлено" }
         ],

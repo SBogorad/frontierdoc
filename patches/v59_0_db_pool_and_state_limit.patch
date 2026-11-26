@@ -1,0 +1,133 @@
+diff --git a/lib/frontier_doc/application.ex b/lib/frontier_doc/application.ex
+index a238ff8..212d6d0 100644
+--- a/lib/frontier_doc/application.ex
++++ b/lib/frontier_doc/application.ex
+@@ -28,7 +28,9 @@ defmodule FrontierDoc.Application do
+              [
+                [
+                  name: FrontierDoc.PostgresPool,
+-                 pool_size: 5,
++                 pool_size: parse_db_pool_size(System.get_env("FRONTIER_DB_POOL_SIZE"), 20),
++                 queue_target: 500,
++                 queue_interval: 5_000,
+                  hostname: uri.host || "localhost",
+                  port: uri.port || 5432,
+                  username: username,
+@@ -85,4 +87,12 @@ defmodule FrontierDoc.Application do
+     opts = [strategy: :one_for_one, name: FrontierDoc.Supervisor]
+     Supervisor.start_link(children, opts)
+   end
++  defp parse_db_pool_size(nil, default), do: default
++  defp parse_db_pool_size(raw, default) when is_binary(raw) do
++    case Integer.parse(String.trim(raw)) do
++      {n, ""} when n >= 2 and n <= 100 -> n
++      _ -> default
++    end
++  end
++
+ end
+diff --git a/lib/frontier_doc/dispatch/document_actor.ex b/lib/frontier_doc/dispatch/document_actor.ex
+index 242575c..2529124 100644
+--- a/lib/frontier_doc/dispatch/document_actor.ex
++++ b/lib/frontier_doc/dispatch/document_actor.ex
+@@ -76,6 +76,17 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
+     GenServer.call(server, :list_audit_log)
+   end
+ 
++  def list_recent_audit_log(server \\ __MODULE__) do
++    if server == __MODULE__ and :ets.whereis(@meta_ets_table) != :undefined do
++      case :ets.lookup(@meta_ets_table, :audit_log_recent) do
++        [{:audit_log_recent, entries}] -> entries
++        [] -> GenServer.call(server, :list_audit_log)
++      end
++    else
++      GenServer.call(server, :list_audit_log)
++    end
++  end
++
+   def verify_audit_chain(server \\ __MODULE__) do
+     if server == __MODULE__ and :ets.whereis(@meta_ets_table) != :undefined do
+       case :ets.lookup(@meta_ets_table, :audit_chain_status) do
+@@ -126,7 +137,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
+           }
+       end
+ 
+-    sync_meta_ets(initial_state.seq)
++    sync_meta_ets(initial_state.seq, initial_state.audit_log)
+     {:ok, Map.put(initial_state, :snapshot_timer, nil)}
+   end
+ 
+@@ -365,7 +376,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
+       }
+       |> write_snapshot_now()
+ 
+-    sync_meta_ets(0)
++    sync_meta_ets(0, [])
+     {:reply, :ok, clean_state}
+   end
+ 
+@@ -450,8 +461,9 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
+       end
+     end)
+ 
+-    sync_meta_ets(next_seq)
+-    %{state | seq: next_seq, last_hash: entry_hash, audit_log: [entry | state.audit_log]}
++    new_log = [entry | state.audit_log]
++    sync_meta_ets(next_seq, new_log)
++    %{state | seq: next_seq, last_hash: entry_hash, audit_log: new_log}
+   end
+ 
+   @resolution_statuses ~w(open in_progress overdue closed)
+@@ -499,9 +511,10 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
+     end
+   end
+ 
+-  defp sync_meta_ets(seq) do
++  defp sync_meta_ets(seq, audit_log \\ []) do
+     if Process.whereis(__MODULE__) == self() and :ets.whereis(@meta_ets_table) != :undefined do
+       :ets.insert(@meta_ets_table, {:audit_chain_status, {:ok, seq}})
++      :ets.insert(@meta_ets_table, {:audit_log_recent, Enum.take(audit_log, 50)})
+     end
+   end
+ 
+diff --git a/lib/frontier_doc/web/router.ex b/lib/frontier_doc/web/router.ex
+index 1c2f51f..f7708a9 100644
+--- a/lib/frontier_doc/web/router.ex
++++ b/lib/frontier_doc/web/router.ex
+@@ -666,7 +666,18 @@ defmodule FrontierDoc.Web.Router do
+   forward "/api/v1/pre_meeting", to: FrontierDoc.Web.PreMeetingRouter
+ 
+   get "/api/state" do
+-    docs = DocumentActor.list_all_documents()
++    all_docs = DocumentActor.list_all_documents()
++    total_documents = length(all_docs)
++    docs =
++      case Map.get(conn.query_params, "limit") do
++        "all" -> all_docs
++        raw when is_binary(raw) ->
++          case Integer.parse(raw) do
++            {n, ""} when n > 0 -> Enum.take(all_docs, min(n, 500))
++            _ -> Enum.take(all_docs, 50)
++          end
++        _ -> Enum.take(all_docs, 50)
++      end
+     {chain_status, chain_len} = DocumentActor.verify_audit_chain()
+ 
+     # actor_kind у ИИ-агентов — кортеж ({:ai_agent, role, limit}); Jason его не кодирует,
+@@ -697,7 +708,7 @@ defmodule FrontierDoc.Web.Router do
+     # История действий (Audit Timeline): плоский список для клиента.
+     # Никаких ПДн — только роли, события и короткие хеши (ATK-08).
+     audit_events =
+-      DocumentActor.list_audit_log()
++      DocumentActor.list_recent_audit_log()
+       |> Enum.reverse()
+       |> Enum.map(fn entry ->
+         %{
+@@ -724,6 +735,7 @@ defmodule FrontierDoc.Web.Router do
+       roles: roles,
+       storage_adapter: storage_adapter,
+       audit_events: audit_events,
++      total_documents: total_documents,
+       documents: documents,
+       audit_chain: %{status: inspect(chain_status), verified_entries: chain_len},
+       nlvk_watchdog_ok: nlvk_ok,

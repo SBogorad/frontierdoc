@@ -1,0 +1,43 @@
+import Lake
+open Lake DSL
+
+package frontierdoc_formal where
+
+-- Реальная машинная проверка формального ядра: lake build компилирует module.
+lean_lib FrontierDocInvariants where
+  srcDir := "formal"
+  roots := #[`FrontierDocInvariants]
+
+lean_lib LegalBaselineInvariants where
+  srcDir := "formal"
+  roots := #[`LegalBaselineInvariants]
+
+-- Companion-пакет цифровых двойников (ADR-005/006/007), отдельный счётчик 6/6.
+lean_lib TwinMeshInvariants where
+  srcDir := "formal"
+  roots := #[`TwinMeshInvariants]
+
+-- Companion-пакет математики балансировки нагрузки v56.0.0, отдельный счётчик 8/8.
+lean_lib WorkloadBalanceInvariants where
+  srcDir := "formal"
+  roots := #[`WorkloadBalanceInvariants]
+
+-- Companion-пакет сигналинга и dogfooding v57.0.0, отдельный счётчик 7/7.
+lean_lib SignalingAndDogfoodingInvariants where
+  srcDir := "formal"
+  roots := #[`SignalingAndDogfoodingInvariants]
+
+-- Companion-пакет движка «Нулевое совещание» v58.0.0, отдельный счётчик 7/7.
+lean_lib PreMeetingInvariants where
+  srcDir := "formal"
+  roots := #[`PreMeetingInvariants]
+
+-- Companion-пакет стохастического прогноза срывов сроков v58.0.1, отдельный счётчик 7/7.
+lean_lib DeadlineRiskInvariants where
+  srcDir := "formal"
+  roots := #[`DeadlineRiskInvariants]
+
+-- Companion-пакет статической IA и Табели о рангах МПС v59.0.0, отдельный счётчик 10/10.
+lean_lib IaAndTabelInvariants where
+  srcDir := "formal"
+  roots := #[`IaAndTabelInvariants]

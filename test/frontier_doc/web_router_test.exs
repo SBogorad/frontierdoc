@@ -83,6 +83,7 @@ defmodule FrontierDoc.WebRouterTest do
     assert is_list(ocel["events"])
 
     object_ids = MapSet.new(ocel["objects"], & &1["id"])
+
     for evt <- ocel["events"], rel <- evt["relationships"] do
       assert MapSet.member?(object_ids, rel["objectId"])
     end
@@ -256,8 +257,123 @@ defmodule FrontierDoc.WebRouterTest do
     assert conn2.status == 200
   end
 
+  test "GET /api/meetings отдаёт метрики М6 и обезличенные грейды участников" do
+    conn = conn(:get, "/api/meetings?elapsed_seconds=600&reglament_seconds=1800") |> Router.call(@opts)
+
+    assert conn.status == 200
+    body = Jason.decode!(conn.resp_body)
+
+    assert body["reglament_seconds"] == 1800
+    assert body["elapsed_seconds"] == 600
+    assert body["burn_rate_per_min_rub"] == 1_768
+    assert body["current_cost_rub"] == 17_683
+    assert body["overtime"] == false
+    assert is_nil(body["linked_resolutions_effect_rub"])
+    assert is_nil(body["meeting_roi"])
+
+    for participant <- body["participants"] do
+      assert is_binary(participant["grade_code"])
+      assert String.starts_with?(participant["pii_token"], "PII-TOKEN-")
+      refute Map.has_key?(participant, "salary_rub")
+      refute Map.has_key?(participant, "personal_salary_rub")
+    end
+  end
+
+  test "GET /api/meetings фиксирует переработку и ROI по эффекту резолюций" do
+    url = "/api/meetings?elapsed_seconds=1801&reglament_seconds=1800&linked_resolutions_effect_rub=50000"
+    body = conn(:get, url) |> Router.call(@opts) |> Map.get(:resp_body) |> Jason.decode!()
+
+    assert body["overtime"] == true
+    assert body["elapsed_seconds"] == 1801
+    assert is_float(body["meeting_roi"])
+    assert body["linked_resolutions_effect_rub"] == 50_000
+  end
+
+  test "GET /api/meetings/preflight документирует параметры и форму ответа" do
+    # URL: /api/meetings/preflight?meeting_id=СВ-2026-001&confirmed=5&required=4
+    #   &duplicates=0&agenda=true&elapsed_seconds=600&reglament_seconds=1800
+    #   &grade_codes=G-16,G-14,G-13&linked_resolutions_effect_rub=250000
+    # Ответ: need_meeting, reason_code, reason, cost_rub, burn_rate_per_min_rub,
+    #   overtime, zero_meeting_saving_rub, meeting_roi,
+    #   linked_resolutions_effect_rub, confirmed, required, duplicates,
+    #   agenda_present, reglament_seconds, elapsed_seconds, meeting_id.
+    query = URI.encode_query(%{
+      "meeting_id" => "СВ-2026-001",
+      "confirmed" => "5",
+      "required" => "4",
+      "duplicates" => "0",
+      "agenda" => "true",
+      "elapsed_seconds" => "600",
+      "reglament_seconds" => "1800",
+      "grade_codes" => "G-16,G-14,G-13",
+      "linked_resolutions_effect_rub" => "250000"
+    })
+
+    conn = conn(:get, "/api/meetings/preflight?" <> query) |> Router.call(@opts)
+    assert conn.status == 200
+    body = Jason.decode!(conn.resp_body)
+
+    assert body["meeting_id"] == "СВ-2026-001"
+    assert body["need_meeting"] == false
+    assert body["reason_code"] == "УСЛОВИЯ_УЖЕ_СХОДЯТСЯ"
+    assert body["cost_rub"] == 17_683
+    assert body["burn_rate_per_min_rub"] == 1_768
+    assert body["overtime"] == false
+    assert body["zero_meeting_saving_rub"] == 53_050
+    assert body["meeting_roi"] == 14.14
+    assert body["confirmed"] == 5
+    assert body["required"] == 4
+    assert body["duplicates"] == 0
+    assert body["agenda_present"] == true
+    assert body["reglament_seconds"] == 1800
+    assert body["elapsed_seconds"] == 600
+    refute Map.has_key?(body, "names")
+    refute Map.has_key?(body, "salaries_rub")
+  end
+
+  test "GET /api/meetings/preflight возвращает причину при нехватке кворума" do
+    conn = conn(:get, "/api/meetings/preflight?confirmed=3&required=4") |> Router.call(@opts)
+    assert conn.status == 200
+    body = Jason.decode!(conn.resp_body)
+    assert body["need_meeting"] == true
+    assert body["reason_code"] == "КВОРУМ_НЕ_СОБРАН"
+  end
+
+  test "GET /api/meetings/preflight возвращает причину при повторных подтверждениях" do
+    conn = conn(:get, "/api/meetings/preflight?duplicates=1") |> Router.call(@opts)
+    assert conn.status == 200
+    body = Jason.decode!(conn.resp_body)
+    assert body["need_meeting"] == true
+    assert body["reason_code"] == "ПОВТОРНЫЕ_ПОДТВЕРЖДЕНИЯ"
+  end
+
+  test "GET /api/meetings/preflight возвращает причину без повестки" do
+    conn = conn(:get, "/api/meetings/preflight?agenda=false") |> Router.call(@opts)
+    assert conn.status == 200
+    body = Jason.decode!(conn.resp_body)
+    assert body["need_meeting"] == true
+    assert body["reason_code"] == "ПОВЕСТКА_НЕ_ГОТОВА"
+  end
+
+  test "GET /api/meetings/preflight возвращает причину при переработке" do
+    conn = conn(:get, "/api/meetings/preflight?elapsed_seconds=1801") |> Router.call(@opts)
+    assert conn.status == 200
+    body = Jason.decode!(conn.resp_body)
+    assert body["need_meeting"] == true
+    assert body["reason_code"] == "РЕГЛАМЕНТ_ПРЕВЫШЕН"
+  end
+
+  test "GET /api/meetings/preflight возвращает причину при низкой отдаче" do
+    conn = conn(:get, "/api/meetings/preflight?elapsed_seconds=600&linked_resolutions_effect_rub=1") |> Router.call(@opts)
+    assert conn.status == 200
+    body = Jason.decode!(conn.resp_body)
+    assert body["need_meeting"] == true
+    assert body["reason_code"] == "НИЗКАЯ_ОТДАЧА"
+  end
+
   test "GET /api/meetings/:id/participants.docx отвечает на числовой id и на alias СВ-2026-001" do
     numeric = conn(:get, "/api/meetings/1/participants.docx") |> Router.call(@opts)
+
     alias_conn =
       conn(:get, "/api/meetings/" <> URI.encode("СВ-2026-001") <> "/participants.docx")
       |> Router.call(@opts)
@@ -289,9 +405,17 @@ defmodule FrontierDoc.WebRouterTest do
     assert conn.status == 200
     body = Jason.decode!(conn.resp_body)
     assert body["status"] in ["ok", "alert"]
-    for key <- ["zombie_rule", "orphan_rule", "temporal_collision", "supersede_gap", "regulatory_lag_alert"] do
+
+    for key <- [
+          "zombie_rule",
+          "orphan_rule",
+          "temporal_collision",
+          "supersede_gap",
+          "regulatory_lag_alert"
+        ] do
       assert Map.has_key?(body["counts"], key)
     end
+
     assert is_list(body["affected_codes"])
     assert String.ends_with?(body["checked_at_utc"], "Z")
   end
@@ -349,6 +473,7 @@ defmodule FrontierDoc.WebRouterTest do
       "amount_sesterces" => 100_000,
       "target_units" => ["PROV-GALLIA"]
     }
+
     body = Jason.encode!(payload)
 
     denied =
@@ -376,6 +501,141 @@ defmodule FrontierDoc.WebRouterTest do
     assert allowed.status == 200
     role = get_resp_header(allowed, "x-frontier-role")
     assert role == ["gallia"]
+  end
+
+  test "V54.3-01 default auth requires token" do
+    previous_required = Application.get_env(:frontier_doc, :require_api_auth)
+    previous_anonymous = Application.get_env(:frontier_doc, :allow_anonymous_api)
+    previous_tokens = Application.get_env(:frontier_doc, :api_tokens)
+
+    on_exit(fn ->
+      Application.put_env(:frontier_doc, :require_api_auth, previous_required)
+      Application.put_env(:frontier_doc, :allow_anonymous_api, previous_anonymous)
+      Application.put_env(:frontier_doc, :api_tokens, previous_tokens)
+    end)
+
+    Application.put_env(:frontier_doc, :require_api_auth, nil)
+    Application.put_env(:frontier_doc, :allow_anonymous_api, false)
+    Application.put_env(:frontier_doc, :api_tokens, %{"default-token" => "gallia"})
+
+    payload =
+      Jason.encode!(%{
+        "doc_id" => "DEFAULT-AUTH-DOC",
+        "title" => "Проверка высокой grade",
+        "amount_sesterces" => 120_000,
+        "target_units" => ["PROV-GALLIA"]
+      })
+
+    denied =
+      conn(:post, "/api/dispatch", payload)
+      |> put_req_header("content-type", "application/json")
+      |> Router.call(@opts)
+
+    assert denied.status == 401
+
+    allowed =
+      conn(:post, "/api/dispatch", payload)
+      |> put_req_header("content-type", "application/json")
+      |> put_req_header("authorization", "Bearer default-token")
+      |> Router.call(@opts)
+
+    assert allowed.status == 200
+    assert get_resp_header(allowed, "x-frontier-role") == ["gallia"]
+
+    Application.put_env(:frontier_doc, :allow_anonymous_api, true)
+
+    anonymous =
+      conn(:post, "/api/dispatch", payload)
+      |> put_req_header("content-type", "application/json")
+      |> Router.call(@opts)
+
+    assert anonymous.status == 200
+  end
+
+  test "V54.3-01 fail-closed without tokens returns 503 auth_not_configured" do
+    previous_required = Application.get_env(:frontier_doc, :require_api_auth)
+    previous_anonymous = Application.get_env(:frontier_doc, :allow_anonymous_api)
+    previous_tokens = Application.get_env(:frontier_doc, :api_tokens)
+
+    on_exit(fn ->
+      Application.put_env(:frontier_doc, :require_api_auth, previous_required)
+      Application.put_env(:frontier_doc, :allow_anonymous_api, previous_anonymous)
+      Application.put_env(:frontier_doc, :api_tokens, previous_tokens)
+    end)
+
+    Application.put_env(:frontier_doc, :require_api_auth, true)
+    Application.put_env(:frontier_doc, :allow_anonymous_api, false)
+    Application.put_env(:frontier_doc, :api_tokens, %{})
+
+    denied =
+      conn(:post, "/api/dispatch", Jason.encode!(%{"doc_id" => "AUTH-DOC-503"}))
+      |> put_req_header("content-type", "application/json")
+      |> Router.call(@opts)
+
+    assert denied.status == 503
+    assert Jason.decode!(denied.resp_body)["error"] == "auth_not_configured"
+  end
+
+  test "V54.3-01 bad token 401, valid token overrides role_id" do
+    previous_required = Application.get_env(:frontier_doc, :require_api_auth)
+    previous_anonymous = Application.get_env(:frontier_doc, :allow_anonymous_api)
+    previous_tokens = Application.get_env(:frontier_doc, :api_tokens)
+
+    on_exit(fn ->
+      Application.put_env(:frontier_doc, :require_api_auth, previous_required)
+      Application.put_env(:frontier_doc, :allow_anonymous_api, previous_anonymous)
+      Application.put_env(:frontier_doc, :api_tokens, previous_tokens)
+    end)
+
+    Application.put_env(:frontier_doc, :require_api_auth, true)
+    Application.put_env(:frontier_doc, :allow_anonymous_api, false)
+    Application.put_env(:frontier_doc, :api_tokens, %{"tok-gallia" => "gallia"})
+
+    payload =
+      Jason.encode!(%{"doc_id" => "AUTH-DOC-ROLE", "role_id" => "caesar", "amount_sesterces" => 1000})
+
+    denied =
+      conn(:post, "/api/dispatch", payload)
+      |> put_req_header("content-type", "application/json")
+      |> put_req_header("authorization", "Bearer wrong-token")
+      |> Router.call(@opts)
+
+    assert denied.status == 401
+
+    allowed =
+      conn(:post, "/api/dispatch", payload)
+      |> put_req_header("content-type", "application/json")
+      |> put_req_header("authorization", "Bearer tok-gallia")
+      |> Router.call(@opts)
+
+    assert allowed.status == 200
+    assert get_resp_header(allowed, "x-frontier-role") == ["gallia"]
+  end
+
+  test "V54.3-01 explicit demo opt-out keeps anonymous writes working" do
+    previous_required = Application.get_env(:frontier_doc, :require_api_auth)
+    previous_anonymous = Application.get_env(:frontier_doc, :allow_anonymous_api)
+
+    on_exit(fn ->
+      Application.put_env(:frontier_doc, :require_api_auth, previous_required)
+      Application.put_env(:frontier_doc, :allow_anonymous_api, previous_anonymous)
+    end)
+
+    Application.put_env(:frontier_doc, :require_api_auth, nil)
+    Application.put_env(:frontier_doc, :allow_anonymous_api, true)
+
+    response =
+      conn(:post, "/api/dispatch", Jason.encode!(%{"doc_id" => "AUTH-DOC-DEMO"}))
+      |> put_req_header("content-type", "application/json")
+      |> Router.call(@opts)
+
+    assert response.status == 200
+  end
+
+  test "V59-P0 path traversal in /app/static is rejected" do
+    conn = conn(:get, "/app/static/../../mix.exs") |> Router.call(@opts)
+    assert conn.status == 403
+    refute conn.resp_body =~ "defmodule FrontierDoc.MixProject"
   end
 
 end

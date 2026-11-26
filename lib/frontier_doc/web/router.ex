@@ -11,6 +11,9 @@ defmodule FrontierDoc.Web.Router do
   @sse_stats :frontier_doc_sse_stats
   alias FrontierDoc.Dispatch.DocumentActor
   alias FrontierDoc.Agents.AgentWorker
+  alias FrontierDoc.Meetings.CostMeter
+  alias FrontierDoc.DogfoodingHub
+  alias FrontierDoc.WebRtcSignaling
 
   plug Plug.Logger
   # multipart нужен для загрузки вложений; сырое тело читаем отдельным plug.
@@ -24,10 +27,13 @@ defmodule FrontierDoc.Web.Router do
 
   # CORS: Lustre-клиент (отдельный origin при разработке) обращается к /api/*.
   plug(:cors)
-  # V54.1-02: серверная проверка роли. Включение — FRONTIERDOC_REQUIRE_API_AUTH=1
-  # (или Application :frontier_doc, :require_api_auth). Токены задаются во внешней
-  # среде FRONTIERDOC_API_TOKENS=token:role,... — секреты не попадают в репозиторий.
+  # V54.3-01: серверная проверка роли включена по умолчанию. Явный демо-opt-out —
+  # FRONTIERDOC_ALLOW_ANONYMOUS_API=1 (или Application :allow_anonymous_api).
+  # Токены задаются во внешней среде FRONTIERDOC_API_TOKENS=token:role,...
+  # — секреты не попадают в репозиторий.
   plug :authenticate_api
+  # V54.4: дедупликация повторных мутирующих API-запросов по X-Idempotency-Key.
+  plug FrontierDoc.Web.IdempotencyPlug
   plug :match
   plug :dispatch
 
@@ -48,10 +54,16 @@ defmodule FrontierDoc.Web.Router do
   end
 
   defp cors(conn, _opts) do
+    origin = System.get_env("FRONTIERDOC_CORS_ORIGIN") || "*"
+
     conn
-    |> put_resp_header("access-control-allow-origin", "*")
-    |> put_resp_header("access-control-allow-methods", "GET, POST, OPTIONS")
+    |> put_resp_header("access-control-allow-origin", origin)
+    |> put_resp_header("access-control-allow-methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
     |> put_resp_header("access-control-allow-headers", "content-type, authorization")
+    |> put_resp_header("x-content-type-options", "nosniff")
+    |> put_resp_header("x-frame-options", "DENY")
+    |> put_resp_header("referrer-policy", "no-referrer")
+    |> put_resp_header("permissions-policy", "geolocation=(), microphone=(), camera=()")
     |> maybe_halt_preflight()
   end
 
@@ -65,31 +77,69 @@ defmodule FrontierDoc.Web.Router do
          %Plug.Conn{path_info: ["api" | _]} = conn,
          _opts
        )
-       when conn.method in ["POST", "PUT", "PATCH", "DELETE"] do
-    if auth_required?() do
-      case bearer_role(conn) do
-        {:ok, role_key} ->
-          conn
-          |> Map.put(:body_params, Map.put(conn.body_params, "role_id", role_key))
-          |> put_resp_header("x-frontier-role", role_key)
-          |> assign(:authenticated_role, role_key)
+       when conn.method != "OPTIONS" do
+    cond do
+      not auth_required?() ->
+        conn
 
-        :error ->
-          conn
-          |> put_resp_content_type("application/json")
-          |> send_resp(401, Jason.encode!(%{error: "unauthorized", hint: "Bearer token required"}))
-          |> halt()
-      end
-    else
-      conn
+      # Fail-closed: защита включена, но ни одного токена не задано —
+      # отклоняем любую запись внятным сообщением вместо обычного 401.
+      tokens_empty?(configured_tokens()) ->
+        conn
+        |> put_resp_content_type("application/json")
+        |> send_resp(
+          503,
+          Jason.encode!(%{
+            error: "auth_not_configured",
+            hint:
+              "Задайте FRONTIERDOC_API_TOKENS=token:role или включите демо-режим FRONTIERDOC_ALLOW_ANONYMOUS_API=1"
+          })
+        )
+        |> halt()
+
+      true ->
+        case bearer_role(conn) do
+          {:ok, role_key} ->
+            conn =
+              if is_map(conn.body_params) and conn.method in ["POST", "PUT", "PATCH", "DELETE"] do
+                Map.put(conn, :body_params, Map.put(conn.body_params, "role_id", role_key))
+              else
+                conn
+              end
+
+            conn
+            |> put_resp_header("x-frontier-role", role_key)
+            |> assign(:authenticated_role, role_key)
+
+          :error ->
+            conn
+            |> put_resp_content_type("application/json")
+            |> send_resp(401, Jason.encode!(%{error: "unauthorized", hint: "Bearer token required"}))
+            |> halt()
+        end
     end
   end
 
   defp authenticate_api(conn, _opts), do: conn
 
   defp auth_required? do
-    env_flag = System.get_env("FRONTIERDOC_REQUIRE_API_AUTH") in ["1", "true", "TRUE", "yes"]
-    Application.get_env(:frontier_doc, :require_api_auth, env_flag)
+    configured = Application.get_env(:frontier_doc, :require_api_auth)
+
+    cond do
+      is_boolean(configured) -> configured
+      env_flag?("FRONTIERDOC_REQUIRE_API_AUTH") -> true
+      anonymous_api_allowed?() -> false
+      true -> true
+    end
+  end
+
+  defp anonymous_api_allowed? do
+    Application.get_env(:frontier_doc, :allow_anonymous_api) == true or
+      env_flag?("FRONTIERDOC_ALLOW_ANONYMOUS_API")
+  end
+
+  defp env_flag?(name) do
+    System.get_env(name) in ["1", "true", "TRUE", "yes"]
   end
 
   defp bearer_role(conn) do
@@ -102,14 +152,18 @@ defmodule FrontierDoc.Web.Router do
     end
   end
 
-  defp token_role(token) do
-    tokens =
-      case System.get_env("FRONTIERDOC_API_TOKENS") do
-        nil -> Application.get_env(:frontier_doc, :api_tokens, %{})
-        raw -> parse_token_pairs(raw)
-      end
+  defp configured_tokens do
+    case System.get_env("FRONTIERDOC_API_TOKENS") do
+      nil -> Application.get_env(:frontier_doc, :api_tokens, %{})
+      raw -> parse_token_pairs(raw)
+    end
+  end
 
-    case tokens do
+  defp tokens_empty?(tokens) when is_map(tokens), do: map_size(tokens) == 0
+  defp tokens_empty?(_), do: true
+
+  defp token_role(token) do
+    case configured_tokens() do
       %{} = map when map_size(map) > 0 -> Map.fetch(map, token)
       _ -> :error
     end
@@ -245,6 +299,70 @@ defmodule FrontierDoc.Web.Router do
 
   # ─── Совещания (M1–M4) и отпуска (V1–V3): проверки идут через ядро Gleam ───
 
+  # M6 (Слой II): чистое решение «нулевое совещание» без персональных данных.
+  # GET /api/meetings/preflight?meeting_id=...&confirmed=5&required=4&duplicates=0
+  #   &agenda=true&elapsed_seconds=600&reglament_seconds=1800
+  #   &grade_codes=G-16,G-14,G-13&linked_resolutions_effect_rub=250000
+  get "/api/meetings/preflight" do
+    conn = fetch_query_params(conn)
+    params = conn.query_params
+
+    decision =
+      CostMeter.preflight(%{
+        meeting_id: Map.get(params, "meeting_id", "СВ-2026-001"),
+        confirmed: parse_int(Map.get(params, "confirmed", "5"), 5),
+        required: parse_int(Map.get(params, "required", "4"), 4),
+        duplicates: parse_int(Map.get(params, "duplicates", "0"), 0),
+        agenda: Map.get(params, "agenda", "true") == "true",
+        elapsed_seconds: parse_int(Map.get(params, "elapsed_seconds", "0"), 0),
+        reglament_seconds: parse_int(Map.get(params, "reglament_seconds", "1800"), 1800),
+        grade_codes: Map.get(params, "grade_codes", "G-16,G-14,G-13"),
+        linked_resolutions_effect_rub: parse_optional_int(Map.get(params, "linked_resolutions_effect_rub"))
+      })
+
+    json_resp(conn, 200, decision)
+  end
+
+  # M6 «нулевое совещание»: POST-префлайт для кнопки в АРМ. Решение по кворуму
+  # и стоимость считаются раздельно; в ответе нет имён, окладов и другой ПДн.
+  post "/api/meetings/preflight" do
+    case preflight_request(conn.body_params) do
+      {:ok, request} ->
+        cost =
+          CostMeter.preview(
+            request.duration_minutes,
+            request.participants,
+            request.duration_minutes * 60,
+            request.effect_rub
+          )
+        decision = CostMeter.call_decision(request)
+
+        json_resp(conn, 200, %{
+          meeting_id: request.meeting_id,
+          frontier: 18,
+          code: "EASD-MEETING-QUORUM-IDEMPOTENT-CONFIRM",
+          call_needed: decision.call_needed,
+          reason_codes: decision.reason_codes,
+          cost_rub: cost.cost_rub,
+          burn_rate_per_min_rub: cost.burn_rate_per_min_rub,
+          reglament_seconds: cost.reglament_seconds,
+          elapsed_seconds: cost.elapsed_seconds,
+          overtime: cost.overtime,
+          linked_resolutions_effect_rub: cost.linked_resolutions_effect_rub,
+          meeting_roi: cost.meeting_roi,
+          participant_grades: cost.participant_grades,
+          duration_minutes: request.duration_minutes,
+          confirmed: request.confirmed,
+          required: request.required,
+          duplicates: request.duplicates,
+          agenda: request.agenda
+        })
+
+      {:error, reason_codes} ->
+        json_resp(conn, 400, %{error: "INVALID_REQUEST", reason_codes: Enum.uniq(reason_codes)})
+    end
+  end
+
   get "/api/meetings" do
     conn = fetch_query_params(conn)
     params = conn.query_params
@@ -258,12 +376,39 @@ defmodule FrontierDoc.Web.Router do
         Map.get(params, "agenda", "true") == "true"
       )
 
+    duration_minutes = bounded_int(Map.get(params, "duration_minutes", "30"), 30, 1, 480)
+    grade_codes = parse_grades(Map.get(params, "grades", "G-16,G-14,G-13"))
+    reglament_seconds =
+      parse_int(
+        Map.get(params, "reglament_seconds", Integer.to_string(duration_minutes * 60)),
+        duration_minutes * 60
+      )
+
+    elapsed_seconds =
+      parse_int(
+        Map.get(params, "elapsed_seconds", Integer.to_string(reglament_seconds)),
+        reglament_seconds
+      )
+    effect = parse_optional_int(Map.get(params, "linked_resolutions_effect_rub"))
+    planned = CostMeter.preview(duration_minutes, grade_codes)
+    live = CostMeter.preview(duration_minutes, grade_codes, elapsed_seconds, effect)
+
     json_resp(conn, 200, %{
       meeting_id: Map.get(params, "meeting_id", "СВ-2026-001"),
       frontier: 18,
       code: "EASD-MEETING-QUORUM-IDEMPOTENT-CONFIRM",
       status: if(check == :ok, do: "ok", else: "quarantine"),
       violations: elem_or_empty(check),
+      duration_minutes: duration_minutes,
+      reglament_seconds: reglament_seconds,
+      elapsed_seconds: live.elapsed_seconds,
+      cost_rub: planned.cost_rub,
+      burn_rate_per_min_rub: live.burn_rate_per_min_rub,
+      current_cost_rub: live.cost_rub,
+      overtime: live.overtime,
+      linked_resolutions_effect_rub: effect,
+      meeting_roi: if(is_nil(effect), do: nil, else: live.meeting_roi),
+      participant_grades: planned.participant_grades,
       participants: demo_meeting_participants()
     })
   end
@@ -499,7 +644,9 @@ defmodule FrontierDoc.Web.Router do
 
   # ─── Lustre-клиент (v49): сборка ui/ отдаётся как SPA ───
   get "/app" do
-    send_file(conn, 200, ui_dist_path("app.html"))
+    conn
+    |> put_resp_content_type("text/html")
+    |> send_file(200, ui_dist_path("app.html"))
   end
 
   # PWA Service Worker (v52.4.0): строгий Content-Type и scope-заголовок.
@@ -513,16 +660,42 @@ defmodule FrontierDoc.Web.Router do
   get "/app/static/*path" do
     # path_info для /app/static/a/b.mjs = ["app", "static", "a", "b.mjs"]
     segments = Enum.drop(conn.path_info, 2)
-    path = ui_dist_path(Path.join(segments))
 
-    # Браузер требует строгий MIME для ES-модулей: .mjs без content-type не грузится.
-    conn
-    |> put_resp_content_type(mime_for(path))
-    |> send_file(200, path)
+    case safe_ui_static_path(segments) do
+      {:ok, path} ->
+        if File.regular?(path) do
+          conn
+          |> put_resp_content_type(mime_for(path))
+          |> send_file(200, path)
+        else
+          conn
+          |> put_resp_content_type("text/plain; charset=utf-8")
+          |> send_resp(404, "Not Found")
+        end
+
+      :error ->
+        conn
+        |> put_resp_content_type("text/plain; charset=utf-8")
+        |> send_resp(403, "Forbidden static path")
+    end
   end
 
+  forward "/api/v1/potential", to: FrontierDoc.Web.PotentialGuardRouter
+  forward "/api/v1/pre_meeting", to: FrontierDoc.Web.PreMeetingRouter
+
   get "/api/state" do
-    docs = DocumentActor.list_all_documents()
+    all_docs = DocumentActor.list_all_documents()
+    total_documents = length(all_docs)
+    docs =
+      case Map.get(conn.query_params, "limit") do
+        "all" -> all_docs
+        raw when is_binary(raw) ->
+          case Integer.parse(raw) do
+            {n, ""} when n > 0 -> Enum.take(all_docs, min(n, 500))
+            _ -> Enum.take(all_docs, 50)
+          end
+        _ -> Enum.take(all_docs, 50)
+      end
     {chain_status, chain_len} = DocumentActor.verify_audit_chain()
 
     # actor_kind у ИИ-агентов — кортеж ({:ai_agent, role, limit}); Jason его не кодирует,
@@ -553,7 +726,7 @@ defmodule FrontierDoc.Web.Router do
     # История действий (Audit Timeline): плоский список для клиента.
     # Никаких ПДн — только роли, события и короткие хеши (ATK-08).
     audit_events =
-      DocumentActor.list_audit_log()
+      DocumentActor.list_recent_audit_log()
       |> Enum.reverse()
       |> Enum.map(fn entry ->
         %{
@@ -572,7 +745,7 @@ defmodule FrontierDoc.Web.Router do
 
     # v53.0.0 / T-01: пассивные телеметрические хуки. Никаких новых кнопок и ПДн —
     # только обезличенные агрегаты BEAM и счётчики резолюций из реестра актора.
-    compute = beam_compute_telemetry()
+    compute = beam_compute_telemetry(audit_events)
     resolutions = resolution_telemetry(documents)
     nlvk_ok = FrontierDoc.Legal.NlvkValidityWatchdog.registry_ok?()
 
@@ -580,6 +753,7 @@ defmodule FrontierDoc.Web.Router do
       roles: roles,
       storage_adapter: storage_adapter,
       audit_events: audit_events,
+      total_documents: total_documents,
       documents: documents,
       audit_chain: %{status: inspect(chain_status), verified_entries: chain_len},
       nlvk_watchdog_ok: nlvk_ok,
@@ -1023,6 +1197,10 @@ defmodule FrontierDoc.Web.Router do
         "/api/demo/reset" => %{"post" => %{"summary" => "Reset demo state to 6 seed documents", "responses" => %{"200" => %{"description" => "OK"}}}},
         "/api/audit/export" => %{"get" => %{"summary" => "Export signed Merkle audit bundle", "responses" => %{"200" => %{"description" => "OK"}}}},
         "/api/state" => %{"get" => %{"summary" => "Get ETS state, Merkle chain status and passive v53 telemetry", "responses" => %{"200" => %{"description" => "OK"}}}},
+        "/api/meetings/preflight" => %{
+          "get" => %{"summary" => "М6: спокойное решение о нулевом совещании по кворуму, повторным подтверждениям, повестке, переработке и отдаче (параметры: meeting_id, confirmed, required, duplicates, agenda, elapsed_seconds, reglament_seconds, grade_codes, linked_resolutions_effect_rub)", "responses" => %{"200" => %{"description" => "OK"}}},
+          "post" => %{"summary" => "M6 preflight: JSON body meeting_id, duration_minutes (1..480), confirmed, required, duplicates, agenda, participants[{grade_code,status}], optional linked_resolutions_effect_rub; returns call_needed, reason_codes and anonymous cost fields", "responses" => %{"200" => %{"description" => "OK"}, "400" => %{"description" => "Invalid request"}}}
+        },
         "/api/legal/nlvk/watchdog" => %{"get" => %{"summary" => "NLVK validity watchdog: 5 anomaly classes, UTC, read-only", "responses" => %{"200" => %{"description" => "OK"}}}},
         "/api/legal/nlvk/shadow_rehearsal" => %{"post" => %{"summary" => "Shadow rehearsal Diff(A, B) on 120-document Golden Corpus (fail-closed promotion gate)", "responses" => %{"200" => %{"description" => "OK"}, "400" => %{"description" => "Invalid rules"}}}},
         "/api/agent/draft" => %{"post" => %{"summary" => "Draft with Gleam self-repair loop", "responses" => %{"200" => %{"description" => "OK"}}}},
@@ -1377,13 +1555,109 @@ defmodule FrontierDoc.Web.Router do
     json_resp(conn, 200, res)
   end
 
+  # ─── v57.0.0 Слой II: реестр документации, ветки обсуждений и WebRTC P2P ───
+  # Доверие SDP и авторство комментариев проверяются сервером (V57TrustGuard),
+  # клиентские поля author_kind / signature в запросе не влияют на решение.
+  get "/api/v1/dogfooding/documents" do
+    conn = fetch_query_params(conn)
+    status = to_string(Map.get(conn.query_params, "status", "all"))
+
+    json_resp(conn, 200, %{
+      documents: DogfoodingHub.list_documents(DogfoodingHub, status)
+    })
+  end
+
+  post "/api/v1/dogfooding/documents" do
+    case DogfoodingHub.register_document(DogfoodingHub, conn.body_params || %{}) do
+      {:ok, doc} -> json_resp(conn, 201, %{document: doc})
+      {:error, reason} -> json_resp(conn, 400, %{error: Atom.to_string(reason)})
+    end
+  end
+
+  get "/api/v1/dogfooding/documents/:doc_id/discussions" do
+    comments = DogfoodingHub.list_comments(DogfoodingHub, conn.path_params["doc_id"])
+
+    json_resp(conn, 200, %{comments: comments})
+  end
+
+  post "/api/v1/dogfooding/documents/:doc_id/discussions" do
+    # author_kind формируется сервером из bearer-роли, подмена в JSON игнорируется.
+    verified_auth = v57_verified_auth(conn)
+    raw = Map.put(conn.body_params || %{}, "doc_id", conn.path_params["doc_id"])
+
+    case DogfoodingHub.add_comment(DogfoodingHub, verified_auth, raw) do
+      {:ok, comment} -> json_resp(conn, 201, %{comment: comment})
+      {:error, reason} -> json_resp(conn, 400, %{error: Atom.to_string(reason)})
+    end
+  end
+
+  post "/api/v1/dogfooding/diagnostics" do
+    case DogfoodingHub.submit_diagnostic(DogfoodingHub, conn.body_params || %{}) do
+      {:ok, record} -> json_resp(conn, 201, %{diagnostic: record})
+    end
+  end
+
+  get "/api/v1/dogfooding/events/stream" do
+    conn = fetch_query_params(conn)
+    :ok = DogfoodingHub.subscribe(DogfoodingHub, self())
+
+    conn =
+      conn
+      |> put_resp_content_type("text/event-stream")
+      |> put_resp_header("cache-control", "no-cache")
+      |> put_resp_header("connection", "keep-alive")
+      |> send_chunked(200)
+
+    stream_dogfooding_sse(conn, parse_int(conn.query_params["frames"], 3))
+  end
+
+  # SDP проверяется внутри relay_sdp/3 через V57TrustGuard.verify_sdp_envelope/3
+  # (Ed25519 + TTL + anti-replay nonce). Клиент не передаёт время и ключ пира.
+  get "/api/v1/webrtc/rooms/:room_id/events" do
+    conn = fetch_query_params(conn)
+    room_id = conn.path_params["room_id"]
+    peer_id = to_string(Map.get(conn.query_params, "peer_id", ""))
+
+    case Base.decode64(to_string(Map.get(conn.query_params, "pub_key_b64", ""))) do
+      {:ok, pub_key} when byte_size(pub_key) == 32 ->
+        case WebRtcSignaling.join_room(WebRtcSignaling, room_id, peer_id, pub_key, self()) do
+          {:ok, info} ->
+            conn =
+              conn
+              |> put_resp_content_type("text/event-stream")
+              |> put_resp_header("cache-control", "no-cache")
+              |> put_resp_header("connection", "keep-alive")
+              |> send_chunked(200)
+
+            case chunk(conn, "event: room_joined\ndata: " <> Jason.encode!(info) <> "\n\n") do
+              {:ok, conn} -> stream_webrtc_sse(conn, parse_int(conn.query_params["frames"], 3))
+              {:error, _} -> conn
+            end
+
+          {:deny, reason} -> json_resp(conn, 403, %{error: Atom.to_string(reason)})
+          {:error, reason} -> json_resp(conn, 400, %{error: Atom.to_string(reason)})
+        end
+
+      _ ->
+        json_resp(conn, 400, %{error: "invalid_public_key"})
+    end
+  end
+
+  post "/api/v1/webrtc/rooms/:room_id/sdp/offer" do
+    v57_relay_sdp(conn, "offer")
+  end
+
+  post "/api/v1/webrtc/rooms/:room_id/sdp/answer" do
+    v57_relay_sdp(conn, "answer")
+  end
+
   match _ do
     send_resp(conn, 404, "Not found")
   end
 
   # ─── v53.0.0, T-01: честные пассивные счётчики (без фальшивых нулей) ───
 
-  defp beam_compute_telemetry do
+  defp beam_compute_telemetry(audit_events) do
     active = :erlang.system_info(:process_count)
 
     queue_depth_max =
@@ -1398,17 +1672,17 @@ defmodule FrontierDoc.Web.Router do
     %{
       mode: "passive_v53",
       active_actors: active,
-      turnstile_p99_ms: audit_interval_p99_ms(),
+      turnstile_p99_ms: audit_interval_p99_ms(audit_events),
       queue_depth_max: queue_depth_max
     }
   end
 
   # Реальная evaluates-метрика: P99 интервалов между последовательными записями
   # аудита (Turntile). Если событий меньше двух — честный 0.0.
-  defp audit_interval_p99_ms do
+  defp audit_interval_p99_ms(audit_events) do
     stamps =
-      DocumentActor.list_audit_log()
-      |> Enum.map(&Map.get(&1, :timestamp_ms))
+      audit_events
+      |> Enum.map(&Map.get(&1, :ts_ms))
       |> Enum.filter(&is_integer/1)
       |> Enum.sort()
 
@@ -1451,11 +1725,191 @@ defmodule FrontierDoc.Web.Router do
 
   defp parse_int(_, default), do: default
 
+  # Незаданный эффект резолюций != нулевой: ROI считается только по явному числу.
+  defp parse_optional_int(value) when is_binary(value) and value != "",
+    do: parse_int(value, nil)
+
+  defp parse_optional_int(_), do: nil
+
+  defp bounded_int(value, default, min, max) do
+    parsed = parse_int(value, default)
+    if is_integer(parsed) and parsed >= min and parsed <= max, do: parsed, else: default
+  end
+
+  defp parse_grades(value) when is_binary(value) do
+    value |> String.split(",", trim: true) |> Enum.map(&String.trim/1) |> Enum.reject(&(&1 == ""))
+  end
+
+  defp parse_grades(_), do: []
+
+  defp request_int(params, key, default) do
+    case Map.get(params, key, default) do
+      value when is_integer(value) -> value
+      value when is_binary(value) ->
+        case Integer.parse(value) do
+          {number, ""} -> number
+          _ -> :invalid
+        end
+
+      _ -> :invalid
+    end
+  end
+
+  defp request_bool(params, key, default) do
+    case Map.get(params, key, default) do
+      value when is_boolean(value) -> value
+      "true" -> true
+      "false" -> false
+      _ -> :invalid
+    end
+  end
+
+  defp bad_int?(value), do: not is_integer(value) or value < 0
+
+  defp preflight_request(params) when is_map(params) do
+    duration = request_int(params, "duration_minutes", 30)
+    confirmed = request_int(params, "confirmed", nil)
+    required = request_int(params, "required", nil)
+    duplicates = request_int(params, "duplicates", 0)
+    agenda = request_bool(params, "agenda", true)
+    effect = request_int(params, "linked_resolutions_effect_rub", 0)
+    meeting_id = Map.get(params, "meeting_id", "")
+    participants = Map.get(params, "participants", [])
+
+    errors =
+      []
+      |> append_error(not is_binary(meeting_id), "INVALID_MEETING_ID")
+      |> append_error(
+        not is_integer(duration) or duration < 1 or duration > 480,
+        "INVALID_DURATION_MINUTES"
+      )
+      |> append_error(bad_int?(confirmed), "INVALID_CONFIRMED")
+      |> append_error(bad_int?(required), "INVALID_REQUIRED")
+      |> append_error(bad_int?(duplicates), "INVALID_DUPLICATES")
+      |> append_error(agenda == :invalid, "INVALID_AGENDA")
+      |> append_error(bad_int?(effect), "INVALID_LINKED_RESOLUTIONS_EFFECT_RUB")
+      |> append_error(not valid_preflight_participants?(participants), "INVALID_PARTICIPANTS")
+
+    if errors == [] do
+      {:ok,
+       %{
+         meeting_id: meeting_id,
+         duration_minutes: duration,
+         confirmed: confirmed,
+         required: required,
+         duplicates: duplicates,
+         agenda: agenda,
+         participants: participants,
+         effect_rub: effect
+       }}
+    else
+      {:error, errors}
+    end
+  end
+
+  defp preflight_request(_), do: {:error, ["INVALID_REQUEST"]}
+
+  defp append_error(errors, true, code), do: errors ++ [code]
+  defp append_error(errors, false, _code), do: errors
+
+  defp valid_preflight_participants?(participants) when is_list(participants) do
+    Enum.all?(participants, fn
+      participant when is_binary(participant) -> true
+      participant when is_map(participant) -> true
+      _ -> false
+    end)
+  end
+
+  defp valid_preflight_participants?(_), do: false
+
   defp normalize_actor_kind(:human), do: "human"
   defp normalize_actor_kind(:human_official), do: "human"
   defp normalize_actor_kind({:ai_agent, _role, _limit}), do: "ai_agent"
   defp normalize_actor_kind(other) when is_binary(other), do: other
   defp normalize_actor_kind(_), do: "human"
+
+  # v57: author_kind определяется только сервером из проверенного Bearer-токена
+  # (роль из токена), никогда не из тела JSON. Список ролей ИИ — конфигурация сервера.
+  defp v57_verified_auth(conn) do
+    role = conn.assigns[:authenticated_role]
+
+    if is_binary(role) and role in v57_ai_roles() do
+      %{role: role, actor_kind: :ai_agent}
+    else
+      %{role: to_string(role || "anonymous"), actor_kind: :human}
+    end
+  end
+
+  defp v57_ai_roles do
+    System.get_env("FRONTIERDOC_V57_AI_ROLES", "laplace,agent_zed,zed,droid")
+    |> String.split(",", trim: true)
+  end
+
+  defp v57_relay_sdp(conn, expected_type) do
+    envelope = conn.body_params || %{}
+
+    if to_string(Map.get(envelope, "sdp_type", "")) != expected_type do
+      json_resp(conn, 400, %{error: "sdp_type_mismatch", expected: expected_type})
+    else
+      envelope = Map.put(envelope, "room_id", conn.path_params["room_id"])
+
+      target =
+        case Map.get(envelope, "target_peer_id") do
+          nil -> :broadcast
+          "broadcast" -> :broadcast
+          other -> to_string(other)
+        end
+
+      case WebRtcSignaling.relay_sdp(WebRtcSignaling, envelope, target) do
+        {:ok, result} -> json_resp(conn, 200, result)
+        {:deny, reason} -> json_resp(conn, 403, %{error: Atom.to_string(reason)})
+      end
+    end
+  end
+
+  defp stream_dogfooding_sse(conn, 0), do: conn
+
+  defp stream_dogfooding_sse(conn, remaining) do
+    receive do
+      {:dogfooding_event, kind, payload} ->
+        frame =
+          "event: dogfooding\ndata: " <>
+            Jason.encode!(%{event: Atom.to_string(kind), payload: payload}) <> "\n\n"
+
+        case chunk(conn, frame) do
+          {:ok, conn} -> stream_dogfooding_sse(conn, remaining - 1)
+          {:error, _} -> conn
+        end
+    after
+      30_000 ->
+        case chunk(conn, ": keepalive\n\n") do
+          {:ok, conn} -> stream_dogfooding_sse(conn, remaining)
+          {:error, _} -> conn
+        end
+    end
+  end
+
+  defp stream_webrtc_sse(conn, 0), do: conn
+
+  defp stream_webrtc_sse(conn, remaining) do
+    receive do
+      {:webrtc_signal, kind, payload} ->
+        frame =
+          "event: webrtc_signal\ndata: " <>
+            Jason.encode!(%{event: Atom.to_string(kind), payload: payload}) <> "\n\n"
+
+        case chunk(conn, frame) do
+          {:ok, conn} -> stream_webrtc_sse(conn, remaining - 1)
+          {:error, _} -> conn
+        end
+    after
+      30_000 ->
+        case chunk(conn, ": keepalive\n\n") do
+          {:ok, conn} -> stream_webrtc_sse(conn, remaining)
+          {:error, _} -> conn
+        end
+    end
+  end
 
   defp json_resp(conn, status, data) do
     conn
@@ -1558,10 +2012,10 @@ defmodule FrontierDoc.Web.Router do
 
   defp demo_meeting_participants do
     [
-      %{name: "Генерал-прокурор Правительствующего Сената", role: "Председатель", status: "confirmed"},
-      %{name: "Президент Адмиралтейств-коллегии", role: "Докладчик", status: "confirmed"},
-      %{name: "Президент Берг-коллегии", role: "Участник", status: "pending"},
-      %{name: "Канцелярский помощник (ИИ)", role: "Секретарь (ИИ)", status: "confirmed"}
+      %{name: "Генерал-прокурор Правительствующего Сената", role: "Председатель", status: "confirmed", grade_code: "G-16", pii_token: "PII-TOKEN-M6-001"},
+      %{name: "Президент Адмиралтейств-коллегии", role: "Докладчик", status: "confirmed", grade_code: "G-14", pii_token: "PII-TOKEN-M6-002"},
+      %{name: "Президент Берг-коллегии", role: "Участник", status: "pending", grade_code: "G-13", pii_token: "PII-TOKEN-M6-003"},
+      %{name: "Канцелярский помощник (ИИ)", role: "Секретарь (ИИ)", status: "confirmed", grade_code: "G-13", pii_token: "PII-TOKEN-M6-004"}
     ]
   end
 
@@ -1702,6 +2156,30 @@ defmodule FrontierDoc.Web.Router do
       _ -> "application/octet-stream"
     end
   end
+
+  defp safe_ui_static_path(segments) when is_list(segments) and segments != [] do
+    forbidden =
+      Enum.any?(segments, fn seg ->
+        seg in ["", ".", ".."] or
+          String.contains?(seg, ["..", "/", "\\", <<0>>]) or
+          String.ends_with?(String.downcase(seg), [".ex", ".exs", ".env", ".pem", ".key"])
+      end)
+
+    if forbidden do
+      :error
+    else
+      base = Path.expand(ui_dist_path(""))
+      candidate = Path.expand(Path.join([base | segments]))
+
+      if String.starts_with?(candidate, base <> "/") do
+        {:ok, candidate}
+      else
+        :error
+      end
+    end
+  end
+
+  defp safe_ui_static_path(_), do: :error
 
   defp ui_dist_path(relative) do
     Path.join([Application.app_dir(:frontier_doc, "priv/ui"), relative])

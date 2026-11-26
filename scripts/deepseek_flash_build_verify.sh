@@ -25,6 +25,8 @@ if command -v gleam >/dev/null 2>&1; then
 
   echo "[STEP 3/6] GLEAM_BEAM_TARGET_BUILD"
   gleam build --target erlang
+  # Инспектор и full-offline мост импортируют скомпилированные JS-модули Слоя I.
+  gleam build --target javascript
 else
   echo "[STEP 2-3/6] GLEAM_CLI_NOT_IN_CONTAINER_PATH -> USING_PYTHON_AST_PARITY_VERIFIER"
 fi
@@ -78,11 +80,23 @@ if command -v gleam >/dev/null 2>&1 && [ -f "ui/gleam.toml" ]; then
   fi
 fi
 
-python3 scripts/lustre_client_test.py || echo "ПРЕДУПРЕЖДЕНИЕ: живой smoke клиента требует запущенного сервера"
-if [ -x .venv-e2e/bin/python ]; then
-  .venv-e2e/bin/python scripts/e2e_lustre_app.py || echo "ПРЕДУПРЕЖДЕНИЕ: E2E Lustre требует запущенного сервера"
+if curl -fsS --max-time 2 http://127.0.0.1:4000/api/state >/dev/null 2>&1; then
+  python3 scripts/lustre_client_test.py
 else
-  python3 scripts/e2e_lustre_app.py || echo "ПРЕДУПРЕЖДЕНИЕ: E2E Lustre требует запущенного сервера (playwright опционален)"
+  echo "[SKIP-PRECONDITION] lustre_client_test: сервер :4000 недоступен (запустите сервер и повторите)"
+fi
+if [ -x .venv-e2e/bin/python ]; then
+  if curl -fsS --max-time 2 http://127.0.0.1:4000/api/state >/dev/null 2>&1; then
+    .venv-e2e/bin/python scripts/e2e_lustre_app.py
+  else
+    echo "[SKIP-PRECONDITION] E2E Lustre: сервер :4000 недоступен (запустите сервер и повторите)"
+  fi
+else
+  if curl -fsS --max-time 2 http://127.0.0.1:4000/api/state >/dev/null 2>&1; then
+    python3 scripts/e2e_lustre_app.py
+  else
+    echo "[SKIP-PRECONDITION] E2E Lustre: сервер :4000 недоступен (запустите сервер и повторите)"
+  fi
 fi
 
 echo "  [UI] LOCAL-ZERO-SERVER E2E (без сервера, IndexedDB + .fdoc-bundle)"
@@ -95,13 +109,57 @@ fi
 echo "[STEP 6/6] MUTATION_AND_PROPERTY_FUZZ_GATE (full mutation corpus + 1000 fuzz runs across HTTP contracts)"
 python3 scripts/contract_fuzzer.py
 python3 scripts/mutation_verify.py
+echo "[STEP 6.1/6] LEGAL_PARITY_CORPUS (Laplace, 24 cases)"
+python3 scripts/parity_corpus_verify.py
+python3 scripts/parity_corpus_runner.py --mode self
+python3 scripts/parity_corpus_runner.py --mode offline
+echo "[STEP 6.2/6] FULL_OFFLINE_32 (Archimedes, 32/32 + inspector)"
+node scripts/offline_full_32_test.mjs
+echo "[STEP 6.2.1/6] POTENTIAL_GUARD_AND_VPS_SMOKE (Aegis r2 / Orca)"
+node scripts/test_potential_guard.mjs
+node scripts/test_day_without_routine.mjs
+python3 scripts/verify_workload_balancer_math.py
+echo "[STEP 6.2.2/6] V57_DOGFOODING_AND_WEBRTC (Laplace + Aegis + Archimedes)"
+python3 scripts/verify_v57_signaling_and_dogfooding.py
+node scripts/test_v57_trust_guard.mjs
+node scripts/test_v57_dogfooding_webrtc.mjs
+node scripts/test_meeting_cycle.mjs
+node scripts/test_k6_load_kit.mjs
+python3 scripts/verify_pre_meeting_analyzer.py
+echo "[STEP 6.2.2b/6] V59_STATIC_IA_AND_MPS_TIME_MACHINE (Aegis + Laplace + Archimedes)"
+python3 scripts/verify_deadline_risk_forecaster.py
+python3 scripts/verify_ia_and_tabel.py
+node scripts/test_mps_time_machine_and_ia.mjs
+node scripts/test_v59_archimedes_pack.mjs
+if command -v lake >/dev/null 2>&1; then
+  echo "[STEP 6.2.3/6] LEAN4_COMPANIONS_94_THEOREMS"
+  lake build SignalingAndDogfoodingInvariants
+  lake build PreMeetingInvariants
+  lake build DeadlineRiskInvariants
+  lake build IaAndTabelInvariants
+fi
+python3 scripts/check_privacy_whitelist.py --self-test
+python3 scripts/orca_vps_smoke_v56.py --self-test
 python3 scripts/dual_app_server_client_test.py
 python3 scripts/golden_corpus_shadow_benchmark.py
 python3 scripts/e2e_playwright_ui_verify.py
+if curl -fsS --max-time 2 http://127.0.0.1:4000/api/state >/dev/null 2>&1; then
+  E2E_PY="${FRONTIERDOC_E2E_PYTHON:-python3}"
+  if [ -x .venv-e2e/bin/python ]; then
+    E2E_PY=.venv-e2e/bin/python
+  fi
+  "$E2E_PY" scripts/v55_product_ui_verify.py
+else
+  echo "[SKIP-PRECONDITION] v55 product UI smoke: сервер :4000 недоступен"
+fi
 
 echo "[STEP 6.5/6] TIER3_MIGRATIONS (PostgreSQL 16, если доступен Docker)"
-python3 scripts/migrations_test.py || echo "ПРЕДУПРЕЖДЕНИЕ: миграции Tier 3 не проверены (нет Docker)"
-python3 scripts/postgres_adapter_test.py || echo "ПРЕДУПРЕЖДЕНИЕ: PostgresAdapter не проверен (нет Docker)"
+if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+  python3 scripts/migrations_test.py
+  python3 scripts/postgres_adapter_test.py
+else
+  echo "[SKIP-PRECONDITION] Tier3/PostgresAdapter: Docker недоступен (запустите Docker и повторите)"
+fi
 
 echo "[STEP 7/7] BUILD_ATTESTATION (SHA-256 вместо MD5, Том 44)"
 # Счётчики берём из уже выполненных шагов, а не повторным прогоном тестов.

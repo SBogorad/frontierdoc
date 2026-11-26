@@ -12,6 +12,7 @@ import gleam/json
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/order
+import gleam/result
 import gleam/string
 import keys
 import layout
@@ -25,6 +26,16 @@ import network
 import routes
 import sse
 import upload
+
+// Настройки синхронизации задаются на устройстве; токен не логируется.
+@external(javascript, "./sync_ffi.mjs", "configure")
+fn js_configure_sync(url: String, token: String) -> Bool
+
+@external(javascript, "./sync_ffi.mjs", "current_url")
+fn js_sync_url() -> String
+
+@external(javascript, "./sync_ffi.mjs", "status")
+fn js_sync_status() -> String
 
 // ─── Model ───────────────────────────────────────────────────────────────────
 
@@ -41,6 +52,7 @@ pub type Screen {
   Meetings
   Vacations
   Routes
+  Sync
 }
 
 pub type Model {
@@ -72,6 +84,9 @@ pub type Model {
     meeting_confirmed: String,
     meeting_required: String,
     meeting_result: Option(api.MeetingDecision),
+    meeting_minutes: String,
+    meeting_grades: String,
+    meeting_preflight: Option(api.MeetingPreflight),
     storage_adapter: String,
     attachments: List(api.Attachment),
     audit_events: List(api.AuditEvent),
@@ -85,6 +100,9 @@ pub type Model {
     route_validation: Option(routes.RouteValidation),
     route_simulation: Option(routes.Simulation),
     route_note: Option(String),
+    sync_url: String,
+    sync_token: String,
+    sync_note: Option(String),
   )
 }
 
@@ -113,6 +131,10 @@ pub type Message {
   SetMeetingRequired(String)
   SubmitMeeting
   GotMeetingCreated(Result(api.MeetingDecision, api.ApiError))
+  SetMeetingMinutes(String)
+  SetMeetingGrades(String)
+  PreflightMeeting
+  GotMeetingPreflight(Result(api.MeetingPreflight, api.ApiError))
   ApplyPreset(Preset)
   ResetDemo
   GotReset(Result(String, api.ApiError))
@@ -143,6 +165,10 @@ pub type Message {
   RouteExport
   GotRouteImport(String)
   GotRouteExport(String)
+  SetSyncUrl(String)
+  SetSyncToken(String)
+  SaveSyncSettings
+  RefreshSyncStatus
 }
 
 // ─── Init / update ───────────────────────────────────────────────────────────
@@ -177,6 +203,9 @@ fn init(_) -> #(Model, Effect(Message)) {
       meeting_confirmed: "5",
       meeting_required: "4",
       meeting_result: None,
+      meeting_minutes: "30",
+      meeting_grades: "G-16,G-14,G-13",
+      meeting_preflight: None,
       storage_adapter: "ETS",
       attachments: [],
       audit_events: [],
@@ -190,6 +219,9 @@ fn init(_) -> #(Model, Effect(Message)) {
       route_validation: None,
       route_simulation: None,
       route_note: None,
+      sync_url: js_sync_url(),
+      sync_token: "",
+      sync_note: None,
     )
 
   #(
@@ -217,6 +249,7 @@ fn apply_url_state(model: Model) -> Model {
     "meetings" -> Model(..model, screen: Meetings)
     "vacations" -> Model(..model, screen: Vacations)
     "routes" -> Model(..model, screen: Routes)
+    "sync" -> Model(..model, screen: Sync)
     _ -> model
   }
 
@@ -396,6 +429,31 @@ fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
       effect.none(),
     )
 
+    SetSyncUrl(value) -> #(Model(..model, sync_url: value), effect.none())
+
+    SetSyncToken(value) -> #(Model(..model, sync_token: value), effect.none())
+
+    SaveSyncSettings -> {
+      let url = string.trim(model.sync_url)
+      let token = string.trim(model.sync_token)
+      let saved = js_configure_sync(url, token)
+      let note = case saved {
+        True ->
+          "Настройки сохранены на этом устройстве. Очередь отправляется при появлении сети; токен не отображается."
+        False ->
+          "Некорректный адрес: нужен http(s) URL. Синхронизация осталась выключенной."
+      }
+      #(
+        Model(..model, sync_url: url, sync_token: "", sync_note: Some(note)),
+        effect.none(),
+      )
+    }
+
+    RefreshSyncStatus -> #(
+      Model(..model, sync_note: Some(js_sync_status())),
+      effect.none(),
+    )
+
     Reload -> #(
       Model(..model, loading: True, action_result: None),
       effect.batch([
@@ -435,7 +493,10 @@ fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
     )
 
     GoTo(screen) -> #(
-      Model(..model, screen: screen, selected: None),
+      Model(..model, screen: screen, selected: None, sync_note: case screen {
+        Sync -> Some(js_sync_status())
+        _ -> model.sync_note
+      }),
       effect.none(),
     )
 
@@ -546,6 +607,41 @@ fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
     )
 
     GotMeetingCreated(Error(err)) -> #(
+      Model(..model, error: Some(error_text(err))),
+      effect.none(),
+    )
+
+    SetMeetingMinutes(v) -> #(Model(..model, meeting_minutes: v), effect.none())
+
+    SetMeetingGrades(v) -> #(Model(..model, meeting_grades: v), effect.none())
+
+    PreflightMeeting ->
+      case int.parse(string.trim(model.meeting_minutes)) {
+        Ok(minutes) if minutes >= 1 && minutes <= 480 -> #(
+          Model(..model, meeting_preflight: None),
+          api.preflight_meeting(
+            model.meeting_id,
+            int.parse(string.trim(model.meeting_confirmed))
+              |> result.unwrap(0),
+            int.parse(string.trim(model.meeting_required))
+              |> result.unwrap(0),
+            minutes,
+            model.meeting_grades,
+            GotMeetingPreflight,
+          ),
+        )
+        _ -> #(
+          Model(..model, error: Some("Длительность: от 1 до 480 минут.")),
+          effect.none(),
+        )
+      }
+
+    GotMeetingPreflight(Ok(decision)) -> #(
+      Model(..model, meeting_preflight: Some(decision)),
+      effect.none(),
+    )
+
+    GotMeetingPreflight(Error(err)) -> #(
       Model(..model, error: Some(error_text(err))),
       effect.none(),
     )
@@ -937,7 +1033,7 @@ fn apply_preset(model: Model, preset: Preset) -> Model {
     ValidContract ->
       Model(
         ..model,
-        form_title: "Приказ о выделении нитки графика на декабрь",
+        form_title: "Распоряжение о служебном переводе на декабрь",
         form_amount: "150000",
       )
     SlopTest -> Model(..model, form_title: "Коротко", form_amount: "150000")
@@ -1156,6 +1252,7 @@ fn rail(model: Model) -> Element(Message) {
     screen_item("Совещания", Meetings, model.screen),
     screen_item("Отпуска", Vacations, model.screen),
     screen_item(routes.screen_title, Routes, model.screen),
+    screen_item("Синхронизация", Sync, model.screen),
     html.div([attribute.class("rail-sep")], []),
     html.div([attribute.class("rail-title")], [html.text("Очереди")]),
     rail_row("Решения", int.to_string(list.length(pending)), True),
@@ -1185,6 +1282,7 @@ fn main_area(model: Model) -> Element(Message) {
     Meetings -> meetings_screen(model)
     Vacations -> vacations_screen(model)
     Routes -> routes_screen(model)
+    Sync -> sync_screen(model)
     Tasks ->
       case model.selected {
         Some(id) ->
@@ -1208,6 +1306,7 @@ fn screen_item(
     Meetings, Meetings -> True
     Vacations, Vacations -> True
     Routes, Routes -> True
+    Sync, Sync -> True
     _, _ -> False
   }
 
@@ -1306,6 +1405,24 @@ fn meeting_form(model: Model) -> Element(Message) {
         event.on_input(SetMeetingId),
       ]),
     ]),
+    html.div([attribute.class("presets meeting-m6")], [
+      html.label([attribute.class("field")], [
+        html.span([], [html.text("Длительность, мин")]),
+        html.input([
+          attribute.type_("number"),
+          attribute.value(model.meeting_minutes),
+          event.on_input(SetMeetingMinutes),
+        ]),
+      ]),
+      html.label([attribute.class("field")], [
+        html.span([], [html.text("Грейды")]),
+        html.input([
+          attribute.type_("text"),
+          attribute.value(model.meeting_grades),
+          event.on_input(SetMeetingGrades),
+        ]),
+      ]),
+    ]),
     html.div([attribute.class("presets")], [
       html.label([attribute.class("field")], [
         html.span([], [html.text("Подтвердили")]),
@@ -1324,13 +1441,57 @@ fn meeting_form(model: Model) -> Element(Message) {
         ]),
       ]),
     ]),
-    html.button(
-      [
-        attribute.class("action action-primary"),
-        event.on_click(SubmitMeeting),
-      ],
-      [html.text("Проверить кворум")],
-    ),
+    html.div([attribute.class("meeting-actions")], [
+      html.button(
+        [
+          attribute.class("action action-primary"),
+          event.on_click(PreflightMeeting),
+        ],
+        [html.text("Проверить до совещания")],
+      ),
+      html.button(
+        [
+          attribute.class("action action-secondary"),
+          event.on_click(SubmitMeeting),
+        ],
+        [html.text("Проверить кворум")],
+      ),
+    ]),
+    case model.meeting_preflight {
+      None -> html.div([], [])
+      Some(preflight) ->
+        html.div([attribute.class("meeting-preflight")], [
+          html.div([attribute.class("stat-value")], [
+            html.text(
+              "Стоимость "
+              <> int.to_string(preflight.cost_rub)
+              <> " ₽ · "
+              <> int.to_string(preflight.burn_rate_per_min_rub)
+              <> " ₽/мин",
+            ),
+          ]),
+          html.div(
+            [
+              attribute.class(case preflight.call_needed {
+                False -> "alert alert-ok"
+                True -> "alert alert-warn"
+              }),
+            ],
+            [
+              html.text(case preflight.call_needed {
+                False ->
+                  "Совещание не нужно: условия уже сходятся автоматически."
+                True ->
+                  "Нужен созвон: "
+                  <> case preflight.reason_codes {
+                    [] -> "уточните параметры."
+                    codes -> string.join(codes, ", ")
+                  }
+              }),
+            ],
+          ),
+        ])
+    },
     case model.meeting_result {
       None -> html.div([], [])
       Some(decision) ->
@@ -1461,69 +1622,81 @@ fn vacations_screen(model: Model) -> Element(Message) {
 
 /// Экран «Маршруты»: описание графа, локальная проверка и прогноз.
 /// Все действия находятся внутри вкладки — шапка не меняется (Calm UI).
+/// Экран «Маршруты»: визуальный конструктор + локальная проверка движком.
+/// Все действия внутри вкладки; шапка не меняется (Calm UI).
 fn routes_screen(model: Model) -> Element(Message) {
   html.main([attribute.class("main routes-screen")], [
     html.h1([attribute.class("h1")], [html.text(routes.screen_title)]),
     html.p([attribute.class("muted")], [html.text(routes.screen_hint)]),
-    html.div([attribute.class("drawer inline route-form")], [
-      html.div([attribute.class("drawer-head")], [
-        html.strong([], [html.text(routes.model_label)]),
-      ]),
-      html.p([attribute.class("hint")], [html.text(routes.model_hint)]),
-      html.label([attribute.class("field")], [
-        html.textarea(
-          [
-            attribute.class("route-model"),
-            attribute.attribute("rows", "12"),
-            event.on_input(SetRouteModel),
-          ],
-          model.route_model,
-        ),
-      ]),
-      html.div([attribute.class("presets route-actions")], [
-        html.button(
-          [
-            attribute.class("action action-secondary"),
-            event.on_click(RouteImport),
-          ],
-          [html.text(routes.import_action)],
-        ),
-        html.button(
-          [
-            attribute.class("action action-secondary"),
-            event.on_click(RouteExport),
-          ],
-          [html.text(routes.export_action)],
-        ),
-      ]),
-      html.div([attribute.class("presets route-params")], [
+    html.div(
+      [
+        attribute.class("route-studio-host"),
+        attribute.attribute("id", "route-studio"),
+      ],
+      [],
+    ),
+    html.details(
+      [
+        attribute.class("route-technical"),
+        attribute.attribute("open", ""),
+      ],
+      [
+        html.summary([], [html.text("Технический контур маршрута (BPMN)")]),
         html.label([attribute.class("field")], [
-          html.span([], [html.text(routes.seed_label)]),
-          html.input([
-            attribute.type_("text"),
-            attribute.value(model.route_seed),
-            attribute.attribute("inputmode", "numeric"),
-            attribute.attribute("pattern", "[0-9]*"),
-            event.on_input(SetRouteSeed),
+          html.textarea(
+            [
+              attribute.class("route-model route-model-compact"),
+              attribute.attribute("rows", "4"),
+              event.on_input(SetRouteModel),
+            ],
+            model.route_model,
+          ),
+        ]),
+        html.div([attribute.class("presets route-actions")], [
+          html.button(
+            [
+              attribute.class("action action-secondary"),
+              event.on_click(RouteImport),
+            ],
+            [html.text(routes.import_action)],
+          ),
+          html.button(
+            [
+              attribute.class("action action-secondary"),
+              event.on_click(RouteExport),
+            ],
+            [html.text(routes.export_action)],
+          ),
+        ]),
+        html.div([attribute.class("presets route-params")], [
+          html.label([attribute.class("field")], [
+            html.span([], [html.text(routes.seed_label)]),
+            html.input([
+              attribute.type_("text"),
+              attribute.value(model.route_seed),
+              attribute.attribute("inputmode", "numeric"),
+              attribute.attribute("pattern", "[0-9]*"),
+              event.on_input(SetRouteSeed),
+            ]),
+          ]),
+          html.label([attribute.class("field")], [
+            html.span([], [html.text(routes.runs_label)]),
+            html.input([
+              attribute.type_("number"),
+              attribute.value(model.route_runs),
+              event.on_input(SetRouteRuns),
+            ]),
           ]),
         ]),
-        html.label([attribute.class("field")], [
-          html.span([], [html.text(routes.runs_label)]),
-          html.input([
-            attribute.type_("number"),
-            attribute.value(model.route_runs),
-            event.on_input(SetRouteRuns),
-          ]),
-        ]),
-      ]),
-      html.button(
-        [
-          attribute.class("action action-primary"),
-          event.on_click(RouteSimulate),
-        ],
-        [html.text(routes.primary_action)],
-      ),
-    ]),
+        html.button(
+          [
+            attribute.class("action action-primary"),
+            event.on_click(RouteSimulate),
+          ],
+          [html.text(routes.primary_action)],
+        ),
+      ],
+    ),
     case model.route_note {
       None -> html.div([], [])
       Some(note) ->
@@ -1940,7 +2113,7 @@ fn new_document_drawer(model: Model) -> Element(Message) {
       html.input([
         attribute.type_("text"),
         attribute.value(model.form_title),
-        attribute.placeholder("Приказ о выделении нитки графика"),
+        attribute.placeholder("Распоряжение о служебном переводе"),
         event.on_input(SetTitle),
       ]),
     ]),
@@ -2028,6 +2201,62 @@ fn new_document_drawer(model: Model) -> Element(Message) {
   ])
 }
 
+/// Экран настройки синхронизации. Пустой адрес = zero-server (значение по умолчанию).
+fn sync_screen(model: Model) -> Element(Message) {
+  html.main([attribute.class("main")], [
+    html.h1([attribute.class("h1")], [html.text("Синхронизация")]),
+    html.p([attribute.class("muted")], [
+      html.text(
+        "По умолчанию документы остаются на устройстве. Укажите адрес сервера, чтобы отправлять очередь операций.",
+      ),
+    ]),
+    html.label([attribute.class("field")], [
+      html.span([], [html.text("Адрес сервера")]),
+      html.input([
+        attribute.type_("url"),
+        attribute.value(model.sync_url),
+        attribute.placeholder("http://localhost:4000/app"),
+        event.on_input(SetSyncUrl),
+      ]),
+    ]),
+    html.label([attribute.class("field")], [
+      html.span([], [html.text("Токен доступа")]),
+      html.input([
+        attribute.type_("password"),
+        attribute.value(model.sync_token),
+        attribute.placeholder("необязательно"),
+        event.on_input(SetSyncToken),
+      ]),
+    ]),
+    html.div([attribute.class("bundle-actions")], [
+      html.button(
+        [
+          attribute.class("action action-primary"),
+          event.on_click(SaveSyncSettings),
+        ],
+        [html.text("Сохранить на устройстве")],
+      ),
+      html.button(
+        [
+          attribute.class("action action-secondary"),
+          event.on_click(RefreshSyncStatus),
+        ],
+        [html.text("Обновить статус")],
+      ),
+    ]),
+    html.p([attribute.class("aside-note")], [
+      html.text(
+        "Токен хранится в localStorage этого устройства и не показывается повторно. Не вводите общие учётные данные на публичном терминале.",
+      ),
+    ]),
+    case model.sync_note {
+      None -> html.div([], [])
+      Some(note) ->
+        html.div([attribute.class("import-note")], [html.text(note)])
+    },
+  ])
+}
+
 fn context_panel(model: Model) -> Element(Message) {
   case model.form_open {
     True -> new_document_drawer(model)
@@ -2045,6 +2274,10 @@ fn context_panel_inner(model: Model) -> Element(Message) {
     html.button(
       [attribute.class("action action-secondary"), event.on_click(ResetDemo)],
       [html.text("Сбросить демо-стенд")],
+    ),
+    html.button(
+      [attribute.class("action action-secondary"), event.on_click(GoTo(Sync))],
+      [html.text("Настройки синхронизации")],
     ),
     html.dl([attribute.class("aside-list")], [
       html.div([], [
@@ -2092,9 +2325,8 @@ fn context_panel_inner(model: Model) -> Element(Message) {
     html.p([attribute.class("aside-note")], [
       html.text(case model.offline {
         True ->
-          "Правила проверяются локально на устройстве: 32 фронтира, 109 шифров."
-        False ->
-          "Правила проверяются ядром Gleam на сервере: 32 фронтира, 109 шифров."
+          "Локальная предпроверка: 10 правил из 32 (полная проверка — на сервере)."
+        False -> "Правила проверяются ядром Gleam на сервере: 32 фронтира."
       }),
     ]),
   ])

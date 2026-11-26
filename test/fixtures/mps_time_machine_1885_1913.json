@@ -1,0 +1,334 @@
+{
+  "corpus_id": "mps-time-machine-1885-1913",
+  "license": "Public Domain historical structure / Clean-Room MIT model",
+  "sources": [
+    "Полное собрание законов Российской империи (ПСЗРИ, Собрание 3-е, 1881-1913)",
+    "Общий устав российских железных дорог и Положение о Совете по железнодорожным делам (12 июня 1885 г.)",
+    "Статистический сборник Министерства путей сообщения (1877-1920)"
+  ],
+  "hierarchy": [
+    {
+      "role_id": "minister_mps",
+      "title": "Министр путей сообщения",
+      "tabel_class": 2,
+      "rank": "Действительный тайный советник",
+      "level": "strategic",
+      "can_sign_legal": true,
+      "can_sanction_proactive": true,
+      "max_load_ratio": 0.85,
+      "primary_nav": [
+        "NAV-01-01"
+      ]
+    },
+    {
+      "role_id": "railway_council_chair",
+      "title": "Председатель Совета по железнодорожным делам",
+      "tabel_class": 3,
+      "rank": "Тайный советник",
+      "level": "strategic",
+      "can_sign_legal": true,
+      "can_sanction_proactive": true,
+      "max_load_ratio": 0.85,
+      "primary_nav": [
+        "NAV-01-01"
+      ]
+    },
+    {
+      "role_id": "dept_director",
+      "title": "Директор Департамента железных дорог",
+      "tabel_class": 4,
+      "rank": "Действительный статский советник",
+      "level": "tactical",
+      "can_sign_legal": true,
+      "can_sanction_proactive": true,
+      "max_load_ratio": 0.85,
+      "primary_nav": [
+        "NAV-01-02",
+        "NAV-01-03",
+        "NAV-03-01",
+        "NAV-03-02"
+      ]
+    },
+    {
+      "role_id": "road_chief",
+      "title": "Начальник казённой железной дороги",
+      "tabel_class": 5,
+      "rank": "Статский советник",
+      "level": "tactical",
+      "can_sign_legal": true,
+      "can_sanction_proactive": true,
+      "max_load_ratio": 0.85,
+      "primary_nav": [
+        "NAV-01-02",
+        "NAV-01-03",
+        "NAV-03-01",
+        "NAV-03-02"
+      ]
+    },
+    {
+      "role_id": "traffic_service_chief",
+      "title": "Начальник службы движения",
+      "tabel_class": 6,
+      "rank": "Коллежский советник",
+      "level": "operational",
+      "can_sign_legal": true,
+      "can_sanction_proactive": false,
+      "max_load_ratio": 0.85,
+      "primary_nav": [
+        "NAV-01-02",
+        "NAV-02-01"
+      ]
+    },
+    {
+      "role_id": "track_service_chief",
+      "title": "Начальник службы пути",
+      "tabel_class": 7,
+      "rank": "Надворный советник",
+      "level": "operational",
+      "can_sign_legal": true,
+      "can_sanction_proactive": false,
+      "max_load_ratio": 0.85,
+      "primary_nav": [
+        "NAV-01-02",
+        "NAV-02-01"
+      ]
+    },
+    {
+      "role_id": "distance_chief",
+      "title": "Начальник дистанции пути",
+      "tabel_class": 8,
+      "rank": "Коллежский асессор",
+      "level": "operational",
+      "can_sign_legal": true,
+      "can_sanction_proactive": false,
+      "max_load_ratio": 0.85,
+      "primary_nav": [
+        "NAV-01-02",
+        "NAV-02-01"
+      ]
+    },
+    {
+      "role_id": "station_master",
+      "title": "Начальник станции I класса",
+      "tabel_class": 9,
+      "rank": "Титулярный советник",
+      "level": "operational",
+      "can_sign_legal": true,
+      "can_sanction_proactive": false,
+      "max_load_ratio": 0.85,
+      "primary_nav": [
+        "NAV-01-02",
+        "NAV-02-01"
+      ]
+    },
+    {
+      "role_id": "clerk_registrar",
+      "title": "Делопроизводитель канцелярии",
+      "tabel_class": 12,
+      "rank": "Губернский секретарь",
+      "level": "operational",
+      "can_sign_legal": false,
+      "can_sanction_proactive": false,
+      "max_load_ratio": 0.85,
+      "primary_nav": [
+        "NAV-01-02",
+        "NAV-02-01"
+      ]
+    },
+    {
+      "role_id": "ai_assistant",
+      "title": "Цифровой ассистент (не субъект права)",
+      "tabel_class": 99,
+      "rank": "Вне Табели (ИИ-контур)",
+      "level": "assistant",
+      "can_sign_legal": false,
+      "can_sanction_proactive": false,
+      "max_load_ratio": 1.0,
+      "primary_nav": [
+        "NAV-02-02"
+      ]
+    }
+  ],
+  "chains": [
+    {
+      "chain_id": "MPS-1885-USTAV",
+      "title": "Введение Общего устава российских железных дорог (1885)",
+      "start_date": "1885-06-12",
+      "sla_days": 30,
+      "steps": [
+        {
+          "step": 1,
+          "doc_kind": "Высочайше утверждённый Устав",
+          "from_role": "minister_mps",
+          "to_role": "railway_council_chair",
+          "required_min_class": 3,
+          "legal_act": true,
+          "paper_days": 4,
+          "assisted_days": 1,
+          "routine_ratio": 0.15,
+          "nav": "NAV-01-01"
+        },
+        {
+          "step": 2,
+          "doc_kind": "Циркуляр Департамента ж.д.",
+          "from_role": "railway_council_chair",
+          "to_role": "dept_director",
+          "required_min_class": 4,
+          "legal_act": true,
+          "paper_days": 9,
+          "assisted_days": 2,
+          "routine_ratio": 0.45,
+          "nav": "NAV-01-02"
+        },
+        {
+          "step": 3,
+          "doc_kind": "Предписание Начальнику дороги",
+          "from_role": "dept_director",
+          "to_role": "road_chief",
+          "required_min_class": 5,
+          "legal_act": true,
+          "paper_days": 11,
+          "assisted_days": 2,
+          "routine_ratio": 0.5,
+          "nav": "NAV-02-01"
+        },
+        {
+          "step": 4,
+          "doc_kind": "Сводка готовности служб (рутина)",
+          "from_role": "clerk_registrar",
+          "to_role": "traffic_service_chief",
+          "required_min_class": 12,
+          "legal_act": false,
+          "paper_days": 8,
+          "assisted_days": 1,
+          "routine_ratio": 0.85,
+          "nav": "NAV-02-02"
+        },
+        {
+          "step": 5,
+          "doc_kind": "Рапорт о введении Устава на линии",
+          "from_role": "road_chief",
+          "to_role": "minister_mps",
+          "required_min_class": 5,
+          "legal_act": true,
+          "paper_days": 10,
+          "assisted_days": 2,
+          "routine_ratio": 0.3,
+          "nav": "NAV-02-01"
+        }
+      ]
+    },
+    {
+      "chain_id": "MPS-1891-SIBIR",
+      "title": "Согласование участка Великого Сибирского пути (1891–1892)",
+      "start_date": "1891-03-17",
+      "sla_days": 45,
+      "steps": [
+        {
+          "step": 1,
+          "doc_kind": "Рескрипт и предписание МПС",
+          "from_role": "minister_mps",
+          "to_role": "dept_director",
+          "required_min_class": 4,
+          "legal_act": true,
+          "paper_days": 7,
+          "assisted_days": 1,
+          "routine_ratio": 0.2,
+          "nav": "NAV-01-01"
+        },
+        {
+          "step": 2,
+          "doc_kind": "Сверка ведомостей и смет дистанций",
+          "from_role": "clerk_registrar",
+          "to_role": "track_service_chief",
+          "required_min_class": 12,
+          "legal_act": false,
+          "paper_days": 16,
+          "assisted_days": 2,
+          "routine_ratio": 0.8,
+          "nav": "NAV-02-02"
+        },
+        {
+          "step": 3,
+          "doc_kind": "Донесение дистанции о пропускной способности",
+          "from_role": "distance_chief",
+          "to_role": "road_chief",
+          "required_min_class": 8,
+          "legal_act": true,
+          "paper_days": 14,
+          "assisted_days": 3,
+          "routine_ratio": 0.4,
+          "nav": "NAV-01-02"
+        },
+        {
+          "step": 4,
+          "doc_kind": "Утверждение графика работ дороги",
+          "from_role": "road_chief",
+          "to_role": "dept_director",
+          "required_min_class": 5,
+          "legal_act": true,
+          "paper_days": 18,
+          "assisted_days": 3,
+          "routine_ratio": 0.35,
+          "nav": "NAV-02-01"
+        }
+      ]
+    },
+    {
+      "chain_id": "MPS-1902-WINTER",
+      "title": "Зимний график и ликвидация затора на узле (1902)",
+      "start_date": "1902-11-05",
+      "sla_days": 14,
+      "steps": [
+        {
+          "step": 1,
+          "doc_kind": "Телеграмма станции I класса о заторе",
+          "from_role": "station_master",
+          "to_role": "traffic_service_chief",
+          "required_min_class": 9,
+          "legal_act": true,
+          "paper_days": 3,
+          "assisted_days": 1,
+          "routine_ratio": 0.3,
+          "nav": "NAV-01-02"
+        },
+        {
+          "step": 2,
+          "doc_kind": "Сбор суточных сводок по соседним станциям",
+          "from_role": "clerk_registrar",
+          "to_role": "traffic_service_chief",
+          "required_min_class": 12,
+          "legal_act": false,
+          "paper_days": 7,
+          "assisted_days": 1,
+          "routine_ratio": 0.9,
+          "nav": "NAV-02-02"
+        },
+        {
+          "step": 3,
+          "doc_kind": "Распоряжение о перераспределении тяги",
+          "from_role": "road_chief",
+          "to_role": "station_master",
+          "required_min_class": 9,
+          "legal_act": true,
+          "paper_days": 6,
+          "assisted_days": 1,
+          "routine_ratio": 0.25,
+          "nav": "NAV-02-01"
+        },
+        {
+          "step": 4,
+          "doc_kind": "Отчёт об исполнении и снятии ограничений",
+          "from_role": "station_master",
+          "to_role": "road_chief",
+          "required_min_class": 9,
+          "legal_act": true,
+          "paper_days": 5,
+          "assisted_days": 1,
+          "routine_ratio": 0.4,
+          "nav": "NAV-02-01"
+        }
+      ]
+    }
+  ]
+}

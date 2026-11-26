@@ -1,0 +1,110 @@
+{
+  "ia_version": "1.0-static",
+  "source_proposal": "Письмо 31 (редакция 2, концепция С.В. Першина)",
+  "static_only": true,
+  "side_menu_persistent": true,
+  "system_doc_taxonomy_forbidden": [
+    "LETTER",
+    "NORMATIVE",
+    "ORGANIZATIONAL"
+  ],
+  "role_availability_scope": [
+    "NAV-04"
+  ],
+  "archive_policy": {
+    "archive_node_in_nav_04": false,
+    "executor": "assistant",
+    "technical_result_target": "NAV-02-02",
+    "legal_effect_target": "NAV-02-01"
+  },
+  "nodes": [
+    {
+      "id": "NAV-01",
+      "title": "Инициатива",
+      "mode": "SUBJECT_MODE",
+      "children": [
+        {
+          "id": "NAV-01-01",
+          "title": "Документы",
+          "mode": "SUBJECT_MODE",
+          "legal_signatory": "human_mchd_003"
+        },
+        {
+          "id": "NAV-01-02",
+          "title": "Процессы",
+          "mode": "SUBJECT_MODE",
+          "on_insufficient_mandate": "PENDING_AUTHORIZATION"
+        },
+        {
+          "id": "NAV-01-03",
+          "title": "Прогноз",
+          "mode": "SUBJECT_MODE",
+          "confidence": "hypothesis",
+          "sanction_owner_required": true
+        }
+      ]
+    },
+    {
+      "id": "NAV-02",
+      "title": "Исполнение",
+      "mode": "OBJECT_MODE",
+      "children": [
+        {
+          "id": "NAV-02-01",
+          "title": "В ожидании решения",
+          "mode": "OBJECT_MODE",
+          "legal_signatory": "human_mchd_003"
+        },
+        {
+          "id": "NAV-02-02",
+          "title": "Решено ассистентом",
+          "mode": "OBJECT_MODE",
+          "legal_effect": false,
+          "forbidden_events": [
+            "RESOLUTION_SIGNED",
+            "RESOLUTION_CLOSED"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NAV-03",
+      "title": "Координация",
+      "mode": "CONTROL_MODE",
+      "children": [
+        {
+          "id": "NAV-03-01",
+          "title": "Агенты",
+          "mode": "CONTROL_MODE"
+        },
+        {
+          "id": "NAV-03-02",
+          "title": "Полномочия",
+          "mode": "CONTROL_MODE"
+        }
+      ]
+    },
+    {
+      "id": "NAV-04",
+      "title": "Администрирование",
+      "mode": "SYSTEM_MODE",
+      "role_restricted": true,
+      "children": []
+    }
+  ],
+  "role_expectations_advisory": {
+    "operational": [
+      "NAV-01-02",
+      "NAV-02-01"
+    ],
+    "tactical": [
+      "NAV-01-02",
+      "NAV-01-03",
+      "NAV-03-01",
+      "NAV-03-02"
+    ],
+    "strategic": [
+      "NAV-01-01"
+    ]
+  }
+}

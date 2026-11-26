@@ -1,0 +1,255 @@
+diff --git a/lib/frontier_doc/pipeline/frontier_gate.ex b/lib/frontier_doc/pipeline/frontier_gate.ex
+index b3abe21..7a82e5c 100644
+--- a/lib/frontier_doc/pipeline/frontier_gate.ex
++++ b/lib/frontier_doc/pipeline/frontier_gate.ex
+@@ -139,23 +139,34 @@ defmodule FrontierDoc.Pipeline.FrontierGate do
+         {ed25519_sig_hex, ed25519_pub_hex, ed25519_verified} =
+           sign_and_verify_ed25519(signature_hash, to_string(mandate_map.mandate_id))
+ 
+-        opaque_permit_id = mint_gleam_opaque_permit(doc_id, canonical_fp, ed25519_pub_hex)
+-
+-        {:ok,
+-         %{
+-           frontier_name: frontier_name,
+-           doc_id: doc_id,
+-           signer_name: signer_name,
+-           actor_kind: actor_kind,
+-           origin_unit: origin_unit,
+-           policy_version: policy_vsn,
+-           canonical_fingerprint: canonical_fp,
+-           signature_sha256: signature_hash,
+-           ed25519_signature: ed25519_sig_hex,
+-           ed25519_public_key: ed25519_pub_hex,
+-           ed25519_verified: ed25519_verified,
+-           opaque_permit_id: opaque_permit_id
+-         }}
++        case mint_gleam_opaque_permit(doc_id, canonical_fp, ed25519_pub_hex) do
++          {:ok, opaque_permit_id} when ed25519_verified == true ->
++            {:ok,
++             %{
++               frontier_name: frontier_name,
++               doc_id: doc_id,
++               signer_name: signer_name,
++               actor_kind: actor_kind,
++               origin_unit: origin_unit,
++               policy_version: policy_vsn,
++               canonical_fingerprint: canonical_fp,
++               signature_sha256: signature_hash,
++               ed25519_signature: ed25519_sig_hex,
++               ed25519_public_key: ed25519_pub_hex,
++               ed25519_verified: ed25519_verified,
++               opaque_permit_id: opaque_permit_id
++             }}
++
++          _ ->
++            {:quarantine,
++             [
++               %{
++                 regulation_code: "F10-PERMIT-FAIL-CLOSED",
++                 clause: "P0-SIGN-01",
++                 description: "Fail-closed: невозможно выпустить криптографический permit или подтвердить подпись Ed25519"
++               }
++             ]}
++        end
+ 
+       {{:ok, _}, extra_errs} ->
+         {:quarantine, extra_errs}
+@@ -1826,9 +1837,10 @@ defmodule FrontierDoc.Pipeline.FrontierGate do
+     end
+   end
+ 
+-  @doc "Асимметричная криптоподпись Ed25519 (RFC 8032) на базе :crypto OTP 27 с немедленной самопроверкой открытым ключом"
+-  def sign_and_verify_ed25519(message_digest, seed_context) do
+-    priv_seed = :crypto.hash(:sha256, "ED25519-SEED|" <> to_string(seed_context))
++  @doc "Асимметричная криптоподпись Ed25519 (RFC 8032) на базе :crypto OTP 27 с серверным секретом (без вывода ключа из публичного mandate_id)"
++  def sign_and_verify_ed25519(message_digest, signer_context) do
++    master_secret = signing_master_secret()
++    priv_seed = :crypto.mac(:hmac, :sha256, master_secret, "ED25519-SIGNER-V2|" <> to_string(signer_context))
+     {pub_key, priv_key} = :crypto.generate_key(:eddsa, :ed25519, priv_seed)
+     signature = :crypto.sign(:eddsa, :none, message_digest, [priv_key, :ed25519])
+     verified = :crypto.verify(:eddsa, :none, message_digest, signature, [pub_key, :ed25519])
+@@ -1840,14 +1852,32 @@ defmodule FrontierDoc.Pipeline.FrontierGate do
+     }
+   end
+ 
++  defp signing_master_secret do
++    case System.get_env("FRONTIERDOC_SIGNING_MASTER_KEY") do
++      key when is_binary(key) and byte_size(key) >= 16 ->
++        key
++
++      _ ->
++        case :persistent_term.get({__MODULE__, :ephemeral_signing_secret}, nil) do
++          nil ->
++            secret = :crypto.strong_rand_bytes(32)
++            :persistent_term.put({__MODULE__, :ephemeral_signing_secret}, secret)
++            secret
++
++          secret ->
++            secret
++        end
++    end
++  end
++
+   defp mint_gleam_opaque_permit(doc_id, canonical_fp, pub_key_hex) do
+     draft_tok = @gleam_opaque.init_draft_token(to_string(doc_id), to_string(canonical_fp))
+ 
+     with {:ok, pre_tok} <- @gleam_opaque.promote_to_prechecked(draft_tok),
+          {:ok, permit} <- @gleam_opaque.issue_opaque_permit(pre_tok, 0, pub_key_hex) do
+-      @gleam_opaque.permit_id(permit)
++      {:ok, @gleam_opaque.permit_id(permit)}
+     else
+-      _ -> "PERMIT-FALLBACK-" <> to_string(doc_id)
++      _ -> {:error, :permit_mint_failed}
+     end
+   end
+ 
+diff --git a/lib/frontier_doc/web/router.ex b/lib/frontier_doc/web/router.ex
+index 1c2f51f..b3210ec 100644
+--- a/lib/frontier_doc/web/router.ex
++++ b/lib/frontier_doc/web/router.ex
+@@ -54,10 +54,16 @@ defmodule FrontierDoc.Web.Router do
+   end
+ 
+   defp cors(conn, _opts) do
++    origin = System.get_env("FRONTIERDOC_CORS_ORIGIN") || "*"
++
+     conn
+-    |> put_resp_header("access-control-allow-origin", "*")
+-    |> put_resp_header("access-control-allow-methods", "GET, POST, OPTIONS")
++    |> put_resp_header("access-control-allow-origin", origin)
++    |> put_resp_header("access-control-allow-methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+     |> put_resp_header("access-control-allow-headers", "content-type, authorization")
++    |> put_resp_header("x-content-type-options", "nosniff")
++    |> put_resp_header("x-frame-options", "DENY")
++    |> put_resp_header("referrer-policy", "no-referrer")
++    |> put_resp_header("permissions-policy", "geolocation=(), microphone=(), camera=()")
+     |> maybe_halt_preflight()
+   end
+ 
+@@ -71,7 +77,7 @@ defmodule FrontierDoc.Web.Router do
+          %Plug.Conn{path_info: ["api" | _]} = conn,
+          _opts
+        )
+-       when conn.method in ["POST", "PUT", "PATCH", "DELETE"] do
++       when conn.method != "OPTIONS" do
+     cond do
+       not auth_required?() ->
+         conn
+@@ -94,8 +100,14 @@ defmodule FrontierDoc.Web.Router do
+       true ->
+         case bearer_role(conn) do
+           {:ok, role_key} ->
++            conn =
++              if is_map(conn.body_params) and conn.method in ["POST", "PUT", "PATCH", "DELETE"] do
++                Map.put(conn, :body_params, Map.put(conn.body_params, "role_id", role_key))
++              else
++                conn
++              end
++
+             conn
+-            |> Map.put(:body_params, Map.put(conn.body_params, "role_id", role_key))
+             |> put_resp_header("x-frontier-role", role_key)
+             |> assign(:authenticated_role, role_key)
+ 
+@@ -648,17 +660,23 @@ defmodule FrontierDoc.Web.Router do
+   get "/app/static/*path" do
+     # path_info для /app/static/a/b.mjs = ["app", "static", "a", "b.mjs"]
+     segments = Enum.drop(conn.path_info, 2)
+-    path = ui_dist_path(Path.join(segments))
+ 
+-    # Браузер требует строгий MIME для ES-модулей: .mjs без content-type не грузится.
+-    if File.regular?(path) do
+-      conn
+-      |> put_resp_content_type(mime_for(path))
+-      |> send_file(200, path)
+-    else
+-      conn
+-      |> put_resp_content_type("text/plain; charset=utf-8")
+-      |> send_resp(404, "Not Found")
++    case safe_ui_static_path(segments) do
++      {:ok, path} ->
++        if File.regular?(path) do
++          conn
++          |> put_resp_content_type(mime_for(path))
++          |> send_file(200, path)
++        else
++          conn
++          |> put_resp_content_type("text/plain; charset=utf-8")
++          |> send_resp(404, "Not Found")
++        end
++
++      :error ->
++        conn
++        |> put_resp_content_type("text/plain; charset=utf-8")
++        |> send_resp(400, "Invalid static path")
+     end
+   end
+ 
+@@ -2127,6 +2145,30 @@ defmodule FrontierDoc.Web.Router do
+     end
+   end
+ 
++  defp safe_ui_static_path(segments) when is_list(segments) and segments != [] do
++    forbidden =
++      Enum.any?(segments, fn seg ->
++        seg in ["", ".", ".."] or
++          String.contains?(seg, ["..", "/", "\\", <<0>>]) or
++          String.ends_with?(String.downcase(seg), [".ex", ".exs", ".env", ".pem", ".key"])
++      end)
++
++    if forbidden do
++      :error
++    else
++      base = Path.expand(Application.app_dir(:frontier_doc, "priv/ui"))
++      candidate = Path.expand(Path.join([base | segments]))
++
++      if String.starts_with?(candidate, base <> "/") do
++        {:ok, candidate}
++      else
++        :error
++      end
++    end
++  end
++
++  defp safe_ui_static_path(_), do: :error
++
+   defp ui_dist_path(relative) do
+     Path.join([Application.app_dir(:frontier_doc, "priv/ui"), relative])
+   end
+diff --git a/mix.exs b/mix.exs
+index 6d82303..2a18214 100644
+--- a/mix.exs
++++ b/mix.exs
+@@ -6,7 +6,7 @@ defmodule FrontierDoc.MixProject do
+   def project do
+     [
+       app: @app,
+-      version: "0.2.0",
++      version: File.read!("VERSION") |> String.trim(),
+       elixir: "~> 1.15",
+       start_permanent: Mix.env() == :prod,
+       prune_code_paths: false,
+@@ -36,7 +36,9 @@ defmodule FrontierDoc.MixProject do
+ 
+   defp deps do
+     [
+-      {:gleam_stdlib, hex: "gleam_stdlib", version: ">= 1.0.0 and < 2.0.0", app: false, compile: false, runtime: false},
++      {:gleam_stdlib, "~> 1.1", hex: "gleam_stdlib", app: false, compile: false, runtime: false},
++      # P0 CVE fix (EEF-CVE-2026-133555 in db_connection 2.10.2)
++      {:db_connection, ">= 2.10.3", override: true, optional: true},
+       {:bandit, "~> 1.5"},
+       {:plug, "~> 1.16"},
+       {:jason, "~> 1.4"},
+diff --git a/scripts/source_tree_hash.py b/scripts/source_tree_hash.py
+index c8a41d9..e69b0ff 100644
+--- a/scripts/source_tree_hash.py
++++ b/scripts/source_tree_hash.py
+@@ -20,7 +20,7 @@ EXCLUDED_DIRS = frozenset(
+     }
+ )
+ EXCLUDED_FILES = frozenset(
+-    {"build_attestation.json", ".DS_Store", ".gitignore", "local.properties"}
++    {"build_attestation.json", ".DS_Store", ".gitignore", "local.properties", "manifest.toml"}
+ )
+ EXCLUDED_SUFFIXES = (".zip", ".pyc", ".png", ".jpg", ".jpeg", ".webp")
+ INCLUDED_TOP = frozenset(

@@ -6,7 +6,7 @@ defmodule FrontierDoc.MixProject do
   def project do
     [
       app: @app,
-      version: "0.2.0",
+      version: File.read!("VERSION") |> String.trim(),
       elixir: "~> 1.15",
       start_permanent: Mix.env() == :prod,
       prune_code_paths: false,
@@ -36,7 +36,9 @@ defmodule FrontierDoc.MixProject do
 
   defp deps do
     [
-      {:gleam_stdlib, hex: "gleam_stdlib", version: ">= 1.0.0 and < 2.0.0", app: false, compile: false, runtime: false},
+      {:gleam_stdlib, "~> 1.1", hex: "gleam_stdlib", app: false, compile: false, runtime: false},
+      # P0 CVE fix (EEF-CVE-2026-133555 in db_connection 2.10.2)
+      {:db_connection, ">= 2.10.3", override: true, optional: true},
       {:bandit, "~> 1.5"},
       {:plug, "~> 1.16"},
       {:jason, "~> 1.4"},

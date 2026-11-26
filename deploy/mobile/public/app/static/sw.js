@@ -1,18 +1,29 @@
-/* FrontierDoc PWA Service Worker (v54.2.0)
+/* FrontierDoc PWA Service Worker (v59.0.0)
  * Версионируемый офлайн-кэш. Статика — Cache-First, навигация — Network-First
  * с откатом на кэшированную оболочку, API-снимки — Network-First с откатом
  * на кэш и маркером X-Frontier-Offline-Cache: 1 (ATK-08: только обезличенные
  * агрегаты /api/state, /api/meetings, /api/vacations). */
-const CACHE = "frontierdoc-pwa-v54.2.0";
+const CACHE = "frontierdoc-pwa-v59.0.0";
 
 const PRECACHE = [
   "/app",
   "/app/static/app.js",
   "/app/static/app.css",
   "/app/static/offline_rules.js",
+  "/app/static/rule_inspector_panel.js",
+  "/app/static/route_studio.js",
+  "/app/static/potential_guard.js",
+  "/app/static/day_without_routine_panel.js",
+  "/app/static/v57_trust_guard.js",
+  "/app/static/v57_dogfooding_webrtc_panel.js",
+  "/app/static/meeting_cycle_panel.js",
+  "/app/static/mps_time_machine.js",
+  "/app/static/mps_time_machine_player.js",
+  "/app/static/workspace_ia_nav.js",
   "/app/static/offline_shim.js",
   "/app/static/offline_state.json",
   "/app/static/selftest.js",
+  "/app/static/sync_settings_panel.js",
   "/app/static/manifest.webmanifest",
   "/app/static/icons/icon.svg",
   "/app/static/icons/icon-192.png",

@@ -27,6 +27,12 @@
   // V54.1-01: очередь офлайн-операций. Адрес сервера задаётся внешней средой;
   // по умолчанию (zero-server/APK) синхронизация выключена.
   function localSetting(name) { try { return window.localStorage.getItem(name) || ""; } catch (_) { return ""; } }
+  function setLocalSetting(name, value) {
+    try {
+      if (value) window.localStorage.setItem(name, value);
+      else window.localStorage.removeItem(name);
+    } catch (_) { /* noop */ }
+  }
   var SYNC_URL = localSetting("frontierdoc_sync_url");
   var SYNC_TOKEN = localSetting("frontierdoc_sync_token");
   var SYNC_INTERVAL_MS = 30000;
@@ -81,7 +87,7 @@
 
   // v53.3.0 (карточка №85): пользовательские данные сохраняются, но справочники
   // ролей/совещаний/отпусков обновляются из локального seed при смене релиза.
-  var PRESENTATION_VERSION = "54.2.0";
+  var PRESENTATION_VERSION = "54.3.0";
 
   function ensureSync(state) {
     if (!state.sync) state.sync = { pending: [], journal: [] };
@@ -278,6 +284,33 @@
   }
   window.flushFrontierQueue = flushQueue;
 
+  var syncTimer = null;
+  function restartSyncTimer() {
+    if (syncTimer) window.clearInterval(syncTimer);
+    syncTimer = null;
+    if (SYNC_URL) {
+      syncTimer = window.setInterval(flushQueue, SYNC_INTERVAL_MS);
+      window.setTimeout(flushQueue, 500);
+    }
+  }
+  // Экран «Синхронизация» меняет настройки без перезагрузки WebView.
+  window.setFrontierSync = function (config) {
+    var nextUrl = String((config && config.url) || "").trim();
+    var nextToken = String((config && config.token) || "").trim();
+    if (nextUrl && !/^https?:\/\//i.test(nextUrl)) return false;
+    SYNC_URL = nextUrl;
+    SYNC_TOKEN = nextToken;
+    setLocalSetting("frontierdoc_sync_url", SYNC_URL);
+    setLocalSetting("frontierdoc_sync_token", SYNC_TOKEN);
+    restartSyncTimer();
+    return true;
+  };
+  window.frontierSyncStatus = function () {
+    if (!SYNC_URL) return "Синхронизация выключена — данные остаются на устройстве.";
+    var pending = cached && cached.sync ? cached.sync.pending.length : 0;
+    return "Включена: " + SYNC_URL + " · в очереди: " + pending;
+  };
+
   function handlePost(path, body, state, bodyBytes) {
     if (path === "/api/sync/flush") {
       return flushQueue().then(function (report) { return jsonResponse(report || { attempted: 0, delivered: 0, failed: 0 }); });
@@ -292,6 +325,12 @@
         title: String(body.title || ""),
         body_text: String(body.body_text || ""),
         amount_sesterces: Number(body.amount_sesterces || 0),
+        role_id: String(body.role_id || "local_operator"),
+        home_unit: String(body.home_unit || "local_device"),
+        actor_kind: String(body.actor_kind || "human"),
+        author_id: String(body.author_id || ""),
+        approver_id: String(body.approver_id || ""),
+        legal_hold: body.legal_hold === true,
       };
       var verdict = (window.__frontierOfflineRules && window.__frontierOfflineRules.verify)
         ? window.__frontierOfflineRules.verify(input)
@@ -326,6 +365,7 @@
             ? "Локальная проверка Gleam пройдена; документ сохранён на устройстве."
             : "Проверяющий шлюз отклонил документ: " + verdict.reason_codes.join(", "),
           module_count: verdict.module_count,
+          active_rule_count: verdict.active_rule_count,
         });
       });
     }
@@ -346,10 +386,20 @@
     }
 
     if (path === "/api/meetings") {
-      var confirmed = Number(body.confirmed || 0);
-      var required = Number(body.required || 0);
-      var allowed = confirmed >= required && required > 0;
-      var violations = allowed ? [] : ["EASD-MEETING-QUORUM-IDEMPOTENT-CONFIRM"];
+      var meetingInput = {
+        meeting_id: String(body.meeting_id || "MTG-LOCAL"),
+        confirmed: Number(body.confirmed || 0),
+        required: Number(body.required || 0),
+        duplicate_rsvp: Number(body.duplicate_rsvp || 0),
+        has_agenda: body.has_agenda !== false
+      };
+      var meetingVerdict = (window.__frontierOfflineRules && window.__frontierOfflineRules.verifyMeeting)
+        ? window.__frontierOfflineRules.verifyMeeting(meetingInput)
+        : null;
+      var allowed = meetingVerdict ? meetingVerdict.allowed
+        : (meetingInput.confirmed >= meetingInput.required && meetingInput.required > 0);
+      var violations = meetingVerdict ? meetingVerdict.reason_codes
+        : (allowed ? [] : ["EASD-MEETING-QUORUM-IDEMPOTENT-CONFIRM"]);
       state.meetings.status = allowed ? "ok" : "blocked";
       state.meetings.violations = violations;
       queueOperation(path, body, state);
@@ -359,8 +409,21 @@
     }
 
     if (path === "/api/vacations") {
-      var ok = String(body.deputy || "").trim().length > 2;
-      var codes = ok ? [] : ["ADMIN-VACATION-NO-OVERLAP-DEPUTY-READY"];
+      var vacationInput = {
+        employee: String(body.employee || "EMP"),
+        start_day: Number(body.start_day || 0),
+        end_day: Number(body.end_day || 0),
+        deputy: String(body.deputy || ""),
+        existing_intervals: body.existing_intervals || [],
+        deputy_on_vacation: body.deputy_on_vacation === true
+      };
+      var vacationVerdict = (window.__frontierOfflineRules && window.__frontierOfflineRules.verifyVacation)
+        ? window.__frontierOfflineRules.verifyVacation(vacationInput)
+        : null;
+      var ok = vacationVerdict ? vacationVerdict.allowed
+        : String(body.deputy || "").trim().length > 2;
+      var codes = vacationVerdict ? vacationVerdict.reason_codes
+        : (ok ? [] : ["ADMIN-VACATION-NO-OVERLAP-DEPUTY-READY"]);
       if (ok) {
         state.vacations.requests.unshift({
           employee: String(body.employee || ""),
@@ -438,10 +501,7 @@
   // (сигнал офлайна отправляется после загрузки приложения — см. DOMContentLoaded)
   window.addEventListener("DOMContentLoaded", function () {
     window.setTimeout(function () { window.dispatchEvent(new Event("offline")); }, 0);
-    if (SYNC_URL) {
-      window.setTimeout(flushQueue, 1500);
-      window.setInterval(flushQueue, SYNC_INTERVAL_MS);
-    }
+    restartSyncTimer();
   });
   window.addEventListener("online", function () { if (SYNC_URL) window.setTimeout(flushQueue, 200); });
 })();

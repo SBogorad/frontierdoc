@@ -17,6 +17,7 @@ FILES = [
     "sw.js",
     "manifest.webmanifest",
     "offline_rules.js",
+    "rule_inspector_panel.js",
     "offline_shim.js",
     "selftest.js",
     "offline_state.json",
@@ -38,6 +39,11 @@ def main() -> None:
         for icon in icons.iterdir():
             if icon.is_file():
                 shutil.copy2(icon, STATIC / "icons" / icon.name)
+    # v56.0.0: все корневые UI-скрипты (включая potential_guard.js,
+    # route_studio.js и sync_settings_panel.js) обязаны попасть в APK/PWA.
+    for source in sorted(SRC.glob("*.js")):
+        shutil.copy2(source, STATIC / source.name)
+
     board_core = SRC / "board-core"
     if not board_core.is_dir():
         raise SystemExit(f"нет ассетов board-core: {board_core}")

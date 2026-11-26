@@ -5,7 +5,7 @@
 ## V54.1-01 — автосинхронизация очереди
 
 - Адрес сервера задаётся внешней средой через `localStorage.frontierdoc_sync_url` (например, на странице устройства). По умолчанию пусто: режим zero-server/APK остаётся полностью автономным и ничего не отправляет.
-- Необязательный bearer-токен: `localStorage.frontierdoc_sync_token`.
+- Необязательный bearer-токен: `localStorage.frontierdoc_sync_token`. Начиная с v54.3.0 оба значения задаются в приложении на экране «Синхронизация» (пункт в левой панели); токен сохраняется в localStorage устройства и не показывается повторно.
 - Операции `/api/dispatch`, `/api/acknowledge`, `/api/meetings`, `/api/vacations`, которые пользователь выполняет в офлайн-режиме, сохраняются в `snapshot.sync.pending` вместе с `op_id`, телом и числом попыток.
 - Отправка запускается на событии `online`, каждые 30 с и через `POST /api/sync/flush`; повторные попытки идемпотентны благодаря `X-Idempotency-Key: <op_id>`. Ответы 200/201/409/422 считаются успешной доставкой; 5xx оставляет операцию в очереди с записью об ошибке.
 - Журнал доступен через `GET /api/sync/status` (последние 50 попыток). После отправки запись помечается `synced` и удаляется из активной очереди.
@@ -14,7 +14,7 @@
 
 ## V54.1-02 — серверная проверка роли
 
-- Включается переменной `FRONTIERDOC_REQUIRE_API_AUTH=1` или `Application.put_env(:frontier_doc, :require_api_auth, true)`.
+- **По умолчанию включено с v54.3.0.** Для локального демо-стенда задайте `FRONTIERDOC_ALLOW_ANONYMOUS_API=1`; принудительно включить можно `FRONTIERDOC_REQUIRE_API_AUTH=1` или `Application.put_env(:frontier_doc, :require_api_auth, true)`.
 - Токены задаются **вне репозитория**: `FRONTIERDOC_API_TOKENS=token1:caesar,token2:gallia` либо `Application.put_env(:frontier_doc, :api_tokens, %{"token" => "gallia"})`.
 - Для мутирующих запросов `POST/PUT/PATCH/DELETE /api/*` требуется `Authorization: Bearer <token>`. Без токена или с неизвестным токеном — `401` и JSON `{"error":"unauthorized"}`.
 - Роль берётся **из токена**, а не из поля `role_id` тела запроса: подмена `role_id` не повышает полномочия. В ответе заголовок `X-Frontier-Role` фиксирует роль, использованную сервером.

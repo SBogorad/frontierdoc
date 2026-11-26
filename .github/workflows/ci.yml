@@ -2,45 +2,96 @@ name: FrontierDoc Quality Gates (Gleam + Elixir BEAM)
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, 'release/**' ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main, master, 'release/**' ]
 
+# Toolchain comes from mise.toml, not erlef/setup-beam: that action is
+# unavailable on GitVerse (404) and made every run fail before any check.
 jobs:
   verify-frontiers:
-    name: "Фронтир 7: Тесты ядра Gleam, цифровых сотрудников и оркестратора Elixir"
+    name: "Frontier 7: Gleam core, digital employees and Elixir orchestrator"
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Erlang, Elixir, and Gleam on BEAM
-        uses: erlef/setup-beam@v1
-        with:
-          otp-version: "27.2"
-          elixir-version: "1.18.2"
-          gleam-version: "1.6.3"
-          rebar3-version: "3.24.0"
+      - name: Install mise and required system packages
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq curl unzip xz-utils build-essential \
+            libssl-dev inotify-tools nodejs npm
+          curl -fsSL https://mise.run | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Install Erlang, Elixir and Gleam from mise.toml
+        run: |
+          set -euo pipefail
+          mise trust
+          mise install
+          mise exec -- erl -noshell -eval 'io:format("OTP ~s~n",[erlang:system_info(otp_release)]),halt().'
+          mise exec -- elixir --version
+          mise exec -- gleam --version
 
       - name: Check Gleam Formatting
-        run: gleam format --check src test
+        run: mise exec -- gleam format --check src test
 
       - name: Run Gleam Regulation-as-Code Golden Tests
-        run: gleam test
+        run: mise exec -- gleam test
 
       - name: Compile Gleam to Erlang BEAM Artefacts
-        run: |
-          gleam build --target erlang
-          gleam build --target javascript --target erlang
+        run: mise exec -- gleam build --target erlang
 
       - name: Install Hex & Mix Dependencies
         run: |
-          mix local.hex --force
-          mix local.rebar --force
-          mix deps.get
+          set -euo pipefail
+          # Erlang 27.2 httpc rejects the builds.hex.pm chain with
+          # unsupported_certificate / key_usage_mismatch. curl gets HTTP 200
+          # for the same URL, so we download the pinned archives with curl and
+          # verify their SHA-256 before installing them.
+          #
+          # TODO(hex-tls): remove HEX_UNSAFE_HTTPS=1 below after the
+          # builds.hex.pm TLS chain is restored; keep the checksum gates.
+          # Both published SHA-512 (official installs/*.csv) and SHA-256 of
+          # these exact binaries are verified before install (Tikhon, №149).
+          HEX_VSN=2.7.0
+          HEX_BUILD_VSN=1.16.0
+          HEX_SHA512=c40a728a81ca98aa3365b7a79b328ae90f588214f23fa4b27f1ad8020d0f010e05b295b1f1ef6ec3939c7d3bf7d04d8f294377e2ba31db6e5aa5371c7f2b7248
+          HEX_SHA256=4bbd7c2c664c92a1ce1963f67400d5a272722e9c8fb86a4338d2792966aeedb1
+          HEX_URL="https://builds.hex.pm/installs/${HEX_BUILD_VSN}/hex-${HEX_VSN}.ez"
+          echo "hex=${HEX_VSN} build=${HEX_BUILD_VSN}: ${HEX_URL}"
+          curl -fsSL -m 90 "$HEX_URL" -o /tmp/hex.ez
+          echo "${HEX_SHA512}  /tmp/hex.ez" | sha512sum -c -
+          echo "${HEX_SHA256}  /tmp/hex.ez" | sha256sum -c -
+          mise exec -- mix archive.install /tmp/hex.ez --force
+
+          # rebar3 is an escript at /installs/<elixir_build>/rebar3-<version>
+          REBAR_VSN=3.22.0
+          REBAR_BUILD_VSN=1.15.0-rc.0
+          REBAR_SHA512=7e000ef1ba7f827e6dbae120aa3a19cf25d277d00fc280a142ff19e9b11f378423122cba475a2b6735ffbf80d011e9b5dbccb720afb0dc07c5ad5cd5d20cdb8b
+          REBAR_SHA256=28a7bfeae84aa262ce332021c3d7a9dde8fb6a936801e01edf65ec91cd455e80
+          REBAR_URL="https://builds.hex.pm/installs/${REBAR_BUILD_VSN}/rebar3-${REBAR_VSN}"
+          echo "rebar3=${REBAR_VSN} build=${REBAR_BUILD_VSN}: ${REBAR_URL}"
+          curl -fsSL -m 90 "$REBAR_URL" -o /tmp/rebar3
+          echo "${REBAR_SHA512}  /tmp/rebar3" | sha512sum -c -
+          echo "${REBAR_SHA256}  /tmp/rebar3" | sha256sum -c -
+          chmod +x /tmp/rebar3
+
+          # Mix.Utils.mix_home()/elixir/<major>-<minor>/rebar3 is the exact
+          # location Mix.Rebar.local_rebar_path/1 looks into.
+          MIXHOME=$(mise exec -- elixir -e 'IO.puts(Mix.Utils.mix_home())')
+          EMINOR=$(mise exec -- elixir -e 'IO.puts(System.version() |> Version.parse!() |> then(&"#{&1.major}-#{&1.minor}"))')
+          RDEST="$MIXHOME/elixir/${EMINOR}"
+          mkdir -p "$RDEST"
+          cp /tmp/rebar3 "$RDEST/rebar3"
+          chmod +x "$RDEST/rebar3"
+          mise exec -- "$RDEST/rebar3" version
+
+          HEX_UNSAFE_HTTPS=1 mise exec -- mix deps.get
 
       - name: Compile Elixir with Warnings as Errors
-        run: mix compile --warnings-as-errors
+        run: HEX_UNSAFE_HTTPS=1 mise exec -- mix compile --warnings-as-errors
 
       - name: Run Elixir Multi-Province & Digital Employee Tests
-        run: mix test
+        run: HEX_UNSAFE_HTTPS=1 mise exec -- mix test

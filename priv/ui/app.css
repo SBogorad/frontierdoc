@@ -193,7 +193,7 @@ h3{font-size:14px;margin:0 0 12px}.sub{color:var(--muted);font-size:13px;margin:
   background:transparent;color:var(--muted);cursor:pointer}
 .preset:hover{border-style:solid;color:var(--accent);border-color:var(--accent)}
 
-/* ─── Статусы турникета ─── */
+/* ─── Статусы проверки документа ─── */
 .alert{border-radius:8px;padding:10px 12px;font-size:13px;border:1px solid var(--border);
   overflow-wrap:anywhere}
 .alert ul{margin:6px 0 0;padding-left:18px}
@@ -337,4 +337,60 @@ h3{font-size:14px;margin:0 0 12px}.sub{color:var(--muted);font-size:13px;margin:
   .bottom-tabs{gap:2px;padding:4px 3px calc(4px + env(safe-area-inset-bottom,0px))}
   .bottom-tab{font-size:10px;padding:4px 2px;white-space:nowrap;
     overflow:hidden;text-overflow:ellipsis}
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   v55.0.0: визуальный конструктор маршрутов и нулевое совещание.
+   ═══════════════════════════════════════════════════════════════════════ */
+.route-studio-host{min-width:0}
+.route-studio{display:grid;grid-template-columns:minmax(190px,260px) minmax(0,1fr);
+  gap:12px;border:1px solid var(--border);border-radius:12px;padding:12px;
+  background:var(--surface);min-width:0}
+.studio-routes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;
+  gap:6px;max-height:430px;overflow:auto;min-width:0}
+.studio-routes li{min-width:0}
+.studio-route{display:block;width:100%;text-align:left;background:var(--raised);
+  color:var(--ink);border:1px solid var(--border);border-radius:9px;padding:9px 10px;
+  cursor:pointer;min-width:0}
+.studio-route:hover{border-color:var(--accent)}
+.studio-route.active{border-color:var(--accent);background:rgba(29,78,216,.07)}
+.studio-route span{display:block;font-weight:600;font-size:13px;line-height:1.35;
+  overflow-wrap:anywhere}
+.studio-route small{display:block;color:var(--muted);font-size:11px;line-height:1.35;
+  margin-top:3px;overflow-wrap:anywhere}
+.studio-stage{min-width:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.studio-svg{width:100%;height:auto;max-height:430px;min-width:0}
+.studio-edge{fill:none;stroke:var(--muted);stroke-width:2}
+.studio-node rect{fill:var(--raised);stroke:var(--border);stroke-width:2}
+.studio-node.bottleneck rect{stroke:var(--warn);stroke-width:3.5}
+.studio-node.selected rect{stroke:var(--accent);stroke-width:3}
+.studio-node{cursor:pointer}
+.studio-node-title{font-size:13px;font-weight:600;fill:var(--ink)}
+.studio-node-meta{font-size:11px;fill:var(--muted)}
+.studio-node-deadline{font-size:11px;font-weight:600;fill:var(--ink)}
+.studio-hint,.studio-editor{font-size:12px;color:var(--muted);border:1px solid var(--border);
+  border-radius:9px;padding:8px 10px;background:var(--raised);overflow-wrap:anywhere}
+.studio-editor strong{color:var(--ink);display:block;font-size:13px}
+.studio-editor-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.studio-editor-actions button{min-width:34px;height:32px;border:1px solid var(--border);
+  border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer;font-size:16px}
+.studio-editor-actions button:hover{border-color:var(--accent);color:var(--accent)}
+.studio-summary{grid-column:1/-1;border-top:1px solid var(--border);padding-top:10px;
+  font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.route-technical{margin-top:4px;border:1px solid var(--border);border-radius:10px;
+  background:var(--surface);padding:8px 10px;min-width:0}
+.route-technical summary{cursor:pointer;font-size:12px;color:var(--muted)}
+.route-technical .field{margin-top:8px}
+.route-model-compact{min-height:84px!important;max-height:140px!important}
+.meeting-m6 .field{flex:1 1 150px}
+.meeting-actions{display:flex;flex-wrap:wrap;gap:8px}
+.meeting-actions .action{flex:1 1 180px}
+.meeting-preflight{margin-top:10px;display:flex;flex-direction:column;gap:8px;
+  border:1px solid var(--border);border-radius:10px;padding:10px;min-width:0}
+@media(max-width:768px){
+  .route-studio{grid-template-columns:1fr}
+  .studio-routes{max-height:170px;flex-direction:row;overflow:auto}
+  .studio-routes li{flex:0 0 210px}
+  .studio-summary{grid-column:1}
 }

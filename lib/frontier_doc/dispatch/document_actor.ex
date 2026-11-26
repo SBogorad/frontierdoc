@@ -15,6 +15,8 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
 
   @genesis_hash "0000000000000000000000000000000000000000000000000000000000000000"
   @ets_table :frontier_doc_registry
+  @meta_ets_table :frontier_doc_meta
+  @snapshot_debounce_ms 250
 
   def start_link(opts \\ []) do
     name = Keyword.get(opts, :name, __MODULE__)
@@ -74,7 +76,29 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
     GenServer.call(server, :list_audit_log)
   end
 
+  def list_recent_audit_log(server \\ __MODULE__) do
+    if server == __MODULE__ and :ets.whereis(@meta_ets_table) != :undefined do
+      case :ets.lookup(@meta_ets_table, :audit_log_recent) do
+        [{:audit_log_recent, entries}] -> entries
+        [] -> GenServer.call(server, :list_audit_log)
+      end
+    else
+      GenServer.call(server, :list_audit_log)
+    end
+  end
+
   def verify_audit_chain(server \\ __MODULE__) do
+    if server == __MODULE__ and :ets.whereis(@meta_ets_table) != :undefined do
+      case :ets.lookup(@meta_ets_table, :audit_chain_status) do
+        [{:audit_chain_status, result}] -> result
+        [] -> GenServer.call(server, :verify_audit_chain)
+      end
+    else
+      GenServer.call(server, :verify_audit_chain)
+    end
+  end
+
+  def verify_audit_chain_full(server \\ __MODULE__) do
     GenServer.call(server, :verify_audit_chain)
   end
 
@@ -113,7 +137,8 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
           }
       end
 
-    {:ok, initial_state}
+    sync_meta_ets(initial_state.seq, initial_state.audit_log)
+    {:ok, Map.put(initial_state, :snapshot_timer, nil)}
   end
 
   @impl true
@@ -322,7 +347,12 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
         end
       end) != :corrupted
 
-    {:reply, {if(valid?, do: :ok, else: :corrupted), length(entries)}, state}
+    result = {if(valid?, do: :ok, else: :corrupted), length(entries)}
+    if Process.whereis(__MODULE__) == self() and :ets.whereis(@meta_ets_table) != :undefined do
+      :ets.insert(@meta_ets_table, {:audit_chain_status, result})
+    end
+
+    {:reply, result, state}
   end
 
   @impl true
@@ -331,17 +361,38 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
       :ets.delete_all_objects(@ets_table)
     end
 
+    if is_reference(Map.get(state, :snapshot_timer)) do
+      Process.cancel_timer(state.snapshot_timer)
+    end
+
     clean_state =
       %{
         documents: %{},
         audit_log: [],
         last_hash: @genesis_hash,
         seq: 0,
-        snapshot_path: Map.get(state, :snapshot_path)
+        snapshot_path: Map.get(state, :snapshot_path),
+        snapshot_timer: nil
       }
-      |> persist_state_snapshot()
+      |> write_snapshot_now()
 
+    sync_meta_ets(0, [])
     {:reply, :ok, clean_state}
+  end
+
+  @impl true
+  def handle_info(:flush_snapshot, state) do
+    _ = write_snapshot_now(state)
+    {:noreply, Map.put(state, :snapshot_timer, nil)}
+  end
+
+  @impl true
+  def terminate(_reason, state) do
+    if is_reference(Map.get(state, :snapshot_timer)) do
+      _ = write_snapshot_now(state)
+    end
+
+    :ok
   end
 
   defp cascade_suspend_children(docs_map, parent_ids, acc_suspended) do
@@ -410,7 +461,9 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
       end
     end)
 
-    %{state | seq: next_seq, last_hash: entry_hash, audit_log: [entry | state.audit_log]}
+    new_log = [entry | state.audit_log]
+    sync_meta_ets(next_seq, new_log)
+    %{state | seq: next_seq, last_hash: entry_hash, audit_log: new_log}
   end
 
   @resolution_statuses ~w(open in_progress overdue closed)
@@ -447,12 +500,21 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   end
 
   defp ensure_ets_table do
-    if :ets.whereis(@ets_table) == :undefined do
-      try do
-        :ets.new(@ets_table, [:named_table, :public, :set, read_concurrency: true])
-      rescue
-        ArgumentError -> :ok
+    for table <- [@ets_table, @meta_ets_table] do
+      if :ets.whereis(table) == :undefined do
+        try do
+          :ets.new(table, [:named_table, :public, :set, read_concurrency: true])
+        rescue
+          ArgumentError -> :ok
+        end
       end
+    end
+  end
+
+  defp sync_meta_ets(seq, audit_log) do
+    if Process.whereis(__MODULE__) == self() and :ets.whereis(@meta_ets_table) != :undefined do
+      :ets.insert(@meta_ets_table, {:audit_chain_status, {:ok, seq}})
+      :ets.insert(@meta_ets_table, {:audit_log_recent, Enum.take(audit_log, 50)})
     end
   end
 
@@ -500,6 +562,19 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   end
 
   defp persist_state_snapshot(state) do
+    if Process.whereis(__MODULE__) == self() and System.get_env("FRONTIER_SNAPSHOT_SYNC") != "true" do
+      if is_reference(Map.get(state, :snapshot_timer)) do
+        state
+      else
+        timer = Process.send_after(self(), :flush_snapshot, @snapshot_debounce_ms)
+        Map.put(state, :snapshot_timer, timer)
+      end
+    else
+      write_snapshot_now(state)
+    end
+  end
+
+  defp write_snapshot_now(state) do
     path =
       cond do
         is_binary(Map.get(state, :snapshot_path)) ->

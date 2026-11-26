@@ -1,6 +1,9 @@
 #!/usr/bin/env sh
 set -eu
 
+# production требует Bearer; локальный демо-стенд явно разрешает анонимную запись.
+export FRONTIERDOC_ALLOW_ANONYMOUS_API="${FRONTIERDOC_ALLOW_ANONYMOUS_API:-1}"
+
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
