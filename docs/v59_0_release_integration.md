@@ -12,3 +12,7 @@ P0-харднинг по №189/№192: `safe_ui_static_path/1` (запрет `.
 Lean-таргеты: 8 целей, 94 теоремы (33 + 16 + 6 + 8 + 7 + 7 + 7 + 10), 0 `sorry`.
 Конвейер: 91 Gleam, 144 Elixir, 93/93 мутаций, 47 контрактов / 1000 fuzz; V59-тесты 5/5 и 8/8 включены в `scripts/deepseek_flash_build_verify.sh`.
 Родитель аттестации — архив v58.0.0 `80cac207171b672897f9416251a0eb4abd5f8740bfb013d7ed2be6feddbea793`.
+
+
+## v59.0.1 (патч зума)
+Добавлен `priv/ui/route_studio_zoom.js` (векторный viewBox 50–300%, колесо, pan, pinch, fullscreen), тест `ROUTE_STUDIO_ZOOM_TEST_OK 4/4`, скрипт подключён в `priv/ui/app.html` и precache `priv/ui/sw.js`. Флаки-тест `IdempotencyPlugTest` переведён на `start_supervised!` (владение счётчиком у супервизора ExUnit).
