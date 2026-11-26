@@ -17,6 +17,8 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   @ets_table :frontier_doc_registry
   @meta_ets_table :frontier_doc_meta
   @snapshot_debounce_ms 250
+  # v63 (Hermes): максимум записей цепи Меркла в RAM; полная цепь — в WAL.
+  @ram_audit_cap 500
 
   def start_link(opts \\ []) do
     name = Keyword.get(opts, :name, __MODULE__)
@@ -151,6 +153,15 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
     GenServer.call(server, :verify_audit_chain)
   end
 
+  @doc """
+  Полная цепь аудита: из WAL, когда RAM-кэш обрезан (`length(ram) < seq`), иначе из RAM.
+  RAM-кэш хранит только хвост (500 записей); полная история — в append-only `:disk_log`.
+  Если WAL недоступен или короче RAM (например, файл удалён), возвращается RAM-хвост.
+  """
+  def list_full_audit_log(server \\ __MODULE__) do
+    GenServer.call(server, :list_full_audit_log)
+  end
+
   def reset_state(server \\ __MODULE__) do
     GenServer.call(server, :reset_state)
   end
@@ -186,9 +197,15 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
           }
       end
 
+    # v63 (Hermes): путь WAL фиксируется в state актора, а не читается из
+    # FRONTIER_STORAGE_DIR при каждой записи. :disk_log с именем
+    # @wal_name один на узел: пока лог открыт, повторный open с другим файлом
+    # получает {:error, {:name_already_open, _}} и пишет в УЖЕ открытый файл,
+    # поэтому смена каталога в рантайме молча теряла записи (контейнер /app/data).
+    wal_path = Keyword.get(opts, :wal_path) || StorageEngine.default_disk_log_path()
     sync_meta_ets(initial_state.seq, initial_state.audit_log)
     sync_recent_docs_ets(initial_state.documents)
-    {:ok, Map.put(initial_state, :snapshot_timer, nil)}
+    {:ok, initial_state |> Map.put(:wal_path, wal_path) |> Map.put(:snapshot_timer, nil)}
   end
 
   @impl true
@@ -490,8 +507,13 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   end
 
   @impl true
+  def handle_call(:list_full_audit_log, _from, state) do
+    {:reply, full_audit_chain(state), state}
+  end
+
+  @impl true
   def handle_call(:verify_audit_chain, _from, state) do
-    entries = Enum.reverse(state.audit_log)
+    entries = full_audit_chain(state)
 
     valid? =
       entries
@@ -505,7 +527,9 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
         end
       end) != :corrupted
 
-    result = {if(valid?, do: :ok, else: :corrupted), length(entries)}
+    # Цепь полна, только если проверены все блоки до текущего seq.
+    complete? = length(entries) == state.seq
+    result = {if(valid? and complete?, do: :ok, else: :corrupted), length(entries)}
     if Process.whereis(__MODULE__) == self() and :ets.whereis(@meta_ets_table) != :undefined do
       :ets.insert(@meta_ets_table, {:audit_chain_status, result})
     end
@@ -530,6 +554,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
         last_hash: @genesis_hash,
         seq: 0,
         snapshot_path: Map.get(state, :snapshot_path),
+        wal_path: Map.get(state, :wal_path),
         snapshot_timer: nil
       }
       |> write_snapshot_now()
@@ -611,7 +636,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
       timestamp_ms: System.system_time(:millisecond)
     }
 
-    _ = StorageEngine.append_merkle_disk_log(entry)
+    _ = StorageEngine.append_merkle_disk_log(entry, Map.get(state, :wal_path))
 
     Registry.dispatch(FrontierDoc.EventBus, "edms:events", fn entries ->
       for {pid, _} <- entries do
@@ -619,7 +644,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
       end
     end)
 
-    new_log = Enum.take([entry | state.audit_log], 500)
+    new_log = Enum.take([entry | state.audit_log], @ram_audit_cap)
     sync_meta_ets(next_seq, new_log)
     %{state | seq: next_seq, last_hash: entry_hash, audit_log: new_log}
   end
@@ -665,6 +690,25 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
         rescue
           ArgumentError -> :ok
         end
+      end
+    end
+  end
+
+  # Полная цепь в порядке seq (от genesis к последней). WAL — источник истины,
+  # когда RAM-кэш обрезан. Записи WAL проверяются на длину и сортируются по seq:
+  # disk_log append-only, но при repair возможны дубли.
+  defp full_audit_chain(state) do
+    ram = Enum.reverse(state.audit_log)
+
+    if length(ram) >= state.seq do
+      ram
+    else
+      case StorageEngine.read_merkle_disk_log(Map.get(state, :wal_path)) do
+        {:ok, wal} when length(wal) >= state.seq and wal != [] ->
+          wal |> Enum.uniq_by(& &1.seq) |> Enum.sort_by(& &1.seq)
+
+        _ ->
+          ram
       end
     end
   end

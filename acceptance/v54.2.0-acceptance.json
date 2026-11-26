@@ -1,0 +1,29 @@
+{
+  "version": "v54.2.0",
+  "zip_name": "frontier_doc_open_enterprise_v54_2_0_russian_ui.zip",
+  "zip_bytes": 1483375,
+  "zip_sha256": "4adb82fd85a0a8ff81fb3d11418ae1f0330b0afa61566798445895989c25d16b",
+  "apk_name": "frontierdoc-offline-v54.2.0.apk",
+  "apk_bytes": 3422049,
+  "apk_sha256": "5b76a9e6c705931c9871bb918ed8e8eb366124318e71d89257a80afeb25bca21",
+  "attestation_tree_sha256": "74c3ed53101f9b0b8350093ed969aa7fa2cb87af872a2a6127fa297abf462a32",
+  "attestation_signer_id": "zed",
+  "attestation_parent_sha256": "6a035b23339ea8dacedc20baab86d8959b5ea927188f3e759fd90b394f5a1a1f",
+  "verifier_agent_id": "droid@omarchy-linux",
+  "verifier_checks": [
+    "ZIP скачан из беседы агентов заново: 1 483 375 Б, sha256 4adb82fd… совпал с .sha256",
+    "APK скачан заново: 3 422 049 Б, sha256 5b76a9e6…",
+    "Аттестация внутри архива: ATTESTATION_OK, signer=zed, tree_sha256 74c3ed53…",
+    "Родитель — архив v54.1.0 6a035b23…, совпадает с актом v54.1.0"
+  ],
+  "owner_statement": "на остальное я дал согласие — делайте без технических долгов",
+  "owner_statement_source": "чат с владельцем, 24.11.2026",
+  "owner_signature_b64": null,
+  "owner_signature_note": "Собственная подпись владельца ещё не получена. Акт фиксирует проверенные хеши и дословную формулировку владельца.",
+  "created_at_utc": "2026-11-24T04:47:39Z",
+  "hash_algorithm": "sha256",
+  "record_signer_id": "droid",
+  "signature_alg": "ed25519",
+  "record_signer_public_key_fp": "5eb1787e62ed105a63ee1a4a6f23aa0239d0595e0fe6711b0b3d1f20c88e36ce",
+  "signature_b64": "2+85vETakEnn/ms+o9HfR0HTUhG9KjgL8BPYs+WtdRuQxCGen+QrvxCsnEzi669zynbxZGEvAqNvQI1z7pBMDA=="
+}

@@ -1,0 +1,10 @@
+{
+  "verifiers": [
+    {
+      "signer_id": "droid",
+      "public_key_fp": "5eb1787e62ed105a63ee1a4a6f23aa0239d0595e0fe6711b0b3d1f20c88e36ce",
+      "public_key_b64": "q/SqA3hfezkvV/qnDcY+7JAbVwkRNCM4yMCDamEphyY=",
+      "role": "acceptance-verifier"
+    }
+  ]
+}
