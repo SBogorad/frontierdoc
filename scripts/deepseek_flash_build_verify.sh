@@ -132,6 +132,7 @@ python3 scripts/verify_ia_and_tabel.py
 node scripts/test_mps_time_machine_and_ia.mjs
 node scripts/test_v59_archimedes_pack.mjs
 node scripts/test_route_studio_zoom.mjs
+node scripts/test_v59_0_2_clean_first_impression.mjs
 if command -v lake >/dev/null 2>&1; then
   echo "[STEP 6.2.3/6] LEAN4_COMPANIONS_94_THEOREMS"
   lake build SignalingAndDogfoodingInvariants

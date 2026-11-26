@@ -1,9 +1,9 @@
-/* FrontierDoc PWA Service Worker (v59.0.1)
+/* FrontierDoc PWA Service Worker (v59.0.2)
  * Версионируемый офлайн-кэш. Статика — Cache-First, навигация — Network-First
  * с откатом на кэшированную оболочку, API-снимки — Network-First с откатом
  * на кэш и маркером X-Frontier-Offline-Cache: 1 (ATK-08: только обезличенные
  * агрегаты /api/state, /api/meetings, /api/vacations). */
-const CACHE = "frontierdoc-pwa-v59.0.1";
+const CACHE = "frontierdoc-pwa-v59.0.2";
 
 const PRECACHE = [
   "/app",
@@ -21,6 +21,7 @@ const PRECACHE = [
   "/app/static/mps_time_machine.js",
   "/app/static/mps_time_machine_player.js",
   "/app/static/workspace_ia_nav.js",
+  "/app/static/first_run_onboarding.js",
   "/app/static/offline_shim.js",
   "/app/static/offline_state.json",
   "/app/static/selftest.js",
@@ -33,7 +34,7 @@ const PRECACHE = [
   "/app/static/board-core/board_core_bg.wasm",
 ];
 
-const API_PATHS = ["/api/state", "/api/meetings", "/api/vacations"];
+// P1 privacy hardening (#189 п. 5.6): чувствительные /api/* ответы не кэшируются в открытом Cache Storage.
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -102,30 +103,5 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // API-снимки: Network-First, при обрыве — кэш + маркер офлайна.
-  if (API_PATHS.some((p) => url.pathname === p || url.pathname.startsWith(p + "?"))) {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((cache) => cache.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() =>
-          caches.match(req).then((cached) => {
-            if (cached) {
-              const headers = new Headers(cached.headers);
-              headers.set("X-Frontier-Offline-Cache", "1");
-              return new Response(cached.body, { status: 200, headers });
-            }
-            return new Response(JSON.stringify({ offline: true, documents: [] }), {
-              status: 200,
-              headers: { "Content-Type": "application/json", "X-Frontier-Offline-Cache": "1" },
-            });
-          })
-        )
-    );
-  }
+
 });
