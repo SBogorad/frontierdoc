@@ -271,7 +271,50 @@ defmodule FrontierDoc.Legal.NlvkValidityWatchdog do
     ArgumentError -> :ok
   end
 
+  defp postgres_cache_ttl_ms do
+    case System.get_env("FRONTIER_NLVK_CACHE_TTL_MS") do
+      raw when is_binary(raw) ->
+        case Integer.parse(raw) do
+          {n, ""} when n >= 0 -> n
+          _ -> 5_000
+        end
+
+      _ ->
+        5_000
+    end
+  end
+
   defp load_postgres do
+    ttl = postgres_cache_ttl_ms()
+    now_ms = System.monotonic_time(:millisecond)
+
+    if ttl > 0 do
+      ensure_cache()
+
+      case :ets.lookup(@cache, :postgres_rules_cache) do
+        [{:postgres_rules_cache, cached_at_ms, rules}] when now_ms - cached_at_ms < ttl ->
+          {:ok, rules}
+
+        _ ->
+          fetch_postgres_and_cache(now_ms)
+      end
+    else
+      fetch_postgres_uncached()
+    end
+  end
+
+  defp fetch_postgres_and_cache(now_ms) do
+    case fetch_postgres_uncached() do
+      {:ok, rules} ->
+        :ets.insert(@cache, {:postgres_rules_cache, now_ms, rules})
+        {:ok, rules}
+
+      err ->
+        err
+    end
+  end
+
+  defp fetch_postgres_uncached do
     with {:module, _} <- Code.ensure_loaded(Postgrex),
          pool when not is_nil(pool) <- Process.whereis(FrontierDoc.PostgresPool),
          {:ok, %{rows: rows}} <-

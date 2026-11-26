@@ -41,17 +41,17 @@ defmodule FrontierDoc.Storage.StorageEngine do
     case :disk_log.open([{:name, @disk_log_name}, {:file, char_file}, {:format, :internal}, {:repair, true}]) do
       {:ok, log} ->
         res = :disk_log.log(log, audit_entry)
-        :disk_log.sync(log)
+        if System.get_env("FRONTIER_WAL_SYNC") == "true", do: :disk_log.sync(log)
         res
 
       {:repaired, log, _recovered, _bad} ->
         res = :disk_log.log(log, audit_entry)
-        :disk_log.sync(log)
+        if System.get_env("FRONTIER_WAL_SYNC") == "true", do: :disk_log.sync(log)
         res
 
       {:error, {:name_already_open, _}} ->
         res = :disk_log.log(@disk_log_name, audit_entry)
-        :disk_log.sync(@disk_log_name)
+        if System.get_env("FRONTIER_WAL_SYNC") == "true", do: :disk_log.sync(@disk_log_name)
         res
 
       err ->

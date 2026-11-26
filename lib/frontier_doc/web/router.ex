@@ -684,17 +684,20 @@ defmodule FrontierDoc.Web.Router do
   forward "/api/v1/pre_meeting", to: FrontierDoc.Web.PreMeetingRouter
 
   get "/api/state" do
-    all_docs = DocumentActor.list_all_documents()
-    total_documents = length(all_docs)
-    docs =
+    {total_documents, docs} =
       case Map.get(conn.query_params, "limit") do
-        "all" -> all_docs
+        "all" ->
+          all_docs = DocumentActor.list_all_documents()
+          {length(all_docs), all_docs}
+
         raw when is_binary(raw) ->
           case Integer.parse(raw) do
-            {n, ""} when n > 0 -> Enum.take(all_docs, min(n, 500))
-            _ -> Enum.take(all_docs, 50)
+            {n, ""} when n > 0 -> DocumentActor.list_recent_documents(DocumentActor, min(n, 500))
+            _ -> DocumentActor.list_recent_documents(DocumentActor, 50)
           end
-        _ -> Enum.take(all_docs, 50)
+
+        _ ->
+          DocumentActor.list_recent_documents(DocumentActor, 50)
       end
     {chain_status, chain_len} = DocumentActor.verify_audit_chain()
 
