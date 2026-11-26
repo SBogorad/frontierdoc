@@ -14,6 +14,7 @@ FILES = [
     "app.html",
     "app.css",
     "app.js",
+    "mps_monte_carlo_profiles_v62.json",
     "sw.js",
     "manifest.webmanifest",
     "offline_rules.js",

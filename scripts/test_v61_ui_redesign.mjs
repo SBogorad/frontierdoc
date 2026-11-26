@@ -105,4 +105,5 @@ test("10. Clean-Room MIT hygiene across all v61.0.0 UI files", () => {
   }
 });
 
-console.log(`V61_UI_REDESIGN_TEST_OK ${passed}/${passed} version=61.0.0`);
+const releaseVersion = fs.readFileSync(path.join(rootDir, "VERSION"), "utf8").trim();
+console.log(`V61_UI_REDESIGN_TEST_OK ${passed}/${passed} version=${releaseVersion}`);

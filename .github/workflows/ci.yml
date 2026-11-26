@@ -96,6 +96,11 @@ jobs:
       - name: Run Elixir Multi-Province & Digital Employee Tests
         run: HEX_UNSAFE_HTTPS=1 mise exec -- mix test
 
+      - name: Verify v62 MC calibration and Route Studio presets
+        run: |
+          python3 scripts/verify_mps_mc_profiles_v62.py
+          node scripts/test_v62_mc_route_presets.mjs
+
       - name: Verify UI version sync and Zero-Server assets (mandatory gate)
         run: |
           python3 scripts/sync_ui_version.py
