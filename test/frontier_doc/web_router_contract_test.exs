@@ -143,8 +143,27 @@ defmodule FrontierDoc.Web.RouterContractTest do
     assert src =~ "FrontierDoc.Web.Handlers.LegalAudit.shadow_rehearsal(conn)"
     assert src =~ "FrontierDoc.Web.Handlers.Admin.governance(conn)"
     assert src =~ "FrontierDoc.Web.Handlers.Admin.feature_flags(conn)"
+    # Шаг 3: четыре контура.
+    assert src =~ "FrontierDoc.Web.Handlers.Easd.workflow(conn)"
+    assert src =~ "FrontierDoc.Web.Handlers.Meetings.preflight_post(conn)"
+    assert src =~ "FrontierDoc.Web.Handlers.Attachments.upload(conn)"
+    assert src =~ "FrontierDoc.Web.Handlers.V1Dogfooding.events_stream(conn)"
     refute src =~ "defp json_resp(", "json_resp должен жить только в RouterHelpers"
     refute src =~ "defp safe_id?(", "safe_id? должен жить только в RouterHelpers"
+    refute src =~ "defp attach_binary(", "attach_binary должен жить только в Handlers.Attachments"
+    refute src =~ "defp v57_verified_auth(", "verified_auth должен жить только в RouterHelpers"
+    refute src =~ "defp elem_or_empty(", "elem_or_empty должен жить только в Handlers.Meetings"
     assert src =~ "import FrontierDoc.Web.RouterHelpers"
+  end
+
+  test "тела обработчиков вынесенных контуров не остались в роутере (по маркерам движков)" do
+    src = source()
+    refute src =~ "EasdWorkflowEngine.evaluate_easd_workflow"
+    refute src =~ "CostMeter.preview"
+    refute src =~ "attach_binary("
+    refute src =~ "DogfoodingHub.register_document"
+    # То, что осталось в роутере по плану (dispatch и console), — на месте.
+    assert src =~ "DocumentActor.sign_and_broadcast"
+    assert src =~ "stream_sse_forever"
   end
 end
