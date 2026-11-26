@@ -144,7 +144,12 @@ node scripts/test_v62_mc_route_presets.mjs
 echo "[STEP 6.2.2d/6] V63_PROCESS_GRAPH_AND_EXCHANGE (Laplace #277)"
 python3 scripts/verify_process_graph_and_exchange.py
 if command -v lake >/dev/null 2>&1; then
-  echo "[STEP 6.2.3/6] LEAN4_COMPANIONS_101_THEOREMS"
+  echo "[STEP 6.2.3/6] LEAN4_ALL_TARGETS_113_THEOREMS (10 целей: ядро + 9 компаньонов)"
+  # v63.0.0: собираются все цели lakefile.lean, чтобы счётчик 113 подтверждался конвейером.
+  lake build FrontierDocInvariants
+  lake build LegalBaselineInvariants
+  lake build TwinMeshInvariants
+  lake build WorkloadBalanceInvariants
   lake build SignalingAndDogfoodingInvariants
   lake build PreMeetingInvariants
   lake build DeadlineRiskInvariants

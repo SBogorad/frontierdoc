@@ -80,6 +80,34 @@ defmodule FrontierDoc.Web.RouterHelpers do
     end
   end
 
+  @doc """
+  `actor_kind` в виде, пригодном для JSON. Внутри актора ИИ-агент представлен
+  кортежем `{:ai_agent, role, limit}`, который `Jason` не кодирует; наружу отдаём
+  строку `"ai_agent"` (роль отдельным полем), как уже делает `/api/state`.
+  """
+  def normalize_actor_kind(:human), do: "human"
+  def normalize_actor_kind(:human_official), do: "human"
+  def normalize_actor_kind({:ai_agent, _role, _limit}), do: "ai_agent"
+  def normalize_actor_kind(other) when is_binary(other), do: other
+  def normalize_actor_kind(_), do: "human"
+
+  @doc """
+  Документы с нормализованным `mandate.actor_kind`. Сырой кортеж в мандате
+  (`{:ai_agent, role, limit}` из `SeedDemo`) ломает `Jason.encode!` — так отвечал 500
+  `/api/audit/export` в v62.0.0.
+  """
+  def normalize_documents_actor_kind(docs) do
+    Enum.map(docs, fn doc ->
+      case Map.get(doc, :mandate) do
+        %{actor_kind: kind} = mandate ->
+          Map.put(doc, :mandate, Map.put(mandate, :actor_kind, normalize_actor_kind(kind)))
+
+        _ ->
+          doc
+      end
+    end)
+  end
+
   @doc "Роли ИИ-агентов из `FRONTIERDOC_V57_AI_ROLES` (конфигурация сервера)."
   def ai_roles do
     System.get_env("FRONTIERDOC_V57_AI_ROLES", "laplace,agent_zed,zed,droid")

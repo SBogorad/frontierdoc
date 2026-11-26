@@ -1266,11 +1266,6 @@ defmodule FrontierDoc.Web.Router do
     end)
   end
 
-  defp normalize_actor_kind(:human), do: "human"
-  defp normalize_actor_kind(:human_official), do: "human"
-  defp normalize_actor_kind({:ai_agent, _role, _limit}), do: "ai_agent"
-  defp normalize_actor_kind(other) when is_binary(other), do: other
-  defp normalize_actor_kind(_), do: "human"
 
   defp v57_relay_sdp(conn, expected_type) do
     envelope = conn.body_params || %{}

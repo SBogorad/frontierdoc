@@ -12,7 +12,7 @@ defmodule FrontierDoc.Web.Handlers.LegalAudit do
 
   @doc "GET /api/audit/export — документы, полная цепь Меркла и статус её целостности."
   def export(conn) do
-    docs = DocumentActor.list_all_documents()
+    docs = DocumentActor.list_all_documents() |> normalize_documents_actor_kind()
     audit = DocumentActor.list_full_audit_log()
     {chain_status, chain_len} = DocumentActor.verify_audit_chain()
 
