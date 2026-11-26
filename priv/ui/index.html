@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FrontierDoc: Cursus Publicus v54.3.0 — Открытая СЭД Enterprise (32 фронтира Gleam)</title>
+  <title>FrontierDoc — открытая система документооборота и моделирования процессов</title>
   <style>
     :root {
       /* Корпоративная светлая тема — основная: система используется в офисе днём. */
@@ -574,8 +574,8 @@
 <body class="calm-attention-v42 theme-light-corp">
   <header>
     <div>
-      <div class="brand-title">🇷🇺 FrontierDoc v54.3.0 — Спокойное рабочее место СЭД (Calm UI 4±1 • 32 фронтира)</div>
-      <div class="brand-sub">Бюджет внимания Коуэна 4±1 (72/100 AU) • Закон Хика (≤ 3 решения) • Модель SEEV (0 ложных пятен) • 32 фронтира Gleam • 106 шифров • 32 теоремы Lean 4 • 90/90 мутаций</div>
+      <div class="brand-title">FrontierDoc v59.0.2 — открытая система документооборота и моделирования процессов</div>
+      <div class="brand-sub">Спокойное рабочее место • Контроль маршрутов и сроков (Монте-Карло) • Цифровые помощники с подписью строго человеком (МЧД-003)</div>
     </div>
     <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
       <button class="preset-btn" style="border-color:#10b981; color:#6ee7b7; font-weight:800;" onclick="openEasdCreateWizard('order')">➕ Создать документ в Открытая СЭД</button>
@@ -616,7 +616,7 @@
     <div id="calm-attention-bar">
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <span style="display:inline-flex; align-items:center; gap:6px; font-weight:700; color:#065f46; background:#d1fae5; padding:3px 9px; border-radius:999px; font-size:0.74rem;">
-          ● 32/32 фронтира в периферии (0 сбоев)
+          ● Контроль регламентов активен (0 сбоев)
         </span>
         <span style="color:#334155;">
           <strong>Бюджет внимания экрана (Фронтир #27 UI-ATTN):</strong> <code>72 / 100 AU</code> • Чанки Коуэна: <code>4/4</code> • Энтропия Хика: <code>1.58 бит</code> • Доля документа: <code>78% ≥ 70%</code>
@@ -784,10 +784,10 @@
           </div>
         </div>
 
-        <!-- РЕЛИЗ v38.0.0: ЧЁТКОЕ РАЗГРАНИЧЕНИЕ «27 КОНСТИТУЦИОННЫХ ФРОНТИРОВ VS ПРИКЛАДНЫЕ ФУНКЦИИ СЭД» + ФАСЕТНЫЙ ПОИСК ПО 12 РЕКВИЗИТАМ РК -->
+        <!-- РЕЛИЗ v59.0.2: ЧЁТКОЕ РАЗГРАНИЧЕНИЕ «27 КОНСТИТУЦИОННЫХ ФРОНТИРОВ VS ПРИКЛАДНЫЕ ФУНКЦИИ СЭД» + ФАСЕТНЫЙ ПОИСК ПО 12 РЕКВИЗИТАМ РК -->
         <div style="margin-top:8px; padding-top:8px; border-top:1px solid #334155; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div style="font-size:0.72rem; color:#fde68a;">
-            🏛️ <strong>Архитектура v38.0.0:</strong> <code>Слой I — 32 Фронтира Gleam (100 шифров)</code> (только жёсткие проверяющие шлюзы безопасности) • <code>Слой II — Прикладные функции СЭД</code> (Ознакомление, Штрих-код ГОСТ, Протоколы совещаний, Протоколы разногласий, Поиск РК, экспорт <code>.sig</code>)
+            <strong>Архитектура v59.0.2:</strong> <code>Слой I — формальный контроль регламентов</code> • <code>Слой II — прикладные функции документооборота</code> (ознакомление, протоколы совещаний, маршруты, поиск РК, экспорт <code>.sig</code>)
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button onclick="toggleFacetedSearchPanel()" style="background:#0f172a; color:#38bdf8; border:1px solid #0284c7; padding:3px 9px; border-radius:5px; font-size:0.71rem; font-weight:700; cursor:pointer;" class="calm-hide-secondary">🔎 Фасетный поиск по 12 реквизитам РК &amp; 59-ФЗ</button>
@@ -1242,10 +1242,10 @@
           <div id="rktab-panel-links" style="display:none;">
             <div id="rk-links-and-files-box"></div>
           </div>
-<!-- ВКЛАДКА РК 7 (РЕЛИЗ v38.0.0): ПРИКЛАДНЫЕ ФУНКЦИИ СЭД Открытая СЭД (ЛИСТ ОЗНАКОМЛЕНИЯ ПОД ПОДПИСЬ, ПРОТОКОЛ СОВЕЩАНИЯ -> ПОРУЧЕНИЯ, ПРОТОКОЛ РАЗНОГЛАСИЙ К ДОГОВОРУ, ВЫГРУЗКА .SIG) -->
+<!-- ВКЛАДКА РК 7 (РЕЛИЗ v59.0.2): ПРИКЛАДНЫЕ ФУНКЦИИ СЭД Открытая СЭД (ЛИСТ ОЗНАКОМЛЕНИЯ ПОД ПОДПИСЬ, ПРОТОКОЛ СОВЕЩАНИЯ -> ПОРУЧЕНИЯ, ПРОТОКОЛ РАЗНОГЛАСИЙ К ДОГОВОРУ, ВЫГРУЗКА .SIG) -->
           <div id="rktab-panel-edms_services" style="display:none;">
             <div style="padding:8px 10px; margin-bottom:10px; background:rgba(16,185,129,0.12); border:1px solid #10b981; border-radius:7px; font-size:0.75rem; color:#d1fae5;">
-              🏛️ <strong>Архитектурный принцип Релиза v38.0.0:</strong> Представленные ниже 4 инструмента — это <strong>прикладные делопроизводственные функции СЭД</strong> (<code>FrontierDoc.Easd.EdmsCoreServices</code>). Они автоматизируют рутину секретариата, юристов и исполнителей, не создавая искусственных «фронтиров» на каждый чих, а при переходе к финальному действию передают данные в действующие фронтиры (#18, #22, #26, #27).
+              🏛️ <strong>Архитектурный принцип Релиза v59.0.2:</strong> Представленные ниже 4 инструмента — это <strong>прикладные делопроизводственные функции СЭД</strong> (<code>FrontierDoc.Easd.EdmsCoreServices</code>). Они автоматизируют рутину секретариата, юристов и исполнителей, не создавая искусственных «фронтиров» на каждый чих, а при переходе к финальному действию передают данные в действующие фронтиры (#18, #22, #26, #27).
             </div>
 
             <!-- 1. ПОФАМИЛЬНЫЙ ЛИСТ ОЗНАКОМЛЕНИЯ ПОД ПОДПИСЬ + ШТРИХ-КОД РК ПО ГОСТ Р 7.0.97-2016 (П. 5.29) -->
@@ -1744,7 +1744,7 @@
       <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
         <div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <span class="badge badge-info">КОНТУР 8 • РЕЛИЗ v38.0.0 • «СИНХРОН» + «ЛАПЛАС» + КУРАТОР «ЭГИДА» (32 ФРОНТИРА, 100 ШИФРОВ)</span>
+            <span class="badge badge-info">КОНТУР 8 • РЕЛИЗ v59.0.2 • КОНТРОЛЬ МАРШРУТОВ И СОГЛАСОВАНИЙ</span>
             <span class="badge badge-ok">Фронтир №28: structured_authoring_frontier.gleam</span>
             <span class="badge badge-warn">Фронтир №29: monte_carlo_process_twin_frontier.gleam</span>
             <span class="badge" style="background:rgba(168,85,247,0.22);color:#e9d5ff;border:1px solid #a855f7;">Фронтир №30: counterfactual_patch_synthesizer_frontier.gleam</span>

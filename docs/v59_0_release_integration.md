@@ -16,3 +16,7 @@ Lean-таргеты: 8 целей, 94 теоремы (33 + 16 + 6 + 8 + 7 + 7 + 
 
 ## v59.0.1 (патч зума)
 Добавлен `priv/ui/route_studio_zoom.js` (векторный viewBox 50–300%, колесо, pan, pinch, fullscreen), тест `ROUTE_STUDIO_ZOOM_TEST_OK 4/4`, скрипт подключён в `priv/ui/app.html` и precache `priv/ui/sw.js`. Флаки-тест `IdempotencyPlugTest` переведён на `start_supervised!` (владение счётчиком у супервизора ExUnit).
+
+
+## v59.0.2 (официальный пакет «Архимеда» №206)
+Применён патч `patches/v59_0_2_clean_first_impression.patch` поверх v59.0.1: деловые заголовки без латыни/версий/IT-жаргона, `priv/ui/first_run_onboarding.js` (30-секундная карточка первого входа, STATIC_ONLY), отключение кеширования чувствительных `/api/*` в `priv/ui/sw.js`, маркировка исторического тест-полигона МПС. Автотест `V59_0_2_CLEAN_FIRST_IMPRESSION_TEST_OK 6/6` включён в конвейер.
