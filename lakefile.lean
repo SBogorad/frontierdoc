@@ -46,3 +46,8 @@ lean_lib IaAndTabelInvariants where
 lean_lib HistoricalCorpusInvariants where
   srcDir := "formal"
   roots := #[`HistoricalCorpusInvariants]
+
+-- Companion-пакет графа процессов и протокола обмена агентов v63.0.0 (Письма 32/33), отдельный счётчик 12/12.
+lean_lib ProcessGraphAndProtocolInvariants where
+  srcDir := "formal"
+  roots := #[`ProcessGraphAndProtocolInvariants]
