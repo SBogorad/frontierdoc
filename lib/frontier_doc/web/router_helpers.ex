@@ -65,4 +65,24 @@ defmodule FrontierDoc.Web.RouterHelpers do
       _ -> "application/octet-stream"
     end
   end
+
+  @doc """
+  v57: `author_kind` определяется только сервером из проверенного Bearer-токена
+  (роль из токена), никогда не из тела JSON. Список ролей ИИ — конфигурация сервера.
+  """
+  def verified_auth(conn) do
+    role = conn.assigns[:authenticated_role]
+
+    if is_binary(role) and role in ai_roles() do
+      %{role: role, actor_kind: :ai_agent}
+    else
+      %{role: to_string(role || "anonymous"), actor_kind: :human}
+    end
+  end
+
+  @doc "Роли ИИ-агентов из `FRONTIERDOC_V57_AI_ROLES` (конфигурация сервера)."
+  def ai_roles do
+    System.get_env("FRONTIERDOC_V57_AI_ROLES", "laplace,agent_zed,zed,droid")
+    |> String.split(",", trim: true)
+  end
 end
