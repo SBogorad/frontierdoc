@@ -9,14 +9,14 @@ description: "Артефакты FrontierDoc: версии, размеры, SHA-
 
 ## Текущий релиз
 
-**v63.1.1** — исправление одной ошибки: на историческом WAL с записями, у которых есть полный payload, но нет `prev_hash` / `entry_hash`, проверка цепи аудита падала с `KeyError :prev_hash` (пробел в исправлении №312, найден Hermes в №338, коммит `9972f30`). Такие записи теперь читаются безопасно и дают честный `:corrupted`. В v63.1.0 (№332) эта ошибка присутствует; затронуты `GET /api/audit/export`, `/api/cqrs/stream`, `/api/ocel2` на старых журналах. Остальное содержимое без изменений относительно v63.1.0: пакет «Архимеда» №304, Hermes №312, 113 теорем Lean 4 на 10 целях, 186 Elixir-тестов, 93/93 мутаций. Родитель аттестации — архив v63.1.0 `399a8db8581ee2816c60d6815e35e2cdff4a8e22d0619f9956b49f98855fa301`. Слой I заморожен (32 / 109 / 33 / 93).
+**v64.0.0** — обновление без ручной очистки кэша и ворота качества. Браузер больше не застревает на старой версии: статика обновляется в фоне (Stale-While-Revalidate), оболочка и Service Worker отдаются с `cache-control: no-cache`, при появлении нового Service Worker страница перезагружается один раз и не во время редактирования. Ворота качества (№322): страж архитектурных границ `scripts/check_architecture_gates.py` — заморозка Слоя I по хешам (`config/layer1_freeze_manifest.json`, 34 модуля Gleam и ядро Lean), запрет плавающих кнопок, дублей `cap sync` в ZIP и закрытых терминов; лимит планировщиков BEAM в конвейере (по умолчанию 2), чтобы параллельные сборки не съедали ОЗУ; единый `mise.toml` (добавлены bun 1.4.2 и node 26.13.1); краткий свод правил `BUILD_RULES.md`. Тесты Postgres ждут реальной готовности базы (`SELECT 1`) — снята гонка старта контейнера. Сохранены 113 теорем Lean 4 на 10 целях, 188 Elixir-тестов, 93/93 мутаций. Родитель аттестации — архив v63.1.1 `70bae0e689d7818a27acce343dfc77ae3f31c0e29a6067dd78f7bdffb9d3579f`. Слой I заморожен (32 / 109 / 33 / 93).
 
 | Артефакт | Размер | SHA-256 |
 | --- | --- | --- |
 | ZIP-архив исходников | см. файл `.sha256` рядом с архивом | контрольная сумма в sidecar |
-| APK для Android | 3517946 Б | `97cfb5c4a4a227b43e8660b9fb228ea6c633af9b855db9c7a0c73ee6fac78423` |
+| APK для Android | 3519906 Б | `71b1935dfe4ea13533068bb8c58efeed35e7495350b76d89bc0ade095f42e733` |
 
-Версия приложения: `versionCode` 63101, `versionName` 63.1.1. SHA-256 ZIP публикуется отдельным файлом `.sha256`, чтобы хеш архива нельзя было испортить самоссылкой внутри архива.
+Версия приложения: `versionCode` 64000, `versionName` 64.0.0. SHA-256 ZIP публикуется отдельным файлом `.sha256`, чтобы хеш архива нельзя было испортить самоссылкой внутри архива.
 
 ## Как скачать и проверить
 
@@ -26,21 +26,21 @@ description: "Артефакты FrontierDoc: версии, размеры, SHA-
 2. **Сверьте SHA-256** с файлом `.sha256` и таблицей выше:
 
 ```sh
-sha256sum frontier_doc_open_enterprise_v63_1_1_russian_ui.zip
-sha256sum frontierdoc-offline-v63.1.1.apk
+sha256sum frontier_doc_open_enterprise_v64_0_0_russian_ui.zip
+sha256sum frontierdoc-offline-v64.0.0.apk
 ```
 
-3. **Проверьте `versionCode` APK.** Для v63.1.1 ожидается `63101`:
+3. **Проверьте `versionCode` APK.** Для v64.0.0 ожидается `64000`:
 
 ```sh
-aapt dump badging frontierdoc-offline-v63.1.1.apk | head -1
+aapt dump badging frontierdoc-offline-v64.0.0.apk | head -1
 ```
 
-4. **Проверьте аттестацию** — подпись Ed25519, дерево исходников и родителя v63.1.0:
+4. **Проверьте аттестацию** — подпись Ed25519, дерево исходников и родителя v63.1.1:
 
 ```sh
 unzip -o build_attestation.json -d attestation_check
-python3 scripts/verify_attestation.py --expected-parent-sha256 399a8db8581ee2816c60d6815e35e2cdff4a8e22d0619f9956b49f98855fa301
+python3 scripts/verify_attestation.py --expected-parent-sha256 70bae0e689d7818a27acce343dfc77ae3f31c0e29a6067dd78f7bdffb9d3579f
 ```
 
 Ожидаемый вывод — `ATTESTATION_OK`. Негативные тесты в репозитории проверяют отклонение подмены полей и неверной подписи.
