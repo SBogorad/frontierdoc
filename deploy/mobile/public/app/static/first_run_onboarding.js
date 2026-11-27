@@ -1,4 +1,4 @@
-/* FrontierDoc v63.1.0 — Компактная карточка первого входа (30-секундный онбординг, STATIC_ONLY).
+/* FrontierDoc v63.1.1 — Компактная карточка первого входа (30-секундный онбординг, STATIC_ONLY).
  * Выполняет требования актов «Эгиды» №197, №204 и Раздела 4 №251 (Reliability / C.A.R.E.):
  * - Объясняет назначение системы, конструктор маршрутов + Монте-Карло + D.A.R.E., роль цифровых помощников
  *   (юридически значимая подпись строго за человеком с МЧД-003) и смысл исторического тест-полигона МПС (1885–1913).
@@ -12,11 +12,11 @@
   if (typeof window === "undefined" || typeof document === "undefined") {
     return;
   }
-  if (window.FrontierOnboarding && window.FrontierOnboarding.version === "63.1.0") {
+  if (window.FrontierOnboarding && window.FrontierOnboarding.version === "63.1.1") {
     return;
   }
 
-  var STORAGE_KEY = "frontierdoc_onboarding_v63_1_0_dismissed";
+  var STORAGE_KEY = "frontierdoc_onboarding_v63_1_1_dismissed";
   var HONEST_LIMITS_TEXT =
     "Чего система НЕ делает: не подписывает юридические документы вместо человека и не требует переноса закрытых данных в чужое облако.";
 
@@ -128,7 +128,7 @@
   }
 
   window.FrontierOnboarding = {
-    version: "63.1.0",
+    version: "63.1.1",
     storageKey: STORAGE_KEY,
     honestLimitsText: HONEST_LIMITS_TEXT,
     show: function () { setDismissed(false); render(); },
