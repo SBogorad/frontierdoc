@@ -29,7 +29,8 @@ echo "[STEP 1/6] DOCS_AS_CODE_PARITY_CHECK"
 python3 scripts/docs_as_code_sync.py
 # v64.0.0 (Quality Gates #322): страж границ — заморозка Слоя I, отсутствие FAB,
 # дублей cap sync и закрытых терминов. Падает -> сборка красная (Fail-Closed).
-python3 scripts/check_architecture_gates.py --root . | tail -1 | grep -q ARCHITECTURE_GATES_OK || { echo "ARCHITECTURE_GATES_FAIL"; exit 1; }
+python3 scripts/check_architecture_gates.py --root . | tail -1
+[ "$(python3 scripts/check_architecture_gates.py --root . | tail -1)" = "ARCHITECTURE_GATES_OK" ] || { echo "ARCHITECTURE_GATES_FAIL"; exit 1; }
 
 if command -v gleam >/dev/null 2>&1; then
   echo "[STEP 2/6] GLEAM_FORMAT_AND_UNIT_TESTS (unit tests across 32 frontiers)"
