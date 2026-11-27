@@ -1,0 +1,66 @@
+{
+  "schema_version": "olap_slice_v1",
+  "direction": "ingest",
+  "passport_version": "1.0.0",
+  "dataset_passport_sha256": "a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef0",
+  "slice_id": "urn:uuid:31e11277-0c8a-53f3-87cc-1eff8f226e0d",
+  "idempotency_key": "proc_dispatch_v1:anomaly_tail:2026-11-27",
+  "norm_catalog_version": "invalid_ver",
+  "period": {
+    "ts_start": "2026-11-01T00:00:00Z",
+    "ts_end": "2026-11-26T23:59:59Z"
+  },
+  "unit": "minutes",
+  "scale_factor": 2,
+  "source_ref": "urn:pszri:pszri3:1885:3055@5:142#sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "operation_id": "op_cycle_batch_2026_11",
+  "artifact_ref": "urn:local:parquet:slice_2026_11.parquet#sha256:11223344556677889900aabbccddeeff00112233445566778899aabbccddeeff",
+  "measures": {
+    "normed_fact_total": 124500,
+    "unnormed_fact_total": 31200,
+    "full_fact_total": 155700,
+    "gross_positive_excess": 18400,
+    "gross_negative_savings": -12100,
+    "cycle_net_balance": 6300,
+    "scaled_net_balance": 12600
+  },
+  "norm_status_counts": {
+    "NORMED": 2480,
+    "NO_NORM": 620,
+    "ZERO_NORM": 15,
+    "no_norm_substituted_zero": false
+  },
+  "predictive_eda": {
+    "p50_unit": 42,
+    "p95_unit": 189,
+    "tail_ratio_bp": 45000,
+    "cascade_depth_max": 3
+  },
+  "routing_intent": {
+    "origin_source": "olap_adapter",
+    "document_kind": "ORDER",
+    "legal_effect": false,
+    "draft_ttl_sec": 86400,
+    "frontier3_eligible": false
+  },
+  "drill_through_process_ids": [
+    "proc_dispatch_v1",
+    "proc_turnaround_v2"
+  ],
+  "pii_tokens": [
+    "pii_hmac_8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c"
+  ],
+  "candidate_observations": [
+    {
+      "obs_id": "obs_node_tail_01",
+      "vertex_status": "candidate",
+      "event_count": 47
+    },
+    {
+      "obs_id": "obs_night_window_02",
+      "vertex_status": "candidate",
+      "event_count": 19
+    }
+  ],
+  "slice_sha256": "9b6c9611b4d0241031dd2c2a7664e251029f291f0014fa8f977e728ab3ab1a8d"
+}

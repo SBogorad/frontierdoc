@@ -100,9 +100,11 @@ jobs:
         run: |
           python3 scripts/verify_mps_mc_profiles_v62.py
           node scripts/test_v62_mc_route_presets.mjs
+          node scripts/test_v642_ui_design.mjs
           python3 scripts/verify_process_graph_and_exchange.py
           python3 scripts/verify_showcase_dare_v64.py
           python3 scripts/verify_olap_balance_invariants_v64_1.py
+          python3 scripts/verify_olap_slice_v1.py
           node scripts/test_v64_living_history_pack.mjs
 
       - name: Verify UI version sync and Zero-Server assets (mandatory gate)

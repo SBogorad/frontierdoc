@@ -1,0 +1,114 @@
+{
+  "manifest_version": "1.0.0",
+  "schema": "schemas/olap_slice_v1.schema.json",
+  "total_fixtures": 13,
+  "fixtures": [
+    {
+      "id": "FIX-00",
+      "file": "fixture_00_valid.json",
+      "expected_verdict": "ACCEPT",
+      "expected_code": null,
+      "expected_audit_event": "SLICE_ACCEPTED",
+      "condition": "Valid reference slice (0 integer rounding drift)"
+    },
+    {
+      "id": "FIX-01",
+      "file": "fixture_01_OLAP-F01.json",
+      "expected_verdict": "REJECT",
+      "expected_code": "OLAP-F01",
+      "expected_audit_event": "SLICE_REJECTED",
+      "condition": "Invalid norm_catalog_version (violates olap_slice_v1 schema)"
+    },
+    {
+      "id": "FIX-02",
+      "file": "fixture_02_OLAP-F02.json",
+      "expected_verdict": "REJECT",
+      "expected_code": "OLAP-F02",
+      "expected_audit_event": "SLICE_REJECTED",
+      "condition": "Algebraic conservation violated (normed + unnormed != full_fact_total)"
+    },
+    {
+      "id": "FIX-03",
+      "file": "fixture_03_OLAP-F03.json",
+      "expected_verdict": "REJECT",
+      "expected_code": "OLAP-F03",
+      "expected_audit_event": "SLICE_REJECTED",
+      "condition": "Temporal anomaly: ts_start > ts_end"
+    },
+    {
+      "id": "FIX-04",
+      "file": "fixture_04_OLAP-F04.json",
+      "expected_verdict": "REJECT",
+      "expected_code": "OLAP-F04",
+      "expected_audit_event": "SLICE_REJECTED",
+      "condition": "Non-canonical source_ref (violates URN #339 / deterministic UUIDv5)"
+    },
+    {
+      "id": "FIX-05",
+      "file": "fixture_05_OLAP-F05.json",
+      "expected_verdict": "REJECT",
+      "expected_code": "OLAP-F05",
+      "expected_audit_event": "SLICE_REJECTED",
+      "condition": "Integrity failure: slice_sha256 does not match canonical payload"
+    },
+    {
+      "id": "FIX-06",
+      "file": "fixture_06_OLAP-F06.json",
+      "expected_verdict": "REJECT",
+      "expected_code": "OLAP-F06",
+      "expected_audit_event": "SLICE_REJECTED",
+      "condition": "Forbidden external network URI in offline artifact_ref (or payload > 16 KB)"
+    },
+    {
+      "id": "FIX-07",
+      "file": "fixture_07_INJ-F01.json",
+      "expected_verdict": "REJECT",
+      "expected_code": "INJ-F01",
+      "expected_audit_event": "SLICE_REJECTED",
+      "condition": "Raw PII detected instead of opaque pii_hmac_* token"
+    },
+    {
+      "id": "FIX-08",
+      "file": "fixture_08_INJ-F02.json",
+      "expected_verdict": "REJECT",
+      "expected_code": "INJ-F02",
+      "expected_audit_event": "SLICE_REJECTED",
+      "condition": "Forbidden auto-NORMATIVE / legal_effect=true without human MCHD-003 (PG-12)"
+    },
+    {
+      "id": "FIX-09",
+      "file": "fixture_09_INJ-F03.json",
+      "expected_verdict": "REJECT",
+      "expected_code": "INJ-F03",
+      "expected_audit_event": "SLICE_REJECTED",
+      "condition": "Expired or zero draft_ttl_sec (must be 60..86400)"
+    },
+    {
+      "id": "FIX-10",
+      "file": "fixture_10_INJ-F04.json",
+      "expected_verdict": "REJECT",
+      "expected_code": "INJ-F04",
+      "expected_audit_event": "SLICE_REJECTED",
+      "condition": "Invalid or unregistered process_id in drill_through_process_ids"
+    },
+    {
+      "id": "FIX-11",
+      "file": "fixture_11_INJ-F05.json",
+      "expected_verdict": "REJECT",
+      "expected_code": "INJ-F05",
+      "expected_audit_event": "SLICE_REJECTED",
+      "condition": "Duplicate idempotency_key inside active cooldown window",
+      "seen_idempotency_keys": [
+        "proc_dispatch_v1:already_processed:2026-11-27"
+      ]
+    },
+    {
+      "id": "FIX-12",
+      "file": "fixture_12_INJ-F06.json",
+      "expected_verdict": "REJECT",
+      "expected_code": "INJ-F06",
+      "expected_audit_event": "SLICE_REJECTED",
+      "condition": "Policy violation: candidate observations marked frontier3_eligible=true"
+    }
+  ]
+}
