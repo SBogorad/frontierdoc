@@ -24,6 +24,9 @@ EXCLUDED_FILES = frozenset(
 )
 EXCLUDED_SUFFIXES = (".zip", ".pyc", ".png", ".jpg", ".jpeg", ".webp")
 CAP_SYNCED_ASSETS = "deploy/mobile/android/app/src/main/assets/public"
+# v64.1.0: PLT-кэш dialyzer (Quality Gates #322) — бинарный артефакт сборки, не исходник.
+# .gitignore держит его вне git, но упаковщик ходит по ФС и занёс 4.2 МБ в релизный ZIP.
+BUILD_ARTIFACT_DIRS = ("priv/plts",)
 
 INCLUDED_TOP = frozenset(
     {
@@ -64,6 +67,8 @@ def iter_source_files(root: Path):
             # В tree_sha256 и релизный ZIP она не входит — иначе хеш зависел бы от того,
             # была ли локально запущена `cap sync`.
             if posix == CAP_SYNCED_ASSETS or posix.startswith(CAP_SYNCED_ASSETS + "/"):
+                continue
+            if any(posix == d or posix.startswith(d + "/") for d in BUILD_ARTIFACT_DIRS):
                 continue
             yield file
 
