@@ -22,7 +22,9 @@ defmodule FrontierDoc.Web.Handlers.LegalAudit do
       merkle_integrity: %{status: inspect(chain_status), blocks: chain_len},
       documents_count: length(docs),
       documents: docs,
-      audit_chain: Enum.reverse(audit)
+      # list_full_audit_log возвращает цепь oldest-first (от genesis к последней),
+      # как и export до разрезки (RAM newest-first + reverse).
+      audit_chain: audit
     }
 
     json_resp(conn, 200, bundle)

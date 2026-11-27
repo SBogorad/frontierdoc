@@ -1,4 +1,5 @@
 defmodule FrontierDoc.Telemetry.OcelExporter do
+  alias FrontierDoc.AuditChain.Order
   @moduledoc """
   Экспортёр объектно-центричного журнала событий (OCEL 2.0 JSON Standard).
   Связывает объекты 4 типов (`document`, `province_unit`, `official_actor`, `corridor`)
@@ -49,13 +50,13 @@ defmodule FrontierDoc.Telemetry.OcelExporter do
 
     actor_objects =
       audit_log
-      |> Enum.uniq_by(& &1.actor)
+      |> Enum.uniq_by(&Map.get(&1, :actor))
       |> Enum.map(fn entry ->
         %{
-          id: "actor:" <> to_string(entry.actor),
+          id: "actor:" <> to_string(Map.get(entry, :actor, "unknown")),
           type: "official_actor",
           attributes: [
-            %{name: "actor_name", value: to_string(entry.actor), time: now_iso},
+            %{name: "actor_name", value: to_string(Map.get(entry, :actor, "unknown")), time: now_iso},
             %{name: "actor_kind", value: to_string(Map.get(entry, :actor_kind, "human")), time: now_iso}
           ]
         }
@@ -74,9 +75,10 @@ defmodule FrontierDoc.Telemetry.OcelExporter do
         }
       end)
 
+    # v63.1.0: единая нормализация порядка (любое направление входа, legacy без :seq).
     events =
       audit_log
-      |> Enum.reverse()
+      |> Order.normalize()
       |> Enum.map(fn entry ->
         iso_time =
           entry
@@ -85,17 +87,17 @@ defmodule FrontierDoc.Telemetry.OcelExporter do
           |> DateTime.to_iso8601()
 
         relationships = [
-          %{objectId: "doc:" <> to_string(entry.doc_id), qualifier: "subject_document"},
-          %{objectId: "actor:" <> to_string(entry.actor), qualifier: "performed_by"}
+          %{objectId: "doc:" <> to_string(Map.get(entry, :doc_id, "unknown")), qualifier: "subject_document"},
+          %{objectId: "actor:" <> to_string(Map.get(entry, :actor, "unknown")), qualifier: "performed_by"}
         ]
 
         %{
-          id: "evt:" <> Integer.to_string(entry.seq),
-          type: entry.event,
+          id: "evt:" <> to_string(Map.get(entry, :seq, "legacy")),
+          type: Map.get(entry, :event, "UNKNOWN"),
           time: iso_time,
           attributes: [
-            %{name: "entry_hash", value: entry.entry_hash},
-            %{name: "prev_hash", value: entry.prev_hash},
+            %{name: "entry_hash", value: Map.get(entry, :entry_hash, "")},
+            %{name: "prev_hash", value: Map.get(entry, :prev_hash, "")},
             %{name: "payload_sha256", value: Map.get(entry, :payload_sha256, "")}
           ],
           relationships: relationships

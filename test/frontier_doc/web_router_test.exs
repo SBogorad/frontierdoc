@@ -664,14 +664,20 @@ defmodule FrontierDoc.WebRouterTest do
     assert ai_docs != [], "в демо-наборе должен быть хотя бы один документ с ИИ-мандатом"
   end
 
-  test "GET /api/audit/export отдаёт полную цепь аудита (seq от 1 до blocks, от нового к старому), а не хвост из памяти" do
-    # Порядок записей в ответе — от нового к старому, как в v62.0.0; полнота
-    # проверяется тем, что самый старый seq равен 1 и число записей равно blocks.
+  test "GET /api/audit/export отдаёт полную цепь аудита (seq от 1 до blocks, от genesis к последней), а не хвост из памяти" do
+    # Порядок записей в ответе — от genesis к последней (seq 1..blocks), как в
+    # роутере до разрезки (list_audit_log хранит newest-first, export делал
+    # Enum.reverse). Ветка fda785b на один шаг вернула newest-first, и этот
+    # тест зафиксировал его как «как в v62.0.0» — но v62.0.0 на демо-данных
+    # отвечал 500 (Tuple в мандате, фикс de8ccf5), так что проверить порядок
+    # там было не на чем. Полнота проверяется тем, что самый старый seq равен 1
+    # и число записей равно blocks. v63.1.0: oldest-first восстановлен,
+    # см. FrontierDoc.AuditChain.Order.
     conn(:post, "/api/demo/reset") |> Router.call(@opts)
     conn = conn(:get, "/api/audit/export") |> Router.call(@opts)
     bundle = Jason.decode!(conn.resp_body)
     seqs = Enum.map(bundle["audit_chain"], & &1["seq"])
-    assert seqs == Enum.sort(seqs, :desc)
+    assert seqs == Enum.sort(seqs, :asc)
     assert Enum.min(seqs) == 1
     assert length(seqs) == bundle["merkle_integrity"]["blocks"]
   end
