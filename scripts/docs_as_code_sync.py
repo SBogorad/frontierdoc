@@ -193,7 +193,7 @@ def check_open_product_clean_room() -> list[str]:
             continue
         # Guard scripts must contain the forbidden tokens as detection patterns;
         # they are scanners, not product surface. Keep the exemption narrow.
-        if p.name in {"docs_as_code_sync.py", "aegis_tamper_and_hygiene_gate.py"}:
+        if p.name in {"docs_as_code_sync.py", "aegis_tamper_and_hygiene_gate.py", "check_architecture_gates.py"}:
             continue
         try:
             txt = p.read_text(encoding="utf-8")

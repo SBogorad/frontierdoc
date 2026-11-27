@@ -107,3 +107,6 @@ jobs:
           python3 scripts/sync_ui_version.py
           python3 scripts/sync_zero_server_assets.py
           git diff --exit-code
+      - name: Architecture gates (Layer I freeze, no FAB, no cap-sync dupes, clean-room)
+        run: |
+          python3 scripts/check_architecture_gates.py --root .
