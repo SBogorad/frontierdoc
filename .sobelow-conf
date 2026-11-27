@@ -1,0 +1,13 @@
+# Sobelow 0.19 — конфигурация Quality Gates (№322, «Эгида»).
+#
+# exit: false — находки low/medium не валят CI сами по себе; у каждой из них
+# ниже есть адресная запись в .sobelow-skips с причиной. high-confidence
+# находки (exit High) остаются включёнными и валят сборку.
+#
+# include_mix_tasks/include_scripts: false — служебные скрипты не являются
+# частью HTTP-поверхности приложения и не проверяются sobelow по умолчанию.
+#
+# router: nil — sobelow сам находит FrontierDoc.Web.Router.
+# threshold: low — показываем весь спектр, чтобы skip'и были явными, а не
+# спрятанными за порогом.
+[exit: false, format: "txt", ignore: [], only: [], ignore_files: [], include_mix_tasks: false, include_scripts: false, out: nil, private: false, router: nil, skip: true, summary: true, threshold: :low, verbose: false]

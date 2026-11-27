@@ -51,7 +51,14 @@ defmodule FrontierDoc.EASD.OrderDistributionEngine do
         recipient_units_count: recipients_count,
         mandatory_units_included: mandatory_included,
         has_valid_routing_index: valid_routing_idx,
-        target_units: ["ЦД", "ДЛ-02", "ОЦ-2 (Дирекция-Восток)", "Узел Северный-Синтез 90100", "Узел Западный-Хаб 90200", "ПД-1"]
+        target_units: [
+          "ЦД",
+          "ДЛ-02",
+          "ОЦ-2 (Дирекция-Восток)",
+          "Узел Северный-Синтез 90100",
+          "Узел Западный-Хаб 90200",
+          "ПД-1"
+        ]
       },
       restricted_access_gate: %{
         is_restricted_access: is_restricted,

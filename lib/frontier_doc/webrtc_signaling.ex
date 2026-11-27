@@ -175,8 +175,7 @@ defmodule FrontierDoc.WebRtcSignaling do
          {:ok, target} <- fetch_peer(peers, target_peer_id) do
       send(
         target.pid,
-        {:webrtc_signal, :ice_candidate,
-         %{room_id: room_id, sender_id: sender_id, candidate: candidate}}
+        {:webrtc_signal, :ice_candidate, %{room_id: room_id, sender_id: sender_id, candidate: candidate}}
       )
 
       {:reply, {:ok, :relayed}, state}

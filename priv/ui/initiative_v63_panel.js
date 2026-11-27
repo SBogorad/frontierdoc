@@ -208,7 +208,10 @@
     }).join("");
 
     return '<section id="fd-agent-exchange-journal" class="fd-ax-panel" data-ia-action="agent_exchange" aria-label="Журнал обмена агентов M1..M8">' +
-      '<div class="fd-ax-hdr"><strong>Журнал обмена агентов (M1..M8)</strong><span>STATIC_ONLY · внутри «Цифровые помощники (Агенты)»</span></div>' +
+      '<div class="fd-ax-hdr"><strong>Журнал обмена агентов (M1..M8)</strong>' +
+        '<span>STATIC_ONLY · внутри «Цифровые помощники (Агенты)»</span>' +
+        '<button type="button" class="fd-ax-collapse" data-ax-collapse="1" aria-expanded="true" ' +
+        'aria-controls="fd-agent-exchange-journal" title="Свернуть журнал">Свернуть</button></div>' +
       '<ul class="fd-ax-list">' + items + '</ul>' +
       '</section>';
   }
@@ -268,16 +271,35 @@
     injectStyles();
     var main = document.querySelector("main.main");
     if (!main) return;
+    // v64.1.1 (Пробник №353, Д1): пункт навигации — это ВХОД в раздел, а не
+    // переключатель. Раньше повторный клик удалял журнал, и три входа подряд
+    // давали «3 записи -> пусто -> 3 записи». Теперь открытие идемпотентно,
+    // а сворачивает журнал отдельная кнопка внутри панели с явным состоянием.
     var existing = document.getElementById("fd-agent-exchange-journal");
     if (existing) {
-      existing.remove();
-      state.exchangeOpen = false;
+      existing.scrollIntoView({ block: "nearest" });
       return;
     }
     var wrap = document.createElement("div");
     wrap.innerHTML = renderExchangeJournalHtml();
     main.insertBefore(wrap.firstChild, main.firstChild);
     state.exchangeOpen = true;
+    bindExchangeCollapse();
+  }
+
+  // Сворачивание журнала — делегированный обработчик на документе: панель живёт
+  // внутри main, который Lustre перерисовывает, и прямой addEventListener на кнопке
+  // терялся вместе с узлом.
+  function bindExchangeCollapse() {
+    if (typeof document === "undefined" || document.body.dataset.v63AxCollapse) return;
+    document.body.dataset.v63AxCollapse = "1";
+    document.addEventListener("click", function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest("[data-ax-collapse]") : null;
+      if (!btn) return;
+      var panel = document.getElementById("fd-agent-exchange-journal");
+      if (panel) panel.remove();
+      state.exchangeOpen = false;
+    });
   }
 
   function bindAgentsHubAction() {
@@ -311,6 +333,7 @@
       // идемпотентен — если host на месте, он только обновляет содержимое.
       var boot = function () {
         bindAgentsHubAction();
+        bindExchangeCollapse();
         if (!document.getElementById("fd-v63-init-observer")) {
           var flag = document.createElement("span");
           flag.id = "fd-v63-init-observer";

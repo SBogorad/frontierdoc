@@ -69,11 +69,19 @@ def verify_router_contracts() -> list[str]:
         if ep != "/llms.txt" and ep not in llms_block:
             errors.append(f"[LLMS-TXT-MISSING] Эндпоинт '{ep}' не задокументирован в /llms.txt")
         if ep not in ("/llms.txt", "/openapi.json"):
-            line_match = re.search(rf'"{re.escape(ep)}"\s*=>\s*%{{[^\n]+', oas_block)
-            if not line_match:
+            # v64.1.0: проверка не зависит от раскладки строк. Раньше запись эндпоинта
+            # обязана была быть в одну строку, и `mix format` (гейт №322) ломал КАЖДЫЙ
+            # путь: 39 ложных OPENAPI-PATH-MISSING. Теперь берём текст записи от ключа
+            # до следующего ключа эндпоинта и ищем "responses" внутри него.
+            key_at = re.search(rf'"{re.escape(ep)}"\s*=>\s*%\{{', oas_block)
+            if not key_at:
                 errors.append(f"[OPENAPI-PATH-MISSING] Эндпоинт '{ep}' не зарегистрирован в paths схемы /openapi.json")
-            elif '"responses"' not in line_match.group(0):
-                errors.append(f"[OPENAPI-RESPONSES-MISSING] У эндпоинта '{ep}' в /openapi.json отсутствует обязательный блок 'responses'")
+            else:
+                rest = oas_block[key_at.end():]
+                nxt = re.search(r'^\s*"/[^"]*"\s*=>\s*%\{', rest, re.M)
+                entry = rest[: nxt.start()] if nxt else rest[:4000]
+                if '"responses"' not in entry:
+                    errors.append(f"[OPENAPI-RESPONSES-MISSING] У эндпоинта '{ep}' в /openapi.json отсутствует обязательный блок 'responses'")
     return errors
 
 def reference_frontier_model(doc: dict) -> list[str]:

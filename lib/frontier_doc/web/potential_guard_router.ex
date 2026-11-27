@@ -8,8 +8,8 @@ defmodule FrontierDoc.Web.PotentialGuardRouter do
   use Plug.Router
   alias FrontierDoc.PotentialGuard
 
-  plug :match
-  plug :dispatch
+  plug(:match)
+  plug(:dispatch)
 
   post "/evaluate" do
     profile = Map.get(conn.body_params, "profile", %{})

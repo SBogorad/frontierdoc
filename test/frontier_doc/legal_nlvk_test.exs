@@ -108,7 +108,15 @@ defmodule FrontierDoc.LegalNlvkTest do
 
     assert first.status == :ok
     assert first.rules_count >= 1
-    assert first.counts == %{zombie_rule: 0, orphan_rule: 0, temporal_collision: 0, supersede_gap: 0, regulatory_lag_alert: 0}
+
+    assert first.counts == %{
+             zombie_rule: 0,
+             orphan_rule: 0,
+             temporal_collision: 0,
+             supersede_gap: 0,
+             regulatory_lag_alert: 0
+           }
+
     assert first.affected_codes == []
     assert String.ends_with?(first.checked_at_utc, "Z")
     assert first == second

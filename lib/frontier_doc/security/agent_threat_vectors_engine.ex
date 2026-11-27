@@ -28,18 +28,39 @@ defmodule FrontierDoc.Security.AgentThreatVectorsEngine do
     acct_chg = Map.get(params, :bik_or_account_changed, Map.get(params, "bik_or_account_changed", false)) == true
     days_chg = Map.get(params, :days_since_requisite_change, Map.get(params, "days_since_requisite_change", 45))
     cool_days = Map.get(params, :cooling_period_days, Map.get(params, "cooling_period_days", 14))
-    human_2fa = Map.get(params, :confirmed_by_human_2fa_callback, Map.get(params, "confirmed_by_human_2fa_callback", true)) != false
+
+    human_2fa =
+      Map.get(params, :confirmed_by_human_2fa_callback, Map.get(params, "confirmed_by_human_2fa_callback", true)) !=
+        false
 
     # Вектор 3: Taint-tracking вложений
-    has_untrusted = Map.get(params, :has_external_untrusted_attachment, Map.get(params, "has_external_untrusted_attachment", true)) != false
-    taint_recip = Map.get(params, :tainted_flow_touches_recipient, Map.get(params, "tainted_flow_touches_recipient", false)) == true
-    taint_amt = Map.get(params, :tainted_flow_touches_amount, Map.get(params, "tainted_flow_touches_amount", false)) == true
-    taint_perm = Map.get(params, :tainted_flow_touches_permissions, Map.get(params, "tainted_flow_touches_permissions", false)) == true
+    has_untrusted =
+      Map.get(params, :has_external_untrusted_attachment, Map.get(params, "has_external_untrusted_attachment", true)) !=
+        false
+
+    taint_recip =
+      Map.get(params, :tainted_flow_touches_recipient, Map.get(params, "tainted_flow_touches_recipient", false)) == true
+
+    taint_amt =
+      Map.get(params, :tainted_flow_touches_amount, Map.get(params, "tainted_flow_touches_amount", false)) == true
+
+    taint_perm =
+      Map.get(params, :tainted_flow_touches_permissions, Map.get(params, "tainted_flow_touches_permissions", false)) ==
+        true
 
     # Вектор 4: Привязка к первичному источнику (реестр)
     llm_amt = Map.get(params, :llm_extracted_amount_rub, Map.get(params, "llm_extracted_amount_rub", 45_000))
-    reg_amt = Map.get(params, :master_contract_registry_amount_rub, Map.get(params, "master_contract_registry_amount_rub", 45_000))
-    llm_inn = Map.get(params, :llm_extracted_inn_hash, Map.get(params, "llm_extracted_inn_hash", "SHA256-INN-7708503727"))
+
+    reg_amt =
+      Map.get(
+        params,
+        :master_contract_registry_amount_rub,
+        Map.get(params, "master_contract_registry_amount_rub", 45_000)
+      )
+
+    llm_inn =
+      Map.get(params, :llm_extracted_inn_hash, Map.get(params, "llm_extracted_inn_hash", "SHA256-INN-7708503727"))
+
     reg_inn = Map.get(params, :master_egrul_inn_hash, Map.get(params, "master_egrul_inn_hash", "SHA256-INN-7708503727"))
     reg_ok = Map.get(params, :registry_snapshot_verified, Map.get(params, "registry_snapshot_verified", true)) != false
 
@@ -67,7 +88,9 @@ defmodule FrontierDoc.Security.AgentThreatVectorsEngine do
     sens_lvl = Map.get(params, :data_sensitivity_level, Map.get(params, "data_sensitivity_level", 2))
     mod_tier = Map.get(params, :model_deployment_tier, Map.get(params, "model_deployment_tier", 0))
     raw_pii_merkle = Map.get(params, :raw_pii_in_merkle_log, Map.get(params, "raw_pii_in_merkle_log", false)) == true
-    erasable_pii = Map.get(params, :offchain_pii_token_erasable, Map.get(params, "offchain_pii_token_erasable", true)) != false
+
+    erasable_pii =
+      Map.get(params, :offchain_pii_token_erasable, Map.get(params, "offchain_pii_token_erasable", true)) != false
 
     # Вектор 9: Защита от ритуальной подписи человека в РМР
     signer_id = Map.get(params, :signer_id, Map.get(params, "signer_id", "HEAD-DEPT-D01"))
@@ -76,7 +99,9 @@ defmodule FrontierDoc.Security.AgentThreatVectorsEngine do
     dwell_sec = Map.get(params, :reading_dwell_seconds, Map.get(params, "reading_dwell_seconds", 48))
     min_dwell = Map.get(params, :min_required_dwell_seconds, Map.get(params, "min_required_dwell_seconds", 30))
     high_risk_cnt = Map.get(params, :high_risk_docs_in_batch, Map.get(params, "high_risk_docs_in_batch", 0))
-    spot_ok = Map.get(params, :random_audit_challenge_passed, Map.get(params, "random_audit_challenge_passed", true)) != false
+
+    spot_ok =
+      Map.get(params, :random_audit_challenge_passed, Map.get(params, "random_audit_challenge_passed", true)) != false
 
     # Вектор 10: Fail-Closed & Nonce Anti-Replay
     req_id = Map.get(params, :request_id, Map.get(params, "request_id", "REQ-NONCE-2026-00981"))
@@ -156,7 +181,8 @@ defmodule FrontierDoc.Security.AgentThreatVectorsEngine do
       doc_id: doc_id,
       pilot_scope: "3-месячный пилот на 50 000 ИИ-агентов в одном функциональном блоке с контрольной группой",
       honest_cost_model_pilot_3m: %{
-        note: "Размер пустого процесса BEAM (~2,4 КБ) определяет лишь память оркестратора, а не полную стоимость агента",
+        note:
+          "Размер пустого процесса BEAM (~2,4 КБ) определяет лишь память оркестратора, а не полную стоимость агента",
         beam_turnstile_infra_rub: 1_800_000,
         onprem_gpu_llm_inference_rub: 14_500_000,
         rule_codification_and_legal_audit_rub: 8_200_000,

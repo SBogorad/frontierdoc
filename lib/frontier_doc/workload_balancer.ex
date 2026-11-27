@@ -311,6 +311,7 @@ defmodule FrontierDoc.WorkloadBalancer do
             core_hits = Enum.count(req_skills, &(&1 in p.skills))
             growth_hits = Enum.count(req_skills, &(&1 in p.growth_skills))
             skill_bonus = core_hits * 25 + growth_hits * 15
+
             # Балансируем по наименьшей загрузке, при близости — отдаём приоритет совпадению навыков
             {Float.round(projected_ratio - skill_bonus * 0.002, 6), p.assigned_min, p.employee_id}
           end)
@@ -357,7 +358,7 @@ defmodule FrontierDoc.WorkloadBalancer do
         end
 
       overloaded = for {id, r, cap} <- ratios, r > cap, do: id
-      skewed = if median > 0.0, do: (for {id, r, _} <- ratios, r > Float.round(median * skew_limit, 4), do: id), else: []
+      skewed = if median > 0.0, do: for({id, r, _} <- ratios, r > Float.round(median * skew_limit, 4), do: id), else: []
 
       %{
         status: if(overloaded == [] and skewed == [], do: :ok, else: :rebalance_required),

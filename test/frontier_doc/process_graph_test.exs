@@ -35,7 +35,9 @@ defmodule FrontierDoc.ProcessGraphTest do
       }
     ]
 
-    {:ok, g_hist} = ProcessGraph.new(valid_from: "1902-01-01") |> ProcessGraph.import_8col_observations(rows, as_of: "1902-01-01")
+    {:ok, g_hist} =
+      ProcessGraph.new(valid_from: "1902-01-01") |> ProcessGraph.import_8col_observations(rows, as_of: "1902-01-01")
+
     assert g_hist.frontier3_eligible == false
     assert Enum.any?(Map.values(g_hist.vertices), &(&1.status == "confirmed"))
 
@@ -45,19 +47,32 @@ defmodule FrontierDoc.ProcessGraphTest do
     assert second_obs.info_system == nil
 
     # Same historical anchors evaluated in 2026-11-27 yield candidate (expired anchors)
-    {:ok, g_now} = ProcessGraph.new(valid_from: "2026-11-27") |> ProcessGraph.import_8col_observations(rows, as_of: "2026-11-27")
+    {:ok, g_now} =
+      ProcessGraph.new(valid_from: "2026-11-27") |> ProcessGraph.import_8col_observations(rows, as_of: "2026-11-27")
+
     assert Enum.all?(Map.values(g_now.vertices), &(&1.status == "candidate"))
   end
 
   test "PR-F01 negative: cannot promote candidate vertex with fewer than 2 valid anchors" do
-    rows = [%{current_process: "Одноякорный процесс", regulations: "Норма-1", valid_from: "2026-01-01", valid_to: "2027-01-01"}]
-    {:ok, g} = ProcessGraph.new(valid_from: "2026-11-26") |> ProcessGraph.import_8col_observations(rows, as_of: "2026-11-26")
+    rows = [
+      %{
+        current_process: "Одноякорный процесс",
+        regulations: "Норма-1",
+        valid_from: "2026-01-01",
+        valid_to: "2027-01-01"
+      }
+    ]
+
+    {:ok, g} =
+      ProcessGraph.new(valid_from: "2026-11-26") |> ProcessGraph.import_8col_observations(rows, as_of: "2026-11-26")
+
     [pid] = Map.keys(g.vertices)
     assert {:error, :PR_F01} = ProcessGraph.confirm_vertex(g, pid, "human_owner:001", as_of: "2026-11-26")
   end
 
   test "PR-F02 negative: rejects raw PII in observation or edge" do
     g = ProcessGraph.new()
+
     assert {:error, :PR_F02, :RAW_PII_DETECTED} =
              ProcessGraph.add_edge(g, %{
                from_process_id: "p1",
@@ -68,15 +83,22 @@ defmodule FrontierDoc.ProcessGraphTest do
 
   test "PR-F03 negative: T2 executor resolution fails without both semantic and mandate confirmations" do
     g = ProcessGraph.new()
-    {:ok, g1, eid} = ProcessGraph.add_edge(g, %{from_process_id: "p1", to_process_id: "p2", executor_role_refs: ["role:clerk"]})
+
+    {:ok, g1, eid} =
+      ProcessGraph.add_edge(g, %{from_process_id: "p1", to_process_id: "p2", executor_role_refs: ["role:clerk"]})
+
     {:ok, g2} = ProcessGraph.confirm_edge(g1, eid, :semantic, "human_owner:proc")
     assert {:error, :PR_F03, :UNCONFIRMED_MANDATE_BINDING} = ProcessGraph.resolve_executors(g2, eid, fn _ -> true end)
   end
 
   test "PG-03 / PR-F04 negative: cycle limit exceeded returns CYCLE_LIMIT_EXCEEDED and path confidence is monotonic" do
     g = ProcessGraph.new()
-    {:ok, g1, eid} = ProcessGraph.add_edge(g, %{from_process_id: "p1", to_process_id: "p2", max_rework_hops: 2, confidence: 0.8})
-    {:ok, g2, eid2} = ProcessGraph.add_edge(g1, %{from_process_id: "p2", to_process_id: "p1", max_rework_hops: 2, confidence: 0.9})
+
+    {:ok, g1, eid} =
+      ProcessGraph.add_edge(g, %{from_process_id: "p1", to_process_id: "p2", max_rework_hops: 2, confidence: 0.8})
+
+    {:ok, g2, eid2} =
+      ProcessGraph.add_edge(g1, %{from_process_id: "p2", to_process_id: "p1", max_rework_hops: 2, confidence: 0.9})
 
     metrics = ProcessGraph.compute_path_metrics(g2, [eid, eid2, eid])
     assert metrics.path_confidence == 0.8
@@ -90,6 +112,7 @@ defmodule FrontierDoc.ProcessGraphTest do
 
   test "PG-04 / PR-F05 negative: ambiguous templates on edge return AMBIGUOUS_TEMPLATE" do
     g = ProcessGraph.new()
+
     {:ok, g1, eid} =
       ProcessGraph.add_edge(g, %{
         from_process_id: "p1",
@@ -102,7 +125,20 @@ defmodule FrontierDoc.ProcessGraphTest do
 
   test "PG-05: prompt projection caps at 32 regular nodes and keeps CYCLE_REF separate" do
     g0 = ProcessGraph.new()
-    root_v = %{process_id: "p-00", canonical_name: "Root", aliases: [], process_class: "hub", anchors: %{}, status: "candidate", semantic_confirmed_by: nil, merged_from: [], default_action_template_id: "DECISION_RECORD_TECHNICAL", monte_carlo_profile_id: "mps_overall"}
+
+    root_v = %{
+      process_id: "p-00",
+      canonical_name: "Root",
+      aliases: [],
+      process_class: "hub",
+      anchors: %{},
+      status: "candidate",
+      semantic_confirmed_by: nil,
+      merged_from: [],
+      default_action_template_id: "DECISION_RECORD_TECHNICAL",
+      monte_carlo_profile_id: "mps_overall"
+    }
+
     g1 = put_in(g0, [:vertices, "p-00"], root_v)
 
     g2 =
@@ -114,7 +150,14 @@ defmodule FrontierDoc.ProcessGraphTest do
         acc2
       end)
 
-    {:ok, g3, _} = ProcessGraph.add_edge(g2, %{from_process_id: "p-00", to_process_id: "p-00", has_appeal_marker: true, confidence: 0.95})
+    {:ok, g3, _} =
+      ProcessGraph.add_edge(g2, %{
+        from_process_id: "p-00",
+        to_process_id: "p-00",
+        has_appeal_marker: true,
+        confidence: 0.95
+      })
+
     proj = ProcessGraph.project_tree(g3, "p-00", mode: :prompt, depth: 1)
 
     assert length(proj.nodes) == 32
@@ -125,9 +168,33 @@ defmodule FrontierDoc.ProcessGraphTest do
 
   test "D.A.R.E. route audit removes CONVENTION edges and computes p50/p95 gain" do
     g0 = ProcessGraph.new()
-    {:ok, g1, _} = ProcessGraph.add_edge(g0, %{from_process_id: "p1", to_process_id: "p2", basis_kind: "FACT", duration_p50_days: 10.0, duration_p95_days: 20.0})
-    {:ok, g2, _} = ProcessGraph.add_edge(g1, %{from_process_id: "p2", to_process_id: "p3", basis_kind: "CONVENTION", duration_p50_days: 15.0, duration_p95_days: 35.0})
-    {:ok, g3, _} = ProcessGraph.add_edge(g2, %{from_process_id: "p3", to_process_id: "p4", basis_kind: "UNKNOWN", duration_p50_days: 5.0, duration_p95_days: 10.0})
+
+    {:ok, g1, _} =
+      ProcessGraph.add_edge(g0, %{
+        from_process_id: "p1",
+        to_process_id: "p2",
+        basis_kind: "FACT",
+        duration_p50_days: 10.0,
+        duration_p95_days: 20.0
+      })
+
+    {:ok, g2, _} =
+      ProcessGraph.add_edge(g1, %{
+        from_process_id: "p2",
+        to_process_id: "p3",
+        basis_kind: "CONVENTION",
+        duration_p50_days: 15.0,
+        duration_p95_days: 35.0
+      })
+
+    {:ok, g3, _} =
+      ProcessGraph.add_edge(g2, %{
+        from_process_id: "p3",
+        to_process_id: "p4",
+        basis_kind: "UNKNOWN",
+        duration_p50_days: 5.0,
+        duration_p95_days: 10.0
+      })
 
     audit = ProcessGraph.audit_route_dare(g3)
     assert audit.baseline.p50_days == 30.0
@@ -158,6 +225,7 @@ defmodule FrontierDoc.ProcessGraphTest do
 
   test "PR-F02 negative: rejects compact +79991234567 phone format" do
     g = ProcessGraph.new()
+
     assert {:error, :PR_F02, :RAW_PII_DETECTED} =
              ProcessGraph.add_edge(g, %{
                from_process_id: "p1",

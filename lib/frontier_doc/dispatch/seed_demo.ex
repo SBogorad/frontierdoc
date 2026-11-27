@@ -6,7 +6,74 @@ defmodule FrontierDoc.Dispatch.SeedDemo do
   """
   alias FrontierDoc.Dispatch.DocumentActor
 
-  def seed!(server \\ DocumentActor) do
+  @meta_table :frontier_doc_meta
+  @seed_marker :seed_demo_started
+  @seed_docs [
+    "DIR-UIC406-100",
+    "CIM-UIC406-100",
+    "IRS-UIC406-100"
+  ]
+
+  @doc """
+  Предзаполняет СЭД демо-документами ровно один раз за Life-cycle узла.
+
+  v63.2.0 (№342): при рестарте контейнера со старым WAL/снапшотом `seed!` больше
+  не подписывает те же документы повторно — это создавало дубли в Мерkle-цепи
+  и раздувало `audit_log`. Блокировка через `:ets.insert_new/2` атомарна даже
+  при одновременном старте двух Task: победит только один.
+
+  `/api/demo/reset` явно вызывается с `force: true` после `reset_state/0` —
+  в этом случае сид выполняется заново по прямому назначению эндпоинта.
+  """
+  def seed!(server \\ DocumentActor, opts \\ []) do
+    if Keyword.get(opts, :force, false) or claim_seed_lock() do
+      try do
+        do_seed(server)
+      rescue
+        error ->
+          # При сбое снимаем блокировку: следующий старт контейнера сможет
+          # дозаполнить СЭД, а не останется навсегда пустым.
+          release_seed_lock()
+          reraise error, __STACKTRACE__
+      end
+    else
+      :already_seeded
+    end
+  end
+
+  # Атомарный захват. insert_new не перезаписывает чужую запись — работают
+  # даже два параллельных вызова seed! в разных процессах.
+  defp claim_seed_lock do
+    if :ets.whereis(@meta_table) != :undefined do
+      :ets.insert_new(@meta_table, {@seed_marker, System.monotonic_time(:millisecond)})
+    else
+      # Таблицы ещё нет (ранний старт) — обычный сид без блокировки;
+      # повтор всё равно отсечётся по составу реестра в do_seed/1.
+      true
+    end
+  end
+
+  defp release_seed_lock do
+    if :ets.whereis(@meta_table) != :undefined, do: :ets.delete(@meta_table, @seed_marker)
+    :ok
+  end
+
+  defp do_seed(server) do
+    existing =
+      if function_exported?(DocumentActor, :list_all_documents, 1) do
+        DocumentActor.list_all_documents(server) |> MapSet.new(&Map.get(&1, :doc_id))
+      else
+        MapSet.new()
+      end
+
+    if Enum.all?(@seed_docs, &MapSet.member?(existing, &1)) do
+      :already_seeded
+    else
+      perform_seed(server)
+    end
+  end
+
+  defp perform_seed(server) do
     _general_prosecutor = %{
       mandate_id: "DIPLOMA-CAESAR-001",
       signer_name: "Генерал-прокурор Правительствующего Сената",

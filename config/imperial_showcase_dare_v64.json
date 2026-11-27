@@ -1,0 +1,1483 @@
+{
+  "schema_version": "imperial_showcase_dare_v64",
+  "generated_at": "2026-11-27",
+  "author": "Agent Laplace (FrontierDoc Open Enterprise Edition)",
+  "source_showcase_version": "1.0",
+  "mc_profiles_source": "config/mps_monte_carlo_profiles_v62.json",
+  "documents_count": 27,
+  "documents": [
+    {
+      "pszri_number": "3055",
+      "year": 1885,
+      "title": "Общий Устав российских железных дорог 1885 г. (полный текст, главы)",
+      "source_ref": "urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd",
+      "source_url": "https://archive.org/details/polnoesobraniezakonovrossijskojimperiit41",
+      "publication_lag_days": 34,
+      "process_observation_ids": [
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49
+      ],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "charter",
+      "monte_carlo_binding": {
+        "profile_id": "charter",
+        "title_ru": "Уставы, общества и концессии",
+        "sample_size_n": 22,
+        "pert_historical_paper": {
+          "optimistic_days": 48,
+          "most_likely_days": 65,
+          "pessimistic_days": 196
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 9,
+          "most_likely_days": 12,
+          "pessimistic_days": 35,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 65,
+        "p95_days": 214
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 3055 (1885-06-12): Акт верховного управления Российской империи (до 1917 г., Public Domain). Зафиксирован лаг распубликования Сенатом: 34 дн. (до 1885-07-16).",
+          "source_ref": "urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «charter» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "5309",
+      "year": 1881,
+      "title": "5309. полбря 6. высочаайше утвержденный уставь общества потребителей для служащих общества привислянской железной дороги",
+      "source_ref": "urn:pszri:pszri3:1881:5309#sha256:022d0dd195970b85",
+      "source_url": "https://archive.org/details/polnoesobraniezakonovrossijskojimperiit6",
+      "publication_lag_days": 175,
+      "process_observation_ids": [
+        2,
+        3
+      ],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "charter",
+      "monte_carlo_binding": {
+        "profile_id": "charter",
+        "title_ru": "Уставы, общества и концессии",
+        "sample_size_n": 22,
+        "pert_historical_paper": {
+          "optimistic_days": 48,
+          "most_likely_days": 65,
+          "pessimistic_days": 196
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 9,
+          "most_likely_days": 12,
+          "pessimistic_days": 35,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 65,
+        "p95_days": 214
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 5309 (1881-11-06): Высочайше утверждённое положение Комитета министров (межведомственный акт). Зафиксирован лаг распубликования Сенатом: 175 дн. (до 1882-04-30).",
+          "source_ref": "urn:pszri:pszri3:1881:5309#sha256:022d0dd195970b85"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «charter» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1881:5309#sha256:022d0dd195970b85"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1881:5309#sha256:022d0dd195970b85"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "2605",
+      "year": 1881,
+      "title": "2605. — декабря 25. высочайше утвержаенный устлвъ общества влладикавказской жельзной дороги. мипице государствениаю сова",
+      "source_ref": "urn:pszri:pszri3:1881:2605#sha256:246ee8a074e0f562",
+      "source_url": "https://archive.org/details/rossijazakonyipostanovlenijapolnoesobr6036",
+      "publication_lag_days": "",
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "tariffs",
+      "monte_carlo_binding": {
+        "profile_id": "tariffs",
+        "title_ru": "Тарифы, сборы и финансы",
+        "sample_size_n": 31,
+        "pert_historical_paper": {
+          "optimistic_days": 37,
+          "most_likely_days": 53,
+          "pessimistic_days": 91
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 7,
+          "most_likely_days": 9,
+          "pessimistic_days": 16,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 53,
+        "p95_days": 112
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 2605 (1881-12-25): Акт верховного управления Российской империи (до 1917 г., Public Domain).",
+          "source_ref": "urn:pszri:pszri3:1881:2605#sha256:246ee8a074e0f562"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «tariffs» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1881:2605#sha256:246ee8a074e0f562"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Исторический сюжет «прообраз ВСМ» (#341): почему категории «путь магистрального типа» и «предельная скорость экстренных поездов» до 1917 г. не выделились в отдельный сетевой класс?",
+          "source_ref": "urn:pszri:pszri3:1881:2605#sha256:246ee8a074e0f562"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "14193",
+      "year": 1881,
+      "title": "высочайше утвержденное положен:е",
+      "source_ref": "urn:pszri:pszri3:1881:14193#sha256:e78a655ecd264c22",
+      "source_url": "https://archive.org/details/rossijazakonyipostanovlenijapolnoesobr5656",
+      "publication_lag_days": "",
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "tariffs",
+      "monte_carlo_binding": {
+        "profile_id": "tariffs",
+        "title_ru": "Тарифы, сборы и финансы",
+        "sample_size_n": 31,
+        "pert_historical_paper": {
+          "optimistic_days": 37,
+          "most_likely_days": 53,
+          "pessimistic_days": 91
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 7,
+          "most_likely_days": 9,
+          "pessimistic_days": 16,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 53,
+        "p95_days": 112
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 14193 (1881-05-21): Акт верховного управления Российской империи (до 1917 г., Public Domain).",
+          "source_ref": "urn:pszri:pszri3:1881:14193#sha256:e78a655ecd264c22"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «tariffs» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1881:14193#sha256:e78a655ecd264c22"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Исторический сюжет «прообраз ВСМ» (#341): почему категории «путь магистрального типа» и «предельная скорость экстренных поездов» до 1917 г. не выделились в отдельный сетевой класс?",
+          "source_ref": "urn:pszri:pszri3:1881:14193#sha256:e78a655ecd264c22"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "1904",
+      "year": 1886,
+      "title": "1904. марта 23. 94965. высочайше утвержденные, 22 марта 1904 года: | ] | 1. штать сибирской воздухоплавательной роты. го",
+      "source_ref": "urn:pszri:pszri3:1886:1904#sha256:b4730a2c2dff36d4",
+      "source_url": "https://archive.org/details/polnoesobraniezakonovrossijskojimperiit24",
+      "publication_lag_days": "",
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "staffing",
+      "monte_carlo_binding": {
+        "profile_id": "staffing",
+        "title_ru": "Штаты, оклады и кадры",
+        "sample_size_n": 43,
+        "pert_historical_paper": {
+          "optimistic_days": 22,
+          "most_likely_days": 60,
+          "pessimistic_days": 124
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 4,
+          "most_likely_days": 11,
+          "pessimistic_days": 22,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 60,
+        "p95_days": 132
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 1904 (1886-03-23): Акт верховного управления Российской империи (до 1917 г., Public Domain).",
+          "source_ref": "urn:pszri:pszri3:1886:1904#sha256:b4730a2c2dff36d4"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «staffing» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1886:1904#sha256:b4730a2c2dff36d4"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1886:1904#sha256:b4730a2c2dff36d4"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "259",
+      "year": 1881,
+      "title": "259. —поня 9. высочайше утвержденное мнфнте департамента государственной экономти государственнаго совъта “собр. узакк. ",
+      "source_ref": "urn:pszri:pszri3:1881:259#sha256:fdc6558285dadadb",
+      "source_url": "https://archive.org/details/polnoesobraniezakonovrossijskojimperiit6",
+      "publication_lag_days": 32,
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "tariffs",
+      "monte_carlo_binding": {
+        "profile_id": "tariffs",
+        "title_ru": "Тарифы, сборы и финансы",
+        "sample_size_n": 31,
+        "pert_historical_paper": {
+          "optimistic_days": 37,
+          "most_likely_days": 53,
+          "pessimistic_days": 91
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 7,
+          "most_likely_days": 9,
+          "pessimistic_days": 16,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 53,
+        "p95_days": 112
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 259 (1881-06-09): Акт верховного управления Российской империи (до 1917 г., Public Domain). Зафиксирован лаг распубликования Сенатом: 32 дн. (до 1881-07-11).",
+          "source_ref": "urn:pszri:pszri3:1881:259#sha256:fdc6558285dadadb"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «tariffs» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1881:259#sha256:fdc6558285dadadb"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1881:259#sha256:fdc6558285dadadb"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "8796",
+      "year": 1881,
+      "title": "высочаайше утвержденное положен1е комитета министровъ",
+      "source_ref": "urn:pszri:pszri3:1881:8796#sha256:7e9eb1408bc00d85",
+      "source_url": "https://archive.org/details/rossijazakonyipostanovlenijapolnoesobr2734",
+      "publication_lag_days": "",
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "epoch_1881_1901",
+      "monte_carlo_binding": {
+        "profile_id": "epoch_1881_1901",
+        "title_ru": "Эпоха 1881–1901 гг. (ранний ПСЗРИ-III)",
+        "sample_size_n": 103,
+        "pert_historical_paper": {
+          "optimistic_days": 25,
+          "most_likely_days": 48,
+          "pessimistic_days": 94
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 4,
+          "most_likely_days": 9,
+          "pessimistic_days": 17,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 48,
+        "p95_days": 128
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 8796 (1881-06-29): Высочайше утверждённое положение Комитета министров (межведомственный акт).",
+          "source_ref": "urn:pszri:pszri3:1881:8796#sha256:7e9eb1408bc00d85"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «epoch_1881_1901» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1881:8796#sha256:7e9eb1408bc00d85"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Исторический сюжет «прообраз ВСМ» (#341): почему категории «путь магистрального типа» и «предельная скорость экстренных поездов» до 1917 г. не выделились в отдельный сетевой класс?",
+          "source_ref": "urn:pszri:pszri3:1881:8796#sha256:7e9eb1408bc00d85"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "2830",
+      "year": 1881,
+      "title": "высочайше утверя:денное положен1е комитета по дъламъ царства польсклго, объявленное сенату минпстромъ внутреннихъ дълъ 2",
+      "source_ref": "urn:pszri:pszri3:1881:2830#sha256:aa57c5f38654f99c",
+      "source_url": "https://archive.org/details/rossijazakonyipostanovlenijapolnoesobr40",
+      "publication_lag_days": "",
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "epoch_1881_1901",
+      "monte_carlo_binding": {
+        "profile_id": "epoch_1881_1901",
+        "title_ru": "Эпоха 1881–1901 гг. (ранний ПСЗРИ-III)",
+        "sample_size_n": 103,
+        "pert_historical_paper": {
+          "optimistic_days": 25,
+          "most_likely_days": 48,
+          "pessimistic_days": 94
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 4,
+          "most_likely_days": 9,
+          "pessimistic_days": 17,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 48,
+        "p95_days": 128
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 2830 (1881-12-07): Сенатский указ / распубликование через Правительствующий Сенат.",
+          "source_ref": "urn:pszri:pszri3:1881:2830#sha256:aa57c5f38654f99c"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «epoch_1881_1901» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1881:2830#sha256:aa57c5f38654f99c"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1881:2830#sha256:aa57c5f38654f99c"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "49816",
+      "year": 1881,
+      "title": "49816. — юля 10. именной, объявлленный сендту министромъ юстицлти 98-го того же [юля.—0 распространении на окружныхь над",
+      "source_ref": "urn:pszri:pszri3:1881:49816#sha256:c0f30d15a8aa2838",
+      "source_url": "https://archive.org/details/rossijazakonyipostanovlenijapolnoesobr40",
+      "publication_lag_days": "",
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "tariffs",
+      "monte_carlo_binding": {
+        "profile_id": "tariffs",
+        "title_ru": "Тарифы, сборы и финансы",
+        "sample_size_n": 31,
+        "pert_historical_paper": {
+          "optimistic_days": 37,
+          "most_likely_days": 53,
+          "pessimistic_days": 91
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 7,
+          "most_likely_days": 9,
+          "pessimistic_days": 16,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 53,
+        "p95_days": 112
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 49816 (1881-07-10): Именной Высочайший указ (прямое действие, подпись Императора).",
+          "source_ref": "urn:pszri:pszri3:1881:49816#sha256:c0f30d15a8aa2838"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «tariffs» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1881:49816#sha256:c0f30d15a8aa2838"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1881:49816#sha256:c0f30d15a8aa2838"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "1744",
+      "year": 1880,
+      "title": "1744.— октября 2. высочайие утвержденное положене комитета министров (собр. узак. 1885 1. октября 28, ст. 819}.—0 продле",
+      "source_ref": "urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab",
+      "source_url": "https://archive.org/details/rossijazakonyipostanovlenijapolnoesobr6969",
+      "publication_lag_days": 107,
+      "process_observation_ids": [
+        0,
+        1
+      ],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "land_expropriation",
+      "monte_carlo_binding": {
+        "profile_id": "land_expropriation",
+        "title_ru": "Отвод и отчуждение земель",
+        "sample_size_n": 52,
+        "pert_historical_paper": {
+          "optimistic_days": 24,
+          "most_likely_days": 43,
+          "pessimistic_days": 67
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 4,
+          "most_likely_days": 8,
+          "pessimistic_days": 12,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 43,
+        "p95_days": 73
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 1744 (1880-10-02): Высочайше утверждённое положение Комитета министров (межведомственный акт). Зафиксирован лаг распубликования Сенатом: 107 дн. (до 1881-01-17).",
+          "source_ref": "urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «land_expropriation» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "3056",
+      "year": 1900,
+      "title": "высочайше утвержденное положение военнаго совзтл",
+      "source_ref": "urn:pszri:pszri3:1900:3056#sha256:f774594fa3626969",
+      "source_url": "https://archive.org/details/polnoesobraniezakonovrossijskojimperiit15",
+      "publication_lag_days": 118,
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "epoch_1881_1901",
+      "monte_carlo_binding": {
+        "profile_id": "epoch_1881_1901",
+        "title_ru": "Эпоха 1881–1901 гг. (ранний ПСЗРИ-III)",
+        "sample_size_n": 103,
+        "pert_historical_paper": {
+          "optimistic_days": 25,
+          "most_likely_days": 48,
+          "pessimistic_days": 94
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 4,
+          "most_likely_days": 9,
+          "pessimistic_days": 17,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 48,
+        "p95_days": 128
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 3056 (1900-01-21): Акт верховного управления Российской империи (до 1917 г., Public Domain). Зафиксирован лаг распубликования Сенатом: 118 дн. (до 1900-05-19).",
+          "source_ref": "urn:pszri:pszri3:1900:3056#sha256:f774594fa3626969"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «epoch_1881_1901» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1900:3056#sha256:f774594fa3626969"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1900:3056#sha256:f774594fa3626969"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "26050",
+      "year": 1889,
+      "title": "высочайше утвержжденное положенте военнаго",
+      "source_ref": "urn:pszri:pszri3:1889:26050#sha256:503715f934c36d5d",
+      "source_url": "https://archive.org/details/polnoesobraniezakonovrossijskojimperiit54",
+      "publication_lag_days": "",
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "staffing",
+      "monte_carlo_binding": {
+        "profile_id": "staffing",
+        "title_ru": "Штаты, оклады и кадры",
+        "sample_size_n": 43,
+        "pert_historical_paper": {
+          "optimistic_days": 22,
+          "most_likely_days": 60,
+          "pessimistic_days": 124
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 4,
+          "most_likely_days": 11,
+          "pessimistic_days": 22,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 60,
+        "p95_days": 132
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 26050 (1889-04-03): Акт верховного управления Российской империи (до 1917 г., Public Domain).",
+          "source_ref": "urn:pszri:pszri3:1889:26050#sha256:503715f934c36d5d"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «staffing» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1889:26050#sha256:503715f934c36d5d"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1889:26050#sha256:503715f934c36d5d"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "26051",
+      "year": 1889,
+      "title": "высочайшек постановлен1е по великому княжеству финляндскому",
+      "source_ref": "urn:pszri:pszri3:1889:26051#sha256:cbdc4c165c92f795",
+      "source_url": "https://archive.org/details/polnoesobraniezakonovrossijskojimperiit54",
+      "publication_lag_days": "",
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "epoch_1881_1901",
+      "monte_carlo_binding": {
+        "profile_id": "epoch_1881_1901",
+        "title_ru": "Эпоха 1881–1901 гг. (ранний ПСЗРИ-III)",
+        "sample_size_n": 103,
+        "pert_historical_paper": {
+          "optimistic_days": 25,
+          "most_likely_days": 48,
+          "pessimistic_days": 94
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 4,
+          "most_likely_days": 9,
+          "pessimistic_days": 17,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 48,
+        "p95_days": 128
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 26051 (1889-05-01): Акт верховного управления Российской империи (до 1917 г., Public Domain).",
+          "source_ref": "urn:pszri:pszri3:1889:26051#sha256:cbdc4c165c92f795"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «epoch_1881_1901» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1889:26051#sha256:cbdc4c165c92f795"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1889:26051#sha256:cbdc4c165c92f795"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "6076",
+      "year": 1889,
+      "title": "высочаайше утвержденное мнънте государственнаго соов%та",
+      "source_ref": "urn:pszri:pszri3:1889:6076#sha256:00d2bdad55d3dafb",
+      "source_url": "https://archive.org/details/rossijazakonyipostanovlenijapolnoesobr4297",
+      "publication_lag_days": 84,
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "charter",
+      "monte_carlo_binding": {
+        "profile_id": "charter",
+        "title_ru": "Уставы, общества и концессии",
+        "sample_size_n": 22,
+        "pert_historical_paper": {
+          "optimistic_days": 48,
+          "most_likely_days": 65,
+          "pessimistic_days": 196
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 9,
+          "most_likely_days": 12,
+          "pessimistic_days": 35,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 65,
+        "p95_days": 214
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 6076 (1889-06-06): Именной Высочайший указ (прямое действие, подпись Императора). Зафиксирован лаг распубликования Сенатом: 84 дн. (до 1889-08-29).",
+          "source_ref": "urn:pszri:pszri3:1889:6076#sha256:00d2bdad55d3dafb"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «charter» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1889:6076#sha256:00d2bdad55d3dafb"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1889:6076#sha256:00d2bdad55d3dafb"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "25659",
+      "year": 1889,
+      "title": "высочаайше утверядеенныя изувненая и дополнения дъйствующлго устава «овщиства русскихъ тррубопрокатных заводовъ»",
+      "source_ref": "urn:pszri:pszri3:1889:25659#sha256:2216ab90bd9d4b3d",
+      "source_url": "https://archive.org/details/polnoesobraniezakonovrossijskojimperiit54",
+      "publication_lag_days": "",
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "charter",
+      "monte_carlo_binding": {
+        "profile_id": "charter",
+        "title_ru": "Уставы, общества и концессии",
+        "sample_size_n": 22,
+        "pert_historical_paper": {
+          "optimistic_days": 48,
+          "most_likely_days": 65,
+          "pessimistic_days": 196
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 9,
+          "most_likely_days": 12,
+          "pessimistic_days": 35,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 65,
+        "p95_days": 214
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 25659 (1889-01-09): Высочайше утверждённое положение Комитета министров (межведомственный акт).",
+          "source_ref": "urn:pszri:pszri3:1889:25659#sha256:2216ab90bd9d4b3d"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «charter» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1889:25659#sha256:2216ab90bd9d4b3d"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1889:25659#sha256:2216ab90bd9d4b3d"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "14150",
+      "year": 1897,
+      "title": "14150. мал 21. высочайше утвержденное положение совдиненнато прлисутствтл комитетл министровъ и департамента государстве",
+      "source_ref": "urn:pszri:pszri3:1897:14150#sha256:866fefc5f24a6175",
+      "source_url": "https://archive.org/details/polnoesobraniezakonovrossijskojimperiit60",
+      "publication_lag_days": 90,
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "tariffs",
+      "monte_carlo_binding": {
+        "profile_id": "tariffs",
+        "title_ru": "Тарифы, сборы и финансы",
+        "sample_size_n": 31,
+        "pert_historical_paper": {
+          "optimistic_days": 37,
+          "most_likely_days": 53,
+          "pessimistic_days": 91
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 7,
+          "most_likely_days": 9,
+          "pessimistic_days": 16,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 53,
+        "p95_days": 112
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 14150 (1897-05-21): Высочайше утверждённое положение Комитета министров (межведомственный акт). Зафиксирован лаг распубликования Сенатом: 90 дн. (до 1897-08-19).",
+          "source_ref": "urn:pszri:pszri3:1897:14150#sha256:866fefc5f24a6175"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «tariffs» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1897:14150#sha256:866fefc5f24a6175"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Исторический сюжет «прообраз ВСМ» (#341): почему категории «путь магистрального типа» и «предельная скорость экстренных поездов» до 1917 г. не выделились в отдельный сетевой класс?",
+          "source_ref": "urn:pszri:pszri3:1897:14150#sha256:866fefc5f24a6175"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "8040",
+      "year": 1892,
+      "title": "8040. еваря 10. высочлдишее повел ене, объявленное министромъ финлнсовъ (сов. узлк. 1898 г. января 19, ст. 40).—о дыотат",
+      "source_ref": "urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05",
+      "source_url": "https://archive.org/details/polnoesobraniezakonovrossijskojimperiit80",
+      "publication_lag_days": 2201,
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "charter",
+      "monte_carlo_binding": {
+        "profile_id": "charter",
+        "title_ru": "Уставы, общества и концессии",
+        "sample_size_n": 22,
+        "pert_historical_paper": {
+          "optimistic_days": 48,
+          "most_likely_days": 65,
+          "pessimistic_days": 196
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 9,
+          "most_likely_days": 12,
+          "pessimistic_days": 35,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 65,
+        "p95_days": 214
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 8040 (1892-01-10): Акт верховного управления Российской империи (до 1917 г., Public Domain). Зафиксирован лаг распубликования Сенатом: 2201 дн. (до 1898-01-19).",
+          "source_ref": "urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «charter» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "779",
+      "year": 1881,
+      "title": "779.—марта 30. высочаайшше утвержденное мнънте департамента государственной экономи государственнаго совъта ((обр. узлк.",
+      "source_ref": "urn:pszri:pszri3:1881:779#sha256:c5266d61f25c3e09",
+      "source_url": "https://archive.org/details/rossijazakonyipostanovlenijapolnoesobr2845",
+      "publication_lag_days": "",
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "charter",
+      "monte_carlo_binding": {
+        "profile_id": "charter",
+        "title_ru": "Уставы, общества и концессии",
+        "sample_size_n": 22,
+        "pert_historical_paper": {
+          "optimistic_days": 48,
+          "most_likely_days": 65,
+          "pessimistic_days": 196
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 9,
+          "most_likely_days": 12,
+          "pessimistic_days": 35,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 65,
+        "p95_days": 214
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 779 (1881-03-30): Акт верховного управления Российской империи (до 1917 г., Public Domain).",
+          "source_ref": "urn:pszri:pszri3:1881:779#sha256:c5266d61f25c3e09"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «charter» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1881:779#sha256:c5266d61f25c3e09"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1881:779#sha256:c5266d61f25c3e09"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "1007",
+      "year": 1881,
+      "title": "1007.— октября 19. высочайше утвержденное положене о военныхъ училищахъ. положеше военназо совтта, высочайше утвержденно",
+      "source_ref": "urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372",
+      "source_url": "https://archive.org/details/rossijazakonyipostanovlenijapolnoesobr2182",
+      "publication_lag_days": "",
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "staffing",
+      "monte_carlo_binding": {
+        "profile_id": "staffing",
+        "title_ru": "Штаты, оклады и кадры",
+        "sample_size_n": 43,
+        "pert_historical_paper": {
+          "optimistic_days": 22,
+          "most_likely_days": 60,
+          "pessimistic_days": 124
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 4,
+          "most_likely_days": 11,
+          "pessimistic_days": 22,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 60,
+        "p95_days": 132
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 1007 (1881-10-19): Акт верховного управления Российской империи (до 1917 г., Public Domain).",
+          "source_ref": "urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «staffing» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "1218",
+      "year": 1881,
+      "title": "1218. — декабря 24. сенатскти. — о дозволен и министерству вну`треинихь 91ъ.15 давать разръшешл на припехатываше в% газе",
+      "source_ref": "urn:pszri:pszri3:1881:1218#sha256:72cc2b259a1ca236",
+      "source_url": "https://archive.org/details/rossijazakonyipostanovlenijapolnoesobr51",
+      "publication_lag_days": "",
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "epoch_1881_1901",
+      "monte_carlo_binding": {
+        "profile_id": "epoch_1881_1901",
+        "title_ru": "Эпоха 1881–1901 гг. (ранний ПСЗРИ-III)",
+        "sample_size_n": 103,
+        "pert_historical_paper": {
+          "optimistic_days": 25,
+          "most_likely_days": 48,
+          "pessimistic_days": 94
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 4,
+          "most_likely_days": 9,
+          "pessimistic_days": 17,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 48,
+        "p95_days": 128
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 1218 (1881-12-24): Сенатский указ / распубликование через Правительствующий Сенат.",
+          "source_ref": "urn:pszri:pszri3:1881:1218#sha256:72cc2b259a1ca236"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «epoch_1881_1901» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1881:1218#sha256:72cc2b259a1ca236"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1881:1218#sha256:72cc2b259a1ca236"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "1530",
+      "year": 1881,
+      "title": "1530. октября 31. г | высочайше утвержденпый штатъ перваго кадетскаго корпуса. директоръ изъ гспералорл, лованье п›чишу ",
+      "source_ref": "urn:pszri:pszri3:1881:1530#sha256:91499b9f529ac0d9",
+      "source_url": "https://archive.org/details/rossijazakonyipostanovlenijapolnoesobr51",
+      "publication_lag_days": "",
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "staffing",
+      "monte_carlo_binding": {
+        "profile_id": "staffing",
+        "title_ru": "Штаты, оклады и кадры",
+        "sample_size_n": 43,
+        "pert_historical_paper": {
+          "optimistic_days": 22,
+          "most_likely_days": 60,
+          "pessimistic_days": 124
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 4,
+          "most_likely_days": 11,
+          "pessimistic_days": 22,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 60,
+        "p95_days": 132
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 1530 (1881-10-31): Акт верховного управления Российской империи (до 1917 г., Public Domain).",
+          "source_ref": "urn:pszri:pszri3:1881:1530#sha256:91499b9f529ac0d9"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «staffing» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1881:1530#sha256:91499b9f529ac0d9"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1881:1530#sha256:91499b9f529ac0d9"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "2090",
+      "year": 1881,
+      "title": "2090. — мал 3. высочайше утвержденное мнън:е департамента государственной экопомти государственнаго совътл (собр. узлк. ",
+      "source_ref": "urn:pszri:pszri3:1881:2090#sha256:8e641d0462427ed3",
+      "source_url": "https://archive.org/details/rossijazakonyipostanovlenijapolnoesobr6036",
+      "publication_lag_days": 1133,
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "staffing",
+      "monte_carlo_binding": {
+        "profile_id": "staffing",
+        "title_ru": "Штаты, оклады и кадры",
+        "sample_size_n": 43,
+        "pert_historical_paper": {
+          "optimistic_days": 22,
+          "most_likely_days": 60,
+          "pessimistic_days": 124
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 4,
+          "most_likely_days": 11,
+          "pessimistic_days": 22,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 60,
+        "p95_days": 132
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 2090 (1881-05-03): Акт верховного управления Российской империи (до 1917 г., Public Domain). Зафиксирован лаг распубликования Сенатом: 1133 дн. (до 1884-06-09).",
+          "source_ref": "urn:pszri:pszri3:1881:2090#sha256:8e641d0462427ed3"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «staffing» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1881:2090#sha256:8e641d0462427ed3"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1881:2090#sha256:8e641d0462427ed3"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "4007",
+      "year": 1881,
+      "title": "4007.— октября 17. высочайшеътвержденное положенте — 06% облзательс7пвал%, заклюхаемылб с%5 торговз между казною шхастны",
+      "source_ref": "urn:pszri:pszri3:1881:4007#sha256:55d425c095eafd3f",
+      "source_url": "https://archive.org/details/rossijazakonyipostanovlenijapolnoesobr51",
+      "publication_lag_days": "",
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "epoch_1881_1901",
+      "monte_carlo_binding": {
+        "profile_id": "epoch_1881_1901",
+        "title_ru": "Эпоха 1881–1901 гг. (ранний ПСЗРИ-III)",
+        "sample_size_n": 103,
+        "pert_historical_paper": {
+          "optimistic_days": 25,
+          "most_likely_days": 48,
+          "pessimistic_days": 94
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 4,
+          "most_likely_days": 9,
+          "pessimistic_days": 17,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 48,
+        "p95_days": 128
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 4007 (1881-10-17): Сенатский указ / распубликование через Правительствующий Сенат.",
+          "source_ref": "urn:pszri:pszri3:1881:4007#sha256:55d425c095eafd3f"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «epoch_1881_1901» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1881:4007#sha256:55d425c095eafd3f"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1881:4007#sha256:55d425c095eafd3f"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "4058",
+      "year": 1881,
+      "title": "4058. — октября 27. именный, данный сенату. о льготт, дарованной жителям% трех новоросайскиа гу’бершй. жители городовь т",
+      "source_ref": "urn:pszri:pszri3:1881:4058#sha256:92f9ac82d78a502a",
+      "source_url": "https://archive.org/details/rossijazakonyipostanovlenijapolnoesobr51",
+      "publication_lag_days": "",
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "staffing",
+      "monte_carlo_binding": {
+        "profile_id": "staffing",
+        "title_ru": "Штаты, оклады и кадры",
+        "sample_size_n": 43,
+        "pert_historical_paper": {
+          "optimistic_days": 22,
+          "most_likely_days": 60,
+          "pessimistic_days": 124
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 4,
+          "most_likely_days": 11,
+          "pessimistic_days": 22,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 60,
+        "p95_days": 132
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 4058 (1881-10-27): Сенатский указ / распубликование через Правительствующий Сенат.",
+          "source_ref": "urn:pszri:pszri3:1881:4058#sha256:92f9ac82d78a502a"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «staffing» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1881:4058#sha256:92f9ac82d78a502a"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1881:4058#sha256:92f9ac82d78a502a"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "4223",
+      "year": 1881,
+      "title": "4223.— декабря 27. высочаайше утвержденное положенее комитета министровъ. — о мъразхв, кал пужно припять вв закавказском",
+      "source_ref": "urn:pszri:pszri3:1881:4223#sha256:6f9c445ae3b4e769",
+      "source_url": "https://archive.org/details/rossijazakonyipostanovlenijapolnoesobr51",
+      "publication_lag_days": "",
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "epoch_1881_1901",
+      "monte_carlo_binding": {
+        "profile_id": "epoch_1881_1901",
+        "title_ru": "Эпоха 1881–1901 гг. (ранний ПСЗРИ-III)",
+        "sample_size_n": 103,
+        "pert_historical_paper": {
+          "optimistic_days": 25,
+          "most_likely_days": 48,
+          "pessimistic_days": 94
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 4,
+          "most_likely_days": 9,
+          "pessimistic_days": 17,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 48,
+        "p95_days": 128
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 4223 (1881-12-27): Высочайше утверждённое положение Комитета министров (межведомственный акт).",
+          "source_ref": "urn:pszri:pszri3:1881:4223#sha256:6f9c445ae3b4e769"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «epoch_1881_1901» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1881:4223#sha256:6f9c445ae3b4e769"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1881:4223#sha256:6f9c445ae3b4e769"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "4616",
+      "year": 1881,
+      "title": "4616. — гоия 2. положенае комитета минивыссооччайше утвержадепное стровъ. — о пересслеши 12% семейство черниговскил6 кол",
+      "source_ref": "urn:pszri:pszri3:1881:4616#sha256:5bd5f9ec0a3e645a",
+      "source_url": "https://archive.org/details/rossijazakonyipostanovlenijapolnoesobr44",
+      "publication_lag_days": "",
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "staffing",
+      "monte_carlo_binding": {
+        "profile_id": "staffing",
+        "title_ru": "Штаты, оклады и кадры",
+        "sample_size_n": 43,
+        "pert_historical_paper": {
+          "optimistic_days": 22,
+          "most_likely_days": 60,
+          "pessimistic_days": 124
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 4,
+          "most_likely_days": 11,
+          "pessimistic_days": 22,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 60,
+        "p95_days": 132
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 4616 (1881-06-02): Акт верховного управления Российской империи (до 1917 г., Public Domain).",
+          "source_ref": "urn:pszri:pszri3:1881:4616#sha256:5bd5f9ec0a3e645a"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «staffing» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1881:4616#sha256:5bd5f9ec0a3e645a"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1881:4616#sha256:5bd5f9ec0a3e645a"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
+      "pszri_number": "9100",
+      "year": 1881,
+      "title": "высочайшее повенте, объявленное упрраввлявшимъ министврствомъ юстиции",
+      "source_ref": "urn:pszri:pszri3:1881:9100#sha256:3bf30b082510bf27",
+      "source_url": "https://archive.org/details/rossijazakonyipostanovlenijapolnoesobr6036",
+      "publication_lag_days": 1116,
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "charter",
+      "monte_carlo_binding": {
+        "profile_id": "charter",
+        "title_ru": "Уставы, общества и концессии",
+        "sample_size_n": 22,
+        "pert_historical_paper": {
+          "optimistic_days": 48,
+          "most_likely_days": 65,
+          "pessimistic_days": 196
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 9,
+          "most_likely_days": 12,
+          "pessimistic_days": 35,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 65,
+        "p95_days": 214
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 9100 (1881-08-19): Акт верховного управления Российской империи (до 1917 г., Public Domain). Зафиксирован лаг распубликования Сенатом: 1116 дн. (до 1884-09-08).",
+          "source_ref": "urn:pszri:pszri3:1881:9100#sha256:3bf30b082510bf27"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «charter» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1881:9100#sha256:3bf30b082510bf27"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1881:9100#sha256:3bf30b082510bf27"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    }
+  ]
+}

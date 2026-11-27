@@ -7,9 +7,9 @@ defmodule FrontierDoc.Web.IdempotencyPlugTest do
 
   defmodule DummyRouter do
     use Plug.Router
-    plug IdempotencyPlug, ttl_sec: 60
-    plug :match
-    plug :dispatch
+    plug(IdempotencyPlug, ttl_sec: 60)
+    plug(:match)
+    plug(:dispatch)
 
     post "/api/dispatch" do
       count = Agent.get_and_update(:idemp_test_counter, fn n -> {n + 1, n + 1} end)
@@ -19,6 +19,7 @@ defmodule FrontierDoc.Web.IdempotencyPlugTest do
 
   setup do
     IdempotencyPlug.clear_cache()
+
     start_supervised!(%{
       id: :idemp_test_counter,
       start: {Agent, :start_link, [fn -> 0 end, [name: :idemp_test_counter]]}

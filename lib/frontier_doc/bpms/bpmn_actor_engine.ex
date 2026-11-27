@@ -15,6 +15,7 @@ defmodule FrontierDoc.BPMS.BpmnActorEngine do
     case :ets.whereis(@heatmap_table) do
       :undefined ->
         :ets.new(@heatmap_table, [:named_table, :public, :set, {:read_concurrency, true}, {:write_concurrency, true}])
+
       _tid ->
         @heatmap_table
     end

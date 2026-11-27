@@ -24,12 +24,12 @@ defmodule FrontierDoc.ProcessGraph do
   @default_decay_factor 0.85
 
   @nav_02_02_allowlist MapSet.new([
-    "AGENT_RECOMMENDATION_DRAFTED",
-    "DECISION_RECORD_TECHNICAL",
-    "PRE_MEETING_SUMMARY",
-    "ARCHIVE_INDEX_EXPORT",
-    "RISK_FORECAST_DIGEST"
-  ])
+                         "AGENT_RECOMMENDATION_DRAFTED",
+                         "DECISION_RECORD_TECHNICAL",
+                         "PRE_MEETING_SUMMARY",
+                         "ARCHIVE_INDEX_EXPORT",
+                         "RISK_FORECAST_DIGEST"
+                       ])
 
   @valid_document_kinds ["ORDER", "LETTER", "NORMATIVE"]
   @valid_recipient_kinds ["human_owner", "agent"]
@@ -103,7 +103,7 @@ defmodule FrontierDoc.ProcessGraph do
         {:error, :INVALID_POLICY_FRONTIER3_ISOLATION}
 
       get_in(idk, ["ORDER", "agent_addressable"]) != true or
-          get_in(idk, ["LETTER", "agent_addressable"]) != false or
+        get_in(idk, ["LETTER", "agent_addressable"]) != false or
           get_in(idk, ["NORMATIVE", "agent_addressable"]) != false ->
         {:error, :INVALID_POLICY_INITIATIVE_KINDS}
 
@@ -195,7 +195,8 @@ defmodule FrontierDoc.ProcessGraph do
          {:ok, target} <- fetch_vertex(graph, target_id),
          {:ok, source} <- fetch_vertex(graph, source_id) do
       merged_aliases =
-        (target.aliases ++ source.aliases ++ [%{name: source.canonical_name, source: "merge:" <> source_id, observed_at: recorded_at}])
+        (target.aliases ++
+           source.aliases ++ [%{name: source.canonical_name, source: "merge:" <> source_id, observed_at: recorded_at}])
         |> Enum.uniq_by(&{&1.name, &1.source})
 
       updated_target = %{
@@ -515,8 +516,7 @@ defmodule FrontierDoc.ProcessGraph do
         p50_gain_days: Float.round(baseline_p50 - recombined_p50, 2),
         p95_gain_days: Float.round(baseline_p95 - recombined_p95, 2)
       },
-      unknown_requires_human_review:
-        edges |> Enum.filter(&(&1.basis_kind == "UNKNOWN")) |> Enum.map(& &1.edge_id)
+      unknown_requires_human_review: edges |> Enum.filter(&(&1.basis_kind == "UNKNOWN")) |> Enum.map(& &1.edge_id)
     }
   end
 
@@ -562,8 +562,10 @@ defmodule FrontierDoc.ProcessGraph do
            ttl_expiration_status: "EXPIRED",
            temporary_folder: folder_for_document_kind(doc_kind),
            agent_policy: %{
-             allow_approval: truthy(Map.get(agent_policy, :allow_approval, Map.get(agent_policy, "allow_approval", false))),
-             allow_execution: truthy(Map.get(agent_policy, :allow_execution, Map.get(agent_policy, "allow_execution", false))),
+             allow_approval:
+               truthy(Map.get(agent_policy, :allow_approval, Map.get(agent_policy, "allow_approval", false))),
+             allow_execution:
+               truthy(Map.get(agent_policy, :allow_execution, Map.get(agent_policy, "allow_execution", false))),
              instructions_nl: Map.get(agent_policy, :instructions_nl, Map.get(agent_policy, "instructions_nl", "")),
              lifecycle_nl: Map.get(agent_policy, :lifecycle_nl, Map.get(agent_policy, "lifecycle_nl", "")),
              process_refs: Map.get(agent_policy, :process_refs, Map.get(agent_policy, "process_refs", []))
@@ -791,7 +793,19 @@ defmodule FrontierDoc.ProcessGraph do
 
       root_v ->
         initial_node = %{process_id: root_id, canonical_name: root_v.canonical_name, depth: 0, confidence: 1.0}
-        do_bfs(graph, all_edges, [{root_id, 0}], MapSet.new([root_id]), [initial_node], [], [], [], depth_limit, max_nodes)
+
+        do_bfs(
+          graph,
+          all_edges,
+          [{root_id, 0}],
+          MapSet.new([root_id]),
+          [initial_node],
+          [],
+          [],
+          [],
+          depth_limit,
+          max_nodes
+        )
     end
   end
 
@@ -828,6 +842,7 @@ defmodule FrontierDoc.ProcessGraph do
 
             true ->
               v = Map.get(graph.vertices, target, %{canonical_name: target})
+
               node_entry = %{
                 process_id: target,
                 canonical_name: v.canonical_name,
@@ -857,6 +872,7 @@ defmodule FrontierDoc.ProcessGraph do
   defp validate_basis_kind(_), do: {:error, :PR_F05, :INVALID_DARE_BASIS}
 
   defp validate_action_template(nil), do: :ok
+
   defp validate_action_template(tpl) do
     case verify_allowlist_template(tpl) do
       {:ok, _} -> :ok

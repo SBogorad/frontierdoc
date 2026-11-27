@@ -15,9 +15,30 @@ defmodule FrontierDoc.Easd.EdmsUxRedlineHierarchyEngine do
     redline_diff_inspected: true,
     unacknowledged_smart_deltas: 0,
     smart_chips: [
-      %{code: "SMART-NODE90100-805", label: "Норматив простоя Узел Северный-Синтез 90100 ОЦ-2", old_val: "92,0 ч", new_val: "80,5 ч", json_val: 80.5, status: "SYNCHRONIZED"},
-      %{code: "SMART-MCHD-LIMIT", label: "Лимит полномочий по МЧД 003 ЦПРР", old_val: "250 000 ₽", new_val: "300 000 ₽", json_val: 300_000, status: "SYNCHRONIZED"},
-      %{code: "SMART-BRIEFING-ACK", label: "Окно синхронизации инструктажа ISO-45001", old_val: "96 ч", new_val: "72 ч", json_val: 72, status: "SYNCHRONIZED"}
+      %{
+        code: "SMART-NODE90100-805",
+        label: "Норматив простоя Узел Северный-Синтез 90100 ОЦ-2",
+        old_val: "92,0 ч",
+        new_val: "80,5 ч",
+        json_val: 80.5,
+        status: "SYNCHRONIZED"
+      },
+      %{
+        code: "SMART-MCHD-LIMIT",
+        label: "Лимит полномочий по МЧД 003 ЦПРР",
+        old_val: "250 000 ₽",
+        new_val: "300 000 ₽",
+        json_val: 300_000,
+        status: "SYNCHRONIZED"
+      },
+      %{
+        code: "SMART-BRIEFING-ACK",
+        label: "Окно синхронизации инструктажа ISO-45001",
+        old_val: "96 ч",
+        new_val: "72 ч",
+        json_val: 72,
+        status: "SYNCHRONIZED"
+      }
     ]
   }
 

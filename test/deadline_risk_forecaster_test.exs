@@ -91,6 +91,7 @@ defmodule FrontierDoc.DeadlineRiskForecasterTest do
     tasks = [
       %{id: "T-1", assignee: "a", remaining_work_days: 5, remaining_calendar_days: 5, task_load_bp: 1200}
     ]
+
     loads = %{"a" => 8000, "b" => 4000}
 
     r1 = DeadlineRiskForecaster.forecast(tasks, loads, trials: 150, seed: 123_456)

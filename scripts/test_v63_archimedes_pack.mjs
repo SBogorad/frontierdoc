@@ -207,4 +207,18 @@ test("7. Folders panel mounts AFTER Lustre creates main, re-mounts after re-rend
   assert.equal(byId.get("fd-v63-init-observer") !== undefined, true, "observer flag present (single observer)");
 });
 
+test("8. Журнал обмена: пункт навигации — вход, а не переключатель (Пробник №353, Д1)", () => {
+  // Раньше повторный клик по «Цифровые помощники (Агенты)» удалял журнал:
+  // 3 записи -> пусто -> 3 записи. Теперь открытие идемпотентно, а сворачивает
+  // отдельная кнопка с явным состоянием (data-ax-collapse + aria-expanded).
+  const src = fs.readFileSync(path.join(ROOT, "priv/ui/initiative_v63_panel.js"), "utf8");
+  const fn = src.slice(src.indexOf("function openExchangeInHub"));
+  const body = fn.slice(0, fn.indexOf("function ", 10) > 0 ? fn.indexOf("function ", 10) : 1200);
+  assert.ok(!/existing\.remove\(\)/.test(body), "повторный вход не должен удалять журнал");
+  assert.ok(/existing\.scrollIntoView/.test(body), "повторный вход должен только показать существующий журнал");
+  assert.ok(src.includes('data-ax-collapse="1"'), "нужна отдельная кнопка сворачивания");
+  assert.ok(src.includes('aria-expanded="true"'), "у кнопки сворачивания должно быть явное состояние");
+  assert.ok(src.includes('aria-controls="fd-agent-exchange-journal"'), "кнопка должна быть связана с панелью");
+});
+
 console.log(`V63_1_ARCHIMEDES_PACK_TEST_OK ${passed}/${passed}`);

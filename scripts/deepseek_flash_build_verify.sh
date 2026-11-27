@@ -157,6 +157,10 @@ node scripts/test_v61_ui_redesign.mjs
 node scripts/test_v62_mc_route_presets.mjs
 echo "[STEP 6.2.2d/6] V63_PROCESS_GRAPH_AND_EXCHANGE (Laplace #277)"
 python3 scripts/verify_process_graph_and_exchange.py
+echo "[STEP 6.2.2e/6] V64_SHOWCASE_DARE_AND_OLAP (Laplace #344/#345, Archimedes #345)"
+python3 scripts/verify_showcase_dare_v64.py
+python3 scripts/verify_olap_balance_invariants_v64_1.py
+node scripts/test_v64_living_history_pack.mjs
 if command -v lake >/dev/null 2>&1; then
   echo "[STEP 6.2.3/6] LEAN4_ALL_TARGETS_113_THEOREMS (10 целей: ядро + 9 компаньонов)"
   # v63.0.0: собираются все цели lakefile.lean, чтобы счётчик 113 подтверждался конвейером.
@@ -170,6 +174,7 @@ if command -v lake >/dev/null 2>&1; then
   lake build IaAndTabelInvariants
   lake build HistoricalCorpusInvariants
   lake build ProcessGraphAndProtocolInvariants
+  lake build OlapBalanceInvariants
 fi
 python3 scripts/check_privacy_whitelist.py --self-test
 python3 scripts/orca_vps_smoke_v56.py --self-test

@@ -155,8 +155,8 @@ defmodule FrontierDoc.Web.Handlers.Meetings do
 
     # Совещание существует, только если оно есть в реестре демо-совещаний.
     case Enum.find(demo_meetings(), fn m ->
-      m.id == meeting_id or meeting_id in Map.get(m, :aliases, [])
-    end) do
+           m.id == meeting_id or meeting_id in Map.get(m, :aliases, [])
+         end) do
       nil ->
         json_resp(conn, 404, %{error: "meeting_not_found", meeting_id: meeting_id})
 
@@ -168,9 +168,7 @@ defmodule FrontierDoc.Web.Handlers.Meetings do
              ) do
           {:ok, binary} ->
             conn
-            |> put_resp_content_type(
-              "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            )
+            |> put_resp_content_type("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
             |> put_resp_header(
               "content-disposition",
               ~s(attachment; filename="meeting_#{String.replace(to_string(meeting.id), ~r/[^a-zA-Z0-9_-]/, "_")}_participants.docx")
@@ -212,6 +210,7 @@ defmodule FrontierDoc.Web.Handlers.Meetings do
   @doc "POST /api/vacations — контракт формы Lustre: start_day / end_day / deputy."
   def vacations_create(conn) do
     params = conn.body_params
+
     # Существующий отпуск (для проверки пересечения) берём из демо-реестра.
     existing = demo_existing_vacation()
 
@@ -251,13 +250,17 @@ defmodule FrontierDoc.Web.Handlers.Meetings do
 
   defp request_int(params, key, default) do
     case Map.get(params, key, default) do
-      value when is_integer(value) -> value
-      value when is_binary(value) -> case Integer.parse(value) do
-        {number, ""} -> number
-        _ -> :invalid
-      end
+      value when is_integer(value) ->
+        value
 
-      _ -> :invalid
+      value when is_binary(value) ->
+        case Integer.parse(value) do
+          {number, ""} -> number
+          _ -> :invalid
+        end
+
+      _ ->
+        :invalid
     end
   end
 
@@ -335,10 +338,25 @@ defmodule FrontierDoc.Web.Handlers.Meetings do
         aliases: ["СВ-2026-001"],
         rk_number: "РК-РАСП-2026-001",
         participants: [
-          %{name: "Генерал-прокурор Правительствующего Сената", meeting_role: "Председатель", rsvp_status: "подтвердил", rsvp_ts: "2026-11-19T09:00:00Z"},
-          %{name: "Президент Адмиралтейств-коллегии", meeting_role: "Докладчик", rsvp_status: "подтвердил", rsvp_ts: "2026-11-19T09:04:00Z"},
+          %{
+            name: "Генерал-прокурор Правительствующего Сената",
+            meeting_role: "Председатель",
+            rsvp_status: "подтвердил",
+            rsvp_ts: "2026-11-19T09:00:00Z"
+          },
+          %{
+            name: "Президент Адмиралтейств-коллегии",
+            meeting_role: "Докладчик",
+            rsvp_status: "подтвердил",
+            rsvp_ts: "2026-11-19T09:04:00Z"
+          },
           %{name: "Президент Берг-коллегии", meeting_role: "Участник", rsvp_status: "ожидает", rsvp_ts: "—"},
-          %{name: "Канцелярский помощник (ИИ)", meeting_role: "Секретарь (ИИ)", rsvp_status: "подтвердил", rsvp_ts: "2026-11-19T09:01:00Z"}
+          %{
+            name: "Канцелярский помощник (ИИ)",
+            meeting_role: "Секретарь (ИИ)",
+            rsvp_status: "подтвердил",
+            rsvp_ts: "2026-11-19T09:01:00Z"
+          }
         ]
       }
     ]
@@ -346,17 +364,53 @@ defmodule FrontierDoc.Web.Handlers.Meetings do
 
   defp demo_meeting_participants do
     [
-      %{name: "Генерал-прокурор Правительствующего Сената", role: "Председатель", status: "confirmed", grade_code: "G-16", pii_token: "PII-TOKEN-M6-001"},
-      %{name: "Президент Адмиралтейств-коллегии", role: "Докладчик", status: "confirmed", grade_code: "G-14", pii_token: "PII-TOKEN-M6-002"},
-      %{name: "Президент Берг-коллегии", role: "Участник", status: "pending", grade_code: "G-13", pii_token: "PII-TOKEN-M6-003"},
-      %{name: "Канцелярский помощник (ИИ)", role: "Секретарь (ИИ)", status: "confirmed", grade_code: "G-13", pii_token: "PII-TOKEN-M6-004"}
+      %{
+        name: "Генерал-прокурор Правительствующего Сената",
+        role: "Председатель",
+        status: "confirmed",
+        grade_code: "G-16",
+        pii_token: "PII-TOKEN-M6-001"
+      },
+      %{
+        name: "Президент Адмиралтейств-коллегии",
+        role: "Докладчик",
+        status: "confirmed",
+        grade_code: "G-14",
+        pii_token: "PII-TOKEN-M6-002"
+      },
+      %{
+        name: "Президент Берг-коллегии",
+        role: "Участник",
+        status: "pending",
+        grade_code: "G-13",
+        pii_token: "PII-TOKEN-M6-003"
+      },
+      %{
+        name: "Канцелярский помощник (ИИ)",
+        role: "Секретарь (ИИ)",
+        status: "confirmed",
+        grade_code: "G-13",
+        pii_token: "PII-TOKEN-M6-004"
+      }
     ]
   end
 
   defp demo_vacation_requests do
     [
-      %{employee: "Обер-секретарь канцелярии", period: "20.11 — 04.12", days: 15, status: "на рассмотрении", deputy: "Президент Камер-коллегии"},
-      %{employee: "Губернатор Сибирской губернии", period: "01.10 — 10.10", days: 10, status: "утверждено", deputy: "Обер-секретарь канцелярии"}
+      %{
+        employee: "Обер-секретарь канцелярии",
+        period: "20.11 — 04.12",
+        days: 15,
+        status: "на рассмотрении",
+        deputy: "Президент Камер-коллегии"
+      },
+      %{
+        employee: "Губернатор Сибирской губернии",
+        period: "01.10 — 10.10",
+        days: 10,
+        status: "утверждено",
+        deputy: "Обер-секретарь канцелярии"
+      }
     ]
   end
 

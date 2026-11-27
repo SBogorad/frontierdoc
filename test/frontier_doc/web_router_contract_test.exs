@@ -84,7 +84,7 @@ defmodule FrontierDoc.Web.RouterContractTest do
     {"get", "/api/v1/dogfooding/events/stream"},
     {"get", "/api/v1/webrtc/rooms/:room_id/events"},
     {"post", "/api/v1/webrtc/rooms/:room_id/sdp/offer"},
-    {"post", "/api/v1/webrtc/rooms/:room_id/sdp/answer"},
+    {"post", "/api/v1/webrtc/rooms/:room_id/sdp/answer"}
   ]
 
   # Эталон сгенерирован из 2c9406f той же нормализацией, что и plug_names/1.
@@ -96,7 +96,7 @@ defmodule FrontierDoc.Web.RouterContractTest do
     ":authenticate_api",
     "FrontierDoc.Web.IdempotencyPlug",
     ":match",
-    ":dispatch",
+    ":dispatch"
   ]
 
   defp source, do: File.read!(@router)
@@ -109,7 +109,11 @@ defmodule FrontierDoc.Web.RouterContractTest do
     |> Enum.map(&String.trim/1)
     |> Enum.filter(&String.starts_with?(&1, "plug"))
     |> Enum.map(fn l ->
-      l |> String.replace_prefix("plug(", "") |> String.replace_prefix("plug", "") |> String.replace(~r/[),].*$/, "") |> String.trim()
+      l
+      |> String.replace_prefix("plug(", "")
+      |> String.replace_prefix("plug", "")
+      |> String.replace(~r/[),].*$/, "")
+      |> String.trim()
     end)
   end
 
@@ -125,7 +129,7 @@ defmodule FrontierDoc.Web.RouterContractTest do
     assert Enum.filter(@contract, &(&1 in now)) == @contract, "порядок маршрутов изменился"
   end
 
-  test "новые маршруты не появились (разрезка структурная)", %{ } do
+  test "новые маршруты не появились (разрезка структурная)", %{} do
     now = routes(source())
     extra = now -- @contract
     assert extra == [], "появились маршруты вне контракта: #{inspect(extra)}"
