@@ -10,9 +10,9 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   - **Каскадный отзыв (`revoke_document/4`)**: отзыв родительского акта автоматически переводит зависимые дочерние документы в статус `:suspended_by_parent`.
   """
   use GenServer
+  alias FrontierDoc.AuditChain.Order
   alias FrontierDoc.Pipeline.FrontierGate
   alias FrontierDoc.Storage.StorageEngine
-  alias FrontierDoc.AuditChain.Order
 
   @genesis_hash "0000000000000000000000000000000000000000000000000000000000000000"
   @ets_table :frontier_doc_registry
@@ -24,7 +24,10 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   def start_link(opts \\ []) do
     name = Keyword.get(opts, :name, __MODULE__)
     init_opts = Keyword.put(opts, :registered_name, name)
-    if name, do: GenServer.start_link(__MODULE__, init_opts, name: name), else: GenServer.start_link(__MODULE__, init_opts)
+
+    if name,
+      do: GenServer.start_link(__MODULE__, init_opts, name: name),
+      else: GenServer.start_link(__MODULE__, init_opts)
   end
 
   @call_timeout_ms 15_000
@@ -32,11 +35,19 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   def sign_and_broadcast(server \\ __MODULE__, mandate, doc, target_units, expected_fp \\ nil) do
     # v60.0.0: 2-фазная развязка — SQL-запись Adapter.persist выполняется в процессе
     # HTTP-воркера (параллельно по пулу БД), не блокируя одиночный GenServer DocumentActor.
-    case GenServer.call(server, {:prepare_sign_and_broadcast, mandate, doc, target_units, expected_fp}, @call_timeout_ms) do
+    case GenServer.call(
+           server,
+           {:prepare_sign_and_broadcast, mandate, doc, target_units, expected_fp},
+           @call_timeout_ms
+         ) do
       {:prepared, :ok, record, audit_details} ->
         case FrontierDoc.Storage.Adapter.persist(record.doc_id, record) do
           :ok ->
-            GenServer.call(server, {:commit_sign_and_broadcast, :ok, record, mandate.signer_name, audit_details}, @call_timeout_ms)
+            GenServer.call(
+              server,
+              {:commit_sign_and_broadcast, :ok, record, mandate.signer_name, audit_details},
+              @call_timeout_ms
+            )
 
           {:error, reason} ->
             {:error, reason}
@@ -44,7 +55,12 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
 
       {:prepared, :quarantine, quarantined_record, audit_details} ->
         _ = FrontierDoc.Storage.Adapter.persist(quarantined_record.doc_id, quarantined_record)
-        GenServer.call(server, {:commit_sign_and_broadcast, :quarantine, quarantined_record, mandate.signer_name, audit_details}, @call_timeout_ms)
+
+        GenServer.call(
+          server,
+          {:commit_sign_and_broadcast, :quarantine, quarantined_record, mandate.signer_name, audit_details},
+          @call_timeout_ms
+        )
 
       other ->
         other
@@ -52,11 +68,19 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   end
 
   def acknowledge_receipt(server \\ __MODULE__, doc_id, unit_code, official_name, decision, comment) do
-    case GenServer.call(server, {:prepare_acknowledge, doc_id, unit_code, official_name, decision, comment}, @call_timeout_ms) do
+    case GenServer.call(
+           server,
+           {:prepare_acknowledge, doc_id, unit_code, official_name, decision, comment},
+           @call_timeout_ms
+         ) do
       {:prepared_ack, updated_record, audit_details} ->
         case FrontierDoc.Storage.Adapter.persist(updated_record.doc_id, updated_record) do
           :ok ->
-            GenServer.call(server, {:commit_acknowledge, updated_record, official_name, audit_details}, @call_timeout_ms)
+            GenServer.call(
+              server,
+              {:commit_acknowledge, updated_record, official_name, audit_details},
+              @call_timeout_ms
+            )
 
           {:error, reason} ->
             {:error, reason}
@@ -139,10 +163,67 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
     end
   end
 
+  @doc """
+  Снимок цепи для вне-акторной верификации (№338): O(1) по размеру цепи.
+
+  Актор отдаёт только `{seq, last_hash, wal_path, ram_log}` — без свёрки.
+  Вычисление делает `AuditChain.Verifier.verify/1` в отдельном Task.
+  """
+  def audit_chain_snapshot(server \\ __MODULE__) do
+    GenServer.call(server, :audit_chain_snapshot)
+  end
+
+  @doc """
+  Верификация цепи **вне актора** — для HTTP/эндпоинтов (№338).
+
+  При попадании в ETS-кэш возвращается мгновенно; при miss снимается снимок
+  актора и свёрка идёт в `Task.Supervisor` под `FrontierDoc.LlmTaskSupervisor`.
+  HTTP-воркер ждёт Task, но GenServer продолжает принимать подписи — именно
+  это убирает 158–684 мс блокировки документооборота, измеренные в №338.
+  """
+  def verify_audit_chain_async(server \\ __MODULE__) do
+    {status, len, _legacy} = verify_audit_chain_detailed(server)
+    {status, len}
+  end
+
+  @doc "Вне-акторная верификация с числом непроверяемых legacy-записей (№342 раздел 2)."
+  def verify_audit_chain_detailed(server \\ __MODULE__) do
+    if server == __MODULE__ and :ets.whereis(@meta_ets_table) != :undefined do
+      case :ets.lookup(@meta_ets_table, :audit_chain_status) do
+        [{:audit_chain_status, {status, len, legacy}}] -> {status, len, legacy}
+        [{:audit_chain_status, {status, len}}] -> {status, len, 0}
+        [] -> verify_in_task(server)
+      end
+    else
+      verify_in_task(server)
+    end
+  end
+
+  defp verify_in_task(server) do
+    snapshot = audit_chain_snapshot(server)
+
+    task =
+      Task.Supervisor.async_nolink(FrontierDoc.LlmTaskSupervisor, FrontierDoc.AuditChain.Verifier, :verify, [snapshot])
+
+    result =
+      try do
+        Task.await(task, 30_000)
+      catch
+        :exit, _ -> {:corrupted, 0, 0}
+      end
+
+    if server == __MODULE__ and :ets.whereis(@meta_ets_table) != :undefined do
+      :ets.insert(@meta_ets_table, {:audit_chain_status, result})
+    end
+
+    result
+  end
+
   def verify_audit_chain(server \\ __MODULE__) do
     if server == __MODULE__ and :ets.whereis(@meta_ets_table) != :undefined do
       case :ets.lookup(@meta_ets_table, :audit_chain_status) do
-        [{:audit_chain_status, result}] -> result
+        [{:audit_chain_status, {status, len, _legacy}}] -> {status, len}
+        [{:audit_chain_status, {status, len}}] -> {status, len}
         [] -> GenServer.call(server, :verify_audit_chain)
       end
     else
@@ -173,9 +254,12 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
 
     snapshot_path =
       case Keyword.fetch(opts, :snapshot_path) do
-        {:ok, custom_path} -> custom_path
+        {:ok, custom_path} ->
+          custom_path
+
         :error ->
-          if Keyword.get(opts, :registered_name) == __MODULE__ and Keyword.get(opts, :restore_snapshot, default_restore_snapshot?()) do
+          if Keyword.get(opts, :registered_name) == __MODULE__ and
+               Keyword.get(opts, :restore_snapshot, default_restore_snapshot?()) do
             StorageEngine.default_snapshot_path()
           else
             nil
@@ -235,7 +319,11 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   end
 
   @impl true
-  def handle_call({:commit_sign_and_broadcast, :quarantine, quarantined_record, signer_name, audit_details}, _from, state) do
+  def handle_call(
+        {:commit_sign_and_broadcast, :quarantine, quarantined_record, signer_name, audit_details},
+        _from,
+        state
+      ) do
     insert_ets_only(quarantined_record.doc_id, quarantined_record)
 
     new_state =
@@ -298,7 +386,8 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
                 status: new_status
             }
 
-            {:reply, {:prepared_ack, updated_record, %{unit: unit_code, decision: decision, quorum_met: all_acked}}, state}
+            {:reply, {:prepared_ack, updated_record, %{unit: unit_code, decision: decision, quorum_met: all_acked}},
+             state}
         end
     end
   end
@@ -513,6 +602,17 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   end
 
   @impl true
+  def handle_call(:audit_chain_snapshot, _from, state) do
+    {:reply,
+     %{
+       seq: state.seq,
+       last_hash: state.last_hash,
+       wal_path: Map.get(state, :wal_path),
+       ram_log: state.audit_log
+     }, state}
+  end
+
+  @impl true
   def handle_call(:verify_audit_chain, _from, state) do
     entries = full_audit_chain(state)
 
@@ -539,6 +639,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
     # Цепь полна, только если проверены все блоки до текущего seq.
     complete? = length(entries) == state.seq
     result = {if(valid? and complete?, do: :ok, else: :corrupted), length(entries)}
+
     if Process.whereis(__MODULE__) == self() and :ets.whereis(@meta_ets_table) != :undefined do
       :ets.insert(@meta_ets_table, {:audit_chain_status, result})
     end
@@ -618,6 +719,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
 
       %{type: :cim_consignment, cargo: g, axle_x10: a, is_rid: r} ->
         rid_tag = if r, do: "RID-опасный груз проверен", else: "обычный груз"
+
         "Инспектор узла #{unit_code}: накладная CIM на «#{g}» (ось #{Float.round(a / 10, 1)} т ≤ 22.5 т, #{rid_tag}). Коллизий не выявлено."
 
       %{type: :irs_settlement, period: p, contract_max: m} ->
@@ -628,6 +730,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   defp append_audit_entry(state, event, doc_id, actor, details) do
     next_seq = state.seq + 1
     prev_hash = state.last_hash
+
     # T-03: опциональные поля резолюции попадают в EventStore только если они
     # реально есть у документа. Для остальных событий карта деталей не меняется,
     # поэтому хеши существующих блоков Меркла остаются совместимыми.
@@ -683,12 +786,11 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
     :crypto.hash(:sha256, payload) |> Base.encode16(case: :lower)
   end
 
-  # Mix доступен только в dev/test; в релизе восстанавливаем снапшот по умолчанию.
+  # Раньше здесь вызывался Mix.env/0 — в релизе модуля Mix нет, и dialyzer
+  # квалифицировал вызов как unknown_function. Режим теста задаётся в
+  # config/test.exs через Application, этот механизм одинаков в mix и release.
   defp default_restore_snapshot? do
-    case Code.ensure_loaded(Mix) do
-      {:module, Mix} -> Mix.env() != :test
-      _ -> true
-    end
+    Application.get_env(:frontier_doc, :env) != :test
   end
 
   defp ensure_ets_table do
@@ -819,6 +921,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   defp sync_all_ets(documents_map) do
     if Process.whereis(__MODULE__) == self() and :ets.whereis(@ets_table) != :undefined do
       :ets.delete_all_objects(@ets_table)
+
       Enum.each(documents_map, fn {doc_id, rec} ->
         :ets.insert(@ets_table, {doc_id, rec})
       end)
@@ -878,6 +981,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
 
     state
   end
+
   defp prepare_sign_and_broadcast(mandate, doc, target_units, expected_fp, state) do
     parent_id = Map.get(doc, :parent_doc_id)
     parent_rec = if is_binary(parent_id) and parent_id != "", do: Map.get(state.documents, parent_id), else: nil
@@ -917,9 +1021,24 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
           FrontierGate.verify_and_sign(mandate, doc, expected_fp, target_units)
 
         _ ->
-          g_errs = case graph_check do {:quarantine, e} -> e; _ -> [] end
-          d_errs = case dlp_check do {:quarantine, e} -> e; _ -> [] end
-          s_errs = case sem_check do {:quarantine, e} -> e; _ -> [] end
+          g_errs =
+            case graph_check do
+              {:quarantine, e} -> e
+              _ -> []
+            end
+
+          d_errs =
+            case dlp_check do
+              {:quarantine, e} -> e
+              _ -> []
+            end
+
+          s_errs =
+            case sem_check do
+              {:quarantine, e} -> e
+              _ -> []
+            end
+
           {:quarantine, g_errs ++ d_errs ++ s_errs}
       end
 
@@ -1006,6 +1125,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
       else
         FrontierGate.verify_doc_graph(doc, parent_rec, parent_broadcasted, existing_children_sum)
       end
+
     dlp_check = FrontierGate.verify_clearance_and_dlp(mandate, doc)
 
     existing_fps =
@@ -1023,9 +1143,24 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
           FrontierGate.verify_and_sign(mandate, doc, expected_fp, target_units)
 
         _ ->
-          g_errs = case graph_check do {:quarantine, e} -> e; _ -> [] end
-          d_errs = case dlp_check do {:quarantine, e} -> e; _ -> [] end
-          s_errs = case sem_check do {:quarantine, e} -> e; _ -> [] end
+          g_errs =
+            case graph_check do
+              {:quarantine, e} -> e
+              _ -> []
+            end
+
+          d_errs =
+            case dlp_check do
+              {:quarantine, e} -> e
+              _ -> []
+            end
+
+          s_errs =
+            case sem_check do
+              {:quarantine, e} -> e
+              _ -> []
+            end
+
           {:quarantine, g_errs ++ d_errs ++ s_errs}
       end
 

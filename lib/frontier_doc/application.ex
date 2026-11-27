@@ -12,8 +12,12 @@ defmodule FrontierDoc.Application do
 
         {username, password} =
           case uri.userinfo do
-            nil -> {"postgres", "postgres"}
-            "" -> {"postgres", "postgres"}
+            nil ->
+              {"postgres", "postgres"}
+
+            "" ->
+              {"postgres", "postgres"}
+
             info ->
               case String.split(info, ":", parts: 2) do
                 [u, p] -> {u, p}
@@ -50,21 +54,22 @@ defmodule FrontierDoc.Application do
   def start(_type, _args) do
     port = String.to_integer(System.get_env("PORT") || "4000")
 
-    base_children = [
-      %{
-        id: :frontier_doc_pg,
-        start: {:pg, :start_link, [:frontier_doc_pg]}
-      },
-      {Registry, keys: :duplicate, name: FrontierDoc.EventBus},
-      {Registry, keys: :unique, name: FrontierDoc.AgentRegistry},
-      {Task.Supervisor, name: FrontierDoc.LlmTaskSupervisor},
-      {DynamicSupervisor, strategy: :one_for_one, name: FrontierDoc.AgentSupervisor},
-      {FrontierDoc.Dispatch.DocumentActor, []},
-      {FrontierDoc.DogfoodingHub, []},
-      {FrontierDoc.WebRtcSignaling, []},
-      {Task, fn -> FrontierDoc.Dispatch.SeedDemo.seed!() end}
-    ]
-    |> then(fn children -> [postgres_pool_spec() | children] |> Enum.reject(&is_nil/1) end)
+    base_children =
+      [
+        %{
+          id: :frontier_doc_pg,
+          start: {:pg, :start_link, [:frontier_doc_pg]}
+        },
+        {Registry, keys: :duplicate, name: FrontierDoc.EventBus},
+        {Registry, keys: :unique, name: FrontierDoc.AgentRegistry},
+        {Task.Supervisor, name: FrontierDoc.LlmTaskSupervisor},
+        {DynamicSupervisor, strategy: :one_for_one, name: FrontierDoc.AgentSupervisor},
+        {FrontierDoc.Dispatch.DocumentActor, []},
+        {FrontierDoc.DogfoodingHub, []},
+        {FrontierDoc.WebRtcSignaling, []},
+        {Task, fn -> FrontierDoc.Dispatch.SeedDemo.seed!() end}
+      ]
+      |> then(fn children -> [postgres_pool_spec() | children] |> Enum.reject(&is_nil/1) end)
 
     # В релизе модуля Mix нет, поэтому определяем режим без него.
     test_env? = Application.get_env(:frontier_doc, :env) == :test
@@ -78,20 +83,22 @@ defmodule FrontierDoc.Application do
         # (LAN / Tailscale / VPS), а не только с localhost.
         ip = {0, 0, 0, 0}
 
-        base_children ++ [
-          {Bandit, plug: FrontierDoc.Web.Router, scheme: :http, port: port, ip: ip}
-        ]
+        base_children ++
+          [
+            {Bandit, plug: FrontierDoc.Web.Router, scheme: :http, port: port, ip: ip}
+          ]
       end
 
     opts = [strategy: :one_for_one, name: FrontierDoc.Supervisor]
     Supervisor.start_link(children, opts)
   end
+
   defp parse_db_pool_size(nil, default), do: default
+
   defp parse_db_pool_size(raw, default) when is_binary(raw) do
     case Integer.parse(String.trim(raw)) do
       {n, ""} when n >= 2 and n <= 100 -> n
       _ -> default
     end
   end
-
 end

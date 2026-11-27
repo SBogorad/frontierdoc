@@ -19,6 +19,7 @@ defmodule FrontierDoc.Web.IdempotencyPlug do
   @impl true
   def init(opts) do
     ensure_table()
+
     %{
       ttl_sec: Keyword.get(opts, :ttl_sec, @default_ttl_sec),
       methods: Keyword.get(opts, :methods, ["POST", "PUT", "PATCH"])
@@ -62,6 +63,7 @@ defmodule FrontierDoc.Web.IdempotencyPlug do
         register_before_send(conn, fn completed_conn ->
           if completed_conn.status in 200..299 do
             maybe_evict(now)
+
             ct =
               case get_resp_header(completed_conn, "content-type") do
                 [v | _] -> v

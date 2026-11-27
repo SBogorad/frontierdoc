@@ -93,6 +93,7 @@ defmodule FrontierDoc.Legal.ShadowRehearsalEngine do
   defp valid_rules?(_), do: false
 
   defp valid_params?(nil), do: true
+
   defp valid_params?(params) when is_map(params) do
     Enum.all?(@limit_keys, fn key ->
       case Map.get(params, key) || Map.get(params, String.to_atom(key)) do
@@ -197,6 +198,7 @@ defmodule FrontierDoc.Legal.ShadowRehearsalEngine do
   end
 
   defp violation_codes(:ok), do: []
+
   defp violation_codes({:quarantine, violations}) when is_list(violations) do
     Enum.map(violations, &Map.get(&1, :regulation_code))
     |> Enum.reject(&is_nil/1)

@@ -1,5 +1,6 @@
 defmodule FrontierDoc.CQRS.DocumentAggregate do
   alias FrontierDoc.AuditChain.Order
+
   @moduledoc """
   Декларативный CQRS / Event Sourcing агрегат электронного документа в парадигме `Commanded` / `AshCommanded`.
   Реализует:

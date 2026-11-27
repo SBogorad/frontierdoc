@@ -237,14 +237,29 @@ defmodule FrontierDoc.Legal.NlvkValidityWatchdog do
 
   defp load_rules(opts) do
     case System.get_env("FRONTIER_STORAGE") do
-      "postgres" -> load_postgres()
-      _ -> load_seed(case opt(opts, :seed_path) do nil -> seed_path(); p when is_binary(p) -> p; _ -> "" end)
+      "postgres" ->
+        load_postgres()
+
+      _ ->
+        seed_from_opts =
+          case opt(opts, :seed_path) do
+            nil -> seed_path()
+            p when is_binary(p) -> p
+            _ -> ""
+          end
+
+        load_seed(seed_from_opts)
     end
   end
 
   defp load_seed(path) do
     ensure_cache()
-    mtime = case File.stat(path) do {:ok, stat} -> stat.mtime; _ -> nil end
+
+    mtime =
+      case File.stat(path) do
+        {:ok, stat} -> stat.mtime
+        _ -> nil
+      end
 
     case :ets.lookup(@cache, path) do
       [{^path, ^mtime, rules}] -> {:ok, rules}
@@ -421,10 +436,14 @@ defmodule FrontierDoc.Legal.NlvkValidityWatchdog do
 
   defp parse_instant(value) when is_binary(value) do
     case String.trim(value) do
-      "" -> nil
+      "" ->
+        nil
+
       text ->
         case DateTime.from_iso8601(text) do
-          {:ok, dt, _} -> dt
+          {:ok, dt, _} ->
+            dt
+
           _ ->
             case NaiveDateTime.from_iso8601(text) do
               {:ok, naive} ->

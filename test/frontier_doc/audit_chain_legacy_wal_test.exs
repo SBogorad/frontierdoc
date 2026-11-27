@@ -116,8 +116,10 @@ defmodule FrontierDoc.AuditChainLegacyWalTest do
 
       full = DocumentActor.list_full_audit_log(pid)
       assert length(full) == 4, "3 старые + 1 новая"
+
       assert Enum.map(full, &Map.get(&1, :doc_id)) == ["OLD-1", "OLD-2", "OLD-3", "DOC-LEGACY-1"],
              "порядок из WAL сохранён"
+
       GenServer.stop(pid)
     end)
   end
@@ -139,6 +141,7 @@ defmodule FrontierDoc.AuditChainLegacyWalTest do
   test "записи с seq в виде строки сортируются численно, дубли по seq не роняют uniq_by" do
     with_isolated_wal(fn _dir, wal, snap ->
       seed_legacy_wal(wal)
+
       # Дубли с seq=7 (repair) — не должны ронить uniq_by и не должны терять записи.
       assert :ok = StorageEngine.append_merkle_disk_log(%{seq: 7, event: "X", doc_id: "DUP", actor: "a"}, wal)
       assert :ok = StorageEngine.append_merkle_disk_log(%{seq: 7, event: "X", doc_id: "DUP", actor: "a"}, wal)
@@ -148,6 +151,7 @@ defmodule FrontierDoc.AuditChainLegacyWalTest do
       full = DocumentActor.list_full_audit_log(pid)
       # 3 legacy + 1 уникальный DUP + 1 новая = 5
       assert length(full) == 5
+
       # Порядок по seq: legacy (без seq) первыми, затем seq=4 (новая), затем seq=7 (DUP).
       assert Enum.map(full, &Map.get(&1, :doc_id)) == ["OLD-1", "OLD-2", "OLD-3", "DOC-LEGACY-1", "DUP"]
       GenServer.stop(pid)

@@ -11,8 +11,13 @@ defmodule FrontierDoc.EASD.SemanticTemplateEngine do
   def evaluate_structured_authoring(params \\ %{}) do
     doc_id = Map.get(params, :doc_id, Map.get(params, "doc_id", "DOC-2026-90100-SCA"))
     raw_style_tags = Map.get(params, :raw_style_tags_count, Map.get(params, "raw_style_tags_count", 0))
-    manual_layout_tokens = Map.get(params, :manual_layout_tokens_count, Map.get(params, "manual_layout_tokens_count", 0))
-    auto_populated = Map.get(params, :auto_populated_by_template, Map.get(params, "auto_populated_by_template", true)) != false
+
+    manual_layout_tokens =
+      Map.get(params, :manual_layout_tokens_count, Map.get(params, "manual_layout_tokens_count", 0))
+
+    auto_populated =
+      Map.get(params, :auto_populated_by_template, Map.get(params, "auto_populated_by_template", true)) != false
+
     manual_overrides = Map.get(params, :manual_header_overrides, Map.get(params, "manual_header_overrides", 0))
     agent_refs = Map.get(params, :agent_ref_blocks_count, Map.get(params, "agent_ref_blocks_count", 3))
     unverified_refs = Map.get(params, :unverified_agent_refs, Map.get(params, "unverified_agent_refs", 0))

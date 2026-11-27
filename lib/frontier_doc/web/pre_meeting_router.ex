@@ -8,12 +8,13 @@ defmodule FrontierDoc.Web.PreMeetingRouter do
   use Plug.Router
   alias FrontierDoc.PreMeetingAnalyzer
 
-  plug :match
-  plug :dispatch
+  plug(:match)
+  plug(:dispatch)
 
   post "/analyze" do
     action_items = Map.get(conn.body_params, "action_items", [])
     profiles = Map.get(conn.body_params, "profiles", [])
+
     opts =
       []
       |> maybe_put_int(:now_unix, Map.get(conn.body_params, "now_unix"))

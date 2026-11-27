@@ -46,7 +46,12 @@ defmodule FrontierDoc.AgentExchangeTest do
                mechanism: "M7",
                artifact_type: "AGENT_RECOMMENDATION",
                sender: @agent_sender,
-               reviewer: %{actor_id: "agent-other", mandate_id: "mnd-001", model_family: "claude", key_fingerprint: "fp-other"}
+               reviewer: %{
+                 actor_id: "agent-other",
+                 mandate_id: "mnd-001",
+                 model_family: "claude",
+                 key_fingerprint: "fp-other"
+               }
              })
   end
 
@@ -68,7 +73,12 @@ defmodule FrontierDoc.AgentExchangeTest do
                artifact_type: "AGENT_RECOMMENDATION",
                risk_level: "high",
                sender: @agent_sender,
-               reviewer: %{actor_id: "agent-other", mandate_id: "mnd-002", model_family: nil, key_fingerprint: "fp-other"}
+               reviewer: %{
+                 actor_id: "agent-other",
+                 mandate_id: "mnd-002",
+                 model_family: nil,
+                 key_fingerprint: "fp-other"
+               }
              })
   end
 
@@ -131,7 +141,9 @@ defmodule FrontierDoc.AgentExchangeTest do
   end
 
   test "Lifecycle DRAFT -> SENT -> DELIVERED -> READ -> REJECTED -> RECONSIDERATION_REQUEST" do
-    {:ok, e0} = AgentExchange.create_envelope(%{mechanism: "M7", artifact_type: "AGENT_RECOMMENDATION", sender: @agent_sender})
+    {:ok, e0} =
+      AgentExchange.create_envelope(%{mechanism: "M7", artifact_type: "AGENT_RECOMMENDATION", sender: @agent_sender})
+
     {:ok, e1} = AgentExchange.transition(e0, "SENT")
     {:ok, e2} = AgentExchange.transition(e1, "DELIVERED")
     {:ok, e3} = AgentExchange.transition(e2, "READ")

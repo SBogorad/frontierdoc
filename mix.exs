@@ -14,7 +14,13 @@ defmodule FrontierDoc.MixProject do
       elixirc_paths: ["lib", "build/dev/erlang/frontier_rules/ebin", "build/dev/erlang/gleam_stdlib/ebin"],
       aliases: aliases(),
       deps: deps(),
-      releases: releases()
+      releases: releases(),
+      # ─── Quality Gates (№322): PLT в отдельном каталоге, не в репозитории ───
+      dialyzer: [
+        plt_file: {:no_warn, "priv/plts/dialyzer-#{System.get_env("MIX_ENV") || "dev"}.plt"},
+        ignore_return_values: true,
+        flags: [:no_unknown, :no_behaviours]
+      ]
     ]
   end
 
@@ -44,7 +50,13 @@ defmodule FrontierDoc.MixProject do
       {:jason, "~> 1.4"},
       # Tier 3: драйвер PostgreSQL. Необязательный — при FRONTIER_STORAGE=ets
       # (по умолчанию) и отсутствии БД приложение работает как раньше.
-      {:postgrex, "~> 0.19", optional: true}
+      {:postgrex, "~> 0.19", optional: true},
+
+      # ─── Quality Gates (№322, «Эгида»): только dev/test, в рантайм не попадают ───
+      # Продакшен-образ VPS и рантайм не меняются: runtime: false + only.
+      {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
+      {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
+      {:sobelow, "~> 0.13", only: [:dev, :test], runtime: false}
     ]
   end
 

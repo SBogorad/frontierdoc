@@ -104,6 +104,7 @@ defmodule FrontierDoc.Storage.StorageEngine do
     File.mkdir_p!(Path.dirname(path))
     tmp_path = path <> ".tmp"
     binary = :erlang.term_to_binary(state, [:compressed])
+
     with :ok <- File.write(tmp_path, binary),
          :ok <- File.rename(tmp_path, path) do
       {:ok, path, byte_size(binary)}
@@ -144,7 +145,8 @@ defmodule FrontierDoc.Storage.StorageEngine do
     wal_exists = File.exists?(wal_path)
 
     %{
-      architecture_pattern: "3-Tier Hybrid Deterministic Storage (BEAM :ets + :disk_log/.etf + PostgreSQL 16+ Off-Chain PII)",
+      architecture_pattern:
+        "3-Tier Hybrid Deterministic Storage (BEAM :ets + :disk_log/.etf + PostgreSQL 16+ Off-Chain PII)",
       ci_offline_compatible: true,
       safe_binary_to_term_enforced: true,
       document_actor_snapshot_wired: true,
@@ -239,12 +241,48 @@ defmodule FrontierDoc.Storage.StorageEngine do
       end
 
     nodes = [
-      %{node_id: "node_rome_hq@127.0.0.1", unit: "ROME-HQ", role: "Coordinator", merkle_root: merkle_root, synced: true},
-      %{node_id: "node_dispatch@127.0.0.1", unit: "ROME-DISPATCH", role: "Follower", merkle_root: merkle_root, synced: true},
-      %{node_id: "node_gallia@127.0.0.1", unit: "PROV-GALLIA", role: "ProvinceReplica", merkle_root: merkle_root, synced: true},
-      %{node_id: "node_hispania@127.0.0.1", unit: "PROV-HISPANIA", role: "ProvinceReplica", merkle_root: merkle_root, synced: true},
-      %{node_id: "node_syria@127.0.0.1", unit: "PROV-SYRIA", role: "ProvinceReplica", merkle_root: merkle_root, synced: true},
-      %{node_id: "node_aegyptus@127.0.0.1", unit: "PROV-AEGYPTUS", role: "ProvinceReplica", merkle_root: merkle_root, synced: true}
+      %{
+        node_id: "node_rome_hq@127.0.0.1",
+        unit: "ROME-HQ",
+        role: "Coordinator",
+        merkle_root: merkle_root,
+        synced: true
+      },
+      %{
+        node_id: "node_dispatch@127.0.0.1",
+        unit: "ROME-DISPATCH",
+        role: "Follower",
+        merkle_root: merkle_root,
+        synced: true
+      },
+      %{
+        node_id: "node_gallia@127.0.0.1",
+        unit: "PROV-GALLIA",
+        role: "ProvinceReplica",
+        merkle_root: merkle_root,
+        synced: true
+      },
+      %{
+        node_id: "node_hispania@127.0.0.1",
+        unit: "PROV-HISPANIA",
+        role: "ProvinceReplica",
+        merkle_root: merkle_root,
+        synced: true
+      },
+      %{
+        node_id: "node_syria@127.0.0.1",
+        unit: "PROV-SYRIA",
+        role: "ProvinceReplica",
+        merkle_root: merkle_root,
+        synced: true
+      },
+      %{
+        node_id: "node_aegyptus@127.0.0.1",
+        unit: "PROV-AEGYPTUS",
+        role: "ProvinceReplica",
+        merkle_root: merkle_root,
+        synced: true
+      }
     ]
 
     clearing_ledger =
@@ -252,7 +290,8 @@ defmodule FrontierDoc.Storage.StorageEngine do
       |> Enum.filter(fn d -> d.status == :broadcasted end)
       |> Enum.map(fn d ->
         targets = Map.keys(d.deliveries)
-        share = if length(targets) > 0, do: div(d.amount_sesterces, length(targets)), else: 0
+        share = if targets == [], do: 0, else: div(d.amount_sesterces, length(targets))
+
         %{
           doc_id: d.doc_id,
           total_sesterces: d.amount_sesterces,
@@ -275,7 +314,6 @@ defmodule FrontierDoc.Storage.StorageEngine do
     }
   end
 
-
   @doc """
   Оценивает и возвращает полную спецификацию 20-летней информационной базы FrontierDoc (Релиз v44.0.0):
   1) Двухтемпоральная схема PostgreSQL 16+ (`SQL:2011 Valid Time x Transaction Time`) + Граф знаний `Apache AGE`;
@@ -285,19 +323,25 @@ defmodule FrontierDoc.Storage.StorageEngine do
   def evaluate_20yr_longevity_architecture(params \\ %{}) do
     scenario = Map.get(params, "scenario", Map.get(params, :scenario, "optimal_20yr"))
 
-    {valid_from, valid_to, q_valid, tx_rec, tx_sup, q_tx, in_place, q_epoch, idx_epoch, vec_in_merkle, ast_linked, has_ast, has_schema, has_prov, prop_blobs} =
+    {valid_from, valid_to, q_valid, tx_rec, tx_sup, q_tx, in_place, q_epoch, idx_epoch, vec_in_merkle, ast_linked,
+     has_ast, has_schema, has_prov,
+     prop_blobs} =
       case scenario do
         "retroactive_bitemporal_conflict" ->
-          {1_700_000_000, 1_800_000_000, 1_650_000_000, 1_700_000_100, 1_740_000_000, 1_750_000_000, true, 4, 4, false, true, true, true, true, 0}
+          {1_700_000_000, 1_800_000_000, 1_650_000_000, 1_700_000_100, 1_740_000_000, 1_750_000_000, true, 4, 4, false,
+           true, true, true, true, 0}
 
         "llm_epoch_drift_and_merkle_pollution" ->
-          {1_700_000_000, 1_800_000_000, 1_750_000_000, 1_700_000_100, 0, 1_750_000_000, false, 5, 4, true, false, true, true, true, 0}
+          {1_700_000_000, 1_800_000_000, 1_750_000_000, 1_700_000_100, 0, 1_750_000_000, false, 5, 4, true, false, true,
+           true, true, 0}
 
         "opaque_blob_oais_decay" ->
-          {1_700_000_000, 1_800_000_000, 1_750_000_000, 1_700_000_100, 0, 1_750_000_000, false, 4, 4, false, true, false, false, true, 3}
+          {1_700_000_000, 1_800_000_000, 1_750_000_000, 1_700_000_100, 0, 1_750_000_000, false, 4, 4, false, true,
+           false, false, true, 3}
 
         _ ->
-          {1_700_000_000, 1_800_000_000, 1_750_000_000, 1_700_000_100, 0, 1_750_000_000, false, 4, 4, false, true, true, true, true, 0}
+          {1_700_000_000, 1_800_000_000, 1_750_000_000, 1_700_000_100, 0, 1_750_000_000, false, 4, 4, false, true, true,
+           true, true, 0}
       end
 
     gate_verdict =
@@ -369,7 +413,8 @@ defmodule FrontierDoc.Storage.StorageEngine do
       },
       direction_2_replaceable_ai_vector_layer: %{
         lifespan_years: "1–3 года (расходная перестраиваемая витрина)",
-        isolation_rule: "Векторные эмбеддинги физически отделены от :disk_log и OAIS AIP; хранятся в UNLOGGED/проекционной таблице с внешним ключом на ast_sha256",
+        isolation_rule:
+          "Векторные эмбеддинги физически отделены от :disk_log и OAIS AIP; хранятся в UNLOGGED/проекционной таблице с внешним ключом на ast_sha256",
         active_model_epoch_id: idx_epoch,
         query_model_epoch_id: q_epoch,
         reprojection_sql: """
@@ -397,5 +442,4 @@ defmodule FrontierDoc.Storage.StorageEngine do
       }
     }
   end
-
 end

@@ -1,15 +1,16 @@
 defmodule FrontierDoc.DispatchTest do
   use ExUnit.Case, async: true
+  alias FrontierDoc.Agents.AgentWorker
   alias FrontierDoc.Dispatch.DocumentActor
   alias FrontierDoc.Pipeline.FrontierGate
-  alias FrontierDoc.Agents.AgentWorker
 
   setup do
     {:ok, pid} = DocumentActor.start_link(name: nil)
     %{server: pid}
   end
 
-  test "Цезарь подписывает директиву UIC 406, рассылает в 4 провинции и проходит проверку хеш-цепочки Меркла (verify_audit_chain)", %{server: pid} do
+  test "Цезарь подписывает директиву UIC 406, рассылает в 4 провинции и проходит проверку хеш-цепочки Меркла (verify_audit_chain)",
+       %{server: pid} do
     caesar_mandate = %{
       mandate_id: "DIPLOMA-CAESAR-709",
       signer_name: "Гай Юлий Цезарь",
@@ -49,7 +50,9 @@ defmodule FrontierDoc.DispatchTest do
     assert {:ok, 2} = DocumentActor.verify_audit_chain(pid)
   end
 
-  test "Топологический контроль блокирует отправку в Испанию (PROV-HISPANIA) без транзитной Галлии (PROV-GALLIA)", %{server: pid} do
+  test "Топологический контроль блокирует отправку в Испанию (PROV-HISPANIA) без транзитной Галлии (PROV-GALLIA)", %{
+    server: pid
+  } do
     caesar_mandate = %{
       mandate_id: "DIPLOMA-CAESAR-709",
       signer_name: "Гай Юлий Цезарь",
@@ -72,7 +75,9 @@ defmodule FrontierDoc.DispatchTest do
     assert Enum.any?(record.violations, fn v -> v.regulation_code == "COTIF-CUI-TRANSIT" end)
   end
 
-  test "Защита от TOCTOU: блокировка подписи, если документ был изменён после предпроверки цифровым референтом", %{server: pid} do
+  test "Защита от TOCTOU: блокировка подписи, если документ был изменён после предпроверки цифровым референтом", %{
+    server: pid
+  } do
     caesar_mandate = %{
       mandate_id: "DIPLOMA-CAESAR-709",
       signer_name: "Гай Юлий Цезарь",
@@ -100,7 +105,9 @@ defmodule FrontierDoc.DispatchTest do
     assert Enum.any?(record.violations, fn v -> v.regulation_code == "AI-SEC-TOCTOU" end)
   end
 
-  test "Цифровой сотрудник проходит DryRunPrecheck, но блокируется при попытке самостоятельной рассылки UIC 406", %{server: pid} do
+  test "Цифровой сотрудник проходит DryRunPrecheck, но блокируется при попытке самостоятельной рассылки UIC 406", %{
+    server: pid
+  } do
     agent_mandate = %{
       mandate_id: "DIPLOMA-AGENT-01",
       signer_name: "Цифровой референт Тирон",
@@ -130,6 +137,7 @@ defmodule FrontierDoc.DispatchTest do
     assert record.status == :quarantined
     assert Enum.any?(record.violations, fn v -> v.regulation_code == "AI-GOV-FRONTIER" end)
   end
+
   test "Сквозной граф документов (DAG CUI -> CIM -> IRS) и каскадная приостановка при отзыве родителя", %{server: pid} do
     caesar = %{
       mandate_id: "DIPLOMA-CAESAR-709",
@@ -170,10 +178,13 @@ defmodule FrontierDoc.DispatchTest do
 
     assert {:ok, revoked, ["DAG-CIM-2"]} =
              DocumentActor.revoke_document(pid, "DAG-CUI-1", "Гай Юлий Цезарь", "Закрытие перевала")
+
     assert revoked.status == :revoked
     assert DocumentActor.get_document_status(pid, "DAG-CIM-2").status == :suspended_by_parent
   end
-  test "Защита от дробления бюджета (UIC-IRS-30301-CUMULATIVE): блокировка второй накладной при превышении остатка родителя", %{server: pid} do
+
+  test "Защита от дробления бюджета (UIC-IRS-30301-CUMULATIVE): блокировка второй накладной при превышении остатка родителя",
+       %{server: pid} do
     caesar = %{
       mandate_id: "DIPLOMA-CAESAR-709",
       signer_name: "Гай Юлий Цезарь",
@@ -211,7 +222,10 @@ defmodule FrontierDoc.DispatchTest do
     assert {:quarantine, q_split} = DocumentActor.sign_and_broadcast(pid, caesar, cim_child2, ["PROV-GALLIA"])
     assert Enum.any?(q_split.violations, fn v -> v.regulation_code == "UIC-IRS-30301-CUMULATIVE" end)
   end
-  test "Юридическое удержание (MOREQ-LEGAL-HOLD-FREEZE) блокирует отзыв документа, а DLP блокирует утечки секретов", %{server: pid} do
+
+  test "Юридическое удержание (MOREQ-LEGAL-HOLD-FREEZE) блокирует отзыв документа, а DLP блокирует утечки секретов", %{
+    server: pid
+  } do
     caesar = %{
       mandate_id: "DIPLOMA-CAESAR-709",
       signer_name: "Гай Юлий Цезарь",
@@ -229,11 +243,15 @@ defmodule FrontierDoc.DispatchTest do
     }
 
     assert {:ok, _} = DocumentActor.sign_and_broadcast(pid, caesar, doc, ["PROV-GALLIA"])
-    assert {:ok, held} = DocumentActor.set_legal_hold(pid, "DOC-HOLD-100", true, "Гай Юлий Цезарь", "Арбитражная проверка")
+
+    assert {:ok, held} =
+             DocumentActor.set_legal_hold(pid, "DOC-HOLD-100", true, "Гай Юлий Цезарь", "Арбитражная проверка")
+
     assert held.legal_hold == true
 
     assert {:error, :legal_hold_active, violations, _} =
              DocumentActor.revoke_document(pid, "DOC-HOLD-100", "Гай Юлий Цезарь", "Попытка отзыва")
+
     assert Enum.any?(violations, fn v -> v.regulation_code == "MOREQ-LEGAL-HOLD-FREEZE" end)
 
     leaked_doc = %{
@@ -246,7 +264,9 @@ defmodule FrontierDoc.DispatchTest do
     assert {:quarantine, q_dlp} = DocumentActor.sign_and_broadcast(pid, caesar, leaked_doc, ["PROV-GALLIA"])
     assert Enum.any?(q_dlp.violations, fn v -> v.regulation_code == "AI-DLP-REDACTION" end)
   end
-  test "Релиз v13: асимметричная ЭЦП Ed25519 (:crypto), непрозрачный допуск Gleam (VerifiedPermit) и журнал :disk_log", %{server: pid} do
+
+  test "Релиз v13: асимметричная ЭЦП Ed25519 (:crypto), непрозрачный допуск Gleam (VerifiedPermit) и журнал :disk_log",
+       %{server: pid} do
     caesar = %{
       mandate_id: "DIPLOMA-CAESAR-709",
       signer_name: "Гай Юлий Цезарь",
@@ -272,7 +292,10 @@ defmodule FrontierDoc.DispatchTest do
     assert {:ok, wal_entries} = FrontierDoc.Storage.StorageEngine.read_merkle_disk_log()
     assert Enum.any?(wal_entries, fn e -> Map.get(e, :doc_id) == "DOC-ED25519-V13" end)
   end
-  test "CQRS / Event Sourcing (AshCommanded): проверка OCC-блокировки и Time-Travel реконструкции агрегатов", %{server: pid} do
+
+  test "CQRS / Event Sourcing (AshCommanded): проверка OCC-блокировки и Time-Travel реконструкции агрегатов", %{
+    server: pid
+  } do
     alias FrontierDoc.CQRS.DocumentAggregate
 
     assert :ok =
@@ -311,6 +334,7 @@ defmodule FrontierDoc.DispatchTest do
     assert {:ok, _} = DocumentActor.set_legal_hold(pid, "DOC-CQRS-TIME-1", true, "Гай Юлий Цезарь", "Проверка")
 
     audit = DocumentActor.list_audit_log(pid)
+
     # Проигрываем поток событий только до 1-го события (до наложения Legal Hold)
     snap_t1 = DocumentAggregate.replay_audit_stream(audit, 1)
     agg_t1 = Enum.find(snap_t1.aggregates, &(&1.doc_id == "DOC-CQRS-TIME-1"))
@@ -324,6 +348,7 @@ defmodule FrontierDoc.DispatchTest do
     assert agg_t2.legal_hold == true
     assert agg_t2.stream_version == 2
   end
+
   test "Релиз v41: персистентность DocumentActor (save_snapshot/load_snapshot [:safe]) при перезапуске процесса" do
     snap_path = "priv/data/test_snapshot_v41.etf"
     _ = File.rm(snap_path)

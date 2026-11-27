@@ -12,7 +12,10 @@ defmodule FrontierDoc.Simulation.MonteCarloProcessTwinEngine do
   @doc "Выполняет синхронную сверку модели ДО/ПОСЛЕ, анализ смежных процессов и 10 000 прогонов Монте-Карло до подписания"
   def evaluate_monte_carlo_twin(params \\ %{}) do
     doc_id = Map.get(params, :doc_id, Map.get(params, "doc_id", "DOC-2026-90100-TWIN"))
-    models_built = Map.get(params, :before_after_models_built, Map.get(params, "before_after_models_built", true)) != false
+
+    models_built =
+      Map.get(params, :before_after_models_built, Map.get(params, "before_after_models_built", true)) != false
+
     unresolved_q = Map.get(params, :unresolved_agent_questions, Map.get(params, "unresolved_agent_questions", 0))
     mutated_nodes = Map.get(params, :process_nodes_mutated, Map.get(params, "process_nodes_mutated", 3))
 
@@ -23,11 +26,18 @@ defmodule FrontierDoc.Simulation.MonteCarloProcessTwinEngine do
     mc_runs = Map.get(params, :monte_carlo_runs, Map.get(params, "monte_carlo_runs", 10_000))
     p99_post_min = Map.get(params, :p99_post_cycle_minutes, Map.get(params, "p99_post_cycle_minutes", 185))
     sla_limit_min = Map.get(params, :sla_limit_minutes, Map.get(params, "sla_limit_minutes", 240))
-    tail_prob_permille = Map.get(params, :tail_overload_prob_permille, Map.get(params, "tail_overload_prob_permille", 2))
+
+    tail_prob_permille =
+      Map.get(params, :tail_overload_prob_permille, Map.get(params, "tail_overload_prob_permille", 2))
+
     max_prob_permille = Map.get(params, :max_allowed_prob_permille, Map.get(params, "max_allowed_prob_permille", 5))
 
-    concurrent_procs = Map.get(params, :concurrent_processes_count, Map.get(params, "concurrent_processes_count", 1_450_000))
-    active_agents = Map.get(params, :active_digital_agents_count, Map.get(params, "active_digital_agents_count", 12_500_000))
+    concurrent_procs =
+      Map.get(params, :concurrent_processes_count, Map.get(params, "concurrent_processes_count", 1_450_000))
+
+    active_agents =
+      Map.get(params, :active_digital_agents_count, Map.get(params, "active_digital_agents_count", 12_500_000))
+
     swarm_amp_x100 = Map.get(params, :swarm_amplification_x100, Map.get(params, "swarm_amplification_x100", 42))
     deadlocks = Map.get(params, :deadlock_cycles_detected, Map.get(params, "deadlock_cycles_detected", 0))
 
@@ -67,7 +77,12 @@ defmodule FrontierDoc.Simulation.MonteCarloProcessTwinEngine do
         coupled_processes_scanned: scanned_procs,
         unscanned_coupled_processes: unscanned_procs,
         cross_process_sla_conflicts: sla_conflicts,
-        affected_domains: ["Диспетчеризация узла 90100", "Казначейский клиринг УПД", "Пул ИИ-верификаторов МЧД 003", "Парк автономных самоходных вагонов"]
+        affected_domains: [
+          "Диспетчеризация узла 90100",
+          "Казначейский клиринг УПД",
+          "Пул ИИ-верификаторов МЧД 003",
+          "Парк автономных самоходных вагонов"
+        ]
       },
       monte_carlo_simulation: %{
         monte_carlo_runs: mc_runs,

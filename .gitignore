@@ -26,3 +26,7 @@ ui/manifest.toml
 
 # ─── Локальный путь Android SDK (не попадает в репозиторий и архив) ───
 /deploy/mobile/android/local.properties
+
+# ─── Quality Gates №322: бинарные PLT не попадают в репозиторий ───
+/priv/plts/
+*.plt

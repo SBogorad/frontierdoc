@@ -62,6 +62,7 @@ defmodule FrontierDoc.IaAndTabelGuardTest do
              IaAndTabelGuard.validate_ia_config(valid_ia)
 
     broken_ia = put_in(valid_ia["archive_policy"]["archive_node_in_nav_04"], true)
+
     assert {:error, [:archive_node_in_nav04_forbidden]} =
              IaAndTabelGuard.validate_ia_config(broken_ia)
   end

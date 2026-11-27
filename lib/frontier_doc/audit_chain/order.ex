@@ -34,11 +34,14 @@ defmodule FrontierDoc.AuditChain.Order do
   @doc "Числовой seq записи или `:error` (нет / строка не числом / отрицательный)."
   def numeric_seq(entry) when is_map(entry) do
     case Map.get(entry, :seq) do
-      seq when is_integer(seq) and seq >= 0 -> {:ok, seq}
-      seq when is_binary(seq) -> case Integer.parse(seq) do
-        {n, ""} when n >= 0 -> {:ok, n}
-        _ -> :error
-      end
+      seq when is_integer(seq) and seq >= 0 ->
+        {:ok, seq}
+
+      seq when is_binary(seq) ->
+        case Integer.parse(seq) do
+          {n, ""} when n >= 0 -> {:ok, n}
+          _ -> :error
+        end
 
       _ ->
         :error

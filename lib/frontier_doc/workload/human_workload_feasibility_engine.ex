@@ -39,6 +39,7 @@ defmodule FrontierDoc.Workload.HumanWorkloadFeasibilityEngine do
 
     utilization_pct = Float.round(total_req_min / max(avail_window_min, 1) * 100.0, 1)
     avg_minutes_per_closed = Float.round(shift_window_min / max(closed_in_shift, 1), 1)
+
     diagnosis =
       cond do
         closed_in_shift * min_cog_min > shift_window_min and closed_in_shift >= 50 ->

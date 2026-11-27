@@ -93,9 +93,8 @@ defmodule FrontierDoc.Pipeline.FrontierGate do
     expires_at = sanitize_int(Map.get(mandate_map, :expires_at_unix), now_unix + 86_400)
 
     gleam_mandate =
-      {:diploma_mandate, to_string(mandate_map.mandate_id), to_string(mandate_map.signer_name),
-       mandate_map.role, mandate_map.home_unit, gleam_actor,
-       mandate_map.evectio_valid == true, expires_at}
+      {:diploma_mandate, to_string(mandate_map.mandate_id), to_string(mandate_map.signer_name), mandate_map.role,
+       mandate_map.home_unit, gleam_actor, mandate_map.evectio_valid == true, expires_at}
 
     gleam_doc = build_gleam_doc(doc_map)
 
@@ -112,6 +111,7 @@ defmodule FrontierDoc.Pipeline.FrontierGate do
       end
 
     slop_and_contract_violations = check_slop_and_contract_bounds(doc_map)
+
     eidas_violations =
       case mode do
         :live_dispatch -> check_eidas_and_tsa(doc_map, now_unix)
@@ -120,11 +120,10 @@ defmodule FrontierDoc.Pipeline.FrontierGate do
 
     extra_violations = topology_violations ++ slop_and_contract_violations ++ eidas_violations
 
-    case {@gleam_frontier.verify_before_dispatch(gleam_mandate, gleam_doc, mode, now_unix),
-          extra_violations} do
+    case {@gleam_frontier.verify_before_dispatch(gleam_mandate, gleam_doc, mode, now_unix), extra_violations} do
       {{:ok,
-        {:frontier_receipt, frontier_name, doc_id, signer_name, actor_kind, origin_unit,
-         policy_vsn, canonical_fp}}, []} ->
+        {:frontier_receipt, frontier_name, doc_id, signer_name, actor_kind, origin_unit, policy_vsn, canonical_fp}},
+       []} ->
         signature_hash =
           sign_canonical_sha256(
             frontier_name,
@@ -163,7 +162,8 @@ defmodule FrontierDoc.Pipeline.FrontierGate do
                %{
                  regulation_code: "F10-PERMIT-FAIL-CLOSED",
                  clause: "P0-SIGN-01",
-                 description: "Fail-closed: невозможно выпустить криптографический permit или подтвердить подпись Ed25519"
+                 description:
+                   "Fail-closed: невозможно выпустить криптографический permit или подтвердить подпись Ed25519"
                }
              ]}
         end
@@ -754,21 +754,41 @@ defmodule FrontierDoc.Pipeline.FrontierGate do
   end
 
   @doc "Проверка детерминизма шлюза BPMN 2.0, горизонта аннуитета и защиты перенесённого эффекта (Фронтир #13)"
-  def verify_bpmn_and_annuity(gateway_id, branches, unhandled_timeouts, years_t, error_pct, max_err_pct, transferred_hs, reserve_hs) do
+  def verify_bpmn_and_annuity(
+        gateway_id,
+        branches,
+        unhandled_timeouts,
+        years_t,
+        error_pct,
+        max_err_pct,
+        transferred_hs,
+        reserve_hs
+      ) do
     v1 =
-      case @gleam_bpmn.verify_bpmn_gateway_determinism(to_string(gateway_id), sanitize_int(branches, 1), sanitize_int(unhandled_timeouts, 0)) do
+      case @gleam_bpmn.verify_bpmn_gateway_determinism(
+             to_string(gateway_id),
+             sanitize_int(branches, 1),
+             sanitize_int(unhandled_timeouts, 0)
+           ) do
         :none -> []
         {:some, v} -> [format_violation(v)]
       end
 
     v2 =
-      case @gleam_bpmn.verify_annuity_lifecycle_horizon(sanitize_int(years_t, 5), sanitize_int(error_pct, 20), sanitize_int(max_err_pct, 60)) do
+      case @gleam_bpmn.verify_annuity_lifecycle_horizon(
+             sanitize_int(years_t, 5),
+             sanitize_int(error_pct, 20),
+             sanitize_int(max_err_pct, 60)
+           ) do
         :none -> []
         {:some, v} -> [format_violation(v)]
       end
 
     v3 =
-      case @gleam_bpmn.verify_transferred_economic_effect_shield(sanitize_int(transferred_hs, 100_000), sanitize_int(reserve_hs, 120_000)) do
+      case @gleam_bpmn.verify_transferred_economic_effect_shield(
+             sanitize_int(transferred_hs, 100_000),
+             sanitize_int(reserve_hs, 120_000)
+           ) do
         :none -> []
         {:some, v} -> [format_violation(v)]
       end
@@ -778,7 +798,6 @@ defmodule FrontierDoc.Pipeline.FrontierGate do
       errs -> {:quarantine, errs}
     end
   end
-
 
   @doc "Фронтир #19: Проверка сверки подписанного и визового экземпляров, полноты Указателя рассылки и ролевого допуска RBAC"
   def verify_order_distribution_gate(
@@ -887,7 +906,6 @@ defmodule FrontierDoc.Pipeline.FrontierGate do
     end
   end
 
-
   @doc "Фронтир #24: Проверка пакетов ФНС УПД 5.03 (ЕД-7-26/970@) + МЧД ЦПРР, шлюза АС B2B-Клиринг (ЕЛС субсчёт № 4.1) и контейнера МЭДО ФОИВ"
   def verify_medo_etran_mchd_clearing_gate(
         upd_doc_id,
@@ -949,6 +967,7 @@ defmodule FrontierDoc.Pipeline.FrontierGate do
   @doc "Проверка ссылочной целостности и иерархии графа документов (CUI -> CIM -> IRS)"
   def verify_doc_graph(child_map, nil, _parent_broadcasted) do
     gleam_child = build_gleam_doc(child_map)
+
     case @gleam_graph.verify_parent_exists_and_approved(gleam_child, :none, false) do
       :none -> :ok
       {:some, v} -> {:quarantine, [format_violation(v)]}
@@ -1050,12 +1069,12 @@ defmodule FrontierDoc.Pipeline.FrontierGate do
       case Map.get(doc_map, :sla_policy) do
         %{ack_sla_hours: hrs, retention_years: yrs} ->
           {:some, {:record_sla_policy, sanitize_int(hrs, 24), sanitize_int(yrs, 10)}}
+
         _ ->
           :none
       end
 
-    {:railway_document, to_string(doc_map.doc_id), to_string(doc_map.title), amount,
-     gleam_payload, parent_opt, sla_opt}
+    {:railway_document, to_string(doc_map.doc_id), to_string(doc_map.title), amount, gleam_payload, parent_opt, sla_opt}
   end
 
   defp sanitize_int(v, _default) when is_integer(v), do: v
@@ -1230,7 +1249,6 @@ defmodule FrontierDoc.Pipeline.FrontierGate do
     end
   end
 
-
   @doc "Проверка структурированного авторства без ручного форматирования (Zero-Formatting AST, Фронтир #28)"
   def verify_structured_authoring_sca_gate(
         doc_id,
@@ -1361,7 +1379,6 @@ defmodule FrontierDoc.Pipeline.FrontierGate do
     end
   end
 
-
   @doc "Фронтир #30: Обратный стохастический синтезатор контрпредложений (P99, R_0, минимальный AST-diff) и 30-суточный прогноз волн нагрузки"
   def verify_counterfactual_patch_synthesizer_gate(
         doc_id,
@@ -1431,7 +1448,6 @@ defmodule FrontierDoc.Pipeline.FrontierGate do
       errs -> {:quarantine, errs}
     end
   end
-
 
   @doc "Фронтир #31: Проверка 5 финансово-договорных векторов атак (Агрегатные лимиты против салями, BEC смена реквизитов, Taint-tracking вложений, Первичный реестр, Разделение агентов)"
   def verify_agent_threat_vectors_fin_bec_taint_gate(
@@ -1766,7 +1782,6 @@ defmodule FrontierDoc.Pipeline.FrontierGate do
       errs -> {:quarantine, errs}
     end
   end
-
 
   @doc """
   Верификация 20-летней живучести информационной базы во Фронтире #7 (`archival_package_frontier.gleam`, Релиз v44.0.0):
