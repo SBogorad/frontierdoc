@@ -1,4 +1,4 @@
-/* FrontierDoc v64.0.0 — «Живая история МПС в графе» (ТЗ №316, Акт №342, витрина Нестора №341).
+/* FrontierDoc v64.1.0 — «Живая история МПС в графе» (ТЗ №316, Акт №342, витрина Нестора №341).
  *
  * Реализует внутри существующего раздела «Координация -> Тест-полигон МПС (1885–1913)» (STATIC_ONLY, 0 FAB, 0 новых узлов дерева):
  * 1. Интерактивную векторную SVG-карту (0 внешних библиотек, зум 50–300% / pan / pinch / fullscreen на базе window.FrontierRouteZoom)
@@ -17,7 +17,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "64.0.0";
+  var VERSION = "64.1.0";
 
   var AGENCY_COLORS = {
     mps: { color: "#1d4ed8", label: "МПС" },
@@ -300,7 +300,7 @@
 
     return '<section id="fd-mps-living-history" class="lh-wrap" aria-label="Живая история МПС в графе">' +
       '<div class="lh-top">' +
-      '<strong>Живая история МПС в графе (v64.0.0)</strong>' +
+      '<strong>Живая история МПС в графе (v64.1.0)</strong>' +
       '<span>Граф G: ' + stats.process_vertices + ' вершин / ' + stats.process_edges + ' рёбер · Корпус ссылок: ' + stats.crossref_corpus_edges_total + ' рёбер · Витрина: ' + docs.length + ' указов</span>' +
       '</div>' +
       '<div class="lh-controls">' +
