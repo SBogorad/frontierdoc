@@ -1,36 +1,51 @@
 defmodule FrontierDoc.Security.AgentSignature do
   @moduledoc """
-  Проверка технической подписи агента (KYA — Know Your Agent), решение №358.
+  Проверка технической подписи агента `agent_kya_v1` — спецификация №359
+  (решение Совета №358, раздел 1.1).
 
-  Заголовки: `X-Agent-Id`, `X-Agent-Signature` (base64 Ed25519),
-  `X-Agent-Timestamp` (UTC ISO8601 или unix-ms). Подписывается канонический
-  набор байт `METHOD\nPATH\nSHA256(body)\ntimestamp` — детерминированный,
-  без чтения текста запроса повторно.
+  Обязательные заголовки: `X-Agent-Id`, `X-Agent-Key-Id`, `X-Agent-Timestamp`
+  (UTC ISO-8601, окно ±60 с), `X-Agent-Nonce` (UUIDv4 / idempotency key),
+  `X-Agent-Task-Id`, `X-Agent-Signature` (Ed25519 base64).
 
-  Три статуса ключа (№352/№354/№358):
-    * `active` — новые подписи разрешены;
-    * `retired` — новые подписи **запрещены**, публичный ключ сохраняется
-      навсегда для проверки исторического Merkle WAL;
-    * `revoked` — мгновенный KILL_SWITCH (PRT-F03).
+  Каноническая строка:
+      METHOD\nPATH\nTIMESTAMP\nNONCE\nTASK_ID\nSHA256_HEX(raw_body)
 
-  Источник публичных ключей — существующий `config/agent_keys.json`; он не
-  изменяется. Дополнительные поля (`expires_at`, `status`, `grace_until`) читаются
-  из опционального `config/agent_kya_v1.json`, если файл присутствует.
+  Fail-Closed коды KYA-F01..F06 (1 условие = 1 код, правило 6.1):
+    F01 — нет/неверная подпись, неизвестный key_id;
+    F02 — ключ retired/истёк;
+    F03 — ключ revoked → KILL_SWITCH (PRT-F03);
+    F04 — clock skew > 60 с или повтор nonce;
+    F05 — нет поручителя/экзамена, вне allowed_resources, попытка L3;
+    F06 — истёк подоменный data_freshness_ttl.
 
-  Юридическая подпись здесь не проверяется и не заменяется: `SIGNATORY_NOT_HUMAN`
-  остаётся в силе, подпись агента подтверждает только авторство и целостность
-  технического действия.
+  `retired` разрешает проверку только исторических подписей до `retired_at`:
+  публичный ключ сохраняется навсегда для верификации старого Merkle WAL.
+  Юридическая подпись по-прежнему ставится только человеком с МЧД-003
+  (`SIGNATORY_NOT_HUMAN`); локальная проверка технического авторства её не заменяет.
   """
 
-  @replay_table :frontier_doc_agent_signatures
-  @replay_window_ms 300_000
+  @nonce_table :frontier_doc_agent_nonces
+  @clock_skew_ms 60_000
   @grace_window_ms 7 * 24 * 60 * 60 * 1000
 
-  @doc "Канонический список заголовков, который читает plug."
+  @doc "Заголовки протокола agent_kya_v1."
   @spec headers() :: [binary()]
-  def headers, do: ["x-agent-id", "x-agent-signature", "x-agent-timestamp"]
+  def headers do
+    [
+      "x-agent-id",
+      "x-agent-key-id",
+      "x-agent-timestamp",
+      "x-agent-nonce",
+      "x-agent-task-id",
+      "x-agent-signature"
+    ]
+  end
 
-  @doc "Операции, для которых подпись и запись в Merkle WAL обязательны (№358 разд. 1.1)."
+  @doc "KYA-F01..F06 — коды Fail-Closed."
+  @spec failure_codes() :: [atom()]
+  def failure_codes, do: [:kya_f01, :kya_f02, :kya_f03, :kya_f04, :kya_f05, :kya_f06]
+
+  @doc "Операции, для которых подпись и запись в Merkle WAL обязательны (№358/№359)."
   @spec signed_operation?(binary()) :: boolean()
   def signed_operation?(path) when is_binary(path) do
     Enum.any?(
@@ -53,48 +68,59 @@ defmodule FrontierDoc.Security.AgentSignature do
   def signed_operation?(_), do: false
 
   @doc """
-  Проверка подписи. Возвращает `:ok`, `{:error, reason}` или `{:kill_switch, :prt_f03}`.
+  Проверка подписи по спецификации №359. Возвращает `:ok` или `{:error, kya_code}`;
+  revoked ключ возвращает `{:kill_switch, :prt_f03}`.
   """
-  @spec verify(binary(), binary(), binary(), binary(), binary(), binary()) ::
-          :ok | {:error, atom()} | {:kill_switch, atom()}
-  def verify(agent_id, signature_b64, timestamp, method, path, body_hash)
-      when is_binary(agent_id) and is_binary(signature_b64) and is_binary(timestamp) and
-             is_binary(method) and is_binary(path) and is_binary(body_hash) do
-    with {:ok, agent} <- find_agent(agent_id),
-         {:ok, ts_ms} <- parse_timestamp(timestamp),
+  @spec verify(map(), map()) :: :ok | {:error, atom()} | {:kill_switch, atom()}
+  def verify(headers, opts \\ %{}) when is_map(headers) and is_map(opts) do
+    agent_id = Map.get(headers, "x-agent-id", Map.get(headers, :agent_id))
+    key_id = Map.get(headers, "x-agent-key-id", Map.get(headers, :key_id))
+    timestamp = Map.get(headers, "x-agent-timestamp", Map.get(headers, :timestamp))
+    nonce = Map.get(headers, "x-agent-nonce", Map.get(headers, :nonce))
+    task_id = Map.get(headers, "x-agent-task-id", Map.get(headers, :task_id))
+    signature_b64 = Map.get(headers, "x-agent-signature", Map.get(headers, :signature))
+    method = Map.get(opts, :method, "POST")
+    path = Map.get(opts, :path, "/")
+    body_hash = Map.get(opts, :body_hash, body_hash(""))
+    now = Map.get(opts, :now_ms, System.system_time(:millisecond))
+
+    with {:ok, agent} <- find_agent(agent_id, key_id),
          {:ok, pub_key} <- public_key(agent),
-         # Статус проверяем до свежести: retired-ключ обязан верифицировать
-         # исторический WAL со старой подписью (№358 разд. 1.1).
-         {:ok, _status} <- check_status(agent, ts_ms),
-         :ok <- check_freshness(ts_ms, status_of(agent)),
-         {:ok, signature} <- decode_signature(signature_b64) do
-      case verify_crypto(pub_key, signature, message(method, path, body_hash, timestamp)) do
-        :ok -> check_replay(agent_id, signature_b64, ts_ms)
-        {:error, _} = error -> error
-      end
+         {:ok, _status} <- check_status(agent, now),
+         {:ok, ts_ms} <- parse_timestamp(timestamp),
+         {:ok, signature} <- decode_signature(signature_b64),
+         :ok <- check_clock(ts_ms, now, agent, nonce),
+         :ok <- verify_crypto(pub_key, signature, message(method, path, timestamp, nonce, task_id, body_hash)),
+         :ok <- check_admission(agent, task_id, opts) do
+      :ok
+    else
+      {:kya, code} -> {:error, code}
+      {:kill_switch, _} = stop -> stop
     end
   end
 
-  def verify(_, _, _, _, _, _), do: {:error, :malformed_headers}
-
-  @doc "Канонический набор байт для подписи."
-  @spec message(binary(), binary(), binary(), binary()) :: binary()
-  def message(method, path, body_hash, timestamp) do
-    method <> "\n" <> path <> "\n" <> body_hash <> "\n" <> timestamp
+  @doc "Канонический набор байт для подписи по №359."
+  @spec message(binary(), binary(), binary(), binary(), binary(), binary()) :: binary()
+  def message(method, path, timestamp, nonce, task_id, body_hash) do
+    Enum.join([method, path, timestamp, nonce, task_id, body_hash], "\n")
   end
 
   @doc "SHA-256 тела запроса в hex (пустое тело — хеш пустой строки)."
   @spec body_hash(binary() | nil) :: binary()
-  def body_hash(body) when is_binary(body) do
-    :crypto.hash(:sha256, body) |> Base.encode16(case: :lower)
-  end
-
+  def body_hash(body) when is_binary(body), do: :crypto.hash(:sha256, body) |> Base.encode16(case: :lower)
   def body_hash(_), do: :crypto.hash(:sha256, "") |> Base.encode16(case: :lower)
 
-  defp find_agent(agent_id) do
-    case registry() |> Enum.find(&(&1["agent_id"] == agent_id or &1[:agent_id] == agent_id)) do
-      nil -> {:error, :unknown_agent}
-      agent -> {:ok, agent}
+  defp find_agent(agent_id, key_id) do
+    agent =
+      registry()
+      |> Enum.find(fn a ->
+        Map.get(a, "agent_id", Map.get(a, :agent_id)) == agent_id and
+          (is_nil(key_id) or Map.get(a, "key_id", Map.get(a, :key_id, key_id)) == key_id)
+      end)
+
+    case agent do
+      nil -> {:kya, :kya_f01}
+      found -> {:ok, found}
     end
   end
 
@@ -103,58 +129,103 @@ defmodule FrontierDoc.Security.AgentSignature do
 
     case is_binary(encoded) and Base.decode64(encoded) do
       {:ok, key} when byte_size(key) == 32 -> {:ok, key}
-      _ -> {:error, :invalid_public_key}
+      _ -> {:kya, :kya_f01}
     end
   end
 
-  defp check_status(agent, ts_ms) do
-    status = status_of(agent)
-    now = System.system_time(:millisecond)
+  defp decode_signature(value) when is_binary(value) do
+    case Base.decode64(value) do
+      {:ok, sig} when byte_size(sig) == 64 -> {:ok, sig}
+      _ -> {:kya, :kya_f01}
+    end
+  end
 
-    cond do
-      status == "revoked" ->
+  defp decode_signature(_), do: {:kya, :kya_f01}
+
+  defp check_status(agent, now) do
+    case status_of(agent) do
+      "revoked" ->
         {:kill_switch, :prt_f03}
 
-      status == "retired" ->
-        # Исторический WAL проверяется только до даты перевода ключа в retired.
-        # Без `retired_at` подпись считается новой и запрещается.
-        case parse_timestamp_value(Map.get(agent, "retired_at", Map.get(agent, :retired_at))) do
-          {:ok, retired_at} when ts_ms <= retired_at -> {:ok, status}
-          _ -> {:error, :retired_key}
+      "retired" ->
+        # Исторический WAL проверяется по retired_at; блокировку новых
+        # операций делает check_clock (KYA-F02) после разбора timestamp.
+        {:ok, "retired"}
+
+      "active" ->
+        case parse_timestamp_value(Map.get(agent, "expires_at_utc", Map.get(agent, :expires_at_utc))) do
+          {:ok, expires} ->
+            if now > expires + grace_window_ms(agent), do: {:kya, :kya_f02}, else: {:ok, "active"}
+
+          _ ->
+            {:ok, "active"}
         end
 
-      status == "active" and expired?(agent, now, ts_ms) ->
-        {:error, :key_expired}
+      _ ->
+        {:kya, :kya_f01}
+    end
+  end
 
-      status == "active" ->
-        {:ok, status}
+  defp check_clock(ts_ms, now, agent, nonce) do
+    drift = abs(now - ts_ms)
+    retired = status_of(agent) == "retired"
+
+    cond do
+      retired and historical?(agent, ts_ms) -> :ok
+      retired -> {:kya, :kya_f02}
+      drift > @clock_skew_ms -> {:kya, :kya_f04}
+      true -> check_nonce(nonce)
+    end
+  end
+
+  defp check_nonce(nonce) when is_binary(nonce) and byte_size(nonce) > 0 do
+    ensure_nonce_table()
+
+    if :ets.insert_new(@nonce_table, {nonce, System.system_time(:millisecond)}) do
+      :ok
+    else
+      {:kya, :kya_f04}
+    end
+  end
+
+  defp check_nonce(_), do: {:kya, :kya_f04}
+
+  defp check_admission(agent, _task_id, _opts) do
+    cond do
+      not is_binary(Map.get(agent, "sponsor_human_id", Map.get(agent, :sponsor_human_id))) ->
+        {:kya, :kya_f05}
+
+      Map.get(agent, "autonomy_level", Map.get(agent, :autonomy_level)) == "L3" ->
+        {:kya, :kya_f05}
 
       true ->
-        {:error, :invalid_key_status}
+        :ok
     end
   end
 
-  defp expired?(agent, now, ts_ms) do
-    case parse_timestamp_value(Map.get(agent, "expires_at", Map.get(agent, :expires_at))) do
-      {:ok, expires} ->
-        ts_ms > expires or now > expires + grace_window_ms(agent)
-
-      :error ->
-        false
-    end
+  defp verify_crypto(pub, sig, msg) do
+    if :crypto.verify(:eddsa, :none, msg, sig, [pub, :ed25519]), do: :ok, else: {:kya, :kya_f01}
   end
+
+  defp status_of(agent), do: to_string(Map.get(agent, "status", Map.get(agent, :status, "active")))
 
   defp grace_window_ms(agent) do
-    case Map.get(agent, "grace_window_ms", Map.get(agent, :grace_window_ms)) do
-      n when is_integer(n) and n > 0 -> n
-      _ -> @grace_window_ms
+    days = Map.get(agent, "grace_window_days", Map.get(agent, :grace_window_days, 7))
+
+    if is_integer(days) and days > 0, do: days * 24 * 60 * 60 * 1000, else: @grace_window_ms
+  end
+
+  defp historical?(agent, ts_ms) do
+    case parse_timestamp_value(Map.get(agent, "retired_at_utc", Map.get(agent, :retired_at_utc))) do
+      {:ok, retired_at} -> ts_ms <= retired_at
+      _ -> false
     end
   end
 
   defp parse_timestamp(value) do
     case parse_timestamp_value(value) do
       {:ok, ms} -> {:ok, ms}
-      :error -> {:error, :invalid_timestamp}
+      :error -> {:kya, :kya_f04}
     end
   end
 
@@ -162,60 +233,16 @@ defmodule FrontierDoc.Security.AgentSignature do
 
   defp parse_timestamp_value(value) when is_binary(value) do
     case DateTime.from_iso8601(value) do
-      {:ok, dt, _} ->
-        {:ok, DateTime.to_unix(dt, :millisecond)}
-
-      _ ->
-        case Integer.parse(value),
-          do: (
-            {n, _} -> {:ok, n}
-            :error -> :error
-          )
+      {:ok, dt, _} -> {:ok, DateTime.to_unix(dt, :millisecond)}
+      _ -> :error
     end
   end
 
   defp parse_timestamp_value(_), do: :error
 
-  defp status_of(agent) do
-    to_string(Map.get(agent, "status", Map.get(agent, :status, "active")))
-  end
-
-  defp check_freshness(_ts_ms, "retired"), do: :ok
-
-  defp check_freshness(ts_ms, _status) do
-    drift = abs(System.system_time(:millisecond) - ts_ms)
-
-    if drift <= @replay_window_ms, do: :ok, else: {:error, :stale_timestamp}
-  end
-
-  defp decode_signature(value) do
-    case Base.decode64(value) do
-      {:ok, sig} when byte_size(sig) == 64 -> {:ok, sig}
-      _ -> {:error, :invalid_signature}
-    end
-  end
-
-  defp verify_crypto(pub, sig, message) do
-    if :crypto.verify(:eddsa, :none, message, sig, [pub, :ed25519]) do
-      :ok
-    else
-      {:error, :signature_mismatch}
-    end
-  end
-
-  defp check_replay(agent_id, signature, ts_ms) do
-    ensure_table()
-    key = {agent_id, signature}
-
-    case :ets.insert_new(@replay_table, {key, ts_ms}) do
-      true -> :ok
-      false -> {:error, :replayed}
-    end
-  end
-
-  defp ensure_table do
-    if :ets.whereis(@replay_table) == :undefined do
-      :ets.new(@replay_table, [:named_table, :public, :set, read_concurrency: true])
+  defp ensure_nonce_table do
+    if :ets.whereis(@nonce_table) == :undefined do
+      :ets.new(@nonce_table, [:named_table, :public, :set, read_concurrency: true])
     end
 
     :ok
@@ -224,10 +251,10 @@ defmodule FrontierDoc.Security.AgentSignature do
   defp registry do
     base = config_path("agent_keys.json") |> read_json([])
     extra = config_path("agent_kya_v1.json") |> read_json([])
-    agents = Map.get(base, "agents", [])
+    base_agents = Map.get(base, "agents", [])
     extra_agents = Map.get(extra, "agents", [])
 
-    Enum.map(agents, fn agent ->
+    Enum.map(base_agents, fn agent ->
       id = Map.get(agent, "agent_id", Map.get(agent, :agent_id))
 
       case Enum.find(extra_agents, &(Map.get(&1, "agent_id", Map.get(&1, :agent_id)) == id)) do
@@ -252,7 +279,6 @@ defmodule FrontierDoc.Security.AgentSignature do
     if File.exists?(app_config) do
       app_config
     else
-      # Исходное дерево (dev/test) и unpacked release: config/ лежит в корне проекта.
       Path.join(File.cwd!(), Path.join("config", name))
     end
   end

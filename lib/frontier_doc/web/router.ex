@@ -37,7 +37,7 @@ defmodule FrontierDoc.Web.Router do
 
   # KYA (№358): техническая подпись агента на мутирующих/расчётных операциях.
   # Обычные GET проходят без подписи и остаются в access-логе.
-  plug(FrontierDoc.Web.AgentSignaturePlug)
+  plug(FrontierDoc.Security.AgentKyaPlug)
   # V54.4: дедупликация повторных мутирующих API-запросов по X-Idempotency-Key.
   plug(FrontierDoc.Web.IdempotencyPlug)
   plug(:match)

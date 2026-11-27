@@ -95,7 +95,7 @@ defmodule FrontierDoc.Web.RouterContractTest do
     ":read_raw_body",
     ":cors",
     ":authenticate_api",
-    "FrontierDoc.Web.AgentSignaturePlug",
+    "FrontierDoc.Security.AgentKyaPlug",
     "FrontierDoc.Web.IdempotencyPlug",
     ":match",
     ":dispatch"
