@@ -1,6 +1,16 @@
 #!/usr/bin/env sh
 # Детерминированный охранный скрипт перед коммитом (Pre-Commit Guard, FrontierDoc)
 set -eu
+# v64.0.0 (Quality Gates #322): лимит планировщиков BEAM, чтобы параллельные сборки
+# (конвейер Zed + тесты Hermes) не съедали ОЗУ ноутбука. Dockerfile уже использует
+# +S 1:1. Значение по умолчанию 2, потолок 4; переопределяется FRONTIER_SCHEDULERS.
+_FRONTIER_SCHED="${FRONTIER_SCHEDULERS:-2}"
+case "$_FRONTIER_SCHED" in ''|*[!0-9]*) _FRONTIER_SCHED=2 ;; esac
+[ "$_FRONTIER_SCHED" -lt 1 ] && _FRONTIER_SCHED=1
+[ "$_FRONTIER_SCHED" -gt 4 ] && _FRONTIER_SCHED=4
+export ERL_FLAGS="${ERL_FLAGS:+$ERL_FLAGS }+S ${_FRONTIER_SCHED}:1"
+export ERL_AFLAGS="${ERL_AFLAGS:+$ERL_AFLAGS }+S ${_FRONTIER_SCHED}:1"
+echo "[RESOURCE] BEAM schedulers limited to ${_FRONTIER_SCHED} (FRONTIER_SCHEDULERS; cap 4)"
 
 echo "=== [GUARD 0/5] Проверка связности «Документация как код» (SPEC.md <-> Gleam <-> Tests) и корпуса мутаций ==="
 python3 scripts/docs_as_code_sync.py

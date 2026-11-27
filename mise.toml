@@ -1,7 +1,15 @@
+# Единственный источник версий тулчейна (Quality Gates #322, акт #342).
+# Значения сверены с Dockerfile VPS: hexpm/elixir:1.18.2-erlang-27.2, gleam v1.19.2,
+# bun v1.4.2. Второй файл .mise.toml не заводится — ссылаются ci.yml, AGENTS.md
+# и source_tree_hash.py. При смене версии менять здесь И в Dockerfile одновременно.
 [tools]
 erlang = "27.2"
 elixir = "1.18.2-otp-27"
 gleam = "1.19.2"
+# bun собирает бандл priv/ui/app.js (в Dockerfile закреплён как bun-v1.4.2).
+bun = "1.4.2"
+# node нужен Node-тестам (scripts/test_*.mjs) и Playwright; в Docker-образ не входит.
+node = "26.13.1"
 
 [tasks.gleam-test]
 description = "Запуск модульных тестов ядра верификации на Gleam"

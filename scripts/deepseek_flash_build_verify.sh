@@ -6,6 +6,16 @@
 # и совместим с POSIX sh. НЕ содержит блокирующих интерактивных демонов!
 # ==============================================================================
 set -eu
+# v64.0.0 (Quality Gates #322): лимит планировщиков BEAM, чтобы параллельные сборки
+# (конвейер Zed + тесты Hermes) не съедали ОЗУ ноутбука. Dockerfile уже использует
+# +S 1:1. Значение по умолчанию 2, потолок 4; переопределяется FRONTIER_SCHEDULERS.
+_FRONTIER_SCHED="${FRONTIER_SCHEDULERS:-2}"
+case "$_FRONTIER_SCHED" in ''|*[!0-9]*) _FRONTIER_SCHED=2 ;; esac
+[ "$_FRONTIER_SCHED" -lt 1 ] && _FRONTIER_SCHED=1
+[ "$_FRONTIER_SCHED" -gt 4 ] && _FRONTIER_SCHED=4
+export ERL_FLAGS="${ERL_FLAGS:+$ERL_FLAGS }+S ${_FRONTIER_SCHED}:1"
+export ERL_AFLAGS="${ERL_AFLAGS:+$ERL_AFLAGS }+S ${_FRONTIER_SCHED}:1"
+echo "[RESOURCE] BEAM schedulers limited to ${_FRONTIER_SCHED} (FRONTIER_SCHEDULERS; cap 4)"
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
@@ -17,6 +27,10 @@ python3 scripts/sync_ui_version.py
 
 echo "[STEP 1/6] DOCS_AS_CODE_PARITY_CHECK"
 python3 scripts/docs_as_code_sync.py
+# v64.0.0 (Quality Gates #322): страж границ — заморозка Слоя I, отсутствие FAB,
+# дублей cap sync и закрытых терминов. Падает -> сборка красная (Fail-Closed).
+python3 scripts/check_architecture_gates.py --root . | tail -1
+[ "$(python3 scripts/check_architecture_gates.py --root . | tail -1)" = "ARCHITECTURE_GATES_OK" ] || { echo "ARCHITECTURE_GATES_FAIL"; exit 1; }
 
 if command -v gleam >/dev/null 2>&1; then
   echo "[STEP 2/6] GLEAM_FORMAT_AND_UNIT_TESTS (unit tests across 32 frontiers)"

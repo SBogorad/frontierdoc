@@ -29,7 +29,8 @@ INCLUDED_TOP = frozenset(
     {
         "src", "lib", "test", "priv", "config", "scripts", "formal", "ui",
         "wasm",
-        "deploy", ".github", "docs", "AGENTS.md", "SPEC.md", "DEMO_TESTING_GUIDE.md",
+        "deploy", ".github", "docs", "AGENTS.md", "SPEC.md", "DEMO_TESTING_GUIDE.md", "AGENTS.md",
+        "BUILD_RULES.md",
         "LICENSE", "README.md", "CONTRIBUTING.md", "SECURITY.md",
         "VERSION",
         "f3.md", "mix.exs", "mix.lock", "manifest.toml", "mise.toml",

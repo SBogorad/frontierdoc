@@ -1,9 +1,9 @@
-/* FrontierDoc PWA Service Worker (v63.1.1)
+/* FrontierDoc PWA Service Worker (v64.0.0)
  * Версионируемый офлайн-кэш. Статика — Cache-First, навигация — Network-First
  * с откатом на кэшированную оболочку, API-снимки — Network-First с откатом
  * на кэш и маркером X-Frontier-Offline-Cache: 1 (ATK-08: только обезличенные
  * агрегаты /api/state, /api/meetings, /api/vacations). */
-const CACHE = "frontierdoc-pwa-v63.1.1";
+const CACHE = "frontierdoc-pwa-v64.0.0";
 
 const PRECACHE = [
   "/app",
@@ -38,6 +38,12 @@ const PRECACHE = [
 
 // P1 privacy hardening (#189 п. 5.6): чувствительные /api/* ответы не кэшируются в открытом Cache Storage.
 
+// v64.0.0 (Aegis #342, раздел 5): владелец застрял на устаревшем кэше v58.
+// Причина была не в «лишних» файлах PRECACHE, а в отсутствии инвалидации:
+// статика отдавалась Cache-First без обновления, и обновлённые файлы не
+// попадали в кэш, пока пользователь сам не чистил хранилище.
+
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting())
@@ -52,6 +58,13 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Сообщаем странице, что управлять ею стал новый Service Worker.
+// Сама перезагрузка выполняется на странице (priv/ui/sw_register.js):
+// Service Worker не может перезагрузить вкладку сам.
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
+});
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -59,19 +72,21 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Статика: Cache-First (быстрый запуск без сети).
+  // Статика: Stale-While-Revalidate. Из кэша отдаём сразу (быстрый запуск без сети),
+  // но в фоне обновляем запись из сети — так новая версия файла доезжает без
+  // ручной очистки хранилища. В автономе fetch просто падает, кэш остаётся.
   if (url.pathname.startsWith("/app/static/")) {
     event.respondWith(
-      caches.match(req).then((cached) =>
-        cached ||
-        fetch(req).then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((cache) => cache.put(req, copy));
-          }
-          return res;
-        })
-      )
+      caches.open(CACHE).then(async (cache) => {
+        const cached = await cache.match(req);
+        const network = fetch(req)
+          .then((res) => {
+            if (res && res.ok) cache.put(req, res.clone());
+            return res;
+          })
+          .catch(() => null);
+        return cached || network.then((r) => r || Response.error());
+      })
     );
     return;
   }

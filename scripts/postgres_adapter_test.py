@@ -63,6 +63,18 @@ def main() -> int:
             if run(["docker", "exec", CONTAINER, "pg_isready", "-U", "postgres"]).returncode == 0:
                 break
             time.sleep(1)
+        # v64.0.0: pg_isready внутри контейнера возвращает 0 уже на этапе init
+        # (Postgres временно поднимается, потом перезапускается), поэтому цикл выше
+        # выходит раньше времени и миграции падают с "the database system is starting up".
+        # Готовность подтверждается реальным запросом; по таймауту — явный провал.
+        ready = False
+        for _ in range(60):
+            if run(["docker", "exec", "-i", CONTAINER, "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1"], input="SELECT 1;").returncode == 0:
+                ready = True
+                break
+            time.sleep(1)
+        if not ready:
+            raise RuntimeError("PostgreSQL не ответил на SELECT 1 за 60 с после запуска контейнера")
 
         for mig in MIGRATIONS:
             res = run(
