@@ -72,6 +72,7 @@ defmodule FrontierDoc.Web.RouterContractTest do
     {"post", "/api/simulation/counterfactual_patch"},
     {"get", "/api/security/ten_attack_vectors"},
     {"post", "/api/security/ten_attack_vectors"},
+    {"post", "/api/security/t37/reset"},
     {"get", "/api/easd/core_services"},
     {"post", "/api/easd/core_services"},
     {"get", "/api/storage/longevity_20yr"},
@@ -94,6 +95,7 @@ defmodule FrontierDoc.Web.RouterContractTest do
     ":read_raw_body",
     ":cors",
     ":authenticate_api",
+    "FrontierDoc.Web.AgentSignaturePlug",
     "FrontierDoc.Web.IdempotencyPlug",
     ":match",
     ":dispatch"
