@@ -154,6 +154,45 @@ defmodule FrontierDoc.AuditChainLegacyWalTest do
     end)
   end
 
+  # Эпоха 4 (найдена бенчмарком на release/v63.1.0 уже ПОСЛЕ фикса :seq):
+  # полный payload (seq/event/doc_id/actor/details), но без prev_hash/entry_hash.
+  # Первая запись цепи — до неё reduce_while не доходил в ранних тестах.
+  test "запись с полным payload, но без prev_hash/entry_hash, даёт corrupted, а не KeyError" do
+    with_isolated_wal(fn _dir, wal, snap ->
+      for i <- 1..3 do
+        assert :ok =
+                 StorageEngine.append_merkle_disk_log(
+                   %{seq: i, event: "DISPATCH_BROADCASTED", doc_id: "NOHASH-#{i}", actor: "a", details: %{}},
+                   wal
+                 )
+      end
+
+      {:ok, pid} = start_actor(snap, wal)
+      assert {:corrupted, 3} = DocumentActor.verify_audit_chain_full(pid)
+      full = DocumentActor.list_full_audit_log(pid)
+      assert length(full) == 3
+      GenServer.stop(pid)
+    end)
+  end
+
+  # Ровно сценарий VPS после рестарта: снапшот seq = length(WAL), RAM пуст,
+  # /healthz → verify_audit_chain() → ETS пуст → GenServer → полная цепь из WAL.
+  test "verify через именованный актор с пустым RAM и legacy WAL отвечает, а не падает" do
+    with_isolated_wal(fn _dir, wal, snap ->
+      seed_legacy_wal(wal)
+
+      with_named_actor(snap, wal, fn ->
+        assert {:corrupted, 3} = DocumentActor.verify_audit_chain()
+        # И HTTP /healthz, который ходит в тот же verify_audit_chain().
+        conn = conn(:get, "/healthz") |> Router.call(@opts)
+        assert conn.status == 200
+        {:ok, body} = Jason.decode(conn.resp_body)
+        assert body["merkle_chain_status"] == ":corrupted"
+        assert body["verified_blocks"] == 3
+      end)
+    end)
+  end
+
   test "полностью старый WAL (ни одной записи с целочисленным seq) читается без падения" do
     with_isolated_wal(fn _dir, wal, snap ->
       seed_legacy_wal(wal)

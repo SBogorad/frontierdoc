@@ -523,9 +523,11 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
       entries
       |> Enum.reduce_while(@genesis_hash, fn entry, expected_prev ->
         with {:ok, seq} <- Order.numeric_seq(entry),
-             {:ok, recomputed} <- legacy_recompute_hash(entry, seq, expected_prev) do
-          if entry.prev_hash == expected_prev and entry.entry_hash == recomputed do
-            {:cont, entry.entry_hash}
+             {:ok, recomputed} <- legacy_recompute_hash(entry, seq, expected_prev),
+             {:ok, prev_hash} <- legacy_field(entry, :prev_hash),
+             {:ok, entry_hash} <- legacy_field(entry, :entry_hash) do
+          if prev_hash == expected_prev and entry_hash == recomputed do
+            {:cont, entry_hash}
           else
             {:halt, :corrupted}
           end
