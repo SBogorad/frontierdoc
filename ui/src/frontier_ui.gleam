@@ -1367,7 +1367,11 @@ fn default_rail_item(screen: Screen) -> RailItem {
   }
 }
 
-/// Единое встроенное раскрывающееся дерево навигации (v61.0.0, ТЗ №221).
+/// Единое встроенное раскрывающееся дерево навигации (v64.2.0, DESIGN.md §2).
+///
+/// Лёгкий аккордеон на белом фоне: 4 корневые ветки, вложенные пункты отделены
+/// тонкой вертикальной линией, у пунктов нет рамок и заливки, активный пункт
+/// выделяется только цветом текста и полужирным начертанием.
 fn rail(model: Model) -> Element(Message) {
   let pending =
     list.filter(model.documents, fn(d) { api.needs_action(d.status) })
@@ -1387,61 +1391,52 @@ fn rail(model: Model) -> Element(Message) {
       attribute.attribute("aria-label", "Навигация FrontierDoc"),
     ],
     [
-      html.details(
-        [attribute.class("ia-branch"), attribute.attribute("open", "")],
-        [
-          html.summary([attribute.class("ia-branch-hdr")], [
-            html.text("Инициатива"),
-          ]),
-          screen_item("Документы", RailDocuments, model.rail_item),
-          screen_item("Маршруты и Монте-Карло", RailRoutes, model.rail_item),
-          screen_item("Совещания", RailMeetings, model.rail_item),
-          tree_action_item("Прогноз", "forecast", ""),
-        ],
-      ),
-      html.details(
-        [attribute.class("ia-branch"), attribute.attribute("open", "")],
-        [
-          html.summary([attribute.class("ia-branch-hdr")], [
-            html.text("Исполнение"),
-          ]),
-          screen_item_badge(
-            "В ожидании решения",
-            RailPending,
-            model.rail_item,
-            int.to_string(list.length(pending)),
-          ),
-          tree_action_item("Решено помощником", "day_without_routine", ""),
-          screen_item("Отпуска", RailVacations, model.rail_item),
-          screen_item_badge(
-            "Карантин",
-            RailQuarantine,
-            model.rail_item,
-            int.to_string(list.length(quarantine)),
-          ),
-        ],
-      ),
-      html.details(
-        [attribute.class("ia-branch"), attribute.attribute("open", "")],
-        [
-          html.summary([attribute.class("ia-branch-hdr")], [
-            html.text("Координация"),
-          ]),
-          tree_action_item("Цифровые помощники (Агенты)", "agents_hub", ""),
-          tree_action_item("Полномочия", "rule_inspector", ""),
-          tree_action_item("Тест-полигон МПС (1885–1913)", "mps_player", ""),
-        ],
-      ),
-      html.details([attribute.class("ia-branch")], [
-        html.summary([attribute.class("ia-branch-hdr")], [
-          html.text("Настройки и сервер"),
-        ]),
+      ia_branch("Документы", [
+        screen_item("Входящие", RailDocuments, model.rail_item),
+        screen_item_badge(
+          "Согласование",
+          RailPending,
+          model.rail_item,
+          int.to_string(list.length(pending)),
+        ),
+        screen_item_badge(
+          "Карантин",
+          RailQuarantine,
+          model.rail_item,
+          int.to_string(list.length(quarantine)),
+        ),
+        screen_item("Отпуска", RailVacations, model.rail_item),
+        tree_action_item("Читалка указов", "mps_player", ""),
+      ]),
+      ia_branch("Процессы и прогнозы", [
+        tree_action_item("Карта процессов", "process_map", ""),
+        tree_action_item("Граф ссылок", "reference_graph", ""),
+        screen_item("Монте-Карло", RailRoutes, model.rail_item),
+        tree_action_item("Нагрузка", "forecast", ""),
+      ]),
+      ia_branch("Цифровые помощники", [
+        tree_action_item("Журнал агентов", "agents_hub", ""),
+        tree_action_item("Инициативы", "initiative", ""),
+        tree_action_item("Подготовка к совещанию", "meeting_cycle", ""),
+        screen_item("Совещания", RailMeetings, model.rail_item),
+        tree_action_item("Решено помощником", "day_without_routine", ""),
+      ]),
+      ia_branch("Контроль и аудит", [
+        tree_action_item("Полномочия", "rule_inspector", ""),
+        tree_action_item("Проверка целостности", "selftest", ""),
         screen_item("Синхронизация и токен", RailSyncToken, model.rail_item),
         screen_item("Экспорт и импорт капсул", RailCapsules, model.rail_item),
-        tree_action_item("Диагностика и Инспектор правил", "rule_inspector", ""),
       ]),
     ],
   )
+}
+
+/// Корневая ветка дерева: шеврон, полужирный заголовок, вложенные пункты за 1px линией.
+fn ia_branch(title: String, items: List(Element(Message))) -> Element(Message) {
+  html.details([attribute.class("ia-branch"), attribute.attribute("open", "")], [
+    html.summary([attribute.class("ia-branch-hdr")], [html.text(title)]),
+    html.div([attribute.class("ia-children")], items),
+  ])
 }
 
 fn tree_action_item(
@@ -1539,21 +1534,6 @@ fn role_display_name(
         _ -> "Специалист"
       }
   }
-}
-
-fn rail_row(label: String, count: String, active: Bool) -> Element(Message) {
-  html.div(
-    [
-      attribute.class(case active {
-        True -> "rail-item active"
-        False -> "rail-item"
-      }),
-    ],
-    [
-      html.span([], [html.text(label)]),
-      html.span([attribute.class("badge")], [html.text(count)]),
-    ],
-  )
 }
 
 /// Центральная область: очередь задач или экран решения.

@@ -44,7 +44,8 @@ test("1. All modified JS UI files pass vm.Script syntax check", () => {
 });
 
 test("2. Unified collapsible 4-branch navigation tree in frontier_ui.gleam (no dual sidebar)", () => {
-  for (const branch of ["Инициатива", "Исполнение", "Координация", "Настройки и сервер"]) {
+  // v64.2.0 (DESIGN.md §2): ветки переименованы по визуальному контракту.
+  for (const branch of ["Документы", "Процессы и прогнозы", "Цифровые помощники", "Контроль и аудит"]) {
     assert.ok(fui.includes(branch), `Missing tree branch "${branch}" in frontier_ui.gleam`);
   }
   assert.ok(fui.includes('attribute.class("ia-branch")'), "Missing collapsible <details class='ia-branch'>");

@@ -1,4 +1,4 @@
-/* FrontierDoc v61.0.0 — Контроллер единого встроенного дерева навигации (ia_version: "1.0-static", STATIC_ONLY).
+/* FrontierDoc v64.2.0 — Контроллер единого встроенного дерева навигации (ia_version: "1.0-static", STATIC_ONLY).
  * Выполняет ТЗ №221:
  * - НЕ создаёт вторую фиксированную панель поверх левой колонки (0 position:fixed накладок, 0 дубля селектора роли).
  * - Привязывает пункты встроенного дерева #fd-ia-nav ([data-ia-action]) к открытию панелей и тест-полигона МПС.
@@ -11,7 +11,7 @@
   if (typeof window === "undefined" || typeof document === "undefined") {
     return;
   }
-  if (window.FrontierWorkspaceIA && window.FrontierWorkspaceIA.version === "61.0.0") {
+  if (window.FrontierWorkspaceIA && window.FrontierWorkspaceIA.version === "64.2.0") {
     return;
   }
 
@@ -108,9 +108,66 @@
     if (btn) btn.addEventListener("click", function () { existing.remove(); });
   }
 
+  // v64.2.0 (DESIGN.md): «Карта процессов» и «Граф ссылок» открывают один и тот же
+  // офлайн-модал МПС, но сразу в нужном виде — клик по вкладке вида внутри панели.
+  function openLivingGraph(viewMode) {
+    var lh = window.FrontierMpsLivingHistory;
+    if (lh && lh.state) lh.state.viewMode = viewMode;
+    if (window.FrontierMpsPlayer && typeof window.FrontierMpsPlayer.open === "function") {
+      window.FrontierMpsPlayer.open();
+    }
+    if (lh && typeof lh.ensureMountedInMpsModal === "function") lh.ensureMountedInMpsModal();
+    var slot = document.querySelector('#fd-lh-slot [data-lh-view="' + viewMode + '"]');
+    if (slot) slot.click();
+  }
+
+  // Раздел «Инициатива -> Документы» (3 временные папки №270) монтируется в central main.
+  // Если текущий экран его не содержит — сначала переходим к реестру документов.
+  function focusInitiativeFolders() {
+    if (typeof document === "undefined") return;
+    var host = document.getElementById("fd-initiative-folders-host");
+    if (!host) {
+      var docsItem = document.querySelector("#fd-ia-nav .rail-item");
+      if (docsItem) docsItem.click();
+    }
+    var reveal = function () {
+      var h = document.getElementById("fd-initiative-folders-host");
+      if (h && typeof h.scrollIntoView === "function") h.scrollIntoView({ block: "nearest" });
+    };
+    if (typeof window.requestAnimationFrame === "function") window.requestAnimationFrame(reveal);
+    else setTimeout(reveal, 16);
+  }
+
+  // «Проверка целостности»: штатная самопроверка приложения (selftest.js) + показ отчёта.
+  function runIntegrityCheck() {
+    var reveal = function () {
+      var panel = document.getElementById("frontier-selftest-panel");
+      if (panel && typeof panel.scrollIntoView === "function") panel.scrollIntoView({ block: "nearest" });
+    };
+    if (typeof window.__FRONTIER_SELFTEST_RUN__ === "function") {
+      var res = window.__FRONTIER_SELFTEST_RUN__();
+      if (res && typeof res.then === "function") res.then(reveal);
+      else reveal();
+      return;
+    }
+    reveal();
+  }
+
   function dispatchTreeAction(action) {
     if (action === "day_without_routine" && window.FrontierDayWithoutRoutine) {
       window.FrontierDayWithoutRoutine.open();
+      return;
+    }
+    if (action === "process_map" || action === "reference_graph") {
+      openLivingGraph(action === "process_map" ? "process_graph" : "decree_graph");
+      return;
+    }
+    if (action === "initiative") {
+      focusInitiativeFolders();
+      return;
+    }
+    if (action === "selftest") {
+      runIntegrityCheck();
       return;
     }
     if (action === "meeting_cycle" && window.FrontierMeetingCycle) {
@@ -146,7 +203,7 @@
   });
 
   window.FrontierWorkspaceIA = {
-    version: "61.0.0",
+    version: "64.2.0",
     tree: IA_TREE,
     nav0202Allowlist: NAV_02_02_ALLOWLIST,
     routeAssistantEvent: routeAssistantEvent,

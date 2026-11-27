@@ -59,8 +59,8 @@
     window.addEventListener('resize', measureOverflow);
   </script>
   <script>
-    // PWA: регистрация Service Worker с областью /app (релиз v64.1.1).
-    // v64.1.1 (Aegis #342, раздел 5): автоматическое обновление без ручной очистки кэша.
+    // PWA: регистрация Service Worker с областью /app (релиз v64.2.0).
+    // v64.2.0 (Aegis #342, раздел 5): автоматическое обновление без ручной очистки кэша.
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/app/sw.js', { scope: '/app' }).then(function (reg) {

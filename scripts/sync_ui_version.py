@@ -17,6 +17,7 @@ TARGETS = (
     "priv/ui/index.html",
     "priv/ui/app.html",
     "priv/ui/mps_living_history_v64.js",
+    "priv/ui/workspace_ia_nav.js",
 )
 
 
