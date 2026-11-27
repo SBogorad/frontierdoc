@@ -1,9 +1,9 @@
 {
-  "version": "v64.1.0",
-  "tree_sha256": "2614c79bbdec659b2242298d1d3d80406f3daf4ccd2523e2cf003ad2caeb3ddc",
+  "version": "v64.1.1",
+  "tree_sha256": "4a6a94b62bf5cbb81ba9fbd23aec0b29c20b4e350d9f0e55f4cba78221e8172e",
   "artifact_sha256": "6c383b5a27686de91afb9f04bc067aa42a626a0e1dbd1a36e7124ed26f86ca8d",
-  "apk_sha256": "961d00352fd6d451f60976620d4bc754fca0e520c6ef45735600dd672fb288ee",
-  "apk_bytes": 3612551,
+  "apk_sha256": "e732dc1a5a6baaeebef8e1075374d2d905a32961c950a2dd785c7158c2d00d16",
+  "apk_bytes": 3613039,
   "apk_name": "app-release.apk",
   "parent_artifact_sha256": "89eff65d7561b06cf0ba15f05759ee35dc5d718ff48a6a409d656cd549bc15a4",
   "builder_agent_id": "zed-deepseek-v4.1-flash@omarchy-linux",
@@ -14,10 +14,10 @@
   "elixir_tests": 196,
   "mutation_score": "93/93",
   "lustre_bundle_bytes": 221210,
-  "built_at_utc": "2026-11-27T13:46:01Z",
+  "built_at_utc": "2026-11-27T14:20:20Z",
   "hash_algorithm": "sha256",
   "signer_id": "zed",
   "signature_alg": "ed25519",
   "accepted_by_human_owner": null,
-  "signature_b64": "ISGlo67PwTTZJf43prsVMZrE6Msgq13Hc2Z6yVOlXAy7HupFSgWhesvt9FAC+cS8Mk7Uc3cf9cVjwn5ogUFiAQ=="
+  "signature_b64": "yPMlTc6nRSkGdbXBdRGiiCzNj8SlFKjHMlBMZ2A+7Oe7re7oYt8x2F/2I3YR6PnqyPstKD7KS3DXz2Bt7Go/BA=="
 }
