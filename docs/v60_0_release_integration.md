@@ -6,7 +6,7 @@
 - `formal/HistoricalCorpusInvariants.lean` — 7/7 теорем HC-01..HC-07;
 - `scripts/pszri_entity_and_problem_miner.py` — майнер сущностей и исторических проблем ПСЗРИ/МПС;
 - `scripts/verify_imperial_entity_miner.py` — `V60_IMPERIAL_MINER_VERIFY_PASS`;
-- `README_LAPLACE_V60_0_IMPERIAL_ENTITY_MINER.md`.
+- `docs/releases/README_LAPLACE_V60_0_IMPERIAL_ENTITY_MINER.md`.
 
 Суммарно Lean 4: **101 теорема на 9 целей** (33 + 16 + 6 + 8 + 7 + 7 + 7 + 10 + 7), 0 `sorry`.
 
