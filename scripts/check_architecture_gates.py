@@ -157,6 +157,28 @@ def check_layer1_frozen(root: Path, unlock_token: str | None) -> dict:
     }
 
 
+def check_release_version_visible(root: Path) -> dict:
+    """Версия релиза должна быть видна оператору на карточке первого входа.
+
+    Пробник №353 (Д2): хвост «· vX.Y.Z» был удалён в одном релизе и не вернулся,
+    потому что sync_ui_version умеет только заменять существующее вхождение.
+    Гейт падает, если хвост пропал или не равен VERSION.
+    """
+    version_file = root / "VERSION"
+    card = root / "priv/ui/first_run_onboarding.js"
+    if not version_file.is_file():
+        return {"status": "FAIL", "violations": ["VERSION отсутствует"]}
+    if not card.is_file():
+        return {"status": "FAIL", "violations": ["priv/ui/first_run_onboarding.js отсутствует"]}
+    version = version_file.read_text(encoding="utf-8").strip()
+    text = card.read_text(encoding="utf-8", errors="ignore")
+    if f"· v{version}" not in text:
+        found = re.findall(r"· v\d+\.\d+\.\d+", text)
+        return {"status": "FAIL", "violations": [
+            f"priv/ui/first_run_onboarding.js: нет «· v{version}» на карточке первого входа (найдено: {found or 'ничего'})"]}
+    return {"status": "PASS", "violations": []}
+
+
 def check_no_fab(root: Path) -> dict:
     violations = []
     targets = []
@@ -365,6 +387,7 @@ def main() -> int:
     checks = {
         "layer1_frozen": check_layer1_frozen(root, args.allow_layer1_unlock),
         "no_fab": check_no_fab(root),
+        "release_version_visible": check_release_version_visible(root),
         "no_cap_sync_dupes": check_no_cap_sync_dupes(root, zip_path),
         "clean_room": check_clean_room(root),
         "release_zip_contents": check_release_zip_contents(zip_path),
