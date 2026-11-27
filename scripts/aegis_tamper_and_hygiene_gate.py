@@ -32,6 +32,8 @@ PROTECTED_GATE_FILES = {
     "scripts/docs_as_code_sync.py",
     "scripts/verify_attestation.py",
     "scripts/aegis_tamper_and_hygiene_gate.py",
+    # ADR-007 карточка акта №350: новый страж границ защищён от ослабления вместе с кодом.
+    "scripts/check_architecture_gates.py",
     "priv/ui/selftest.js",
 }
 

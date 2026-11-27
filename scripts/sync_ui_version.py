@@ -35,6 +35,9 @@ def main() -> int:
         text = re.sub(r"(?<=onboarding_v)\d+_\d+_\d+", version.replace(".", "_"), text)
         text = re.sub(r'(?<=version === ")\d+\.\d+\.\d+', version, text)
         text = re.sub(r'(?<=version: ")\d+\.\d+\.\d+', version, text)
+        # «Живая история МПС» (v64.1.0): var VERSION = "X.Y.Z" и видимая метка "(vX.Y.Z)".
+        text = re.sub(r'(?<=var VERSION = ")\d+\.\d+\.\d+', version, text)
+        text = re.sub(r'(?<=\(v)\d+\.\d+\.\d+', version, text)
         if text != original:
             path.write_text(text, encoding="utf-8")
             changed.append(rel)

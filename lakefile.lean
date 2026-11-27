@@ -51,3 +51,8 @@ lean_lib HistoricalCorpusInvariants where
 lean_lib ProcessGraphAndProtocolInvariants where
   srcDir := "formal"
   roots := #[`ProcessGraphAndProtocolInvariants]
+
+-- Companion-пакет баланса OCEL/OLAP v64.1.0 (12 теорем OB-01..OB-12), отдельный счётчик 12/12.
+lean_lib OlapBalanceInvariants where
+  srcDir := "formal"
+  roots := #[`OlapBalanceInvariants]
