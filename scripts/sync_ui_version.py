@@ -16,6 +16,7 @@ TARGETS = (
     "priv/ui/sw.js",
     "priv/ui/index.html",
     "priv/ui/app.html",
+    "priv/ui/mps_living_history_v64.js",
 )
 
 
@@ -38,6 +39,8 @@ def main() -> int:
         # «Живая история МПС» (v64.1.0): var VERSION = "X.Y.Z" и видимая метка "(vX.Y.Z)".
         text = re.sub(r'(?<=var VERSION = ")\d+\.\d+\.\d+', version, text)
         text = re.sub(r'(?<=\(v)\d+\.\d+\.\d+', version, text)
+        # Подзаголовок карточки первого входа: «… процессов · vX.Y.Z».
+        text = re.sub(r'(?<=· v)\d+\.\d+\.\d+', version, text)
         if text != original:
             path.write_text(text, encoding="utf-8")
             changed.append(rel)
