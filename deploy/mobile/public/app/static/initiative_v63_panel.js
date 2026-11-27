@@ -256,8 +256,11 @@
         state.activeFolder = btn.getAttribute("data-doc-folder") || "ALL";
         host.innerHTML = renderFoldersHtml(state.activeFolder, state.documents);
       });
+      // Пишем в DOM только при создании host. Наблюдатель реагирует на любую мутацию
+      // в main; повторная запись того же innerHTML порождала бы бесконечный цикл
+      // (наблюдатель -> mount -> innerHTML -> мутация -> наблюдатель).
+      host.innerHTML = renderFoldersHtml(state.activeFolder, state.documents);
     }
-    host.innerHTML = renderFoldersHtml(state.activeFolder, state.documents);
   }
 
   function openExchangeInHub() {
@@ -300,9 +303,37 @@
       getDemoExchangeJournal: function () { return DEMO_EXCHANGE_JOURNAL.slice(); }
     };
     if (typeof document !== "undefined") {
+      // v63.1.0 (Zed): main создаётся Lustre АСИНХРОННО, уже после DOMContentLoaded.
+      // Раньше mountFolders() вызывался один раз на DOMContentLoaded, не находил main
+      // и тихо выходил по `if (!main) return` — папки не показывались ни разу.
+      // Кроме того, Lustre перерисовывает main при смене экрана и стирает чужой узел.
+      // Решение: смотреть за DOM и (пере)монтировать, когда main есть; mountFolders
+      // идемпотентен — если host на месте, он только обновляет содержимое.
       var boot = function () {
-        mountFolders();
         bindAgentsHubAction();
+        if (!document.getElementById("fd-v63-init-observer")) {
+          var flag = document.createElement("span");
+          flag.id = "fd-v63-init-observer";
+          flag.hidden = true;
+          document.documentElement.appendChild(flag);
+          var schedule = function () {
+            if (schedule.pending) return;
+            schedule.pending = true;
+            (window.requestAnimationFrame || setTimeout)(function () {
+              schedule.pending = false;
+              mountFolders();
+            });
+          };
+          if (typeof MutationObserver === "function") {
+            new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+          } else {
+            document.addEventListener("DOMContentLoaded", schedule);
+            window.addEventListener("load", schedule);
+          }
+          schedule();
+        } else {
+          mountFolders();
+        }
       };
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
       else boot();
