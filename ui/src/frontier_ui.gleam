@@ -1,4 +1,4 @@
-//// FrontierDoc — нативный Lustre-клиент (Спокойное рабочее место).
+//// FrontierDoc — нативный Lustre-клиент (СЭД и моделирование процессов).
 ////
 //// MVU-архитектура: Model → update(Message) → view(Model).
 //// Бизнес-правила живут в ядре Gleam на сервере; клиент только показывает
@@ -115,6 +115,8 @@ pub type Model {
     attachments: List(api.Attachment),
     audit_events: List(api.AuditEvent),
     help_open: Bool,
+    /// Мобильная панель дерева: открыта ли она поверх контента (<= 768 px).
+    rail_open: Bool,
     chain_verified: Int,
     offline: Bool,
     import_note: Option(String),
@@ -167,6 +169,10 @@ pub type Message {
   LoadAttachments(String)
   Key(String)
   ToggleHelp
+  /// Открыть/закрыть мобильную панель дерева.
+  ToggleRail
+  /// Закрыть мобильную панель дерева (выбор пункта, Esc).
+  CloseRail
   AttachFile(String)
   GotUpload(String)
   Reload
@@ -236,6 +242,7 @@ fn init(_) -> #(Model, Effect(Message)) {
       attachments: [],
       audit_events: [],
       help_open: False,
+      rail_open: False,
       chain_verified: 0,
       offline: False,
       import_note: None,
@@ -549,6 +556,7 @@ fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
         screen: rail_screen(item),
         rail_item: item,
         selected: None,
+        rail_open: False,
         sync_note: case rail_screen(item) {
           Sync -> Some(js_sync_status())
           _ -> model.sync_note
@@ -740,6 +748,10 @@ fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
     Key(raw) -> handle_key(model, raw)
 
     ToggleHelp -> #(Model(..model, help_open: !model.help_open), effect.none())
+
+    ToggleRail -> #(Model(..model, rail_open: !model.rail_open), effect.none())
+
+    CloseRail -> #(Model(..model, rail_open: False), effect.none())
 
     AttachFile(doc_id) -> #(
       model,
@@ -951,19 +963,35 @@ fn handle_key(model: Model, raw: String) -> #(Model, Effect(Message)) {
       case model.help_open {
         True -> #(Model(..model, help_open: False), effect.none())
         False ->
-          case model.form_open {
-            True -> #(Model(..model, form_open: False), effect.none())
-            False -> #(Model(..model, selected: None), effect.none())
+          case model.rail_open {
+            True -> #(Model(..model, rail_open: False), effect.none())
+            False ->
+              case model.form_open {
+                True -> #(Model(..model, form_open: False), effect.none())
+                False -> #(Model(..model, selected: None), effect.none())
+              }
           }
       }
 
     Ok(keys.Section(1)) -> #(
-      Model(..model, screen: Tasks, rail_item: RailDocuments, selected: None),
+      Model(
+        ..model,
+        screen: Tasks,
+        rail_item: RailDocuments,
+        selected: None,
+        rail_open: False,
+      ),
       effect.none(),
     )
 
     Ok(keys.Section(_)) -> #(
-      Model(..model, screen: Meetings, rail_item: RailMeetings, selected: None),
+      Model(
+        ..model,
+        screen: Meetings,
+        rail_item: RailMeetings,
+        selected: None,
+        rail_open: False,
+      ),
       effect.none(),
     )
 
@@ -1218,6 +1246,21 @@ fn help_overlay(model: Model) -> Element(Message) {
 
 fn header(model: Model) -> Element(Message) {
   html.header([attribute.class("header")], [
+    html.button(
+      [
+        attribute.type_("button"),
+        attribute.id("fd-rail-toggle"),
+        attribute.class("header-btn rail-toggle"),
+        attribute.attribute("aria-controls", "fd-ia-nav"),
+        attribute.attribute("aria-expanded", case model.rail_open {
+          True -> "true"
+          False -> "false"
+        }),
+        attribute.attribute("aria-label", "Открыть разделы навигации"),
+        event.on_click(ToggleRail),
+      ],
+      [html.text("☰ Разделы")],
+    ),
     html.div([attribute.class("brand")], [
       html.strong([], [html.text("FrontierDoc")]),
       html.span([], [html.text("СЭД и моделирование процессов")]),
@@ -1332,9 +1375,14 @@ fn rail(model: Model) -> Element(Message) {
   let quarantine =
     list.filter(model.documents, fn(d) { d.status == "quarantined" })
 
+  let rail_class = case model.rail_open {
+    True -> "rail drawer-open"
+    False -> "rail"
+  }
+
   html.nav(
     [
-      attribute.class("rail"),
+      attribute.class(rail_class),
       attribute.id("fd-ia-nav"),
       attribute.attribute("aria-label", "Навигация FrontierDoc"),
     ],
@@ -1406,6 +1454,8 @@ fn tree_action_item(
       attribute.type_("button"),
       attribute.class("rail-item"),
       attribute.attribute("data-ia-action", action),
+      // Выбор пункта закрывает мобильную панель дерева (UI-02.3).
+      event.on_click(CloseRail),
     ],
     [
       html.span([], [html.text(label)]),

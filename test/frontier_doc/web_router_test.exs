@@ -638,4 +638,48 @@ defmodule FrontierDoc.WebRouterTest do
     refute conn.resp_body =~ "defmodule FrontierDoc.MixProject"
   end
 
+  test "GET /api/audit/export отвечает 200 на полной цепи с ИИ-мандатом (кортеж actor_kind кодируется в JSON)" do
+    # До исправления экспорт отвечал 500: SeedDemo кладёт в мандат кортеж
+    # {:ai_agent, role, limit}, который Jason не кодирует. /api/state нормализовал
+    # его, экспорт — нет (дефект присутствовал в принятом v62.0.0).
+    conn(:post, "/api/demo/reset") |> Router.call(@opts)
+
+    conn = conn(:get, "/api/audit/export") |> Router.call(@opts)
+
+    assert conn.status == 200
+
+    bundle = Jason.decode!(conn.resp_body)
+    assert is_list(bundle["audit_chain"]) and bundle["audit_chain"] != []
+    assert is_integer(bundle["merkle_integrity"]["blocks"])
+    assert bundle["documents_count"] == length(bundle["documents"])
+
+    for doc <- bundle["documents"], mandate = doc["mandate"], is_map(mandate) do
+      assert is_binary(mandate["actor_kind"]),
+             "actor_kind должен быть строкой в JSON, получено: #{inspect(mandate["actor_kind"])}"
+    end
+
+    ai_docs =
+      Enum.filter(bundle["documents"], &(is_map(&1["mandate"]) and &1["mandate"]["actor_kind"] == "ai_agent"))
+
+    assert ai_docs != [], "в демо-наборе должен быть хотя бы один документ с ИИ-мандатом"
+  end
+
+  test "GET /api/audit/export отдаёт полную цепь аудита (seq от 1 до blocks, от genesis к последней), а не хвост из памяти" do
+    # Порядок записей в ответе — от genesis к последней (seq 1..blocks), как в
+    # роутере до разрезки (list_audit_log хранит newest-first, export делал
+    # Enum.reverse). Ветка fda785b на один шаг вернула newest-first, и этот
+    # тест зафиксировал его как «как в v62.0.0» — но v62.0.0 на демо-данных
+    # отвечал 500 (Tuple в мандате, фикс de8ccf5), так что проверить порядок
+    # там было не на чем. Полнота проверяется тем, что самый старый seq равен 1
+    # и число записей равно blocks. v63.1.0: oldest-first восстановлен,
+    # см. FrontierDoc.AuditChain.Order.
+    conn(:post, "/api/demo/reset") |> Router.call(@opts)
+    conn = conn(:get, "/api/audit/export") |> Router.call(@opts)
+    bundle = Jason.decode!(conn.resp_body)
+    seqs = Enum.map(bundle["audit_chain"], & &1["seq"])
+    assert seqs == Enum.sort(seqs, :asc)
+    assert Enum.min(seqs) == 1
+    assert length(seqs) == bundle["merkle_integrity"]["blocks"]
+  end
+
 end

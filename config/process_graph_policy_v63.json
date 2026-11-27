@@ -1,0 +1,83 @@
+{
+  "schema_version": "process_graph_policy_v63",
+  "generated_at": "2026-11-26",
+  "calibration_owner": "Методолог по согласованию с ИБ",
+  "monte_carlo_profiles_ref": "config/mps_monte_carlo_profiles_v62.json",
+  "graph_invariants": {
+    "max_rework_hops": 3,
+    "min_confirmed_anchors": 2,
+    "open_world_empty_cell": null,
+    "decay_factor_bp": 8000,
+    "max_hops": 6,
+    "layer1_frontier3_isolated": true
+  },
+  "exchange_invariants": {
+    "default_projection_depth": 1,
+    "high_risk_projection_depth": 2,
+    "max_projected_nodes": 32,
+    "archive_projection_max_nodes": 200,
+    "low_confidence_threshold": 0.7,
+    "min_confidence_floor": 0.5,
+    "shadow_mode_m8_default": true,
+    "nav02_02_allowlist": [
+      "AGENT_RECOMMENDATION_DRAFTED",
+      "DECISION_RECORD_TECHNICAL",
+      "PRE_MEETING_SUMMARY",
+      "ARCHIVE_INDEX_EXPORT",
+      "RISK_FORECAST_DIGEST"
+    ]
+  },
+  "artifact_execution_matrix": {
+    "DATA_PACKAGE": {
+      "mode": "autonomous_within_mandate",
+      "legal_effect": false,
+      "coordinator_if_pii_or_cross_dept": true
+    },
+    "PROMPT_PROJECTION": {
+      "mode": "autonomous_within_mandate",
+      "legal_effect": false,
+      "max_nodes": 32
+    },
+    "TECHNICAL_VERDICT": {
+      "mode": "autonomous_nav02_02",
+      "legal_effect": false,
+      "signatory_kind": "agent"
+    },
+    "AGENT_RECOMMENDATION": {
+      "mode": "autonomous_nav02_02",
+      "legal_effect": false,
+      "signatory_kind": "agent"
+    },
+    "EXECUTOR_MATCH": {
+      "mode": "match_autonomous_assign_mandate_only",
+      "legal_effect": false
+    },
+    "EXPORT_MANIFEST": {
+      "mode": "requires_human_owner_acceptance",
+      "legal_effect": false,
+      "requires_rollback_token": true
+    },
+    "COMMAND_REQUEST": {
+      "mode": "shadow_or_policy_gated",
+      "legal_effect": false,
+      "unclassified_requires_human": true
+    }
+  },
+  "initiative_document_kinds": {
+    "ORDER": {
+      "legal_effect": false,
+      "agent_addressable": true,
+      "temporary_folder": "Поручения"
+    },
+    "LETTER": {
+      "legal_effect": true,
+      "agent_addressable": false,
+      "temporary_folder": "Письма"
+    },
+    "NORMATIVE": {
+      "legal_effect": true,
+      "agent_addressable": false,
+      "temporary_folder": "Нормативные документы"
+    }
+  }
+}

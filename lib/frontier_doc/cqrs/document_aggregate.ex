@@ -1,4 +1,5 @@
 defmodule FrontierDoc.CQRS.DocumentAggregate do
+  alias FrontierDoc.AuditChain.Order
   @moduledoc """
   Декларативный CQRS / Event Sourcing агрегат электронного документа в парадигме `Commanded` / `AshCommanded`.
   Реализует:
@@ -45,38 +46,42 @@ defmodule FrontierDoc.CQRS.DocumentAggregate do
   @doc "Чистая функция редукции события (Event Handler `apply/2` в стиле Commanded)"
   def apply_event(%__MODULE__{} = agg, event_entry) do
     next_vsn = agg.stream_version + 1
+    # v63.1.0: точечный доступ заменён на Map.get — исторические записи WAL
+    # могли не иметь :seq / :actor / :doc_id.
+    seq = Map.get(event_entry, :seq)
+    doc_id = Map.get(event_entry, :doc_id)
 
     base = %{
       agg
-      | doc_id: agg.doc_id || event_entry.doc_id,
+      | doc_id: agg.doc_id || doc_id,
         stream_version: next_vsn,
-        last_command_id: Map.get(event_entry, :command_id, "CMD-#{event_entry.seq}"),
-        last_correlation_id: Map.get(event_entry, :correlation_id, "CORR-#{event_entry.doc_id}")
+        last_command_id: Map.get(event_entry, :command_id, "CMD-#{seq}"),
+        last_correlation_id: Map.get(event_entry, :correlation_id, "CORR-#{doc_id}")
     }
 
-    case event_entry.event do
+    case Map.get(event_entry, :event) do
       # Актор пишет DISPATCH_BROADCASTED; DISPATCH_APPROVED — имя из ранних сборок.
       event when event in ["DISPATCH_BROADCASTED", "DISPATCH_APPROVED"] ->
-        %{base | status: :broadcasted, signer_name: event_entry.actor}
+        %{base | status: :broadcasted, signer_name: Map.get(event_entry, :actor)}
 
       event when event in ["DISPATCH_QUARANTINED", "FRONTIER_QUARANTINED"] ->
-        %{base | status: :quarantined, signer_name: event_entry.actor}
+        %{base | status: :quarantined, signer_name: Map.get(event_entry, :actor)}
 
       # Актор пишет PROVINCE_RECEIPT с решением в details; старые имена тоже поддерживаем.
       "PROVINCE_RECEIPT" ->
         case get_in(event_entry, [:details, :decision]) do
           :disputed ->
-            %{base | disputed_units: Enum.uniq([event_entry.actor | base.disputed_units])}
+            %{base | disputed_units: Enum.uniq([Map.get(event_entry, :actor) | base.disputed_units])}
 
           _ ->
-            %{base | acknowledged_units: Enum.uniq([event_entry.actor | base.acknowledged_units])}
+            %{base | acknowledged_units: Enum.uniq([Map.get(event_entry, :actor) | base.acknowledged_units])}
         end
 
       "PROVINCE_RECEIPT_ACKNOWLEDGED" ->
-        %{base | acknowledged_units: Enum.uniq([event_entry.actor | base.acknowledged_units])}
+        %{base | acknowledged_units: Enum.uniq([Map.get(event_entry, :actor) | base.acknowledged_units])}
 
       "PROVINCE_RECEIPT_DISPUTED" ->
-        %{base | disputed_units: Enum.uniq([event_entry.actor | base.disputed_units])}
+        %{base | disputed_units: Enum.uniq([Map.get(event_entry, :actor) | base.disputed_units])}
 
       "LEGAL_HOLD_PLACED" ->
         %{base | legal_hold: true}
@@ -97,18 +102,26 @@ defmodule FrontierDoc.CQRS.DocumentAggregate do
   вплоть до указанного порядкового номера `max_seq` (Time-Travel Audit).
   """
   def replay_audit_stream(audit_log, max_seq \\ :infinity) do
+    # v63.1.0: принимает цепь в любом порядке (RAM newest-first из list_audit_log
+    # или oldest-first из list_full_audit_log) и приводит к хронологическому:
+    # legacy-записи без seq — первыми в исходном порядке, затем по seq.
     chronological =
       audit_log
-      |> Enum.reverse()
+      |> Order.normalize()
       |> Enum.filter(fn entry ->
-        max_seq == :infinity or entry.seq <= max_seq
+        # При явном фильтре по max_seq позиция legacy-записи неизвестна — пропускаем.
+        case max_seq do
+          :infinity -> true
+          _ -> is_integer(Map.get(entry, :seq)) and Map.get(entry, :seq) <= max_seq
+        end
       end)
 
     aggregates_map =
       Enum.reduce(chronological, %{}, fn entry, acc ->
-        current_agg = Map.get(acc, entry.doc_id, %__MODULE__{doc_id: entry.doc_id})
+        doc_id = Map.get(entry, :doc_id)
+        current_agg = Map.get(acc, doc_id, %__MODULE__{doc_id: doc_id})
         updated_agg = apply_event(current_agg, entry)
-        Map.put(acc, entry.doc_id, updated_agg)
+        Map.put(acc, doc_id, updated_agg)
       end)
 
     %{

@@ -12,11 +12,14 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   use GenServer
   alias FrontierDoc.Pipeline.FrontierGate
   alias FrontierDoc.Storage.StorageEngine
+  alias FrontierDoc.AuditChain.Order
 
   @genesis_hash "0000000000000000000000000000000000000000000000000000000000000000"
   @ets_table :frontier_doc_registry
   @meta_ets_table :frontier_doc_meta
   @snapshot_debounce_ms 250
+  # v63 (Hermes): максимум записей цепи Меркла в RAM; полная цепь — в WAL.
+  @ram_audit_cap 500
 
   def start_link(opts \\ []) do
     name = Keyword.get(opts, :name, __MODULE__)
@@ -151,6 +154,15 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
     GenServer.call(server, :verify_audit_chain)
   end
 
+  @doc """
+  Полная цепь аудита: из WAL, когда RAM-кэш обрезан (`length(ram) < seq`), иначе из RAM.
+  RAM-кэш хранит только хвост (500 записей); полная история — в append-only `:disk_log`.
+  Если WAL недоступен или короче RAM (например, файл удалён), возвращается RAM-хвост.
+  """
+  def list_full_audit_log(server \\ __MODULE__) do
+    GenServer.call(server, :list_full_audit_log)
+  end
+
   def reset_state(server \\ __MODULE__) do
     GenServer.call(server, :reset_state)
   end
@@ -186,9 +198,15 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
           }
       end
 
+    # v63 (Hermes): путь WAL фиксируется в state актора, а не читается из
+    # FRONTIER_STORAGE_DIR при каждой записи. :disk_log с именем
+    # @wal_name один на узел: пока лог открыт, повторный open с другим файлом
+    # получает {:error, {:name_already_open, _}} и пишет в УЖЕ открытый файл,
+    # поэтому смена каталога в рантайме молча теряла записи (контейнер /app/data).
+    wal_path = Keyword.get(opts, :wal_path) || StorageEngine.default_disk_log_path()
     sync_meta_ets(initial_state.seq, initial_state.audit_log)
     sync_recent_docs_ets(initial_state.documents)
-    {:ok, Map.put(initial_state, :snapshot_timer, nil)}
+    {:ok, initial_state |> Map.put(:wal_path, wal_path) |> Map.put(:snapshot_timer, nil)}
   end
 
   @impl true
@@ -490,22 +508,37 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   end
 
   @impl true
-  def handle_call(:verify_audit_chain, _from, state) do
-    entries = Enum.reverse(state.audit_log)
+  def handle_call(:list_full_audit_log, _from, state) do
+    {:reply, full_audit_chain(state), state}
+  end
 
+  @impl true
+  def handle_call(:verify_audit_chain, _from, state) do
+    entries = full_audit_chain(state)
+
+    # v63.1.0: исторические записи WAL могут не иметь :seq (и других полей).
+    # Их хеш пересчитать нельзя — такая запись ломает цепь (честно :corrupted),
+    # но не должна ронять актор KeyError'ом.
     valid? =
       entries
       |> Enum.reduce_while(@genesis_hash, fn entry, expected_prev ->
-        recomputed = compute_entry_hash(entry.seq, expected_prev, entry.event, entry.doc_id, entry.actor, entry.details)
-
-        if entry.prev_hash == expected_prev and entry.entry_hash == recomputed do
-          {:cont, entry.entry_hash}
+        with {:ok, seq} <- Order.numeric_seq(entry),
+             {:ok, recomputed} <- legacy_recompute_hash(entry, seq, expected_prev),
+             {:ok, prev_hash} <- legacy_field(entry, :prev_hash),
+             {:ok, entry_hash} <- legacy_field(entry, :entry_hash) do
+          if prev_hash == expected_prev and entry_hash == recomputed do
+            {:cont, entry_hash}
+          else
+            {:halt, :corrupted}
+          end
         else
-          {:halt, :corrupted}
+          _ -> {:halt, :corrupted}
         end
       end) != :corrupted
 
-    result = {if(valid?, do: :ok, else: :corrupted), length(entries)}
+    # Цепь полна, только если проверены все блоки до текущего seq.
+    complete? = length(entries) == state.seq
+    result = {if(valid? and complete?, do: :ok, else: :corrupted), length(entries)}
     if Process.whereis(__MODULE__) == self() and :ets.whereis(@meta_ets_table) != :undefined do
       :ets.insert(@meta_ets_table, {:audit_chain_status, result})
     end
@@ -530,6 +563,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
         last_hash: @genesis_hash,
         seq: 0,
         snapshot_path: Map.get(state, :snapshot_path),
+        wal_path: Map.get(state, :wal_path),
         snapshot_timer: nil
       }
       |> write_snapshot_now()
@@ -611,7 +645,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
       timestamp_ms: System.system_time(:millisecond)
     }
 
-    _ = StorageEngine.append_merkle_disk_log(entry)
+    _ = StorageEngine.append_merkle_disk_log(entry, Map.get(state, :wal_path))
 
     Registry.dispatch(FrontierDoc.EventBus, "edms:events", fn entries ->
       for {pid, _} <- entries do
@@ -619,7 +653,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
       end
     end)
 
-    new_log = Enum.take([entry | state.audit_log], 500)
+    new_log = Enum.take([entry | state.audit_log], @ram_audit_cap)
     sync_meta_ets(next_seq, new_log)
     %{state | seq: next_seq, last_hash: entry_hash, audit_log: new_log}
   end
@@ -669,9 +703,75 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
     end
   end
 
-  defp sync_meta_ets(seq, audit_log) do
+  # Полная цепь в порядке seq (от genesis к последней). WAL — источник истины,
+  # когда RAM-кэш обрезан. Записи WAL нормализуются и сортируются по seq:
+  # disk_log append-only, но при repair возможны дубли.
+  #
+  # v63.1.0: исторический WAL может содержать записи разных эпох — без :seq,
+  # с :seq в виде строки, без prev_hash/entry_hash. Чтение обязано:
+  #   * не падать (Map.get вместо точечного доступа);
+  #   * сохранять исходный порядок для записей без числового seq
+  #     (стабильная сортировка по {seq, исходный индекс});
+  #   * дедуплицировать только записи с числовым seq — у legacy-записей
+  #     нет надёжного ключа, поэтому они не отбрасываются.
+  defp full_audit_chain(state) do
+    ram = Enum.reverse(state.audit_log)
+
+    if length(ram) >= state.seq do
+      ram
+    else
+      case StorageEngine.read_merkle_disk_log(Map.get(state, :wal_path)) do
+        {:ok, wal} when length(wal) >= state.seq and wal != [] ->
+          normalize_wal_chain(wal)
+
+        _ ->
+          ram
+      end
+    end
+  end
+
+  # Стабильная сортировка и дедупликация — FrontierDoc.AuditChain.Order
+  # (единая семантика для WAL, CQRS-replay и OCEL-экспорта).
+  defp normalize_wal_chain(wal) do
+    wal
+    |> Enum.map(&normalize_legacy_entry/1)
+    |> Order.dedupe_numeric()
+    |> Order.normalize()
+  end
+
+  # Дефолты для отсутствующих полей — только чтобы не ронять доступ.
+  # Влияния на верификацию нет: запись без :seq всё равно даёт :corrupted.
+  defp normalize_legacy_entry(entry) when is_map(entry) do
+    entry
+    |> Map.put_new(:details, %{})
+  end
+
+  defp normalize_legacy_entry(other), do: %{details: %{}, legacy_opaque: other}
+
+  # Хеш можно пересчитать только если на месте все поля, входящие в payload.
+  defp legacy_recompute_hash(entry, seq, prev_hash) do
+    with {:ok, event} <- legacy_field(entry, :event),
+         {:ok, doc_id} <- legacy_field(entry, :doc_id),
+         {:ok, actor} <- legacy_field(entry, :actor),
+         {:ok, details} <- legacy_field(entry, :details) do
+      {:ok, compute_entry_hash(seq, prev_hash, event, doc_id, actor, details)}
+    end
+  end
+
+  defp legacy_field(entry, key) do
+    case Map.get(entry, key) do
+      nil -> :error
+      value -> {:ok, value}
+    end
+  end
+
+  defp sync_meta_ets(_seq, audit_log) do
     if Process.whereis(__MODULE__) == self() and :ets.whereis(@meta_ets_table) != :undefined do
-      :ets.insert(@meta_ets_table, {:audit_chain_status, {:ok, seq}})
+      # v63.1.0: раньше сюда писали {:ok, seq} — то есть «верификация пройдена»
+      # БЕЗ сверки, и verify_audit_chain/1 (через ETS) возвращала ложное :ok
+      # для любой цепи, включая повреждённую. Теперь цепь изменилась →
+      # результат неизвестен: удаляем кэш, его поставит только реальная сверка.
+      :ets.delete(@meta_ets_table, :audit_chain_status)
       :ets.insert(@meta_ets_table, {:audit_log_recent, Enum.take(audit_log, 50)})
     end
   end

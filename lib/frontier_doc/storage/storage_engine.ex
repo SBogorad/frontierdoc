@@ -33,29 +33,48 @@ defmodule FrontierDoc.Storage.StorageEngine do
   def default_snapshot_path, do: snapshot_path()
   def default_disk_log_path, do: disk_log_path()
 
-  @doc "Добавляет блок хеш-цепочки Меркла в неизменяемый журнал Erlang :disk_log (Append-Only WAL)"
-  def append_merkle_disk_log(audit_entry, log_path \\ disk_log_path()) do
+  @doc """
+  Добавляет блок хеш-цепочки Меркла в неизменяемый журнал Erlang `:disk_log` (Append-Only WAL).
+
+  Имя лога выводится из пути: `:disk_log` регистрирует логи по имени глобально
+  на узел, и раньше второй актор с другим каталогом получал
+  `{:error, {:name_already_open, _}}` и молча писал в ЧУЖОЙ уже открытый файл.
+  С именем от пути два WAL с разными файлами не пересекаются, а путь по
+  умолчанию сохраняет историческое имя `@disk_log_name` для совместимости.
+  """
+  def append_merkle_disk_log(audit_entry, log_path \\ disk_log_path())
+
+  def append_merkle_disk_log(audit_entry, nil), do: append_merkle_disk_log(audit_entry, disk_log_path())
+
+  def append_merkle_disk_log(audit_entry, log_path) when is_binary(log_path) do
     File.mkdir_p!(Path.dirname(log_path))
     char_file = String.to_charlist(log_path)
+    name = wal_name(log_path)
 
-    case :disk_log.open([{:name, @disk_log_name}, {:file, char_file}, {:format, :internal}, {:repair, true}]) do
-      {:ok, log} ->
-        res = :disk_log.log(log, audit_entry)
-        if System.get_env("FRONTIER_WAL_SYNC") == "true", do: :disk_log.sync(log)
-        res
+    case :disk_log.open([{:name, name}, {:file, char_file}, {:format, :internal}, {:repair, true}]) do
+      {:ok, log} -> wal_log(log, audit_entry)
+      {:repaired, log, _recovered, _bad} -> wal_log(log, audit_entry)
+      {:error, {:name_already_open, _}} -> wal_log(name, audit_entry)
+      err -> err
+    end
+  end
 
-      {:repaired, log, _recovered, _bad} ->
-        res = :disk_log.log(log, audit_entry)
-        if System.get_env("FRONTIER_WAL_SYNC") == "true", do: :disk_log.sync(log)
-        res
+  defp wal_log(log, audit_entry) do
+    res = :disk_log.log(log, audit_entry)
+    if System.get_env("FRONTIER_WAL_SYNC") == "true", do: :disk_log.sync(log)
+    res
+  end
 
-      {:error, {:name_already_open, _}} ->
-        res = :disk_log.log(@disk_log_name, audit_entry)
-        if System.get_env("FRONTIER_WAL_SYNC") == "true", do: :disk_log.sync(@disk_log_name)
-        res
+  # Историческое имя — только для пути по умолчанию (совместимость с открытым
+  # логом после горячего обновления). Прочие пути получают уникальное имя.
+  @doc "Имя `:disk_log` для пути WAL (публично — чтобы тесты/оператор могли закрыть свой лог)."
+  def wal_name_for(path), do: wal_name(path)
 
-      err ->
-        err
+  defp wal_name(path) do
+    if Path.absname(path) == Path.absname(disk_log_path()) do
+      @disk_log_name
+    else
+      :"frontier_merkle_wal_#{:erlang.phash2(path, 16_777_216)}"
     end
   end
 
@@ -63,8 +82,9 @@ defmodule FrontierDoc.Storage.StorageEngine do
   def read_merkle_disk_log(log_path \\ disk_log_path()) do
     if File.exists?(log_path) do
       char_file = String.to_charlist(log_path)
-      _ = :disk_log.open([{:name, @disk_log_name}, {:file, char_file}, {:format, :internal}, {:repair, true}])
-      chunk_all(@disk_log_name, :start, [])
+      name = wal_name(log_path)
+      _ = :disk_log.open([{:name, name}, {:file, char_file}, {:format, :internal}, {:repair, true}])
+      chunk_all(name, :start, [])
     else
       {:ok, []}
     end
