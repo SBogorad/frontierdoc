@@ -243,7 +243,18 @@ def check_no_cap_sync_dupes(root: Path, zip_path: Path | None) -> dict:
                 "violations": [f"cannot verify tracked cap-sync files: git unavailable and {len(files)} files present"],
             }
         return {"status": "SKIPPED_NOT_REQUESTED", "violations": []}
-    except (OSError, subprocess.CalledProcessError) as exc:
+    except subprocess.CalledProcessError as exc:
+        # Распакованный релизный ZIP — не git-репозиторий (git отвечает 128).
+        # Правило «файлы cap sync не отслеживаются git» к архиву неприменимо:
+        # для ZIP есть отдельная проверка выше. Молчать нельзя, но и врать FAIL — тоже.
+        base = root / CAP_SYNC_REL
+        if not base.is_dir() or not any(base.rglob("*")):
+            return {"status": "SKIPPED_NOT_A_GIT_REPO", "violations": [],
+                    "note": f"git ls-files unavailable ({exc.returncode}); {CAP_SYNC_REL} absent — use --zip for archive checks"}
+        return {"status": "FAIL", "violations": [
+            f"cannot verify tracked cap-sync files (git exit {exc.returncode}) and {CAP_SYNC_REL} is present: "
+            f"{sum(1 for _ in base.rglob('*') if _.is_file())} files"]}
+    except OSError as exc:
         return {"status": "FAIL", "violations": [f"cannot verify tracked cap-sync files: {exc}"]}
 
     violations = [
