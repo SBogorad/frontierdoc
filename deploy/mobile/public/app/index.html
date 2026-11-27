@@ -59,9 +59,30 @@
   </script>
   <script>
     // PWA: регистрация Service Worker с областью /app (релиз v63.1.1).
+    // v64.0.0 (Aegis #342, раздел 5): автоматическое обновление без ручной очистки кэша.
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/app/sw.js', { scope: '/app' }).catch(() => {});
+        navigator.serviceWorker.register('/app/sw.js', { scope: '/app' }).then(function (reg) {
+          // Проверить sw.js сразу при загрузке, не дожидаясь расписания браузера (до 24 ч).
+          if (reg.update) reg.update().catch(function () {});
+        }).catch(function () {});
+
+        // Когда управлять страницей начал НОВЫЙ Service Worker — мягко перезагрузить
+        // один раз, чтобы подхватился новый app.js. Условия против цикла:
+        //  - только если контроллер уже был (иначе clients.claim() перезагрузил бы
+        //    страницу сразу после первого визита);
+        //  - не чаще одного раза на вкладку.
+        var hadController = !!navigator.serviceWorker.controller;
+        var reloadedOnce = false;
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          if (!hadController || reloadedOnce) return;
+          reloadedOnce = true;
+          // Не терять несохранённый черновик: если открыта форма — не перезагружать,
+          // обновление подхватится при следующем заходе.
+          var formOpen = document.querySelector('.drawer.open, [contenteditable="true"]:focus, textarea:focus');
+          if (formOpen) return;
+          location.reload();
+        });
       });
     }
   </script>

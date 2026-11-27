@@ -251,8 +251,12 @@ defmodule FrontierDoc.Web.Router do
     }
   }
 
+  # v64.0.0 (Aegis #342, раздел 5): оболочку и Service Worker браузер обязан
+  # проверять при каждом запросе. Иначе браузер держит sw.js до 24 ч по своему
+  # расписанию — и пользователь застревает на старой версии без ручной очистки.
   get "/" do
     conn
+    |> put_resp_header("cache-control", "no-cache")
     |> put_resp_content_type("text/html; charset=utf-8")
     |> send_resp(200, render_console_html())
   end
@@ -357,6 +361,7 @@ defmodule FrontierDoc.Web.Router do
   # ─── Lustre-клиент (v49): сборка ui/ отдаётся как SPA ───
   get "/app" do
     conn
+    |> put_resp_header("cache-control", "no-cache")
     |> put_resp_content_type("text/html")
     |> send_file(200, ui_dist_path("app.html"))
   end
@@ -365,6 +370,7 @@ defmodule FrontierDoc.Web.Router do
   get "/app/sw.js" do
     conn
     |> put_resp_header("service-worker-allowed", "/app")
+    |> put_resp_header("cache-control", "no-cache")
     |> put_resp_content_type("text/javascript")
     |> send_file(200, ui_dist_path("sw.js"))
   end

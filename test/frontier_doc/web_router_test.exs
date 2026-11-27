@@ -682,4 +682,24 @@ defmodule FrontierDoc.WebRouterTest do
     assert length(seqs) == bundle["merkle_integrity"]["blocks"]
   end
 
+  test "оболочка и Service Worker отдаются с cache-control: no-cache (Aegis #342, обновление без ручной очистки)" do
+    for path <- ["/", "/app", "/app/sw.js"] do
+      conn = conn(:get, path) |> Router.call(@opts)
+      assert conn.status == 200, "#{path} должен отвечать 200"
+      assert get_resp_header(conn, "cache-control") == ["no-cache"],
+             "#{path}: ожидается cache-control: no-cache, получено #{inspect(get_resp_header(conn, "cache-control"))}"
+    end
+
+    conn = conn(:get, "/app/sw.js") |> Router.call(@opts)
+    assert get_resp_header(conn, "service-worker-allowed") == ["/app"]
+  end
+
+  test "app.html перезагружается при controllerchange не более одного раза и не теряет открытую форму" do
+    html = File.read!(Path.join([Application.app_dir(:frontier_doc, "priv/ui"), "app.html"]))
+    assert html =~ "addEventListener('controllerchange'"
+    assert html =~ "if (!hadController || reloadedOnce) return;", "защита от цикла перезагрузок"
+    assert html =~ "if (formOpen) return;", "не перезагружать при открытой форме"
+    assert html =~ "reg.update()", "проверка sw.js при загрузке страницы"
+  end
+
 end

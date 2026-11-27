@@ -2050,7 +2050,7 @@
     let selectedRkDocId = "DIR-UIC406-709-A";
 
     const ROLES_RU = {
-      caesar: { id: "caesar", mandate_id: "МЧД-ФНС003-ЦA-001", signer_name: "Директор Департамента (ЛПР-01)", title: "Центральный аппарат управления (Департамент казначейства и ЦУ)", role: "consul_imperator", unit_code: "ROME-HQ", unit_label: "ЦАУ-МОСКВА", limit_sesterces: 999999999, is_hq: true, clearance: 4 },
+      leader: { id: "leader", mandate_id: "МЧД-ФНС003-ЦA-001", signer_name: "Директор Департамента (ЛПР-01)", title: "Центральный аппарат управления (Департамент казначейства и ЦУ)", role: "consul_imperator", unit_code: "ROME-HQ", unit_label: "ЦАУ-МОСКВА", limit_sesterces: 999999999, is_hq: true, clearance: 4 },
       agrippa: { id: "agrippa", mandate_id: "МЧД-ФНС003-ЦД-002", signer_name: "Главный диспетчер полигона (ЦД-02)", title: "Центральная дирекция управления движением и инфраструктурой", role: "praefectus_vehiculorum", unit_code: "ROME-DISPATCH", unit_label: "ЦД-ДИСПЕТЧЕРСКАЯ", limit_sesterces: 1000000, is_hq: true, clearance: 4 },
       gallia: { id: "gallia", mandate_id: "МЧД-ФНС003-ВОСТ-003", signer_name: "Главный инженер филиала (КРС-03)", title: "Восточный территориальный филиал (Красноярский узел)", role: "legatus_pro_praetore", unit_code: "PROV-GALLIA", unit_label: "ФИЛИАЛ-ВОСТОК (КРС)", limit_sesterces: 250000, is_hq: false, clearance: 2 },
       hispania: { id: "hispania", mandate_id: "МЧД-ФНС003-СЗ-004", signer_name: "Зам. начальника филиала (СПБ-04)", title: "Северо-Западный территориальный филиал (Узел СПб)", role: "legatus_pro_praetore", unit_code: "PROV-HISPANIA", unit_label: "ФИЛИАЛ-СЗ (СПБ)", limit_sesterces: 250000, is_hq: false, clearance: 2 },
@@ -2058,7 +2058,7 @@
       aegyptus: { id: "aegyptus", mandate_id: "МЧД-ФНС003-М2М-006", signer_name: "Оператор парка вагонов (АО «АвтономВагонПул»)", title: "Дирекция парка автономных самоходных вагонов (М2М-контур)", role: "praefectus_aegypti", unit_code: "PROV-AEGYPTUS", unit_label: "ПАРК-АВТОНОМВАГОН", limit_sesterces: 500000, is_hq: false, clearance: 3 }
     };
     const ROLES_ROMAN = {
-      caesar: { id: "caesar", mandate_id: "DIPLOMA-CAESAR-001", signer_name: "Генерал-прокурор Правительствующего Сената", title: "Генерал-прокурор — Правительствующий Сенат (Санкт-Петербург)", role: "consul_imperator", unit_code: "ROME-HQ", unit_label: "ROME-HQ", limit_sesterces: 999999999, is_hq: true, clearance: 4 },
+      leader: { id: "leader", mandate_id: "DIPLOMA-CAESAR-001", signer_name: "Генерал-прокурор Правительствующего Сената", title: "Генерал-прокурор — Правительствующий Сенат (Санкт-Петербург)", role: "consul_imperator", unit_code: "ROME-HQ", unit_label: "ROME-HQ", limit_sesterces: 999999999, is_hq: true, clearance: 4 },
       agrippa: { id: "agrippa", mandate_id: "DIPLOMA-AGRIPPA-002", signer_name: "Президент Адмиралтейств-коллегии", title: "Президент — Адмиралтейств-коллегия", role: "praefectus_vehiculorum", unit_code: "ROME-DISPATCH", unit_label: "ROME-DISPATCH", limit_sesterces: 1000000, is_hq: true, clearance: 4 },
       gallia: { id: "gallia", mandate_id: "DIPLOMA-GALLIA-003", signer_name: "Губернатор Сибирской губернии", title: "Губернатор — Сибирская губерния", role: "legatus_pro_praetore", unit_code: "PROV-GALLIA", unit_label: "PROV-GALLIA", limit_sesterces: 250000, is_hq: false, clearance: 2 },
       hispania: { id: "hispania", mandate_id: "DIPLOMA-HISPANIA-004", signer_name: "Президент Берг-коллегии", title: "Президент — Берг-коллегия", role: "legatus_pro_praetore", unit_code: "PROV-HISPANIA", unit_label: "PROV-HISPANIA", limit_sesterces: 250000, is_hq: false, clearance: 2 },
@@ -2067,7 +2067,7 @@
     };
     let ROLES = ROLES_RU;
 
-    let currentRole = "caesar";
+    let currentRole = "leader";
     let auditLog = [];
     let documents = [];
 
@@ -4864,7 +4864,7 @@
 
     function renderUI() {
       const currencyUnit = syntheticDomain === "ru" ? "₽" : "₽";
-      const order = ["caesar", "agrippa", "gallia", "hispania", "syria", "aegyptus"];
+      const order = ["leader", "agrippa", "gallia", "hispania", "syria", "aegyptus"];
       document.getElementById("role-switcher").innerHTML = order.map(k => {
         const r = ROLES[k];
         const active = k === currentRole ? "active" : "";
