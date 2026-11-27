@@ -223,6 +223,73 @@
     return '<svg class="studio-svg" viewBox="0 0 ' + (maxX - minX + 120) + ' ' + (maxY - minY + 140) + '" role="img" aria-label="Схема маршрута">' + edges + boxes + '</svg>';
   }
 
+
+  // --- FrontierDoc v63.0.0: D.A.R.E. Route Audit (FACT / CONVENTION / UNKNOWN) + ProcessGraph Projection ---
+  const DARE_STEP_DEFAULTS = [
+    { id: 'dare-1', name: 'Регистрация и проверка активной нормы', basisKind: 'FACT', weightP50: 0.32, weightP95: 0.30, note: 'Обязательная норма Устава (FACT)' },
+    { id: 'dare-2', name: 'Подпись II класса на рутинной операции', basisKind: 'CONVENTION', weightP50: 0.38, weightP95: 0.42, note: 'Историческая условность/привычка (CONVENTION)' },
+    { id: 'dare-3', name: 'Проверка полномочий (Mandate Registry)', basisKind: 'FACT', weightP50: 0.18, weightP95: 0.16, note: 'Обязательная проверка мандата (FACT)' },
+    { id: 'dare-4', name: 'Уточнение смежной ИС (открытый мир)', basisKind: 'UNKNOWN', weightP50: 0.12, weightP95: 0.12, note: 'Открытый мир Письма 32 — требует проверки человеком (UNKNOWN)' }
+  ];
+
+  state.dareRecombine = false;
+  state.pgDepth = 1;
+  state.pgObservations = [
+    { prev_process: 'Поступление инициативы', input_data: 'Проект поручения', current_process: 'Согласование маршрута МПС', executors: 'Департамент ЖД', info_system: null, regulations: 'ПСЗРИ-III Устав 1885 г.', output_data: 'Заключение', next_process: 'Утверждение (МЧД-003)', basis_kind: 'FACT' },
+    { prev_process: 'Утверждение (МЧД-003)', input_data: 'Замечания ревизора', current_process: 'Согласование маршрута МПС', executors: 'Ревизор ATK-05', info_system: null, regulations: 'Апелляционный регламент', output_data: 'Исправленный проект', next_process: 'Утверждение (МЧД-003)', basis_kind: 'CONVENTION' }
+  ];
+
+  function computeDareMetrics(profile, recombine) {
+    const baseP50 = profile ? Number(profile.empirical_days.p50) : 53;
+    const baseP95 = profile ? Number(profile.empirical_days.p95) : 154;
+    const kept = DARE_STEP_DEFAULTS.filter((s) => !recombine || s.basisKind !== 'CONVENTION');
+    const factorP50 = kept.reduce((acc, s) => acc + s.weightP50, 0);
+    const factorP95 = kept.reduce((acc, s) => acc + s.weightP95, 0);
+    const curP50 = Math.round(baseP50 * factorP50 * 10) / 10;
+    const curP95 = Math.round(baseP95 * factorP95 * 10) / 10;
+    return {
+      baseP50,
+      baseP95,
+      curP50,
+      curP95,
+      gainP50: Math.round((baseP50 - curP50) * 10) / 10,
+      gainP95: Math.round((baseP95 - curP95) * 10) / 10,
+      gainP50Pct: baseP50 > 0 ? Math.round(((baseP50 - curP50) / baseP50) * 100) : 0,
+      gainP95Pct: baseP95 > 0 ? Math.round(((baseP95 - curP95) / baseP95) * 100) : 0,
+      steps: kept
+    };
+  }
+
+  function renderDareAuditBar(curProf) {
+    const m = computeDareMetrics(curProf, state.dareRecombine);
+    const badges = DARE_STEP_DEFAULTS.map((s) => {
+      const removed = state.dareRecombine && s.basisKind === 'CONVENTION';
+      return '<span class="studio-dare-chip studio-dare-' + s.basisKind.toLowerCase() + (removed ? ' removed' : '') + '" title="' + s.note + '">' +
+        s.basisKind + ': ' + s.name + '</span>';
+    }).join(' ');
+    const gainText = state.dareRecombine
+      ? 'Пересобранный маршрут (только FACT + проверка UNKNOWN): p50 ' + m.baseP50 + ' → ' + m.curP50 + ' дн. (−' + m.gainP50Pct + '%), p95 ' + m.baseP95 + ' → ' + m.curP95 + ' дн. (−' + m.gainP95Pct + '%).'
+      : 'Базовый маршрут с историческими условностями: p50 = ' + m.baseP50 + ' дн., p95 = ' + m.baseP95 + ' дн. Включите Recombine для расчёта выигрыша.';
+    return '<div class="studio-dare-bar" id="fd-dare-audit-bar">' +
+      '<div class="studio-dare-hdr"><strong>Аудит маршрута (D.A.R.E.)</strong>' +
+      '<label class="studio-dare-toggle"><input type="checkbox" id="fd-dare-recombine-toggle" data-dare-recombine="1"' + (state.dareRecombine ? ' checked' : '') + ' /> Убрать условности (Recombine)</label></div>' +
+      '<div class="studio-dare-chips">' + badges + '</div>' +
+      '<div class="studio-dare-gain" id="fd-dare-gain">' + gainText + '</div>' +
+      '</div>';
+  }
+
+  function renderProcessGraphDetails() {
+    const rows = state.pgObservations.map((r, idx) =>
+      '<tr><td>' + (idx + 1) + '</td><td>' + (r.prev_process || 'null (неизвестно)') + '</td><td>' + r.current_process + '</td><td>' + (r.info_system || 'null (неизвестно)') + '</td><td>' + (r.regulations || 'null') + '</td><td>' + r.basis_kind + '</td></tr>'
+    ).join('');
+    return '<details id="fd-process-graph-panel" class="studio-pg-details">' +
+      '<summary>Граф процессов G = &lt;V, E, Σ&gt; (проекция M2, импорт 8-колоночной таблицы)</summary>' +
+      '<div class="studio-pg-body">' +
+      '<div class="studio-pg-meta">Режим проекции: depth=' + state.pgDepth + ' (потолок 32 узла; архив 200) · <span class="studio-cycle-ref">CYCLE_REF [appeal_atk05]</span> · статус: candidate (перевод в confirmed только по действию human_owner) · изолирован от Фронтира №3 Слоя I.</div>' +
+      '<table class="studio-pg-table"><thead><tr><th>#</th><th>Предшествующий</th><th>Текущий процесс</th><th>ИС</th><th>Норма</th><th>D.A.R.E.</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '</div></details>';
+  }
+
   function render() {
     const host = state.host;
     if (!host) return;
@@ -266,14 +333,15 @@
       '<div class="studio-mc-modes">' +
       '<button type="button" class="studio-mc-mode' + (state.mcMode === 'paper' ? ' active' : '') + '" data-mc-mode="paper">Бумажный МПС</button>' +
       '<button type="button" class="studio-mc-mode' + (state.mcMode === 'assisted' ? ' active' : '') + '" data-mc-mode="assisted">FrontierDoc (5.62x)</button>' +
-      '</div>' + mcMeta + '</div>';
+      '</div>' + mcMeta + renderDareAuditBar(curProf) + '</div>';
 
     slot.innerHTML =
       '<section class="route-studio" aria-label="Конструктор маршрута">' +
       mcBar +
       '<ol class="studio-routes">' + list + '</ol>' +
       '<div class="studio-stage">' + svg(state.model, result) + editor + '</div>' +
-      '<div class="studio-summary" data-summary="v62">' + state.summary + '</div>' +
+      '<div class="studio-summary" data-summary="v63">' + state.summary + '</div>' +
+      renderProcessGraphDetails() +
       '</section>';
   }
 
@@ -306,6 +374,8 @@
         if (target.dataset.edit !== undefined) { edit(target.dataset.edit, Number(target.dataset.delta)); }
       });
       host.addEventListener('change', (event) => {
+        const dareCb = event.target && event.target.closest ? event.target.closest('[data-dare-recombine]') : null;
+        if (dareCb) { state.dareRecombine = Boolean(dareCb.checked); render(); return; }
         const sel = event.target && event.target.closest ? event.target.closest('[data-mc-preset]') : null;
         if (!sel) return;
         applyMcProfile(sel.value, state.mcMode);
@@ -334,12 +404,13 @@
   else observe();
   loadExternalMcProfiles();
   window.FrontierRouteStudio = {
-    version: '62.0.0',
+    version: '63.0.0',
     state: state,
     summary: function () { return state.summary; },
     select: selectRoute,
     applyMcProfile: applyMcProfile,
     buildMcModel: buildMcModel,
-    getMcProfiles: function () { return clone(MC_PROFILES); }
+    getMcProfiles: function () { return clone(MC_PROFILES); },
+    computeDareMetrics: computeDareMetrics
   };
 })();

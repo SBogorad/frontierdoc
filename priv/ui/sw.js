@@ -14,6 +14,7 @@ const PRECACHE = [
   "/app/static/route_studio.js",
   "/app/static/route_studio_zoom.js",
   "/app/static/mps_monte_carlo_profiles_v62.json",
+  "/app/static/initiative_v63_panel.js",
   "/app/static/potential_guard.js",
   "/app/static/day_without_routine_panel.js",
   "/app/static/v57_trust_guard.js",

@@ -1,7 +1,8 @@
 /* FrontierDoc v63.1.0 — Компактная карточка первого входа (30-секундный онбординг, STATIC_ONLY).
- * Выполняет требования актов «Эгиды» №197 и №204:
- * - Объясняет назначение системы, конструктор маршрутов + Монте-Карло, роль цифровых помощников
+ * Выполняет требования актов «Эгиды» №197, №204 и Раздела 4 №251 (Reliability / C.A.R.E.):
+ * - Объясняет назначение системы, конструктор маршрутов + Монте-Карло + D.A.R.E., роль цифровых помощников
  *   (юридически значимая подпись строго за человеком с МЧД-003) и смысл исторического тест-полигона МПС (1885–1913).
+ * - Включает строку честных ограничений (Раздел 4 №251).
  * - Не перекрывает интерфейс модалкой, закрывается кнопкой «Понятно, скрыть» с сохранением в localStorage.
  * Clean-Room, MIT, 0 внешних зависимостей.
  */
@@ -16,6 +17,8 @@
   }
 
   var STORAGE_KEY = "frontierdoc_onboarding_v63_1_0_dismissed";
+  var HONEST_LIMITS_TEXT =
+    "Чего система НЕ делает: не подписывает юридические документы вместо человека и не требует переноса закрытых данных в чужое облако.";
 
   function isDismissed() {
     try {
@@ -44,10 +47,11 @@
       ".fd-ob-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap;}",
       ".fd-ob-title{font-size:15px;font-weight:700;color:#0f172a;margin:0;}",
       ".fd-ob-sub{font-size:12px;color:#475569;margin-left:8px;font-weight:500;}",
-      ".fd-ob-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px;margin-bottom:12px;}",
+      ".fd-ob-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px;margin-bottom:10px;}",
       ".fd-ob-item{background:#ffffff;border:1px solid #e2e8f0;border-radius:9px;padding:10px 12px;}",
       ".fd-ob-item strong{display:block;font-size:13px;color:#1e3a8a;margin-bottom:4px;}",
       ".fd-ob-item p{margin:0;font-size:12.5px;color:#334155;}",
+      ".fd-ob-limits{margin:0 0 10px 0;padding:8px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;font-size:12.5px;color:#1e293b;}",
       ".fd-ob-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;}",
       ".fd-ob-links{display:flex;flex-wrap:wrap;gap:8px;}",
       ".fd-ob-btn{padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font:600 12px/1.2 inherit;cursor:pointer;}",
@@ -84,15 +88,16 @@
     card.className = "";
     card.innerHTML = [
       '<div class="fd-ob-head">',
-      '  <div><span class="fd-ob-title">Первый раз здесь? FrontierDoc за 30 секунд</span><span class="fd-ob-sub">Открытая система документооборота и моделирования процессов · v63.1.0</span></div>',
+      '  <div><span class="fd-ob-title">Первый раз здесь? FrontierDoc за 30 секунд</span><span class="fd-ob-sub">Открытая система документооборота и моделирования процессов</span></div>',
       '  <button type="button" id="fd-ob-hide" class="fd-ob-btn fd-ob-btn-primary">Понятно, скрыть</button>',
       '</div>',
       '<div class="fd-ob-grid">',
-      '  <div class="fd-ob-item"><strong>1. Документы и процессы</strong><p>Единое спокойное рабочее место для поручений, протоколов совещаний и маршрутов согласования без лишнего шума.</p></div>',
-      '  <div class="fd-ob-item"><strong>2. Конструктор и Монте-Карло</strong><p>Схема маршрута с масштабированием и вероятностным прогнозом сроков по методу Монте-Карло помогает найти узкие места заранее.</p></div>',
+      '  <div class="fd-ob-item"><strong>1. Документы и процессы</strong><p>Единое рабочее место для поручений, писем, нормативных документов и маршрутов согласования без лишнего шума.</p></div>',
+      '  <div class="fd-ob-item"><strong>2. Конструктор, Монте-Карло и D.A.R.E.</strong><p>Схема маршрута с вероятностным прогнозом сроков и режимом аудита условностей (FACT / CONVENTION / UNKNOWN) помогает найти узкие места заранее.</p></div>',
       '  <div class="fd-ob-item"><strong>3. Помощники и подпись человека</strong><p>Цифровые помощники готовят черновики и технические сводки, но юридически значимую подпись (МЧД-003) всегда ставит только человек.</p></div>',
-      '  <div class="fd-ob-item"><strong>4. Исторический тест-полигон МПС</strong><p>Для открытой демонстрации используются рассекреченные документы МПС Российской империи (1885–1913 гг.) — без реальных корпоративных данных.</p></div>',
+      '  <div class="fd-ob-item"><strong>4. Исторический тест-полигон МПС</strong><p>Для открытой демонстрации используются рассекреченные документы МПС Российской империи (1881–1913 гг.) — без реальных корпоративных данных.</p></div>',
       '</div>',
+      '<p id="fd-ob-honest-limits" class="fd-ob-limits" data-honest-limits="1"><strong>Чего система НЕ делает:</strong> не подписывает юридические документы вместо человека и не требует переноса закрытых данных в чужое облако.</p>',
       '<div class="fd-ob-actions">',
       '  <div class="fd-ob-links">',
       '    <button type="button" class="fd-ob-btn" data-ob-act="day">Мои 3 задачи без рутины</button>',
@@ -125,6 +130,7 @@
   window.FrontierOnboarding = {
     version: "63.1.0",
     storageKey: STORAGE_KEY,
+    honestLimitsText: HONEST_LIMITS_TEXT,
     show: function () { setDismissed(false); render(); },
     hide: function () { setDismissed(true); render(); },
     isDismissed: isDismissed
