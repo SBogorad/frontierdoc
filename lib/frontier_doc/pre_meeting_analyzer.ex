@@ -51,7 +51,10 @@ defmodule FrontierDoc.PreMeetingAnalyzer do
     classified =
       Enum.map(items, fn item ->
         is_closed = item.status in [:done, :closed]
-        overdue_sec = if not is_closed and item.due_unix > 0 and now_unix > item.due_unix, do: now_unix - item.due_unix, else: 0
+
+        overdue_sec =
+          if not is_closed and item.due_unix > 0 and now_unix > item.due_unix, do: now_unix - item.due_unix, else: 0
+
         is_overdue = overdue_sec > 0
         is_chronic = not is_closed and item.deferral_count >= chronic_limit
         in_cycle = MapSet.member?(cycle_node_ids, item.item_id)

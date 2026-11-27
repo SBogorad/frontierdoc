@@ -32,12 +32,12 @@ defmodule FrontierDoc.AgentExchange do
   ]
 
   @autonomous_m8_commands MapSet.new([
-    "draft_order",
-    "classify_t1",
-    "simulate_monte_carlo",
-    "detect_collisions",
-    "dare_audit_preview"
-  ])
+                            "draft_order",
+                            "classify_t1",
+                            "simulate_monte_carlo",
+                            "detect_collisions",
+                            "dare_audit_preview"
+                          ])
 
   @transitions %{
     "DRAFT" => ["SENT"],
@@ -86,7 +86,10 @@ defmodule FrontierDoc.AgentExchange do
     thread_id = Map.get(attrs, :thread_id) || "thr-" <> random_hex(6)
     causation_id = Map.get(attrs, :causation_id)
     confidence = Map.get(attrs, :confidence, 0.85)
-    threshold = max(Keyword.get(opts, :low_confidence_threshold, @default_low_confidence_threshold), @low_confidence_floor)
+
+    threshold =
+      max(Keyword.get(opts, :low_confidence_threshold, @default_low_confidence_threshold), @low_confidence_floor)
+
     shadow_mode = Keyword.get(opts, :m8_shadow_mode, true)
     mandate_active? = Keyword.get(opts, :mandate_active?, true)
     tabel_rank_ok? = Keyword.get(opts, :tabel_rank_ok?, true)
@@ -256,8 +259,14 @@ defmodule FrontierDoc.AgentExchange do
 
   defp check_prt_f02(sender, reviewer, risk_level) when is_map(reviewer) do
     same_actor = Map.get(reviewer, :actor_id) != nil and Map.get(reviewer, :actor_id) == Map.get(sender, :actor_id)
-    same_mandate = Map.get(reviewer, :mandate_id) != nil and Map.get(reviewer, :mandate_id) == Map.get(sender, :mandate_id)
-    same_key = Map.get(reviewer, :key_fingerprint) != nil and Map.get(reviewer, :key_fingerprint) == Map.get(sender, :key_fingerprint)
+
+    same_mandate =
+      Map.get(reviewer, :mandate_id) != nil and Map.get(reviewer, :mandate_id) == Map.get(sender, :mandate_id)
+
+    same_key =
+      Map.get(reviewer, :key_fingerprint) != nil and
+        Map.get(reviewer, :key_fingerprint) == Map.get(sender, :key_fingerprint)
+
     r_fam = Map.get(reviewer, :model_family)
     s_fam = Map.get(sender, :model_family)
     same_family = is_binary(r_fam) and is_binary(s_fam) and r_fam == s_fam

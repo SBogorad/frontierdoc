@@ -131,8 +131,7 @@ defmodule FrontierDoc.DeadlineRiskForecaster do
       total_tasks: length(tasks),
       at_risk_count: length(at_risk_tasks),
       max_risk_bp: task_forecasts |> Enum.map(& &1.combined_risk_bp) |> Enum.max(fn -> 0 end),
-      max_cascade_slip_days:
-        task_forecasts |> Enum.map(& &1.expected_total_slip_days) |> Enum.max(fn -> 0 end),
+      max_cascade_slip_days: task_forecasts |> Enum.map(& &1.expected_total_slip_days) |> Enum.max(fn -> 0 end),
       task_forecasts: task_forecasts,
       reassignment_suggestions: reassignments,
       trials: trials,

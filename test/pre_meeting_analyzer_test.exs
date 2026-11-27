@@ -13,7 +13,14 @@ defmodule FrontierDoc.PreMeetingAnalyzerTest do
   test "PM-01: при 0 конфликтов утверждается режим «Нулевое совещание» и экономится время" do
     items = [
       %{item_id: "A-1", title: "Подготовить опись", owner_id: "emp_1", status: :done, due_unix: @now - 100},
-      %{item_id: "A-2", title: "Сверить смету", owner_id: "emp_2", status: :open, due_unix: @now + 3600, deferral_count: 0}
+      %{
+        item_id: "A-2",
+        title: "Сверить смету",
+        owner_id: "emp_2",
+        status: :open,
+        due_unix: @now + 3600,
+        deferral_count: 0
+      }
     ]
 
     res = Analyzer.analyze(items, @healthy_team, now_unix: @now, min_per_item: 10)
@@ -41,7 +48,14 @@ defmodule FrontierDoc.PreMeetingAnalyzerTest do
 
   test "PM-04: хронически переносимое поручение (>= 3 переносов) эскалируется в повестку" do
     items = [
-      %{item_id: "A-3", title: "Вечный перенос", owner_id: "emp_1", status: :open, due_unix: @now + 86_400, deferral_count: 3}
+      %{
+        item_id: "A-3",
+        title: "Вечный перенос",
+        owner_id: "emp_1",
+        status: :open,
+        due_unix: @now + 86_400,
+        deferral_count: 3
+      }
     ]
 
     res = Analyzer.analyze(items, @healthy_team, now_unix: @now)

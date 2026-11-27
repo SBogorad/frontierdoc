@@ -10,31 +10,34 @@ defmodule FrontierDoc.Web.Router do
   import FrontierDoc.Web.RouterHelpers
 
   @sse_stats :frontier_doc_sse_stats
-  alias FrontierDoc.Dispatch.DocumentActor
   alias FrontierDoc.Agents.AgentWorker
+  alias FrontierDoc.Dispatch.DocumentActor
   alias FrontierDoc.WebRtcSignaling
 
-  plug Plug.Logger
+  plug(Plug.Logger)
+
   # multipart нужен для загрузки вложений; сырое тело читаем отдельным plug.
-  plug Plug.Parsers,
+  plug(Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json],
     pass: ["*/*"],
     json_decoder: Jason,
     length: 12_000_000
+  )
 
-  plug :read_raw_body
+  plug(:read_raw_body)
 
   # CORS: Lustre-клиент (отдельный origin при разработке) обращается к /api/*.
   plug(:cors)
+
   # V54.3-01: серверная проверка роли включена по умолчанию. Явный демо-opt-out —
   # FRONTIERDOC_ALLOW_ANONYMOUS_API=1 (или Application :allow_anonymous_api).
   # Токены задаются во внешней среде FRONTIERDOC_API_TOKENS=token:role,...
   # — секреты не попадают в репозиторий.
-  plug :authenticate_api
+  plug(:authenticate_api)
   # V54.4: дедупликация повторных мутирующих API-запросов по X-Idempotency-Key.
-  plug FrontierDoc.Web.IdempotencyPlug
-  plug :match
-  plug :dispatch
+  plug(FrontierDoc.Web.IdempotencyPlug)
+  plug(:match)
+  plug(:dispatch)
 
   # Сохраняем сырое тело для загрузки вложений через curl --data-binary.
   defp read_raw_body(conn, _opts) do
@@ -90,8 +93,7 @@ defmodule FrontierDoc.Web.Router do
           503,
           Jason.encode!(%{
             error: "auth_not_configured",
-            hint:
-              "Задайте FRONTIERDOC_API_TOKENS=token:role или включите демо-режим FRONTIERDOC_ALLOW_ANONYMOUS_API=1"
+            hint: "Задайте FRONTIERDOC_API_TOKENS=token:role или включите демо-режим FRONTIERDOC_ALLOW_ANONYMOUS_API=1"
           })
         )
         |> halt()
@@ -264,23 +266,25 @@ defmodule FrontierDoc.Web.Router do
   @version_path Path.join([__DIR__, "..", "..", "..", "VERSION"])
   @external_resource @version_path
   @version @version_path
-            |> File.read!()
-            |> String.trim()
+           |> File.read!()
+           |> String.trim()
 
   get "/healthz" do
-    {chain_status, chain_len} = DocumentActor.verify_audit_chain()
+    {chain_status, chain_len, legacy_unverifiable} = DocumentActor.verify_audit_chain_detailed()
+
     json_resp(conn, 200, %{
       status: "healthy",
       version: @version,
       beam_otp_release: to_string(:erlang.system_info(:otp_release)),
       merkle_chain_status: inspect(chain_status),
-      verified_blocks: chain_len
+      verified_blocks: chain_len,
+      legacy_unverifiable_count: legacy_unverifiable
     })
   end
 
   post "/api/demo/reset" do
     :ok = DocumentActor.reset_state()
-    :ok = FrontierDoc.Dispatch.SeedDemo.seed!()
+    :ok = FrontierDoc.Dispatch.SeedDemo.seed!(FrontierDoc.Dispatch.DocumentActor, force: true)
     docs = DocumentActor.list_all_documents()
     json_resp(conn, 200, %{result: "demo_reset_complete", seeded_documents: length(docs)})
   end
@@ -334,7 +338,9 @@ defmodule FrontierDoc.Web.Router do
   get "/api/events/stats" do
     frames =
       case :ets.whereis(@sse_stats) do
-        :undefined -> 0
+        :undefined ->
+          0
+
         _ ->
           case :ets.lookup(@sse_stats, :frames) do
             [{:frames, n}] -> n
@@ -398,8 +404,8 @@ defmodule FrontierDoc.Web.Router do
     end
   end
 
-  forward "/api/v1/potential", to: FrontierDoc.Web.PotentialGuardRouter
-  forward "/api/v1/pre_meeting", to: FrontierDoc.Web.PreMeetingRouter
+  forward("/api/v1/potential", to: FrontierDoc.Web.PotentialGuardRouter)
+  forward("/api/v1/pre_meeting", to: FrontierDoc.Web.PreMeetingRouter)
 
   get "/api/state" do
     {total_documents, docs} =
@@ -417,7 +423,8 @@ defmodule FrontierDoc.Web.Router do
         _ ->
           DocumentActor.list_recent_documents(DocumentActor, 50)
       end
-    {chain_status, chain_len} = DocumentActor.verify_audit_chain()
+
+    {chain_status, chain_len} = DocumentActor.verify_audit_chain_async()
 
     # actor_kind у ИИ-агентов — кортеж ({:ai_agent, role, limit}); Jason его не кодирует,
     # поэтому наружу отдаём нормализованную строковую форму, а роль — отдельным полем.
@@ -527,6 +534,7 @@ defmodule FrontierDoc.Web.Router do
 
   get "/api/workload/goal_seek" do
     conn = fetch_query_params(conn)
+
     params = %{
       employee_id: Map.get(conn.query_params, "employee_id", "ПТО-ИНЖ"),
       initial_required_minutes: parse_int(Map.get(conn.query_params, "init_min"), 960),
@@ -570,6 +578,7 @@ defmodule FrontierDoc.Web.Router do
 
   get "/api/edo/medo_etran_clearing" do
     conn = fetch_query_params(conn)
+
     params = %{
       upd_doc_id: Map.get(conn.query_params, "upd_id", "УПД-ФНС970-2026-503"),
       upd_format_version_x100: parse_int(Map.get(conn.query_params, "upd_fmt"), 503),
@@ -597,6 +606,7 @@ defmodule FrontierDoc.Web.Router do
 
   get "/api/workload/feasibility" do
     conn = fetch_query_params(conn)
+
     params = %{
       employee_id: Map.get(conn.query_params, "employee_id", "ИСП-ОЦ2-ИНЖЕНЕР-01"),
       active_tasks_count: parse_int(Map.get(conn.query_params, "active_tasks"), 6),
@@ -620,6 +630,7 @@ defmodule FrontierDoc.Web.Router do
 
   get "/api/enterprise/sap_sandbox" do
     conn = fetch_query_params(conn)
+
     params = %{
       transaction_code: Map.get(conn.query_params, "tx_code", "MIRO->UPD-RECONCILE"),
       shell_ttfb_ms: parse_int(Map.get(conn.query_params, "ttfb_ms"), 18),
@@ -643,6 +654,7 @@ defmodule FrontierDoc.Web.Router do
 
   get "/api/iot/atomvm" do
     conn = fetch_query_params(conn)
+
     params = %{
       boundary_id: Map.get(conn.query_params, "boundary_id", "FFI-GATE-WAGON-94810234"),
       schema_version: parse_int(Map.get(conn.query_params, "schema_version"), 25),
@@ -651,8 +663,8 @@ defmodule FrontierDoc.Web.Router do
       verified_decoder_tag: Map.get(conn.query_params, "verified_decoder_tag", "true") != "false",
       wagon_mcu_id: Map.get(conn.query_params, "wagon_mcu_id", "ESP32-ATOMVM-WAGON-94810234"),
       frame_magic_byte: parse_int(Map.get(conn.query_params, "frame_magic_byte"), 253),
-      heap_used_bytes: parse_int(Map.get(conn.query_params, "heap_used_bytes"), 28672),
-      max_atomvm_heap_bytes: parse_int(Map.get(conn.query_params, "max_atomvm_heap_bytes"), 65536),
+      heap_used_bytes: parse_int(Map.get(conn.query_params, "heap_used_bytes"), 28_672),
+      max_atomvm_heap_bytes: parse_int(Map.get(conn.query_params, "max_atomvm_heap_bytes"), 65_536),
       crc_valid: Map.get(conn.query_params, "crc_valid", "true") != "false",
       module_name: Map.get(conn.query_params, "module_name", "frontier_rules/frontiers/convoy_platooning_frontier"),
       erlang_exports_count: parse_int(Map.get(conn.query_params, "erlang_exports"), 3),
@@ -667,6 +679,7 @@ defmodule FrontierDoc.Web.Router do
 
   get "/api/otp/supervision" do
     conn = fetch_query_params(conn)
+
     params = %{
       actor_id: Map.get(conn.query_params, "actor_id", "ACTOR-CONVOY-709"),
       mailbox_depth: parse_int(Map.get(conn.query_params, "mailbox_depth"), 42),
@@ -685,6 +698,7 @@ defmodule FrontierDoc.Web.Router do
 
   get "/api/convoy/evaluate" do
     conn = fetch_query_params(conn)
+
     params = %{
       convoy_speed_kmh: parse_int(Map.get(conn.query_params, "convoy_speed"), 75),
       joining_speed_kmh: parse_int(Map.get(conn.query_params, "join_speed"), 74),
@@ -797,51 +811,291 @@ defmodule FrontierDoc.Web.Router do
       info: %{
         title: "FrontierDoc Enterprise Открытая СЭД, МЭДО/ФНС/B2B-Клиринг, Архив ЭПК, ECM & BPMS API",
         version: @version,
-        description: "TypeSpec-derived strict contract for Schemathesis property-based fuzzing across 32 Gleam frontiers (109 normative codes)"
+        description:
+          "TypeSpec-derived strict contract for Schemathesis property-based fuzzing across 32 Gleam frontiers (109 normative codes)"
       },
       paths: %{
-        "/healthz" => %{"get" => %{"summary" => "OTP 27 & Merkle chain healthcheck", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/demo/reset" => %{"post" => %{"summary" => "Reset demo state to 6 seed documents", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/audit/export" => %{"get" => %{"summary" => "Export signed Merkle audit bundle", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/state" => %{"get" => %{"summary" => "Get ETS state, Merkle chain status and passive v53 telemetry", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/meetings/preflight" => %{
-          "get" => %{"summary" => "М6: спокойное решение о нулевом совещании по кворуму, повторным подтверждениям, повестке, переработке и отдаче (параметры: meeting_id, confirmed, required, duplicates, agenda, elapsed_seconds, reglament_seconds, grade_codes, linked_resolutions_effect_rub)", "responses" => %{"200" => %{"description" => "OK"}}},
-          "post" => %{"summary" => "M6 preflight: JSON body meeting_id, duration_minutes (1..480), confirmed, required, duplicates, agenda, participants[{grade_code,status}], optional linked_resolutions_effect_rub; returns call_needed, reason_codes and anonymous cost fields", "responses" => %{"200" => %{"description" => "OK"}, "400" => %{"description" => "Invalid request"}}}
+        "/healthz" => %{
+          "get" => %{
+            "summary" => "OTP 27 & Merkle chain healthcheck",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
         },
-        "/api/legal/nlvk/watchdog" => %{"get" => %{"summary" => "NLVK validity watchdog: 5 anomaly classes, UTC, read-only", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/legal/nlvk/shadow_rehearsal" => %{"post" => %{"summary" => "Shadow rehearsal Diff(A, B) on 120-document Golden Corpus (fail-closed promotion gate)", "responses" => %{"200" => %{"description" => "OK"}, "400" => %{"description" => "Invalid rules"}}}},
-        "/api/agent/draft" => %{"post" => %{"summary" => "Draft with Gleam self-repair loop", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/dispatch" => %{"post" => %{"summary" => "Verify across Gleam frontiers, sign with Ed25519, and broadcast", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/acknowledge" => %{"post" => %{"summary" => "Acknowledge or dispute document in province", "responses" => %{"200" => %{"description" => "OK"}, "404" => %{"description" => "Not Found"}}}},
-        "/api/legal_hold" => %{"post" => %{"summary" => "Toggle MoReq2010 M09 Legal Hold freeze", "responses" => %{"200" => %{"description" => "OK"}, "404" => %{"description" => "Not Found"}}}},
-        "/api/revoke" => %{"post" => %{"summary" => "Revoke parent document and cascade suspend DAG descendants", "responses" => %{"200" => %{"description" => "OK"}, "423" => %{"description" => "Locked by Legal Hold"}, "404" => %{"description" => "Not Found"}}}},
-        "/api/simulate" => %{"get" => %{"summary" => "Run DES simulation for 24h SLA and DAG budgets", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/federation/sync" => %{"get" => %{"summary" => "Verify federated Merkle roots across 6 nodes", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/cqrs/stream" => %{"get" => %{"summary" => "Replay CQRS event stream up to sequence N", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/ocel2" => %{"get" => %{"summary" => "Export OCEL 2.0 event graph", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/bpms/evaluate" => %{"get" => %{"summary" => "Frontier 13: BPMN 2.0 gateway determinism and annuity shield", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/convoy/evaluate" => %{"get" => %{"summary" => "Frontier 14: Autonomous wagon convoy kinematics and M2M clearing", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/otp/supervision" => %{"get" => %{"summary" => "Frontier 15: BEAM mailbox backpressure, supervisor restarts, and hot code swap", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/iot/atomvm" => %{"get" => %{"summary" => "Frontier 16: FFI boundary guard, AtomVM ESP32 64KB telemetry, and multi-target parity", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/enterprise/sap_sandbox" => %{"get" => %{"summary" => "Frontier 17: SAP Logon replacement SLA, GOST/MChD 003 Gleamler NIF, and 3-tier AI sandbox", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/easd/workflow" => %{"get" => %{"summary" => "Frontier 18: CORP Открытая СЭД registration card, document editor, approval sheet, and resolution control", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/easd/distribution_gate" => %{"get" => %{"summary" => "Frontier 19: Exemplar hash match, distribution list completeness, and restricted access recipient gate", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/easd/crew_briefing" => %{"get" => %{"summary" => "Frontier 20: CORP shift crew briefing admission lock, 72h offline sync, and facility technological act acknowledgment", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/easd/smart_normative" => %{"get" => %{"summary" => "Frontier 21: SMART order supersede cascade, text-to-JSON parameter verification, and cross-ref integrity", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/workload/feasibility" => %{"get" => %{"summary" => "Frontier 22: Human WIP capacity feasibility, anti-rubber-stamping 100+ tasks detector, and context-switch bound", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/workload/goal_seek" => %{"get" => %{"summary" => "Frontier 23: Goal-Seek calm corridor [264..384 min] solver, MChD 003 AI batch safety, and Pareto task conservation", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/edo/medo_etran_clearing" => %{"get" => %{"summary" => "Frontier 24: FNS UPD 5.03 (Order 970@) + CPRR MChD 003, CORP B2B_CLEARING ELS subaccount 4.1 prepay, and MEDO FOIV gateway", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/admin/governance" => %{"get" => %{"summary" => "Frontier 25: Состояние Админ-панели СЭД, живых Feature Flags в :ets, матрицы замещения и Номенклатуры дел", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/admin/feature_flags" => %{"post" => %{"summary" => "Frontier 25: Верификация переключения Feature Flags и правил замещения И.О. с сохранением в :ets", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/easd/core_services" => %{"get" => %{"summary" => "Прикладные сервисные функции СЭД (Слой II: Лист ознакомления, штрих-код ГОСТ, парсер протоколов, Протокол разногласий и Golden Corpus Shadow Mode)", "responses" => %{"200" => %{"description" => "OK"}}}, "post" => %{"summary" => "Выполнение прикладной функции СЭД и бенчмарка Golden Corpus без создания избыточных фронтиров", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/easd/ux_redline_hierarchy" => %{"get" => %{"summary" => "Состояние Redline-Diff SMART-параметров, дерева Матрёшка резолюций и конструктора маршрутов (Фронтир №27)", "responses" => %{"200" => %{"description" => "OK"}}}, "post" => %{"summary" => "Верификация Redline-Diff, иерархии поручений и маршрутов согласования через Фронтир №27", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/easd/structured_authoring" => %{"get" => %{"summary" => "Frontier 28: Zero-Formatting Structured Content Authoring AST and SemanticTemplateEngine", "responses" => %{"200" => %{"description" => "OK"}}}, "post" => %{"summary" => "Verify semantic AST without manual formatting via Frontier 28", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/simulation/monte_carlo_twin" => %{"get" => %{"summary" => "Frontier 29 (Laplace): Process Twin DO/POSLE delta, blast radius, and 10,000-run Monte-Carlo P99 & 10M+ AI swarm stability gate", "responses" => %{"200" => %{"description" => "OK"}}}, "post" => %{"summary" => "Run pre-signing Monte-Carlo simulation and process twin verification via Frontier 29", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/simulation/counterfactual_patch" => %{"get" => %{"summary" => "Frontier 30 (Aegis & Laplace): Inverse Counterfactual Process Patch Synthesizer and 30-day Time-Travel Wave simulator", "responses" => %{"200" => %{"description" => "OK"}}}, "post" => %{"summary" => "Synthesize and verify counterfactual process patch and 30-day wave stability via Frontier 30", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/security/ten_attack_vectors" => %{"get" => %{"summary" => "Frontiers 31 & 32: 10 real-world adversarial attack-vector gates (ATK-01..ATK-10) and honest 50k pilot cost model", "responses" => %{"200" => %{"description" => "OK"}}}, "post" => %{"summary" => "Verify operation against all 10 adversarial attack vectors (Frontiers 31 & 32)", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/storage/longevity_20yr" => %{"get" => %{"summary" => "Frontier #7 20-Year Longevity Bitemporal & OAIS Capsule", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/easd/archival_epk" => %{"get" => %{"summary" => "Frontier 26: Архивное делопроизводство, экспертиза ценности ЭПК, описи дел и акты о выделении к уничтожению (Типовой регламент СЭД разд. 6)", "responses" => %{"200" => %{"description" => "OK"}}}},
-        "/api/events/stream" => %{"get" => %{"summary" => "Dual-App Server (:4000) <-> Client (:4001) SSE real-time synchronization stream", "responses" => %{"200" => %{"description" => "OK"}}}}
+        "/api/demo/reset" => %{
+          "post" => %{
+            "summary" => "Reset demo state to 6 seed documents",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/audit/export" => %{
+          "get" => %{
+            "summary" => "Export signed Merkle audit bundle",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/state" => %{
+          "get" => %{
+            "summary" => "Get ETS state, Merkle chain status and passive v53 telemetry",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/meetings/preflight" => %{
+          "get" => %{
+            "summary" =>
+              "М6: спокойное решение о нулевом совещании по кворуму, повторным подтверждениям, повестке, переработке и отдаче (параметры: meeting_id, confirmed, required, duplicates, agenda, elapsed_seconds, reglament_seconds, grade_codes, linked_resolutions_effect_rub)",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          },
+          "post" => %{
+            "summary" =>
+              "M6 preflight: JSON body meeting_id, duration_minutes (1..480), confirmed, required, duplicates, agenda, participants[{grade_code,status}], optional linked_resolutions_effect_rub; returns call_needed, reason_codes and anonymous cost fields",
+            "responses" => %{"200" => %{"description" => "OK"}, "400" => %{"description" => "Invalid request"}}
+          }
+        },
+        "/api/legal/nlvk/watchdog" => %{
+          "get" => %{
+            "summary" => "NLVK validity watchdog: 5 anomaly classes, UTC, read-only",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/legal/nlvk/shadow_rehearsal" => %{
+          "post" => %{
+            "summary" => "Shadow rehearsal Diff(A, B) on 120-document Golden Corpus (fail-closed promotion gate)",
+            "responses" => %{"200" => %{"description" => "OK"}, "400" => %{"description" => "Invalid rules"}}
+          }
+        },
+        "/api/agent/draft" => %{
+          "post" => %{
+            "summary" => "Draft with Gleam self-repair loop",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/dispatch" => %{
+          "post" => %{
+            "summary" => "Verify across Gleam frontiers, sign with Ed25519, and broadcast",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/acknowledge" => %{
+          "post" => %{
+            "summary" => "Acknowledge or dispute document in province",
+            "responses" => %{"200" => %{"description" => "OK"}, "404" => %{"description" => "Not Found"}}
+          }
+        },
+        "/api/legal_hold" => %{
+          "post" => %{
+            "summary" => "Toggle MoReq2010 M09 Legal Hold freeze",
+            "responses" => %{"200" => %{"description" => "OK"}, "404" => %{"description" => "Not Found"}}
+          }
+        },
+        "/api/revoke" => %{
+          "post" => %{
+            "summary" => "Revoke parent document and cascade suspend DAG descendants",
+            "responses" => %{
+              "200" => %{"description" => "OK"},
+              "423" => %{"description" => "Locked by Legal Hold"},
+              "404" => %{"description" => "Not Found"}
+            }
+          }
+        },
+        "/api/simulate" => %{
+          "get" => %{
+            "summary" => "Run DES simulation for 24h SLA and DAG budgets",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/federation/sync" => %{
+          "get" => %{
+            "summary" => "Verify federated Merkle roots across 6 nodes",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/cqrs/stream" => %{
+          "get" => %{
+            "summary" => "Replay CQRS event stream up to sequence N",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/ocel2" => %{
+          "get" => %{"summary" => "Export OCEL 2.0 event graph", "responses" => %{"200" => %{"description" => "OK"}}}
+        },
+        "/api/bpms/evaluate" => %{
+          "get" => %{
+            "summary" => "Frontier 13: BPMN 2.0 gateway determinism and annuity shield",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/convoy/evaluate" => %{
+          "get" => %{
+            "summary" => "Frontier 14: Autonomous wagon convoy kinematics and M2M clearing",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/otp/supervision" => %{
+          "get" => %{
+            "summary" => "Frontier 15: BEAM mailbox backpressure, supervisor restarts, and hot code swap",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/iot/atomvm" => %{
+          "get" => %{
+            "summary" => "Frontier 16: FFI boundary guard, AtomVM ESP32 64KB telemetry, and multi-target parity",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/enterprise/sap_sandbox" => %{
+          "get" => %{
+            "summary" => "Frontier 17: SAP Logon replacement SLA, GOST/MChD 003 Gleamler NIF, and 3-tier AI sandbox",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/easd/workflow" => %{
+          "get" => %{
+            "summary" =>
+              "Frontier 18: CORP Открытая СЭД registration card, document editor, approval sheet, and resolution control",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/easd/distribution_gate" => %{
+          "get" => %{
+            "summary" =>
+              "Frontier 19: Exemplar hash match, distribution list completeness, and restricted access recipient gate",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/easd/crew_briefing" => %{
+          "get" => %{
+            "summary" =>
+              "Frontier 20: CORP shift crew briefing admission lock, 72h offline sync, and facility technological act acknowledgment",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/easd/smart_normative" => %{
+          "get" => %{
+            "summary" =>
+              "Frontier 21: SMART order supersede cascade, text-to-JSON parameter verification, and cross-ref integrity",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/workload/feasibility" => %{
+          "get" => %{
+            "summary" =>
+              "Frontier 22: Human WIP capacity feasibility, anti-rubber-stamping 100+ tasks detector, and context-switch bound",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/workload/goal_seek" => %{
+          "get" => %{
+            "summary" =>
+              "Frontier 23: Goal-Seek calm corridor [264..384 min] solver, MChD 003 AI batch safety, and Pareto task conservation",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/edo/medo_etran_clearing" => %{
+          "get" => %{
+            "summary" =>
+              "Frontier 24: FNS UPD 5.03 (Order 970@) + CPRR MChD 003, CORP B2B_CLEARING ELS subaccount 4.1 prepay, and MEDO FOIV gateway",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/admin/governance" => %{
+          "get" => %{
+            "summary" =>
+              "Frontier 25: Состояние Админ-панели СЭД, живых Feature Flags в :ets, матрицы замещения и Номенклатуры дел",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/admin/feature_flags" => %{
+          "post" => %{
+            "summary" =>
+              "Frontier 25: Верификация переключения Feature Flags и правил замещения И.О. с сохранением в :ets",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/easd/core_services" => %{
+          "get" => %{
+            "summary" =>
+              "Прикладные сервисные функции СЭД (Слой II: Лист ознакомления, штрих-код ГОСТ, парсер протоколов, Протокол разногласий и Golden Corpus Shadow Mode)",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          },
+          "post" => %{
+            "summary" =>
+              "Выполнение прикладной функции СЭД и бенчмарка Golden Corpus без создания избыточных фронтиров",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/easd/ux_redline_hierarchy" => %{
+          "get" => %{
+            "summary" =>
+              "Состояние Redline-Diff SMART-параметров, дерева Матрёшка резолюций и конструктора маршрутов (Фронтир №27)",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          },
+          "post" => %{
+            "summary" => "Верификация Redline-Diff, иерархии поручений и маршрутов согласования через Фронтир №27",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/easd/structured_authoring" => %{
+          "get" => %{
+            "summary" => "Frontier 28: Zero-Formatting Structured Content Authoring AST and SemanticTemplateEngine",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          },
+          "post" => %{
+            "summary" => "Verify semantic AST without manual formatting via Frontier 28",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/simulation/monte_carlo_twin" => %{
+          "get" => %{
+            "summary" =>
+              "Frontier 29 (Laplace): Process Twin DO/POSLE delta, blast radius, and 10,000-run Monte-Carlo P99 & 10M+ AI swarm stability gate",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          },
+          "post" => %{
+            "summary" => "Run pre-signing Monte-Carlo simulation and process twin verification via Frontier 29",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/simulation/counterfactual_patch" => %{
+          "get" => %{
+            "summary" =>
+              "Frontier 30 (Aegis & Laplace): Inverse Counterfactual Process Patch Synthesizer and 30-day Time-Travel Wave simulator",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          },
+          "post" => %{
+            "summary" => "Synthesize and verify counterfactual process patch and 30-day wave stability via Frontier 30",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/security/ten_attack_vectors" => %{
+          "get" => %{
+            "summary" =>
+              "Frontiers 31 & 32: 10 real-world adversarial attack-vector gates (ATK-01..ATK-10) and honest 50k pilot cost model",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          },
+          "post" => %{
+            "summary" => "Verify operation against all 10 adversarial attack vectors (Frontiers 31 & 32)",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/storage/longevity_20yr" => %{
+          "get" => %{
+            "summary" => "Frontier #7 20-Year Longevity Bitemporal & OAIS Capsule",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/easd/archival_epk" => %{
+          "get" => %{
+            "summary" =>
+              "Frontier 26: Архивное делопроизводство, экспертиза ценности ЭПК, описи дел и акты о выделении к уничтожению (Типовой регламент СЭД разд. 6)",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        },
+        "/api/events/stream" => %{
+          "get" => %{
+            "summary" => "Dual-App Server (:4000) <-> Client (:4001) SSE real-time synchronization stream",
+            "responses" => %{"200" => %{"description" => "OK"}}
+          }
+        }
       }
     }
 
@@ -1108,7 +1362,9 @@ defmodule FrontierDoc.Web.Router do
   end
 
   post "/api/simulation/counterfactual_patch" do
-    res = FrontierDoc.Simulation.CounterfactualPatchSynthesizerEngine.evaluate_counterfactual_patch(conn.body_params || %{})
+    res =
+      FrontierDoc.Simulation.CounterfactualPatchSynthesizerEngine.evaluate_counterfactual_patch(conn.body_params || %{})
+
     json_resp(conn, 200, res)
   end
 
@@ -1192,8 +1448,11 @@ defmodule FrontierDoc.Web.Router do
               {:error, _} -> conn
             end
 
-          {:deny, reason} -> json_resp(conn, 403, %{error: Atom.to_string(reason)})
-          {:error, reason} -> json_resp(conn, 400, %{error: Atom.to_string(reason)})
+          {:deny, reason} ->
+            json_resp(conn, 403, %{error: Atom.to_string(reason)})
+
+          {:error, reason} ->
+            json_resp(conn, 400, %{error: Atom.to_string(reason)})
         end
 
       _ ->
@@ -1254,24 +1513,27 @@ defmodule FrontierDoc.Web.Router do
   end
 
   defp resolution_telemetry(docs) do
-    Enum.reduce(docs, %{
-      mode: "passive_v53",
-      open_resolutions: 0,
-      overdue_resolutions: 0,
-      closed_resolutions: 0
-    }, fn doc, acc ->
-      status = Map.get(doc, :resolution_status) || Map.get(doc, "resolution_status")
+    Enum.reduce(
+      docs,
+      %{
+        mode: "passive_v53",
+        open_resolutions: 0,
+        overdue_resolutions: 0,
+        closed_resolutions: 0
+      },
+      fn doc, acc ->
+        status = Map.get(doc, :resolution_status) || Map.get(doc, "resolution_status")
 
-      case status do
-        "open" -> Map.update!(acc, :open_resolutions, &(&1 + 1))
-        "in_progress" -> Map.update!(acc, :open_resolutions, &(&1 + 1))
-        "overdue" -> Map.update!(acc, :overdue_resolutions, &(&1 + 1))
-        "closed" -> Map.update!(acc, :closed_resolutions, &(&1 + 1))
-        _ -> acc
+        case status do
+          "open" -> Map.update!(acc, :open_resolutions, &(&1 + 1))
+          "in_progress" -> Map.update!(acc, :open_resolutions, &(&1 + 1))
+          "overdue" -> Map.update!(acc, :overdue_resolutions, &(&1 + 1))
+          "closed" -> Map.update!(acc, :closed_resolutions, &(&1 + 1))
+          _ -> acc
+        end
       end
-    end)
+    )
   end
-
 
   defp v57_relay_sdp(conn, expected_type) do
     envelope = conn.body_params || %{}
@@ -1336,7 +1598,8 @@ defmodule FrontierDoc.Web.Router do
 
     chunk_data =
       if seq == 1 or sig != last_sig do
-        {chain_status, chain_len} = DocumentActor.verify_audit_chain()
+        {chain_status, chain_len} = DocumentActor.verify_audit_chain_async()
+
         payload =
           Jason.encode!(%{
             event: "EDMS_SYNC_FRAME",
@@ -1346,6 +1609,7 @@ defmodule FrontierDoc.Web.Router do
             merkle_status: inspect(chain_status),
             ts_ms: System.system_time(:millisecond)
           })
+
         "event: edms_sync\ndata: #{payload}\n\n"
       else
         ": keepalive\n\n"
@@ -1368,7 +1632,7 @@ defmodule FrontierDoc.Web.Router do
 
   defp stream_sse(conn, remaining, seq) do
     docs = DocumentActor.list_all_documents()
-    {chain_status, chain_len} = DocumentActor.verify_audit_chain()
+    {chain_status, chain_len} = DocumentActor.verify_audit_chain_async()
 
     payload =
       Jason.encode!(%{
@@ -1391,7 +1655,6 @@ defmodule FrontierDoc.Web.Router do
     end
   end
 
-
   defp quarantine_hint(codes) do
     hints =
       Enum.map(codes, fn code ->
@@ -1410,7 +1673,6 @@ defmodule FrontierDoc.Web.Router do
       _ -> Enum.join(hints, " ")
     end
   end
-
 
   defp safe_ui_static_path(segments) when is_list(segments) and segments != [] do
     forbidden =

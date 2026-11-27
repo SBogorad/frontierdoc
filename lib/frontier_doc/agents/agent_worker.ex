@@ -8,9 +8,9 @@ defmodule FrontierDoc.Agents.AgentWorker do
      прикрепляет к входящему документу экспертное заключение (`agent_review`).
   """
   use GenServer
-  alias FrontierDoc.Pipeline.FrontierGate
-  alias FrontierDoc.Dispatch.DocumentActor
   alias FrontierDoc.Agents.LlmClient
+  alias FrontierDoc.Dispatch.DocumentActor
+  alias FrontierDoc.Pipeline.FrontierGate
 
   def start_link(config) do
     name = {:via, Registry, {FrontierDoc.AgentRegistry, config.agent_id}}

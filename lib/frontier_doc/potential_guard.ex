@@ -198,6 +198,7 @@ defmodule FrontierDoc.PotentialGuard do
   end
 
   defp normalize_key(k) when is_atom(k), do: k
+
   defp normalize_key(k) when is_binary(k) do
     case k do
       "employee_id" -> :employee_id
@@ -212,6 +213,7 @@ defmodule FrontierDoc.PotentialGuard do
       _ -> :ignored
     end
   end
+
   defp normalize_key(_), do: :ignored
 
   defp get_field(map, atom_key, default) do

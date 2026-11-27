@@ -21,6 +21,7 @@ defmodule FrontierDoc.Easd.EdmsCoreServices do
   @doc "Возвращает сводное состояние прикладных сервисов СЭД (Слой II), модулей M1-M5 / V1-V5, 3-Tier БД и метрики эталонного корпуса пилота"
   def evaluate_service(params \\ %{}) do
     doc_id = Map.get(params, "doc_id", Map.get(params, :doc_id, "РАСП-СИНТЕЗ-2026-805/р"))
+
     protocol_text =
       Map.get(
         params,
@@ -52,9 +53,24 @@ defmodule FrontierDoc.Easd.EdmsCoreServices do
         watermark_152fz: "КОНТУР 152-ФЗ • ПДн ВЫНЕСЕНЫ ИЗ МЕРКЛА • ON-PREM VERIFIED"
       },
       acquaintance_sheet: [
-        %{employee: "Воронов А. К. (Узел Северный-Синтез)", role: "Руководитель узла", status: "signed_ukep", ts: "2026-11-18 09:14"},
-        %{employee: "Соколов Д. М. (Департамент логистики ДЛ-02)", role: "Главный инженер", status: "signed_ukep", ts: "2026-11-18 09:22"},
-        %{employee: "Лебедева Е. В. (Юридическое управление ЦЮ)", role: "Начальник управления", status: "signed_ukep", ts: "2026-11-18 09:31"}
+        %{
+          employee: "Воронов А. К. (Узел Северный-Синтез)",
+          role: "Руководитель узла",
+          status: "signed_ukep",
+          ts: "2026-11-18 09:14"
+        },
+        %{
+          employee: "Соколов Д. М. (Департамент логистики ДЛ-02)",
+          role: "Главный инженер",
+          status: "signed_ukep",
+          ts: "2026-11-18 09:22"
+        },
+        %{
+          employee: "Лебедева Е. В. (Юридическое управление ЦЮ)",
+          role: "Начальник управления",
+          status: "signed_ukep",
+          ts: "2026-11-18 09:31"
+        }
       ],
       protocol_parser: %{
         source_text: protocol_text,
@@ -65,7 +81,8 @@ defmodule FrontierDoc.Easd.EdmsCoreServices do
         %{
           clause: "п. 4.2 Договора поставки № ДП-2026/114",
           counterparty_redaction: "Оплата в течение 3 рабочих дней на новый р/с без 2FA сверки",
-          company_redaction: "Оплата после 14-дневного карантина смены реквизитов и 2FA подтверждения казначея (ATK-02)",
+          company_redaction:
+            "Оплата после 14-дневного карантина смены реквизитов и 2FA подтверждения казначея (ATK-02)",
           status: "company_redaction_enforced"
         }
       ],
@@ -109,14 +126,40 @@ defmodule FrontierDoc.Easd.EdmsCoreServices do
     has_agenda = Map.get(params, "has_agenda_link", Map.get(params, :has_agenda_link, true)) != false
 
     participants = [
-      %{id: "caesar", name: "Захаров В. П. (Дирекция управления)", meeting_role: "Председатель", rsvp_status: "confirmed", rsvp_ts: "2026-11-18 08:40"},
-      %{id: "voronov", name: "Воронов А. К. (Узел Северный-Синтез)", meeting_role: "Докладчик", rsvp_status: "confirmed", rsvp_ts: "2026-11-18 08:45"},
-      %{id: "sokolov", name: "Соколов Д. М. (Департамент логистики ДЛ-02)", meeting_role: "Участник", rsvp_status: "confirmed", rsvp_ts: "2026-11-18 08:50"},
-      %{id: "lebedeva", name: "Лебедева Е. В. (Юридическое управление ЦЮ)", meeting_role: "Секретарь", rsvp_status: "confirmed", rsvp_ts: "2026-11-18 08:52"}
+      %{
+        id: "caesar",
+        name: "Захаров В. П. (Дирекция управления)",
+        meeting_role: "Председатель",
+        rsvp_status: "confirmed",
+        rsvp_ts: "2026-11-18 08:40"
+      },
+      %{
+        id: "voronov",
+        name: "Воронов А. К. (Узел Северный-Синтез)",
+        meeting_role: "Докладчик",
+        rsvp_status: "confirmed",
+        rsvp_ts: "2026-11-18 08:45"
+      },
+      %{
+        id: "sokolov",
+        name: "Соколов Д. М. (Департамент логистики ДЛ-02)",
+        meeting_role: "Участник",
+        rsvp_status: "confirmed",
+        rsvp_ts: "2026-11-18 08:50"
+      },
+      %{
+        id: "lebedeva",
+        name: "Лебедева Е. В. (Юридическое управление ЦЮ)",
+        meeting_role: "Секретарь",
+        rsvp_status: "confirmed",
+        rsvp_ts: "2026-11-18 08:52"
+      }
     ]
 
     gate_res = FrontierGate.verify_easd_meeting_quorum_gate(meeting_id, confirmed, quorum, dup_rsvp, has_agenda)
-    docx_export = export_meeting_participants_docx(%{meeting_id: meeting_id, rk_number: rk_number, participants: participants})
+
+    docx_export =
+      export_meeting_participants_docx(%{meeting_id: meeting_id, rk_number: rk_number, participants: participants})
 
     %{
       meeting_id: meeting_id,
@@ -154,14 +197,13 @@ defmodule FrontierDoc.Easd.EdmsCoreServices do
 
     rows_xml =
       participants
-      |> Enum.map(fn p ->
+      |> Enum.map_join("\n", fn p ->
         name = xml_escape(p.name)
         role = xml_escape(p.meeting_role)
         status = xml_escape(p.rsvp_status)
         ts = xml_escape(p.rsvp_ts)
         "<w:p><w:r><w:t>#{name} | Роль: #{role} | Статус: #{status} (#{ts})</w:t></w:r></w:p>"
       end)
-      |> Enum.join("\n")
 
     document_xml = ~s"""
     <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -250,6 +292,7 @@ defmodule FrontierDoc.Easd.EdmsCoreServices do
       ]
     }
   end
+
   defp xml_escape(val) do
     val
     |> to_string()
@@ -259,5 +302,4 @@ defmodule FrontierDoc.Easd.EdmsCoreServices do
     |> String.replace("\"", "&quot;")
     |> String.replace("'", "&apos;")
   end
-
 end

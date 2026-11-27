@@ -297,17 +297,18 @@ defmodule FrontierDoc.WebRouterTest do
     #   overtime, zero_meeting_saving_rub, meeting_roi,
     #   linked_resolutions_effect_rub, confirmed, required, duplicates,
     #   agenda_present, reglament_seconds, elapsed_seconds, meeting_id.
-    query = URI.encode_query(%{
-      "meeting_id" => "СВ-2026-001",
-      "confirmed" => "5",
-      "required" => "4",
-      "duplicates" => "0",
-      "agenda" => "true",
-      "elapsed_seconds" => "600",
-      "reglament_seconds" => "1800",
-      "grade_codes" => "G-16,G-14,G-13",
-      "linked_resolutions_effect_rub" => "250000"
-    })
+    query =
+      URI.encode_query(%{
+        "meeting_id" => "СВ-2026-001",
+        "confirmed" => "5",
+        "required" => "4",
+        "duplicates" => "0",
+        "agenda" => "true",
+        "elapsed_seconds" => "600",
+        "reglament_seconds" => "1800",
+        "grade_codes" => "G-16,G-14,G-13",
+        "linked_resolutions_effect_rub" => "250000"
+      })
 
     conn = conn(:get, "/api/meetings/preflight?" <> query) |> Router.call(@opts)
     assert conn.status == 200
@@ -364,7 +365,9 @@ defmodule FrontierDoc.WebRouterTest do
   end
 
   test "GET /api/meetings/preflight возвращает причину при низкой отдаче" do
-    conn = conn(:get, "/api/meetings/preflight?elapsed_seconds=600&linked_resolutions_effect_rub=1") |> Router.call(@opts)
+    conn =
+      conn(:get, "/api/meetings/preflight?elapsed_seconds=600&linked_resolutions_effect_rub=1") |> Router.call(@opts)
+
     assert conn.status == 200
     body = Jason.decode!(conn.resp_body)
     assert body["need_meeting"] == true
@@ -686,6 +689,7 @@ defmodule FrontierDoc.WebRouterTest do
     for path <- ["/", "/app", "/app/sw.js"] do
       conn = conn(:get, path) |> Router.call(@opts)
       assert conn.status == 200, "#{path} должен отвечать 200"
+
       assert get_resp_header(conn, "cache-control") == ["no-cache"],
              "#{path}: ожидается cache-control: no-cache, получено #{inspect(get_resp_header(conn, "cache-control"))}"
     end
@@ -701,5 +705,4 @@ defmodule FrontierDoc.WebRouterTest do
     assert html =~ "if (formOpen) return;", "не перезагружать при открытой форме"
     assert html =~ "reg.update()", "проверка sw.js при загрузке страницы"
   end
-
 end

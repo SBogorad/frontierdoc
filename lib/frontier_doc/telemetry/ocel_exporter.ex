@@ -1,5 +1,6 @@
 defmodule FrontierDoc.Telemetry.OcelExporter do
   alias FrontierDoc.AuditChain.Order
+
   @moduledoc """
   Экспортёр объектно-центричного журнала событий (OCEL 2.0 JSON Standard).
   Связывает объекты 4 типов (`document`, `province_unit`, `official_actor`, `corridor`)
@@ -10,15 +11,31 @@ defmodule FrontierDoc.Telemetry.OcelExporter do
   @doc "Формирует валидную структуру OCEL 2.0 из текущего состояния документов и цепочки Меркла"
   def export_ocel2_json(documents, audit_log) do
     object_types = [
-      %{name: "document", attributes: [%{name: "title", type: "string"}, %{name: "amount_sesterces", type: "integer"}, %{name: "status", type: "string"}]},
+      %{
+        name: "document",
+        attributes: [
+          %{name: "title", type: "string"},
+          %{name: "amount_sesterces", type: "integer"},
+          %{name: "status", type: "string"}
+        ]
+      },
       %{name: "province_unit", attributes: [%{name: "unit_code", type: "string"}]},
-      %{name: "official_actor", attributes: [%{name: "actor_name", type: "string"}, %{name: "actor_kind", type: "string"}]},
+      %{
+        name: "official_actor",
+        attributes: [%{name: "actor_name", type: "string"}, %{name: "actor_kind", type: "string"}]
+      },
       %{name: "corridor", attributes: [%{name: "corridor_name", type: "string"}]}
     ]
 
     event_types = [
-      %{name: "DISPATCH_APPROVED", attributes: [%{name: "entry_hash", type: "string"}, %{name: "prev_hash", type: "string"}]},
-      %{name: "FRONTIER_QUARANTINED", attributes: [%{name: "entry_hash", type: "string"}, %{name: "codes", type: "string"}]},
+      %{
+        name: "DISPATCH_APPROVED",
+        attributes: [%{name: "entry_hash", type: "string"}, %{name: "prev_hash", type: "string"}]
+      },
+      %{
+        name: "FRONTIER_QUARANTINED",
+        attributes: [%{name: "entry_hash", type: "string"}, %{name: "codes", type: "string"}]
+      },
       %{name: "PROVINCE_RECEIPT_ACKNOWLEDGED", attributes: [%{name: "entry_hash", type: "string"}]},
       %{name: "PROVINCE_RECEIPT_DISPUTED", attributes: [%{name: "entry_hash", type: "string"}]}
     ]

@@ -1,0 +1,22 @@
+DOS.StringToAtom: Unsafe `String.to_atom`,lib/frontier_doc/legal/shadow_rehearsal_engine.ex:98,195EAB7
+DOS.StringToAtom: Unsafe `String.to_atom`,lib/frontier_doc/legal/shadow_rehearsal_engine.ex:356,704E87D
+Misc.BinToTerm: Unsafe `binary_to_term`,lib/frontier_doc/storage/storage_engine.ex:119,52EB620
+Traversal.FileModule: Directory Traversal in `File.mkdir_p!`,lib/frontier_doc/storage/storage_engine.ex:50,1297453
+Traversal.FileModule: Directory Traversal in `File.mkdir_p!`,lib/frontier_doc/storage/storage_engine.ex:104,193E45C
+Traversal.FileModule: Directory Traversal in `File.mkdir_p!`,lib/frontier_doc/web/handlers/attachments.ex:139,23F247A
+Traversal.FileModule: Directory Traversal in `File.read!`,lib/frontier_doc/web/handlers/attachments.ex:126,24D30BB
+Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/legal/golden_corpus.ex:115,578771B
+Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/legal/nlvk_validity_watchdog.ex:43,6695137
+Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/legal/nlvk_validity_watchdog.ex:265,7E7FCDA
+Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/legal/shadow_rehearsal_engine.ex:325,4905AEB
+Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/process_graph.ex:82,5692A03
+Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/storage/storage_engine.ex:116,42F5ADB
+Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/web/handlers/attachments.ex:60,5BC4B9
+Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/web/handlers/attachments.ex:168,4F97CE2
+Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/web/router.ex:1447,7911AE
+Traversal.FileModule: Directory Traversal in `File.write!`,lib/frontier_doc/web/handlers/attachments.ex:142,2B386A7
+Traversal.FileModule: Directory Traversal in `File.write!`,lib/frontier_doc/web/handlers/attachments.ex:144,7CF2ECC
+Traversal.FileModule: Directory Traversal in `File.write`,lib/frontier_doc/storage/storage_engine.ex:107,1BB7CA4
+XSS.SendResp: XSS in `send_resp`,lib/frontier_doc/web/idempotency_plug.ex:58,34C1CF6
+XSS.SendResp: XSS in `send_resp`,lib/frontier_doc/web/router.ex:89,671B94C
+XSS.SendResp: XSS in `send_resp`,lib/frontier_doc/web/router.ex:116,7E82B2C

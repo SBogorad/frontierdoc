@@ -22,7 +22,8 @@ defmodule FrontierDoc.Admin.AdminFeatureGovernanceEngine do
       core_locked: false,
       frontier_ref: "Frontier #12 / #18",
       norm_basis: "Открытая СЭД РМР / NIST AI RMF 1.0",
-      description: "Генерация сводок документов, проектов резолюций и предзаполнения реквизитов с обязательной верификацией человеком."
+      description:
+        "Генерация сводок документов, проектов резолюций и предзаполнения реквизитов с обязательной верификацией человеком."
     },
     %{
       id: "FF-STRICT-APPROVAL-QUORUM",
@@ -32,7 +33,8 @@ defmodule FrontierDoc.Admin.AdminFeatureGovernanceEngine do
       core_locked: false,
       frontier_ref: "Frontier #18",
       norm_basis: "Типовой регламент СЭД (ГОСТ Р 7.0.97-2016) п. 2.37",
-      description: "Запрет передачи проекта распоряжения на подпись до снятия всех замечаний согласующих причастных служб."
+      description:
+        "Запрет передачи проекта распоряжения на подпись до снятия всех замечаний согласующих причастных служб."
     },
     %{
       id: "FF-EXEMPLAR-HASH-LOCK",
@@ -52,7 +54,8 @@ defmodule FrontierDoc.Admin.AdminFeatureGovernanceEngine do
       core_locked: false,
       frontier_ref: "Frontier #20",
       norm_basis: "Стандарт предсменного допуска (ISO 45001)",
-      description: "Автоматический запрет допуска локомотивной бригады к рейсу при отсутствии квитанции по экстренному извещению."
+      description:
+        "Автоматический запрет допуска локомотивной бригады к рейсу при отсутствии квитанции по экстренному извещению."
     },
     %{
       id: "FF-SMART-PARAM-VERIFY",
@@ -62,7 +65,8 @@ defmodule FrontierDoc.Admin.AdminFeatureGovernanceEngine do
       core_locked: false,
       frontier_ref: "Frontier #21",
       norm_basis: "ГОСТ Р 7.0.97-2016 / Регламент оперативного согласования SLA",
-      description: "Автоматическая проверка таблиц целевых показателей и контрольных сумм прямо внутри текста распоряжения."
+      description:
+        "Автоматическая проверка таблиц целевых показателей и контрольных сумм прямо внутри текста распоряжения."
     },
     %{
       id: "FF-WORKLOAD-WIP-GUARD",
@@ -72,7 +76,8 @@ defmodule FrontierDoc.Admin.AdminFeatureGovernanceEngine do
       core_locked: false,
       frontier_ref: "Frontier #22",
       norm_basis: "ТК РФ ст. 91 / ГОСТ Р ИСО 11064",
-      description: "Проверка WIP-лимита активных поручений (<= 10) и баланса часового фонда перед назначением ответственного."
+      description:
+        "Проверка WIP-лимита активных поручений (<= 10) и баланса часового фонда перед назначением ответственного."
     },
     %{
       id: "FF-GOALSEEK-AUTOBALANCE",
@@ -102,7 +107,8 @@ defmodule FrontierDoc.Admin.AdminFeatureGovernanceEngine do
       core_locked: false,
       frontier_ref: "Frontier #25",
       norm_basis: "Типовой регламент СЭД (ГОСТ Р 7.0.97-2016) п. 5.39 / МЧД 003",
-      description: "Автоматический перевод входящих РК и листа визирования на замещающего руководителя при наличии передоверенной МЧД."
+      description:
+        "Автоматический перевод входящих РК и листа визирования на замещающего руководителя при наличии передоверенной МЧД."
     },
     %{
       id: "FF-ARCHIVAL-EPK-GUARD",
@@ -112,7 +118,8 @@ defmodule FrontierDoc.Admin.AdminFeatureGovernanceEngine do
       core_locked: false,
       frontier_ref: "Frontier #26",
       norm_basis: "Типовой регламент СЭД (ГОСТ Р 7.0.97-2016) разд. 6 / ISO 15489",
-      description: "Блокировка досрочного уничтожения дел, проверка протокола ЭПК и 100% хэш-сверка годовых разделов описей."
+      description:
+        "Блокировка досрочного уничтожения дел, проверка протокола ЭПК и 100% хэш-сверка годовых разделов описей."
     },
     %{
       id: "FF-CORE-CONSTITUTIONAL-GUARD",
@@ -122,7 +129,8 @@ defmodule FrontierDoc.Admin.AdminFeatureGovernanceEngine do
       core_locked: true,
       frontier_ref: "Frontiers #01..#26",
       norm_basis: "ФЗ № 63-ФЗ / Типовой регламент СЭД (ГОСТ Р 7.0.97-2016) п. 5.38",
-      description: "Конституционный контур криптозащиты и журналирования. Отключение заблокировано правилом ADMIN-CORE-FRONTIER-NONBYPASS."
+      description:
+        "Конституционный контур криптозащиты и журналирования. Отключение заблокировано правилом ADMIN-CORE-FRONTIER-NONBYPASS."
     }
   ]
 
@@ -207,21 +215,35 @@ defmodule FrontierDoc.Admin.AdminFeatureGovernanceEngine do
     %{
       route_id: "ROUTE-ORD-55",
       doc_type: "Распоряжение по основной деятельности (ОРД)",
-      stages: ["1. ИИ-референт (Нормоконтроль Gleam)", "2. ЦД / ДЭиФ (Параллельное визирование)", "3. НЮ (Правовая экспертиза)", "4. РМР Начальник дороги (УКЭП + МЧД 003)"],
+      stages: [
+        "1. ИИ-референт (Нормоконтроль Gleam)",
+        "2. ЦД / ДЭиФ (Параллельное визирование)",
+        "3. НЮ (Правовая экспертиза)",
+        "4. РМР Начальник дороги (УКЭП + МЧД 003)"
+      ],
       sla_hours: 24,
       sod_verified: true
     },
     %{
       route_id: "ROUTE-URGENT-BRIEFING",
       doc_type: "Экстренная телеграмма «Инструктаж» (ISO-45001)",
-      stages: ["1. Ревизор по безопасности движения (РБ)", "2. Главный инженер ОЦ / ПД", "3. Автошлюз АСОУ / АРМ Персонала (Блокировка явки)"],
+      stages: [
+        "1. Ревизор по безопасности движения (РБ)",
+        "2. Главный инженер ОЦ / ПД",
+        "3. Автошлюз АСОУ / АРМ Персонала (Блокировка явки)"
+      ],
       sla_hours: 4,
       sod_verified: true
     },
     %{
       route_id: "ROUTE-ARCH-EPK",
       doc_type: "Акт о выделении к уничтожению дел (Раздел 6 № 55)",
-      stages: ["1. Архивариус (Сверка сроков Номенклатуры)", "2. Служба контроля поручений (0 открытых)", "3. Протокол ЭПК железной дороги", "4. Утверждение Начальником дороги (УКЭП)"],
+      stages: [
+        "1. Архивариус (Сверка сроков Номенклатуры)",
+        "2. Служба контроля поручений (0 открытых)",
+        "3. Протокол ЭПК железной дороги",
+        "4. Утверждение Начальником дороги (УКЭП)"
+      ],
       sla_hours: 48,
       sod_verified: true
     }
@@ -266,11 +288,17 @@ defmodule FrontierDoc.Admin.AdminFeatureGovernanceEngine do
     ensure_ets_flags_table()
 
     toggle_id = Map.get(params, "toggle_id", Map.get(params, :toggle_id, "FF-AI-COPILOT"))
-    core_disabled = Map.get(params, "core_mandatory_frontiers_disabled", Map.get(params, :core_mandatory_frontiers_disabled, 0))
+
+    core_disabled =
+      Map.get(params, "core_mandatory_frontiers_disabled", Map.get(params, :core_mandatory_frontiers_disabled, 0))
+
     has_admin_sig = Map.get(params, "has_admin_signature", Map.get(params, :has_admin_signature, true))
     toggled_by_ai = Map.get(params, "toggled_by_ai", Map.get(params, :toggled_by_ai, false))
     reason = Map.get(params, "audit_reason", Map.get(params, :audit_reason, "Распоряжение ЦИТ № 4096-адм"))
-    reason_chars = Map.get(params, "audit_reason_chars", Map.get(params, :audit_reason_chars, String.length(to_string(reason))))
+
+    reason_chars =
+      Map.get(params, "audit_reason_chars", Map.get(params, :audit_reason_chars, String.length(to_string(reason))))
+
     sub_active = Map.get(params, "substitution_active", Map.get(params, :substitution_active, true))
     p_rank = Map.get(params, "principal_clearance_rank", Map.get(params, :principal_clearance_rank, 4))
     d_rank = Map.get(params, "deputy_clearance_rank", Map.get(params, :deputy_clearance_rank, 4))

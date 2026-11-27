@@ -87,7 +87,6 @@ defmodule FrontierDoc.PotentialGuardTest do
     assert "star" in report.skewed_ids
   end
 
-
   describe "PotentialGuardRouter HTTP API" do
     import Plug.Test
     alias FrontierDoc.Web.PotentialGuardRouter
@@ -122,7 +121,12 @@ defmodule FrontierDoc.PotentialGuardTest do
 
     test "POST /recommend returns top 3 focus tasks and saved routine minutes" do
       payload = %{
-        "profile" => %{"employee_id" => "emp-vps-2", "skills" => ["routing"], "daily_capacity_min" => 480, "assigned_min" => 60},
+        "profile" => %{
+          "employee_id" => "emp-vps-2",
+          "skills" => ["routing"],
+          "daily_capacity_min" => 480,
+          "assigned_min" => 60
+        },
         "tasks" => [
           %{"id" => "r1", "category" => "routine", "duration_min" => 30},
           %{"id" => "c1", "category" => "core", "duration_min" => 90, "impact" => 3, "required_skills" => ["routing"]}

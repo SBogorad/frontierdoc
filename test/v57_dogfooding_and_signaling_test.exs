@@ -2,8 +2,8 @@ defmodule FrontierDoc.V57DogfoodingAndSignalingTest do
   use ExUnit.Case, async: true
 
   alias FrontierDoc.DogfoodingHub
-  alias FrontierDoc.WebRtcSignaling
   alias FrontierDoc.Security.V57TrustGuard
+  alias FrontierDoc.WebRtcSignaling
 
   setup do
     hub = start_supervised!({DogfoodingHub, name: :"hub_#{System.unique_integer([:positive])}"})

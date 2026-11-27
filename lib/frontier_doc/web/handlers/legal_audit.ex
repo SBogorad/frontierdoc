@@ -14,12 +14,16 @@ defmodule FrontierDoc.Web.Handlers.LegalAudit do
   def export(conn) do
     docs = DocumentActor.list_all_documents() |> normalize_documents_actor_kind()
     audit = DocumentActor.list_full_audit_log()
-    {chain_status, chain_len} = DocumentActor.verify_audit_chain()
+    {chain_status, chain_len, legacy_unverifiable} = DocumentActor.verify_audit_chain_detailed()
 
     bundle = %{
       exported_at: DateTime.utc_now() |> DateTime.to_iso8601(),
       system: "FrontierDoc v25 Unified Enterprise Открытая СЭД & BPMS",
-      merkle_integrity: %{status: inspect(chain_status), blocks: chain_len},
+      merkle_integrity: %{
+        status: inspect(chain_status),
+        blocks: chain_len,
+        legacy_unverifiable_count: legacy_unverifiable
+      },
       documents_count: length(docs),
       documents: docs,
       # list_full_audit_log возвращает цепь oldest-first (от genesis к последней),
