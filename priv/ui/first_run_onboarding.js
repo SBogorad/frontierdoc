@@ -1,4 +1,4 @@
-/* FrontierDoc v63.0.0 — Компактная карточка первого входа (30-секундный онбординг, STATIC_ONLY).
+/* FrontierDoc v63.1.0 — Компактная карточка первого входа (30-секундный онбординг, STATIC_ONLY).
  * Выполняет требования актов «Эгиды» №197 и №204:
  * - Объясняет назначение системы, конструктор маршрутов + Монте-Карло, роль цифровых помощников
  *   (юридически значимая подпись строго за человеком с МЧД-003) и смысл исторического тест-полигона МПС (1885–1913).
@@ -11,11 +11,11 @@
   if (typeof window === "undefined" || typeof document === "undefined") {
     return;
   }
-  if (window.FrontierOnboarding && window.FrontierOnboarding.version === "63.0.0") {
+  if (window.FrontierOnboarding && window.FrontierOnboarding.version === "63.1.0") {
     return;
   }
 
-  var STORAGE_KEY = "frontierdoc_onboarding_v63_0_0_dismissed";
+  var STORAGE_KEY = "frontierdoc_onboarding_v63_1_0_dismissed";
 
   function isDismissed() {
     try {
@@ -84,7 +84,7 @@
     card.className = "";
     card.innerHTML = [
       '<div class="fd-ob-head">',
-      '  <div><span class="fd-ob-title">Первый раз здесь? FrontierDoc за 30 секунд</span><span class="fd-ob-sub">Открытая система документооборота и моделирования процессов · v63.0.0</span></div>',
+      '  <div><span class="fd-ob-title">Первый раз здесь? FrontierDoc за 30 секунд</span><span class="fd-ob-sub">Открытая система документооборота и моделирования процессов · v63.1.0</span></div>',
       '  <button type="button" id="fd-ob-hide" class="fd-ob-btn fd-ob-btn-primary">Понятно, скрыть</button>',
       '</div>',
       '<div class="fd-ob-grid">',
@@ -123,7 +123,7 @@
   }
 
   window.FrontierOnboarding = {
-    version: "63.0.0",
+    version: "63.1.0",
     storageKey: STORAGE_KEY,
     show: function () { setDismissed(false); render(); },
     hide: function () { setDismissed(true); render(); },
