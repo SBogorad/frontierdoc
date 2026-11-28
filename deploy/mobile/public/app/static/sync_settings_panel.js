@@ -81,7 +81,7 @@
     const urlEl = box.querySelector("[data-sync-url]");
     const tokEl = box.querySelector("[data-sync-token]");
 
-    box.querySelector("[data-sync-save]").addEventListener("click", () => {
+    box.querySelector("[data-sync-save]")?.addEventListener("click", () => {
       const existingTok = window.localStorage.getItem(TOKEN_KEY) || "";
       const res = saveSyncSettings(window.localStorage, urlEl.value, tokEl.value || existingTok);
       if (!res.ok) {
@@ -95,7 +95,7 @@
       tokEl.value = "";
     });
 
-    box.querySelector("[data-sync-reset]").addEventListener("click", () => {
+    box.querySelector("[data-sync-reset]")?.addEventListener("click", () => {
       saveSyncSettings(window.localStorage, "", "");
       urlEl.value = "";
       tokEl.value = "";
@@ -104,7 +104,7 @@
       msgEl.textContent = "Адрес и токен очищены. Приложение работает без сети.";
     });
 
-    box.querySelector("[data-sync-flush]").addEventListener("click", async () => {
+    box.querySelector("[data-sync-flush]")?.addEventListener("click", async () => {
       try {
         const resp = await fetch("/api/sync/flush", { method: "POST" });
         const data = await resp.json();
