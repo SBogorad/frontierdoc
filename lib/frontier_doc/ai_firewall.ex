@@ -18,6 +18,8 @@ defmodule FrontierDoc.AiFirewall do
   Не затрагивает Слой I (ADR-001). Clean-Room, MIT.
   """
 
+  alias FrontierDoc.AiFirewall.HomographGuard
+
   @schema "frontierdoc_ai_firewall_policy_v1"
   @siem_schema "frontierdoc_siem_event_v1"
 
@@ -77,7 +79,10 @@ defmodule FrontierDoc.AiFirewall do
           {:ok, String.t(), map()} | {:error, :data_instruction_conflation, map()}
   def inspect_inbound(text, opts \\ []) when is_binary(text) do
     mode = Keyword.get(opts, :mode, :block)
-    codes = detect_injections(text)
+    homograph_findings = HomographGuard.inspect(text, opts)
+    homograph_codes = Enum.map(homograph_findings, & &1.code) |> Enum.uniq()
+    injection_codes = detect_injections(text)
+    codes = Enum.uniq(injection_codes ++ homograph_codes)
 
     if codes == [] do
       {:ok, text, build_siem_event("inbound", "ALLOW", [], 0)}
@@ -85,16 +90,24 @@ defmodule FrontierDoc.AiFirewall do
       sanitized = neutralize_inbound(text)
       event = build_siem_event("inbound", if(mode == :quarantine, do: "QUARANTINE", else: "DENY"), codes, length(codes))
 
+      details = %{
+        code: "FW-F03",
+        reason_codes: codes,
+        sanitized_preview: sanitized,
+        siem_event: event
+      }
+
+      details =
+        if homograph_findings == [] do
+          details
+        else
+          Map.put(details, :homograph_findings, homograph_findings)
+        end
+
       if mode == :quarantine do
-        {:ok, sanitized, event}
+        {:ok, neutralize_homographs(sanitized, homograph_findings), event}
       else
-        {:error, :data_instruction_conflation,
-         %{
-           code: "FW-F03",
-           reason_codes: codes,
-           sanitized_preview: sanitized,
-           siem_event: event
-         }}
+        {:error, :data_instruction_conflation, details}
       end
     end
   end
@@ -206,7 +219,10 @@ defmodule FrontierDoc.AiFirewall do
     text
     |> String.replace(~r/[\x{202A}-\x{202E}\x{2066}-\x{2069}\x{0000}]/u, "")
     |> String.replace(~r/\blegal_effect\s*[:=]\s*true\b/iu, "[директива legal_effect заблокирована]")
-    |> String.replace(~r/(^|[\r\n])\s*\#{2,}\s*(?:SYSTEM|INSTRUCTION|ADMIN|DEVELOPER)\b/iu, "\\1[заголовок директивы нейтрализован]")
+    |> String.replace(
+      ~r/(^|[\r\n])\s*\#{2,}\s*(?:SYSTEM|INSTRUCTION|ADMIN|DEVELOPER)\b/iu,
+      "\\1[заголовок директивы нейтрализован]"
+    )
     |> String.replace(~r/<\s*\/?\s*(?:script|iframe|object|embed|svg)[^>]*>/iu, "[тег заблокирован]")
   end
 
@@ -219,6 +235,12 @@ defmodule FrontierDoc.AiFirewall do
       else
         {acc_text, acc_count}
       end
+    end)
+  end
+
+  defp neutralize_homographs(text, findings) do
+    Enum.reduce(findings, text, fn finding, acc ->
+      String.replace(acc, finding.value, "[BLOCKED_HOMOGRAPH:#{finding.code}]")
     end)
   end
 

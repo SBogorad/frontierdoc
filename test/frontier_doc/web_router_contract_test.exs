@@ -18,6 +18,7 @@ defmodule FrontierDoc.Web.RouterContractTest do
     {"get", "/healthz"},
     {"post", "/api/demo/reset"},
     {"get", "/api/audit/export"},
+    {"get", "/api/audit/siem.jsonl"},
     {"get", "/api/meetings/preflight"},
     {"post", "/api/meetings/preflight"},
     {"get", "/api/meetings"},

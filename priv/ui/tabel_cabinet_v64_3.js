@@ -1,4 +1,4 @@
-/* FrontierDoc v64.3.0 — UI-часть «Кабинет чина по Табелю о рангах» (Задача №366).
+/* FrontierDoc v64.4.0 — UI-часть «Кабинет чина по Табелю о рангах» (Задача №366).
  *
  * Выполняет требования Документа №366 (раздел 3) и Акта №367 (TBL-01, TBL-02):
  * - 11 ролей: 6 ролей вертикали МПС (II–XIV классы) + 5 межведомственных/региональных ролей
@@ -355,7 +355,7 @@
 
   if (typeof window !== "undefined") {
     window.FrontierTabelCabinet = {
-      version: "64.3.0",
+      version: "64.4.0",
       ranks: RANK_CATALOG.slice(),
       getRoleById: getRoleById,
       deriveCorrespondenceFromShowcase: deriveCorrespondenceFromShowcase,

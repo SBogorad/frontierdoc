@@ -300,6 +300,11 @@ defmodule FrontierDoc.Web.Router do
     FrontierDoc.Web.Handlers.LegalAudit.export(conn)
   end
 
+  # SIEM JSONL (№368): экспорт живого Merkle WAL в siem_event_v1.
+  get "/api/audit/siem.jsonl" do
+    FrontierDoc.Web.Handlers.LegalAudit.siem_jsonl(conn)
+  end
+
   # ─── Совещания (M1–M4) и отпуска (V1–V3): проверки идут через ядро Gleam ───
 
   # M6 (Слой II): чистое решение «нулевое совещание» без персональных данных.

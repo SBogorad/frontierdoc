@@ -55,6 +55,7 @@ python3 scripts/e2e_zero_server.py   # офлайн-клиент (нужен Pla
 ## Документация
 
 - [SPEC.md](SPEC.md) — единая спецификация продукта.
+- [docs/SYSTEM_MAP.md](docs/SYSTEM_MAP.md) — одностраничная карта системы простыми словами.
 - [AGENTS.md](AGENTS.md) — протокол автономной сборки и доработки для ИИ-агентов.
 - [DEMO_TESTING_GUIDE.md](DEMO_TESTING_GUIDE.md) — быстрый тест-драйв.
 - [docs/manual_test_scenario_v53_2.md](docs/manual_test_scenario_v53_2.md) — сценарий приёмки v53.2.2.
