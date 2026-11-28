@@ -164,6 +164,7 @@ node scripts/test_v64_2_merkle_journal.mjs
 node scripts/test_v642_ui_design.mjs
 python3 scripts/verify_olap_balance_invariants_v64_1.py
 python3 scripts/verify_olap_slice_v1.py
+python3 scripts/verify_laplace_v64_2_pack.py
 node scripts/test_v64_living_history_pack.mjs
 if command -v lake >/dev/null 2>&1; then
   echo "[STEP 6.2.3/6] LEAN4_ALL_TARGETS_113_THEOREMS (10 целей: ядро + 9 компаньонов)"

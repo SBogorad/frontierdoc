@@ -81,6 +81,14 @@ test("5. Один акцент эталона (#3B5BDB) и он же общий"
   assert.ok(css.includes("--accent:#3B5BDB"), "Общий акцент не совпадает с эталоном");
 });
 
+test("6a. Запреты minimalist-ui-SKILL.md: без #000, CDN-шрифтов и Inter/Roboto/Open Sans", () => {
+  assert.ok(!/#000000|#000(?![0-9a-fA-F])/i.test(railCss), "Запрещён чистый чёрный #000/#000000");
+  assert.ok(!/https?:\/\/|@import\s+url/i.test(railCss), "Запрещены внешние CDN-шрифты и сетевые импорты");
+  assert.ok(!/\b(Inter|Roboto|Open Sans)\b/i.test(railCss), "Запрещены шрифты Inter/Roboto/Open Sans");
+  assert.ok(!/linear-gradient|radial-gradient|conic-gradient/i.test(railCss), "Градиенты запрещены");
+  assert.ok(railCss.includes("body.theme-dark-corp"), "Не сохранена поддержка тёмной темы");
+});
+
 test("6. Спокойная палитра DESIGN.md в app.css", () => {
   for (const token of ["--ink:#2F3437", "--muted:#787774", "--border:#EAEAEA", "--surface:#FBFBFA", "--accent:#3B5BDB"]) {
     assert.ok(css.includes(token), `Нет палитры ${token}`);

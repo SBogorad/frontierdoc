@@ -1,5 +1,6 @@
 {
-  "manifest_version": "1.0.0",
+  "manifest_version": "1.1.0",
+  "target_release": "v64.2.0",
   "schema": "schemas/olap_slice_v1.schema.json",
   "total_fixtures": 13,
   "fixtures": [
@@ -9,7 +10,7 @@
       "expected_verdict": "ACCEPT",
       "expected_code": null,
       "expected_audit_event": "SLICE_ACCEPTED",
-      "condition": "Valid reference slice (0 integer rounding drift)"
+      "condition": "Valid reference slice with 0 integer drift + KYA/Passport v64.2.0 bindings"
     },
     {
       "id": "FIX-01",

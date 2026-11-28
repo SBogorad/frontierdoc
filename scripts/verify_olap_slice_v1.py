@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Fail-Closed verifier for FrontierDoc Layer II olap_slice_v1 (v64.1.0).
-Zero external dependencies. Enforces Rule 6.1 (1 condition = 1 code = 1 isolated test)
+"""Fail-Closed verifier for FrontierDoc Layer II olap_slice_v1 (v64.2.0).
+Zero external dependencies. Enforces Rule 6.1 (1 condition = 1 code = 1 isolated test),
+verifies agent_kya_v1 / dataset_passport_v1 / 3-class data_freshness_ttl bindings,
 and emits SLICE_REJECTED audit records for every rejected slice.
 """
 import hashlib
@@ -17,21 +18,32 @@ URN_SOURCE_RE = re.compile(r"^urn:[a-z0-9_-]+:[a-z0-9_-]+:[0-9]{4}:[a-zA-Z0-9_-]
 LOCAL_ARTIFACT_RE = re.compile(r"^urn:local:parquet:[a-zA-Z0-9_.-]+#sha256:[a-f0-9]{64}$")
 EXTERNAL_URI_RE = re.compile(r"(https?://|ftp://|ws://|wss://)", re.IGNORECASE)
 PII_TOKEN_RE = re.compile(r"^pii_hmac_[a-f0-9]{16,64}$")
+SPONSOR_TOKEN_RE = re.compile(r"^usr_hmac_[a-f0-9]{16,64}$")
 PROC_ID_RE = re.compile(r"^proc_[a-z0-9_]{3,48}$")
 SEMVER_V_RE = re.compile(r"^v[0-9]+\.[0-9]+\.[0-9]+$")
+HEX64_RE = re.compile(r"^[a-f0-9]{64}$")
+SIG_B64_RE = re.compile(r"^[A-Za-z0-9+/]{86}==$")
 
 
 def compute_slice_sha256(obj: dict) -> str:
-    body = {k: v for k, v in obj.items() if k != "slice_sha256"}
+    body = {k: v for k, v in obj.items() if k not in ("slice_sha256", "agent_kya")}
     canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     return hashlib.sha256(canonical).hexdigest()
 
 
 def evaluate_slice(raw_bytes: bytes, obj: dict, seen_keys: set) -> dict:
-    """Evaluate all 12 rules independently to prove strict Rule 6.1 isolation."""
     codes = []
 
-    # OLAP-F01: schema_version / direction / norm_catalog_version / unit / scale_factor
+    # OLAP-F01: schema / direction / norm_catalog_version / unit / scale_factor / passport & freshness contract
+    df = obj.get("data_freshness")
+    df_bad = False
+    if df is not None:
+        fcls = df.get("freshness_class")
+        fttl = df.get("data_freshness_ttl_sec")
+        if fcls not in ("operational_slice", "normative_catalog", "historical_archive") or not isinstance(fttl, int):
+            df_bad = True
+        elif fcls == "operational_slice" and not (60 <= fttl <= 86400):
+            df_bad = True
     if (
         obj.get("schema_version") != "olap_slice_v1"
         or obj.get("direction") != "ingest"
@@ -40,6 +52,9 @@ def evaluate_slice(raw_bytes: bytes, obj: dict, seen_keys: set) -> dict:
         or obj.get("unit") not in ("seconds", "minutes", "basis_points")
         or not isinstance(obj.get("scale_factor"), int)
         or obj.get("scale_factor", 0) < 1
+        or ("dataset_passport_sha256" in obj and not HEX64_RE.match(str(obj["dataset_passport_sha256"])))
+        or ("experiment_passport_sha256" in obj and not HEX64_RE.match(str(obj["experiment_passport_sha256"])))
+        or df_bad
     ):
         codes.append("OLAP-F01")
 
@@ -80,8 +95,18 @@ def evaluate_slice(raw_bytes: bytes, obj: dict, seen_keys: set) -> dict:
     if not isinstance(src_ref, str) or not URN_SOURCE_RE.match(src_ref) or obj.get("slice_id") != expected_uuid:
         codes.append("OLAP-F04")
 
-    # OLAP-F05: Canonical SHA-256 integrity
-    if obj.get("slice_sha256") != compute_slice_sha256(obj):
+    # OLAP-F05: Canonical SHA-256 integrity + KYA signed_payload_sha256 binding
+    kya = obj.get("agent_kya")
+    kya_hash_bad = False
+    if kya is not None:
+        if (
+            kya.get("signature_alg") != "Ed25519"
+            or kya.get("key_status") != "active"
+            or not SIG_B64_RE.match(str(kya.get("signature_b64", "")))
+            or kya.get("signed_payload_sha256") != obj.get("slice_sha256")
+        ):
+            kya_hash_bad = True
+    if obj.get("slice_sha256") != compute_slice_sha256(obj) or kya_hash_bad:
         codes.append("OLAP-F05")
 
     # OLAP-F06: Size <= 16 KB & zero external network URIs in offline mode
@@ -90,9 +115,10 @@ def evaluate_slice(raw_bytes: bytes, obj: dict, seen_keys: set) -> dict:
     if len(raw_bytes) > MAX_PAYLOAD_BYTES or not LOCAL_ARTIFACT_RE.match(art_ref) or EXTERNAL_URI_RE.search(raw_text):
         codes.append("OLAP-F06")
 
-    # INJ-F01: Zero raw PII in pii_tokens
+    # INJ-F01: Zero raw PII in pii_tokens and agent_kya.human_sponsor_id
     pii_list = obj.get("pii_tokens", [])
-    if not isinstance(pii_list, list) or any(not isinstance(tok, str) or not PII_TOKEN_RE.match(tok) for tok in pii_list):
+    sponsor_bad = (kya is not None and not SPONSOR_TOKEN_RE.match(str(kya.get("human_sponsor_id", ""))))
+    if not isinstance(pii_list, list) or any(not isinstance(tok, str) or not PII_TOKEN_RE.match(tok) for tok in pii_list) or sponsor_bad:
         codes.append("INJ-F01")
 
     # INJ-F02: Legal barrier (ORDER only, legal_effect=false, no auto NORMATIVE/LETTER)
@@ -133,6 +159,9 @@ def evaluate_slice(raw_bytes: bytes, obj: dict, seen_keys: set) -> dict:
             "audit_event": {
                 "event_type": "SLICE_ACCEPTED",
                 "slice_sha256": obj.get("slice_sha256"),
+                "dataset_passport_sha256": obj.get("dataset_passport_sha256"),
+                "experiment_passport_sha256": obj.get("experiment_passport_sha256"),
+                "agent_key_id": kya.get("key_id") if kya else None,
                 "source_ref": src_ref,
                 "payload_bytes": len(raw_bytes)
             }
@@ -167,11 +196,7 @@ def main():
 
         ok_verdict = res["verdict"] == item["expected_verdict"]
         ok_event = res["audit_event"]["event_type"] == item["expected_audit_event"]
-        if item["expected_code"] is None:
-            ok_code = (res["codes"] == [])
-        else:
-            # Strict Rule 6.1: exactly 1 failure code and it matches expected_code
-            ok_code = (res["codes"] == [item["expected_code"]])
+        ok_code = (res["codes"] == []) if item["expected_code"] is None else (res["codes"] == [item["expected_code"]])
 
         status = "PASS" if (ok_verdict and ok_event and ok_code) else "FAIL"
         print(f"[{status}] {item['id']} ({item['file']}, {len(raw)} B) -> verdict={res['verdict']} codes={res['codes']} audit={res['audit_event']['event_type']}")
@@ -179,10 +204,10 @@ def main():
             passed += 1
 
     total = len(manifest["fixtures"])
-    print(f"\nSUMMARY: {passed}/{total} PASS (Rule 6.1 strict single-code isolation verified)")
+    print(f"\nSUMMARY: {passed}/{total} PASS (Rule 6.1 strict single-code isolation + v64.2.0 KYA/Passport bindings verified)")
     if passed != total:
         sys.exit(1)
-    print("V64_1_OLAP_SLICE_V1_VERIFY_PASS")
+    print("V64_2_OLAP_SLICE_V1_VERIFY_PASS")
 
 
 if __name__ == "__main__":

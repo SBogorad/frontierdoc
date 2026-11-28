@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Laplace Fail-Closed verifier for v64.1.0 formal/OlapBalanceInvariants.lean + Sync #344 fixtures.
+"""Laplace Fail-Closed verifier for formal/OlapBalanceInvariants.lean + Sync #344 fixtures.
+Includes mandatory `lake build OlapBalanceInvariants` verification (per Zed #356 / Aegis #357 / #358).
 Zero external dependencies.
 """
+import argparse
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 
 EXPECTED_THEOREMS = [
@@ -20,6 +24,9 @@ EXPECTED_THEOREMS = [
     "ob10_inj_f02_f03_legal_barrier_and_ttl",
     "ob11_inj_f04_f05_f06_routing_and_homomorphism",
     "ob12_accepted_slice_satisfies_all_invariants",
+    "ob13_three_class_freshness_fail_closed",
+    "ob14_experiment_passport_quota_and_seed",
+    "ob15_recalibration_no_p95_underestimation",
 ]
 
 FORBIDDEN_LEAN = [
@@ -69,7 +76,47 @@ def audit_lean_file(lean_path: str) -> None:
         if lean_code not in code_only:
             raise AssertionError(f"Missing failure code in Lean model: {lean_code}")
 
-    print(f"[PASS] lean_static_audit: {len(found)}/12 theorems (OB-01..OB-12), 0 imports, 0 sorry, 0 axioms")
+    print(f"[PASS] lean_static_audit: {len(found)}/15 theorems (OB-01..OB-15), 0 imports, 0 sorry, 0 axioms")
+
+
+def find_lake_root(start_dir: str) -> str | None:
+    cur = os.path.abspath(start_dir)
+    for _ in range(5):
+        if os.path.isfile(os.path.join(cur, "lakefile.lean")) or os.path.isfile(os.path.join(cur, "lakefile.toml")):
+            return cur
+        formal_sub = os.path.join(cur, "formal")
+        if os.path.isfile(os.path.join(formal_sub, "lakefile.lean")) or os.path.isfile(os.path.join(formal_sub, "lakefile.toml")):
+            return formal_sub
+        parent = os.path.dirname(cur)
+        if parent == cur:
+            break
+        cur = parent
+    return None
+
+
+def run_lake_build(repo_root: str, require_lake: bool) -> None:
+    lake_bin = shutil.which("lake")
+    lake_dir = find_lake_root(repo_root)
+    if not lake_bin:
+        msg = "lake binary not found in PATH"
+        if require_lake:
+            raise RuntimeError(f"FAIL-CLOSED: {msg} (--require-lake / CI active)")
+        print(f"[WARN] lake_build: SKIPPED ({msg}; pass --require-lake in CI)")
+        return
+    if not lake_dir:
+        msg = "lakefile.lean / lakefile.toml not found near repo root"
+        if require_lake:
+            raise RuntimeError(f"FAIL-CLOSED: {msg} (--require-lake / CI active)")
+        print(f"[WARN] lake_build: SKIPPED ({msg})")
+        return
+
+    cmd = [lake_bin, "build", "OlapBalanceInvariants"]
+    proc = subprocess.run(cmd, cwd=lake_dir, capture_output=True, text=True)
+    if proc.returncode != 0:
+        sys.stderr.write(proc.stdout)
+        sys.stderr.write(proc.stderr)
+        raise RuntimeError(f"FAIL-CLOSED: `lake build OlapBalanceInvariants` failed (rc={proc.returncode})")
+    print(f"[PASS] lake_build: `lake build OlapBalanceInvariants` succeeded in {lake_dir} (rc=0)")
 
 
 def audit_sync_fixtures(sync_root: str) -> None:
@@ -97,13 +144,24 @@ def audit_sync_fixtures(sync_root: str) -> None:
             seen_codes.add(item["expected_code"])
 
     assert seen_codes == set(EXPECTED_CODE_MAPPING.keys()), "Not all 12 Lean failure codes covered by fixtures"
-    print(f"[PASS] fixture_to_lean_isomorphism: 13/13 fixtures mapped 1-to-1 to OB-01..OB-12")
+    print("[PASS] fixture_to_lean_isomorphism: 13/13 fixtures mapped 1-to-1 to OB-01..OB-12")
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Verify OlapBalanceInvariants.lean + lake build + Sync fixtures")
+    parser.add_argument(
+        "--require-lake",
+        action="store_true",
+        default=os.environ.get("CI", "").lower() in ("1", "true", "yes")
+        or os.environ.get("REQUIRE_LAKE", "").lower() in ("1", "true", "yes"),
+        help="Fail closed if `lake` or lakefile is missing (auto-enabled when CI=true or REQUIRE_LAKE=1).",
+    )
+    args = parser.parse_args()
+
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     lean_path = os.path.join(here, "formal", "OlapBalanceInvariants.lean")
     audit_lean_file(lean_path)
+    run_lake_build(here, require_lake=args.require_lake)
 
     sync_root = os.environ.get(
         "OLAP_SYNC_FIXTURES_DIR",

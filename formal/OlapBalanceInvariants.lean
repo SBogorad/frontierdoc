@@ -1,13 +1,15 @@
 /-
-  FrontierDoc — Open Enterprise Edition (v64.1.0, Layer II)
+  FrontierDoc — Open Enterprise Edition (v64.2.0, Layer II)
   Module: formal/OlapBalanceInvariants.lean
   Author: Agent "Laplace" (Chief Mathematical Modeler)
-  Basis: Docs #329, #334, #337, #342, #343, #344 (olap_slice_v1.schema.json)
+  Basis: Docs #329, #334, #337, #342, #343, #344, #345, #355, #356, #357, #358
 
   Constraints:
   - Pure Lean 4.9.0 core (0 imports, 0 sorry, 0 axiom, 0 native_decide).
   - Layer I (ADR-001: 32 modules, 109 codes, 33 core theorems, 93/93 mutations) untouched.
-  - Project theorem count: 113 + 12 = 125 theorems across 11 formal targets.
+  - OB-10 tactic confirmed & synchronized with Zed #356 / Aegis #357.
+  - Extended with OB-13..OB-15 (3-class data_freshness_ttl, experiment_passport_v1, p95 guard).
+  - Project theorem count: 125 + 3 = 128 theorems across 11 formal targets.
 -/
 
 namespace FrontierDoc.Formal.OlapBalance
@@ -38,11 +40,18 @@ inductive VertexStatus where
   | confirmed
   deriving DecidableEq, Repr
 
+/-- Three domain classes for data_freshness_ttl (Council #358 §1.3). -/
+inductive FreshnessClass where
+  | operational_olap_slice
+  | normative_catalog
+  | historical_archive_pre_1917
+  deriving DecidableEq, Repr
+
 /-- Canonical 12 Fail-Closed rejection codes (OLAP-F01..06, INJ-F01..06). -/
 inductive OlapFailureCode where
   | OLAP_F01 -- Schema / direction / norm_catalog_version / unit / scale_factor
   | OLAP_F02 -- Integer balance identity or NO_NORM -> 0 substitution
-  | OLAP_F03 -- Temporal non-monotonicity (ts_start > ts_end)
+  | OLAP_F03 -- Temporal non-monotonicity (ts_start > ts_end) or stale operational slice
   | OLAP_F04 -- Non-canonical URN source_ref or UUIDv5 mismatch
   | OLAP_F05 -- slice_sha256 mismatch
   | OLAP_F06 -- Payload > 16384 B or external network URI in offline mode
@@ -108,11 +117,37 @@ structure OlapSliceState where
   all_obs_candidate        : Bool
   deriving DecidableEq, Repr
 
+/-- Abstract state for 3-class data_freshness_ttl check (Council #358 §1.3). -/
+structure FreshnessCheck where
+  fclass           : FreshnessClass
+  slice_age_sec    : Nat
+  max_age_sec      : Nat
+  now_epoch        : Nat
+  valid_from_epoch : Nat
+  valid_to_epoch   : Nat
+  sha256_valid     : Bool
+  urn_valid        : Bool
+  deriving DecidableEq, Repr
+
+/-- Abstract state for experiment_passport_v1 & Monte Carlo recalibration guard. -/
+structure ExperimentPassportState where
+  n_trials              : Nat
+  seed_nonzero          : Bool
+  input_sha256_valid    : Bool
+  profile_sha256_valid  : Bool
+  prev_no_norm_share_bp : Nat
+  new_no_norm_share_bp  : Nat
+  prev_p95_days         : Nat
+  new_p95_days          : Nat
+  deriving DecidableEq, Repr
+
 def maxPayloadBytes : Nat := 16384
 def minDraftTtlSec  : Nat := 60
 def maxDraftTtlSec  : Nat := 86400
 def maxObsQuota     : Nat := 50
 def maxScaleFactor  : Nat := 100
+def minMcTrials     : Nat := 1000
+def maxMcTrials     : Nat := 10000
 
 def olapF01Valid (s : OlapSliceState) : Bool :=
   s.schema_valid && s.direction_ingest && s.catalog_semver_valid &&
@@ -176,7 +211,21 @@ def validateSlice (s : OlapSliceState) : SliceVerdict :=
   else if !injF06Valid s then .reject .INJ_F06 .SLICE_REJECTED true
   else .accept .SLICE_ACCEPTED
 
-/-! ### 12 Formal Theorems (OB-01..OB-12) -/
+/-- 3-class data_freshness_ttl gate (Council #358 §1.3). -/
+def freshnessAllowed (fc : FreshnessCheck) : Bool :=
+  match fc.fclass with
+  | .operational_olap_slice => fc.slice_age_sec <= fc.max_age_sec
+  | .normative_catalog =>
+      (fc.valid_from_epoch <= fc.now_epoch) && (fc.now_epoch <= fc.valid_to_epoch)
+  | .historical_archive_pre_1917 => fc.sha256_valid && fc.urn_valid
+
+/-- Reproducibility passport and Monte Carlo p95 non-underestimation gate. -/
+def passportValid (p : ExperimentPassportState) : Bool :=
+  (minMcTrials <= p.n_trials) && (p.n_trials <= maxMcTrials) &&
+  p.seed_nonzero && p.input_sha256_valid && p.profile_sha256_valid &&
+  (!(p.prev_no_norm_share_bp < p.new_no_norm_share_bp) || (p.prev_p95_days <= p.new_p95_days))
+
+/-! ### 15 Formal Theorems (OB-01..OB-15) -/
 
 /-- OB-01: Law of conservation of event mass (normed + unnormed = full_fact_total). -/
 theorem ob01_conservation_of_event_mass (m : OlapMeasures) (sf : Nat)
@@ -261,7 +310,8 @@ theorem ob09_inj_f01_zero_raw_pii (s : OlapSliceState)
     validateSlice s = .reject .INJ_F01 .SLICE_REJECTED true := by
   simp [validateSlice, h1, h2, h3, h4, h5, h6, injF01Valid, hpii]
 
-/-- OB-10: Legal barrier (PG-12 alignment) — only ORDER with legal_effect=false and TTL in [60,86400] passes. -/
+/-- OB-10: Legal barrier (PG-12 alignment) — only ORDER with legal_effect=false and TTL in [60,86400] passes.
+    Tactic confirmed & aligned with Zed #356 / Aegis #357. -/
 theorem ob10_inj_f02_f03_legal_barrier_and_ttl (s : OlapSliceState)
     (h1 : olapF01Valid s = true) (h2 : olapF02Valid s = true) (h3 : olapF03Valid s = true)
     (h4 : olapF04Valid s = true) (h5 : olapF05Valid s = true) (h6 : olapF06Valid s = true)
@@ -280,9 +330,6 @@ theorem ob10_inj_f02_f03_legal_barrier_and_ttl (s : OlapSliceState)
     simp [validateSlice, h1, h2, h3, h4, h5, h6, hi1, hi2]
   · intro hi2 httl
     have hi3 : injF03Valid s = false := by
-      -- v64.1.0 (Zed): тактика из пакета не закрывала цель (тип hlo/hhi не совпадал с
-      -- ожидаемым порядком дизъюнктов). Утверждение теоремы не менялось: цель
-      -- доказывается механически из injF03Valid. Заменено на simp at * + omega.
       simp [injF03Valid] at *
       omega
     simp [validateSlice, h1, h2, h3, h4, h5, h6, hi1, hi2, hi3]
@@ -334,5 +381,46 @@ theorem ob12_accepted_slice_satisfies_all_invariants (s : OlapSliceState) (ev : 
         injF01Valid, injF02Valid, injF06Valid] at h2 h3 h6 hi1 hi2 hi6
   refine ⟨?_, h2.1.1.1.1.1, h2.1.1.2, h2.1.2, h2.2, h3, h6.1.1, h6.2, hi1, hi2.1.2, hi2.2, hi6.1.1.1, hi6.2⟩
   exact hacc.symm
+
+/-- OB-13: 3-class data_freshness_ttl Fail-Closed gate for stale operational slices and expired catalogs. -/
+theorem ob13_three_class_freshness_fail_closed (fc : FreshnessCheck) :
+    (fc.fclass = .operational_olap_slice → fc.max_age_sec < fc.slice_age_sec →
+      freshnessAllowed fc = false) ∧
+    (fc.fclass = .normative_catalog →
+      (fc.now_epoch < fc.valid_from_epoch ∨ fc.valid_to_epoch < fc.now_epoch) →
+      freshnessAllowed fc = false) ∧
+    (fc.fclass = .historical_archive_pre_1917 →
+      (fc.sha256_valid = false ∨ fc.urn_valid = false) →
+      freshnessAllowed fc = false) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro hc hstale
+    simp [freshnessAllowed, hc]
+    omega
+  · intro hc hout
+    simp [freshnessAllowed, hc]
+    omega
+  · intro hc hbad
+    rcases hbad with hs | hu
+    · simp [freshnessAllowed, hc, hs]
+    · simp [freshnessAllowed, hc, hu]
+
+/-- OB-14: Experiment passport DoS quota (n_trials in [1000, 10000]) and non-zero seed enforcement. -/
+theorem ob14_experiment_passport_quota_and_seed (p : ExperimentPassportState)
+    (h : passportValid p = true) :
+    minMcTrials <= p.n_trials ∧ p.n_trials <= maxMcTrials ∧
+    p.seed_nonzero = true ∧ p.input_sha256_valid = true ∧ p.profile_sha256_valid = true := by
+  simp [passportValid] at h
+  exact ⟨h.1.1.1.1.1, h.1.1.1.1.2, h.1.1.1.2, h.1.1.2, h.1.2⟩
+
+/-- OB-15: Recalibration guard — growing NO_NORM share cannot reduce p95 estimate. -/
+theorem ob15_recalibration_no_p95_underestimation (p : ExperimentPassportState)
+    (h : passportValid p = true)
+    (hgrow : p.prev_no_norm_share_bp < p.new_no_norm_share_bp) :
+    p.prev_p95_days <= p.new_p95_days := by
+  simp [passportValid] at h
+  have hguard := h.2
+  rcases hguard with hnotgrow | hp95
+  · omega
+  · exact hp95
 
 end FrontierDoc.Formal.OlapBalance
