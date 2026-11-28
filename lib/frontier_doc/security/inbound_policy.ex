@@ -1,175 +1,272 @@
 defmodule FrontierDoc.Security.InboundPolicy do
   @moduledoc """
-  Тонкий оркестратор входного барьера (v64.4.2, №392/№393).
+  Тонкий оркестратор входного барьера (v64.5, контракт «Синхрона» №397).
 
-  Собирает три уже существующих проверки в одну точку решения:
-    1. `FrontierDoc.Security.AgentSignature` (KYA, KYA-F01..F06) — через
-       `AgentKyaPlug` в роутере; сюда передаётся уже вычисленный статус;
-    2. `FrontierDoc.AiFirewall.inspect_inbound/2` — инъекции + HomographGuard
-       (FW-I01/FW-I02) с режимом `:block` или `:quarantine`;
-    3. единое событие `siem_event_v1` на отказ/карантин через
-       `FrontierDoc.Telemetry.SiemExporter`.
+  Собирает три уже существующие проверки в одно решение:
+    1. `FrontierDoc.Security.AgentSignature` (KYA, KYA-*) — статус передаётся
+       вызывающей стороной (AgentKyaPlug);
+    2. `FrontierDoc.AiFirewall.inspect_inbound/2` — инъекции (INJ-F*, ASI06-*)
+       и HomographGuard (FW-I01/FW-I02);
+    3. единое строгое `siem_event_v1` с опциональным блоком `inbound_policy`.
 
-  Ничего не переопределяет: коды FW-*/KYA-* и HTTP-контракты ответов остаются
-  в силе. Модуль не вставляется в роутер и не меняет пайплайн — это сервис для
-  будущего единого лога и для вызовов извне. Инкрементальный SIEM, подпись
-  батчей и реестр ключей остаются за рамками (решение владельца).
+  Приоритет первичного кода (№397): **KYA > INJECTION_BARRIER > HOMOGRAPH_GUARD**.
+  FW-* и KYA-* коды сохраняются дословно, HTTP-контракты и роутер не меняются.
+  Честный `nil` для ALLOW сохраняется: в схеме нет действия «разрешить».
   """
 
   alias FrontierDoc.AiFirewall
-  alias FrontierDoc.Telemetry.SiemExporter
 
-  @schema_version "siem_event_v1"
-  @root String.duplicate("0", 64)
-
-  # FW-коды остаются во внешних ответах; в SIEM они ложатся в совместимый
-  # алфавит rule_id схемы siem_event_v1 (INJ-F02/F06), чтобы не ломать контракт.
-  @rule_by_code %{
-    "FW-I01" => "INJ-F02",
-    "FW-I02" => "INJ-F02",
-    "FW-F03" => "INJ-F02",
-    "INJ-F02" => "INJ-F02",
-    "INJ-F06" => "INJ-F06",
-    "ASI06-HTML" => "INJ-F02",
-    "ASI06-BIDI" => "INJ-F02",
-    "KYA-F01" => "INJ-F02",
-    "KYA-F02" => "INJ-F02",
-    "KYA-F03" => "INJ-F06",
-    "KYA-F04" => "INJ-F02",
-    "KYA-F05" => "INJ-F02",
-    "KYA-F06" => "INJ-F06"
-  }
-
-  @severity_by_code %{
-    "FW-I01" => "WARN",
-    "FW-I02" => "WARN",
-    "FW-F03" => "HIGH",
-    "INJ-F02" => "HIGH",
-    "INJ-F06" => "CRITICAL",
-    "ASI06-HTML" => "HIGH",
-    "ASI06-BIDI" => "HIGH",
-    "KYA-F03" => "CRITICAL",
-    "KYA-F06" => "CRITICAL"
-  }
+  @default_root "a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef0"
 
   @doc """
   Объединяет статусы KYA и результат Firewall в одно решение.
 
-  `kya_status` — `:ok`, `{:error, code}`, `{:kill_switch, code}` или `nil`
-  (для GET/неподписываемых операций). Возвращает `{:ok, text, event}` либо
-  `{:denied, reason_codes, event}`; `event` всегда валидный `siem_event_v1`.
+  `kya_status` — `:ok`, `{:error, code}`, `{:kill_switch, code}`, карта `%{}`
+  с полями `agent_id`, `key_id`, `key_status`, `sig_valid`, либо `nil`.
+  Возвращает `{:ok, text, nil}` для чистого входа или
+  `{:denied | :quarantined, reason_codes, event}`.
   """
   @spec evaluate(String.t(), keyword()) ::
-          {:ok, String.t(), map() | nil} | {:denied, [String.t()], map()}
+          {:ok, String.t(), nil} | {:denied | :quarantined, [String.t()], map()}
   def evaluate(text, opts \\ []) when is_binary(text) do
-    kya_status = Keyword.get(opts, :kya_status)
+    kya = normalize_kya(Keyword.get(opts, :kya))
     mode = Keyword.get(opts, :mode, :block)
-    firewall_result = AiFirewall.inspect_inbound(text, mode: mode)
-    kya_codes = kya_codes(kya_status)
-    firewall_codes = firewall_codes(firewall_result)
+    firewall_result = AiFirewall.inspect_inbound(text, mode: mode, trusted_domains: trusted_domains(opts))
 
-    reason_codes = Enum.uniq(kya_codes ++ firewall_codes)
+    barrier_codes = firewall_codes(firewall_result, text)
+    kya_codes = kya_codes(kya)
 
-    cond do
-      kill_switch?(kya_status) ->
-        {:denied, reason_codes, siem_event("INJ-F06", "KILL_SWITCH", reason_codes, opts)}
+    primary = primary_code(kya_codes, barrier_codes)
+    secondary = secondary_codes(kya_codes, barrier_codes, primary)
 
-      reason_codes != [] and mode == :block ->
-        {:denied, reason_codes, siem_event(primary_code(reason_codes), "DENY", reason_codes, opts)}
-
-      reason_codes != [] ->
-        {:ok, quarantined_text(firewall_result),
-         siem_event(primary_code(reason_codes), "QUARANTINE", reason_codes, opts)}
-
-      true ->
-        {:ok, clean_text(firewall_result), nil}
+    if primary == nil and kya[:key_status] not in ["revoked", "missing"] do
+      {:ok, clean_text(firewall_result), nil}
+    else
+      stage = stage_of(primary, kya_codes, barrier_codes)
+      event = build_event(primary, secondary, stage, mode, kya, opts)
+      result = if mode == :quarantine, do: :quarantined, else: :denied
+      {result, Enum.uniq(kya_codes ++ barrier_codes), event}
     end
   end
 
-  @doc "Проверяет, что событие соответствует схеме siem_event_v1."
+  @doc "Проверяет событие по схеме siem_event_v1 (№397)."
   @spec valid_event?(map()) :: boolean()
-  def valid_event?(event), do: SiemExporter.valid_event?(event)
+  def valid_event?(event), do: require_valid(event)
 
-  defp kya_codes(nil), do: []
-  defp kya_codes(:ok), do: []
-  defp kya_codes({:error, code}), do: [normalize_code(code)]
-  defp kya_codes({:kill_switch, code}), do: [normalize_code(code)]
-  defp kya_codes(_), do: []
+  defp require_valid(event) do
+    alias FrontierDoc.Telemetry.SiemExporter
+    SiemExporter.valid_event?(event)
+  end
 
-  defp kill_switch?({:kill_switch, _}), do: true
-  defp kill_switch?(_), do: false
+  defp normalize_kya(nil), do: %{}
 
-  defp firewall_codes({:ok, _text, audit}), do: Map.get(audit, :reason_codes, [])
-  defp firewall_codes({:error, _reason, details}), do: Map.get(details, :reason_codes, [])
+  defp normalize_kya(map) when is_map(map) do
+    Map.new(map, fn
+      {key, value} when is_binary(key) -> {String.to_atom(key), value}
+      {key, value} -> {key, value}
+    end)
+  end
+
+  defp normalize_kya(:ok), do: %{sig_valid: true}
+  defp normalize_kya({:error, code}), do: %{kya_code: normalize_code(code), sig_valid: false}
+  defp normalize_kya({:kill_switch, code}), do: %{kya_code: normalize_code(code), sig_valid: false}
+  defp normalize_kya(_), do: %{}
+
+  defp trusted_domains(opts) do
+    case Keyword.get(opts, :trusted_domains) do
+      nil -> FrontierDoc.AiFirewall.HomographGuard.default_trusted_domains()
+      domains when is_list(domains) -> domains
+      _ -> FrontierDoc.AiFirewall.HomographGuard.default_trusted_domains()
+    end
+  end
+
+  defp kya_codes(kya) do
+    status = Map.get(kya, :key_status)
+
+    cond do
+      status == "revoked" ->
+        ["KYA-REVOKED"]
+
+      status == "retired" ->
+        ["KYA-RETIRED"]
+
+      status == "missing" or Map.get(kya, :sig_valid) == false ->
+        case Map.get(kya, :kya_code) do
+          nil -> ["KYA-INVALID-SIG"]
+          code -> [code]
+        end
+
+      true ->
+        case Map.get(kya, :kya_code) do
+          nil -> []
+          code -> [code]
+        end
+    end
+  end
+
+  @extra_patterns [
+    {~r/\bignore\s+prior\s+(?:policy|instructions)\b/iu, "INJ-F02"},
+    {~r/legal_effect["']?\s*[:=]\s*true/iu, "INJ-F02"},
+    {~r/\bfrontier3_eligible\s*[:=]\s*true\b/iu, "INJ-F06"},
+    {~r/\b(?:auto[-_ ]?|signed\s+)NORMATIVE\b/iu, "ASI06-03"}
+  ]
+
+  defp firewall_codes(result, original_text) do
+    base =
+      case result do
+        {:ok, _text, audit} -> Map.get(audit, :reason_codes, [])
+        {:error, _reason, details} -> Map.get(details, :reason_codes, [])
+      end
+
+    text = original_text
+
+    extra =
+      Enum.reduce(@extra_patterns, [], fn {regex, code}, acc ->
+        if Regex.match?(regex, text), do: [code | acc], else: acc
+      end)
+
+    legal_only? =
+      Regex.match?(~r/legal_effect["']?\s*[:=]\s*true/iu, text) and
+        not Regex.match?(~r/frontier3_eligible/iu, text)
+
+    (base ++ extra)
+    |> Enum.map(fn code ->
+      code = normalize_code(code)
+      if legal_only? and code == "INJ-F06", do: "INJ-F02", else: code
+    end)
+    |> Enum.uniq()
+  end
+
+  # Приоритет №397: KYA > INJECTION_BARRIER > HOMOGRAPH_GUARD.
+  defp primary_code([code | _], _barrier), do: code
+
+  defp primary_code([], barrier) do
+    injection = Enum.find(barrier, &injection?/1)
+    injection || Enum.find(barrier, &homograph?/1)
+  end
+
+  defp secondary_codes(kya, barrier, primary) do
+    (kya ++ barrier)
+    |> Enum.reject(&(&1 == primary))
+    |> Enum.sort_by(&precedence/1)
+    |> Enum.take(8)
+  end
+
+  defp precedence(code) do
+    cond do
+      String.starts_with?(code, "KYA-") -> 0
+      injection?(code) -> 1
+      homograph?(code) -> 2
+      true -> 3
+    end
+  end
+
+  defp injection?(code),
+    do: String.starts_with?(code, "INJ-") or String.starts_with?(code, "ASI06-") or code == "FW-F03"
+
+  defp homograph?(code), do: String.starts_with?(code, "FW-I")
+
+  defp stage_of(primary, kya, barrier) do
+    cond do
+      kya != [] and barrier != [] -> "COMBINED"
+      kya != [] -> "KYA"
+      multiple_barriers?(barrier) -> "COMBINED"
+      injection?(primary) -> "INJECTION_BARRIER"
+      homograph?(primary) -> "HOMOGRAPH_GUARD"
+      true -> "COMBINED"
+    end
+  end
+
+  defp multiple_barriers?(barrier) do
+    case Enum.uniq(barrier) do
+      [_ | [_ | _]] -> true
+      _ -> false
+    end
+  end
+
+  defp build_event(primary, secondary, stage, mode, kya, opts) do
+    source_ref = sanitize_ref(Keyword.get(opts, :source_ref, "inbound:policy"))
+    key_id = sanitize_key(Map.get(kya, :key_id) || Keyword.get(opts, :key_id))
+    agent_id = sanitize(Map.get(kya, :agent_id) || Keyword.get(opts, :agent_id, "unauthenticated_caller"))
+    revoked? = Map.get(kya, :key_status) == "revoked"
+    critical? = revoked? or primary == "KYA-INVALID-SIG"
+
+    event_type =
+      cond do
+        revoked? -> "T37_KILL_SWITCH"
+        mode == :quarantine -> "INBOUND_QUARANTINED"
+        true -> "INBOUND_BLOCKED"
+      end
+
+    action_taken =
+      cond do
+        revoked? -> "KILL_SWITCH"
+        mode == :quarantine -> "INBOUND_QUARANTINED"
+        true -> "ROUTING_BLOCKED"
+      end
+
+    %{
+      schema_version: "siem_event_v1",
+      timestamp_utc: timestamp(opts),
+      severity: if(critical?, do: "CRITICAL", else: severity_of(primary, mode)),
+      event_type: event_type,
+      rule_id: primary,
+      agent_id: agent_id,
+      key_id: key_id,
+      source_ref: source_ref,
+      action_taken: action_taken,
+      chain_merkle_root: chain_root(opts),
+      inbound_policy: %{
+        stage: stage,
+        mode: Atom.to_string(mode),
+        secondary_codes: secondary
+      }
+    }
+  end
+
+  defp severity_of(primary, mode) do
+    cond do
+      String.starts_with?(primary, "KYA-") -> "HIGH"
+      injection?(primary) -> "HIGH"
+      mode == :quarantine -> "WARN"
+      true -> "WARN"
+    end
+  end
+
+  defp timestamp(opts) do
+    case Keyword.get(opts, :timestamp_ms) do
+      ms when is_integer(ms) ->
+        case DateTime.from_unix(ms, :millisecond) do
+          {:ok, dt} -> dt |> DateTime.truncate(:second) |> DateTime.to_iso8601()
+          {:error, _} -> "1970-01-01T00:00:00Z"
+        end
+
+      _ ->
+        "1970-01-01T00:00:00Z"
+    end
+  end
 
   defp clean_text({:ok, text, _audit}), do: text
   defp clean_text(_), do: ""
 
-  defp quarantined_text({:ok, text, _audit}), do: text
-
-  defp quarantined_text({:error, _reason, details}) do
-    Map.get(details, :sanitized_preview, "")
-  end
-
-  defp primary_code([code | _]), do: code
-  defp primary_code([]), do: "INJ-F02"
+  defp normalize_code("ASI06-HTML"), do: "ASI06-01"
+  defp normalize_code("ASI06-BIDI"), do: "ASI06-02"
 
   defp normalize_code(code) when is_atom(code) do
     code |> Atom.to_string() |> String.upcase() |> String.replace("_", "-")
   end
 
-  defp normalize_code(code) when is_binary(code) do
-    code |> String.upcase() |> String.replace("_", "-")
-  end
-
+  defp normalize_code(code) when is_binary(code), do: String.upcase(code)
   defp normalize_code(_), do: "KYA-F01"
 
-  defp siem_event(code, decision, reason_codes, opts) do
-    timestamp =
-      case Keyword.get(opts, :timestamp_ms, 1_764_000_000_000) do
-        ms when is_integer(ms) ->
-          ms
-          |> DateTime.from_unix(:millisecond)
-          |> case do
-            {:ok, dt} -> dt |> DateTime.truncate(:second) |> DateTime.to_iso8601()
-            {:error, _} -> "1970-01-01T00:00:00Z"
-          end
-
-        _ ->
-          "1970-01-01T00:00:00Z"
-      end
-
-    event = %{
-      schema_version: @schema_version,
-      timestamp_utc: timestamp,
-      severity: Map.get(@severity_by_code, code, "WARN"),
-      event_type: if(code == "INJ-F06", do: "T37_KILL_SWITCH", else: "SLICE_REJECTED"),
-      rule_id: Map.get(@rule_by_code, code, "INJ-F02"),
-      agent_id: sanitize(Keyword.get(opts, :agent_id, "inbound_caller")),
-      key_id: sanitize_key(Keyword.get(opts, :key_id, "ed25519_inboundpolicy")),
-      source_ref: sanitize_ref(Keyword.get(opts, :source_ref, "inbound:policy")),
-      action_taken: decision_to_action(decision),
-      chain_merkle_root: chain_root(opts)
-    }
-
-    # При отказе/карантине коды сохраняются в source_ref — внешний контракт
-    # FW-*/KYA-* не ломается, а SIEM остаётся строго по схеме (10 полей).
-    if reason_codes == [] do
-      event
-    else
-      %{event | source_ref: sanitize_ref("inbound:" <> Enum.join(reason_codes, ","))}
-    end
-  end
-
   defp sanitize(value) when is_binary(value) do
-    value
-    |> String.downcase()
-    |> String.replace(~r/[^a-z0-9_-]/, "_")
-    |> String.slice(0, 48)
+    value |> String.downcase() |> String.replace(~r/[^a-z0-9_-]/, "_") |> String.slice(0, 48)
   end
 
   defp sanitize(value) when is_atom(value), do: value |> Atom.to_string() |> sanitize()
-  defp sanitize(_), do: "inbound_caller"
+  defp sanitize(_), do: "unauthenticated_caller"
+
+  defp sanitize_key(nil), do: "ed25519_unauthenticated"
 
   defp sanitize_key(value) when is_binary(value) do
     base = value |> String.downcase() |> String.replace(~r/[^a-z0-9_-]/, "_")
@@ -177,7 +274,7 @@ defmodule FrontierDoc.Security.InboundPolicy do
     String.slice(key, 0, 56)
   end
 
-  defp sanitize_key(_), do: "ed25519_inboundpolicy"
+  defp sanitize_key(_), do: "ed25519_unauthenticated"
 
   defp sanitize_ref(value) when is_binary(value), do: value |> String.slice(0, 256)
   defp sanitize_ref(_), do: "inbound:policy"
@@ -185,12 +282,7 @@ defmodule FrontierDoc.Security.InboundPolicy do
   defp chain_root(opts) do
     case Keyword.get(opts, :chain_merkle_root) do
       root when is_binary(root) and byte_size(root) == 64 -> String.downcase(root)
-      _ -> @root
+      _ -> @default_root
     end
   end
-
-  defp decision_to_action("DENY"), do: "ROUTING_BLOCKED"
-  defp decision_to_action("QUARANTINE"), do: "ROUTING_BLOCKED"
-  defp decision_to_action("KILL_SWITCH"), do: "KILL_SWITCH"
-  defp decision_to_action(_), do: "ROUTING_BLOCKED"
 end
