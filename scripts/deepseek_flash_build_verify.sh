@@ -155,12 +155,13 @@ python3 scripts/verify_mps_mc_profiles_v61.py
 python3 scripts/verify_mps_mc_profiles_v62.py
 node scripts/test_v61_ui_redesign.mjs
 node scripts/test_v62_mc_route_presets.mjs
-node scripts/test_v642_ui_design.mjs
 echo "[STEP 6.2.2d/6] V63_PROCESS_GRAPH_AND_EXCHANGE (Laplace #277)"
 python3 scripts/verify_process_graph_and_exchange.py
 echo "[STEP 6.2.2e/6] V64_SHOWCASE_DARE_AND_OLAP (Laplace #344/#345, Archimedes #345)"
 python3 scripts/verify_showcase_dare_v64.py
 node scripts/test_v64_2_asi06_sanitization.mjs
+node scripts/test_v64_2_merkle_journal.mjs
+node scripts/test_v642_ui_design.mjs
 python3 scripts/verify_olap_balance_invariants_v64_1.py
 python3 scripts/verify_olap_slice_v1.py
 node scripts/test_v64_living_history_pack.mjs

@@ -170,6 +170,10 @@
       runIntegrityCheck();
       return;
     }
+    if (action === "merkle_journal" && window.FrontierMerkleJournal) {
+      window.FrontierMerkleJournal.open();
+      return;
+    }
     if (action === "meeting_cycle" && window.FrontierMeetingCycle) {
       window.FrontierMeetingCycle.open();
       return;

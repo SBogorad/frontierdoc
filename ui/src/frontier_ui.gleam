@@ -21,6 +21,7 @@ import lustre/attribute
 import lustre/effect.{type Effect}
 import lustre/element.{type Element}
 import lustre/element/html
+import lustre/element/svg
 import lustre/event
 import network
 import routes
@@ -67,6 +68,8 @@ pub type RailItem {
   RailQuarantine
   RailSyncToken
   RailCapsules
+  /// Реестр документов: полный список, а не только требующие решения.
+  RailRegistry
 }
 
 /// Роли по умолчанию для автономного режима и неполного ответа сервера.
@@ -117,6 +120,10 @@ pub type Model {
     help_open: Bool,
     /// Мобильная панель дерева: открыта ли она поверх контента (<= 768 px).
     rail_open: Bool,
+    /// Раскрытые ветки дерева (ключи: docs, processes, assistants, control).
+    rail_groups: List(String),
+    /// Строка поиска по разделам дерева.
+    rail_filter: String,
     chain_verified: Int,
     offline: Bool,
     import_note: Option(String),
@@ -173,6 +180,10 @@ pub type Message {
   ToggleRail
   /// Закрыть мобильную панель дерева (выбор пункта, Esc).
   CloseRail
+  /// Переключить ветку дерева (идемпотентно: клик по заголовку раскрывает/сворачивает).
+  ToggleRailGroup(String)
+  /// Поиск по разделам дерева.
+  SetRailFilter(String)
   AttachFile(String)
   GotUpload(String)
   Reload
@@ -243,6 +254,8 @@ fn init(_) -> #(Model, Effect(Message)) {
       audit_events: [],
       help_open: False,
       rail_open: False,
+      rail_groups: ["docs", "processes"],
+      rail_filter: "",
       chain_verified: 0,
       offline: False,
       import_note: None,
@@ -752,6 +765,13 @@ fn update(model: Model, msg: Message) -> #(Model, Effect(Message)) {
     ToggleRail -> #(Model(..model, rail_open: !model.rail_open), effect.none())
 
     CloseRail -> #(Model(..model, rail_open: False), effect.none())
+
+    ToggleRailGroup(key) -> #(
+      Model(..model, rail_groups: toggle_group(model.rail_groups, key)),
+      effect.none(),
+    )
+
+    SetRailFilter(value) -> #(Model(..model, rail_filter: value), effect.none())
 
     AttachFile(doc_id) -> #(
       model,
@@ -1354,6 +1374,7 @@ fn rail_screen(item: RailItem) -> Screen {
     RailQuarantine -> Tasks
     RailSyncToken -> Sync
     RailCapsules -> Sync
+    RailRegistry -> Tasks
   }
 }
 
@@ -1367,17 +1388,85 @@ fn default_rail_item(screen: Screen) -> RailItem {
   }
 }
 
-/// Единое встроенное раскрывающееся дерево навигации (v64.2.0, DESIGN.md §2).
+/// Левое дерево навигации (v64.2.0): DESIGN.md §2 и эталон
+/// `UI_Skills_and_Design_Contract/frontierdoc_minimalist_nav_v64_2.html`.
 ///
-/// Лёгкий аккордеон на белом фоне: 4 корневые ветки, вложенные пункты отделены
-/// тонкой вертикальной линией, у пунктов нет рамок и заливки, активный пункт
-/// выделяется только цветом текста и полужирным начертанием.
+/// Спокойный аккордеон: четыре ветки, вложенные пункты за линией 1px #EAEAEA,
+/// без рамок и «кнопочного шума», активный пункт — только цвет и полужирный.
+/// Ветки переключаются кнопкой с aria-expanded (идемпотентно), есть поиск.
 fn rail(model: Model) -> Element(Message) {
-  let pending =
+  let actionable =
     list.filter(model.documents, fn(d) { api.needs_action(d.status) })
+
+  let approvals =
+    list.filter(model.documents, fn(d) { d.status == "broadcasted" })
 
   let quarantine =
     list.filter(model.documents, fn(d) { d.status == "quarantined" })
+
+  let filter = string.lowercase(model.rail_filter)
+
+  let matches = fn(label: String) {
+    case filter == "" {
+      True -> True
+      False -> string.contains(string.lowercase(label), filter)
+    }
+  }
+
+  let groups = [
+    #("docs", "Документы", [
+      RailLeaf(
+        RailDocuments,
+        "Входящие",
+        int.to_string(list.length(actionable)),
+      ),
+      RailLeaf(
+        RailPending,
+        "Согласование",
+        int.to_string(list.length(approvals)),
+      ),
+      RailLeaf(
+        RailRegistry,
+        "Реестр документов",
+        int.to_string(list.length(model.documents)),
+      ),
+      RailLeaf(
+        RailQuarantine,
+        "Карантин",
+        int.to_string(list.length(quarantine)),
+      ),
+      RailLeaf(RailVacations, "Отпуска", ""),
+      RailAction("mps_player", "Читалка указов МПС", ""),
+    ]),
+    #("processes", "Процессы и прогнозы", [
+      RailAction("process_map", "Карта процессов", ""),
+      RailAction("reference_graph", "Граф ссылок", ""),
+      RailLeaf(RailRoutes, "Монте-Карло", ""),
+      RailAction("forecast", "Нагрузка", ""),
+    ]),
+    #("assistants", "Цифровые помощники", [
+      RailAction("agents_hub", "Журнал агентов", ""),
+      RailAction("initiative", "Инициативы", ""),
+      RailAction("meeting_cycle", "Подготовка к совещанию", ""),
+      RailLeaf(RailMeetings, "Совещания", ""),
+      RailAction("day_without_routine", "Решено помощником", ""),
+    ]),
+    #("control", "Контроль и аудит", [
+      RailAction("merkle_journal", "Журнал Меркла", ""),
+      RailAction("rule_inspector", "Полномочия (МЧД-003)", ""),
+      RailAction("selftest", "Проверка целостности", ""),
+      RailLeaf(RailSyncToken, "Синхронизация и токен", ""),
+      RailLeaf(RailCapsules, "Экспорт и импорт капсул", ""),
+    ]),
+  ]
+
+  let shown =
+    list.filter(groups, fn(group) {
+      let #(_key, _label, entries) = group
+      list.any(entries, fn(entry) { matches(rail_entry_label(entry)) })
+    })
+
+  let searching = filter != ""
 
   let rail_class = case model.rail_open {
     True -> "rail drawer-open"
@@ -1388,55 +1477,171 @@ fn rail(model: Model) -> Element(Message) {
     [
       attribute.class(rail_class),
       attribute.id("fd-ia-nav"),
-      attribute.attribute("aria-label", "Навигация FrontierDoc"),
+      attribute.attribute("aria-label", "Навигация СЭД"),
     ],
     [
-      ia_branch("Документы", [
-        screen_item("Входящие", RailDocuments, model.rail_item),
-        screen_item_badge(
-          "Согласование",
-          RailPending,
-          model.rail_item,
-          int.to_string(list.length(pending)),
-        ),
-        screen_item_badge(
-          "Карантин",
-          RailQuarantine,
-          model.rail_item,
-          int.to_string(list.length(quarantine)),
-        ),
-        screen_item("Отпуска", RailVacations, model.rail_item),
-        tree_action_item("Читалка указов", "mps_player", ""),
+      html.div([attribute.class("ia-search-wrap")], [
+        html.input([
+          attribute.type_("search"),
+          attribute.class("ia-search"),
+          attribute.placeholder("Поиск по разделам..."),
+          attribute.attribute("aria-label", "Поиск по разделам"),
+          attribute.value(model.rail_filter),
+          event.on_input(SetRailFilter),
+        ]),
       ]),
-      ia_branch("Процессы и прогнозы", [
-        tree_action_item("Карта процессов", "process_map", ""),
-        tree_action_item("Граф ссылок", "reference_graph", ""),
-        screen_item("Монте-Карло", RailRoutes, model.rail_item),
-        tree_action_item("Нагрузка", "forecast", ""),
-      ]),
-      ia_branch("Цифровые помощники", [
-        tree_action_item("Журнал агентов", "agents_hub", ""),
-        tree_action_item("Инициативы", "initiative", ""),
-        tree_action_item("Подготовка к совещанию", "meeting_cycle", ""),
-        screen_item("Совещания", RailMeetings, model.rail_item),
-        tree_action_item("Решено помощником", "day_without_routine", ""),
-      ]),
-      ia_branch("Контроль и аудит", [
-        tree_action_item("Полномочия", "rule_inspector", ""),
-        tree_action_item("Проверка целостности", "selftest", ""),
-        screen_item("Синхронизация и токен", RailSyncToken, model.rail_item),
-        screen_item("Экспорт и импорт капсул", RailCapsules, model.rail_item),
-      ]),
+      html.div(
+        [attribute.class("ia-groups")],
+        list.map(shown, fn(group) {
+          let #(key, label, entries) = group
+          ia_branch(
+            key,
+            label,
+            searching || list.contains(model.rail_groups, key),
+            rail_group_has_active(entries, model.rail_item),
+            list.map(
+              list.filter(entries, fn(entry) {
+                matches(rail_entry_label(entry))
+              }),
+              fn(entry) { rail_entry_element(entry, model.rail_item) },
+            ),
+          )
+        }),
+      ),
+      case shown {
+        [] ->
+          html.div([attribute.class("ia-empty")], [
+            html.text("Разделы не найдены"),
+          ])
+        _ -> html.div([], [])
+      },
     ],
   )
 }
 
-/// Корневая ветка дерева: шеврон, полужирный заголовок, вложенные пункты за 1px линией.
-fn ia_branch(title: String, items: List(Element(Message))) -> Element(Message) {
-  html.details([attribute.class("ia-branch"), attribute.attribute("open", "")], [
-    html.summary([attribute.class("ia-branch-hdr")], [html.text(title)]),
-    html.div([attribute.class("ia-children")], items),
-  ])
+/// Пункт дерева: экран приложения либо JS-панель без собственного экрана.
+type RailEntry {
+  RailLeaf(RailItem, String, String)
+  RailAction(String, String, String)
+}
+
+fn rail_entry_label(entry: RailEntry) -> String {
+  case entry {
+    RailLeaf(_target, label, _count) -> label
+    RailAction(_action, label, _count) -> label
+  }
+}
+
+fn rail_group_has_active(entries: List(RailEntry), current: RailItem) -> Bool {
+  list.any(entries, fn(entry) {
+    case entry {
+      RailLeaf(target, _label, _count) -> target == current
+      RailAction(_action, _label, _count) -> False
+    }
+  })
+}
+
+fn rail_entry_element(entry: RailEntry, current: RailItem) -> Element(Message) {
+  case entry {
+    RailLeaf(target, label, count) -> rail_leaf(label, target, current, count)
+    RailAction(action, label, count) -> tree_action_item(label, action, count)
+  }
+}
+
+fn rail_leaf(
+  label: String,
+  target: RailItem,
+  current: RailItem,
+  count: String,
+) -> Element(Message) {
+  html.button(
+    [
+      case target == current {
+        True -> attribute.class("rail-item active")
+        False -> attribute.class("rail-item")
+      },
+      attribute.attribute("aria-current", case target == current {
+        True -> "page"
+        False -> "false"
+      }),
+      event.on_click(GoToRail(target)),
+    ],
+    [
+      html.span([], [html.text(label)]),
+      case count {
+        "" -> html.span([], [])
+        n -> html.span([attribute.class("badge")], [html.text(n)])
+      },
+    ],
+  )
+}
+
+/// Ветка дерева: заголовок-кнопка с aria-expanded и SVG-шевроном.
+fn ia_branch(
+  key: String,
+  label: String,
+  opened: Bool,
+  has_active: Bool,
+  items: List(Element(Message)),
+) -> Element(Message) {
+  html.div(
+    [
+      case has_active {
+        True -> attribute.class("ia-branch has-active")
+        False -> attribute.class("ia-branch")
+      },
+    ],
+    [
+      html.button(
+        [
+          attribute.type_("button"),
+          attribute.class("ia-branch-hdr"),
+          attribute.attribute("aria-expanded", case opened {
+            True -> "true"
+            False -> "false"
+          }),
+          attribute.attribute("aria-controls", "fd-ia-group-" <> key),
+          event.on_click(ToggleRailGroup(key)),
+        ],
+        [rail_chevron(), html.span([], [html.text(label)])],
+      ),
+      html.div(
+        [
+          attribute.class("ia-children"),
+          attribute.id("fd-ia-group-" <> key),
+          case opened {
+            True -> attribute.attribute("data-open", "true")
+            False -> attribute.attribute("hidden", "")
+          },
+        ],
+        items,
+      ),
+    ],
+  )
+}
+
+/// Шеврон эталона: тонкая SVG-стрелка, поворот на 90° у раскрытой ветки.
+fn rail_chevron() -> Element(Message) {
+  svg.svg(
+    [
+      attribute.class("chevron"),
+      attribute.attribute("viewBox", "0 0 16 16"),
+      attribute.attribute("fill", "none"),
+      attribute.attribute("stroke", "currentColor"),
+      attribute.attribute("stroke-width", "1.75"),
+      attribute.attribute("stroke-linecap", "round"),
+      attribute.attribute("stroke-linejoin", "round"),
+      attribute.attribute("aria-hidden", "true"),
+    ],
+    [svg.path([attribute.attribute("d", "M6 3.5L10.5 8L6 12.5")])],
+  )
+}
+
+fn toggle_group(groups: List(String), key: String) -> List(String) {
+  case list.contains(groups, key) {
+    True -> list.filter(groups, fn(group) { group != key })
+    False -> list.append(groups, [key])
+  }
 }
 
 fn tree_action_item(
@@ -1458,27 +1663,6 @@ fn tree_action_item(
         "" -> html.span([], [])
         n -> html.span([attribute.class("badge")], [html.text(n)])
       },
-    ],
-  )
-}
-
-fn screen_item_badge(
-  label: String,
-  target: RailItem,
-  current: RailItem,
-  count: String,
-) -> Element(Message) {
-  html.button(
-    [
-      attribute.class(case target == current {
-        True -> "rail-item active"
-        False -> "rail-item"
-      }),
-      event.on_click(GoToRail(target)),
-    ],
-    [
-      html.span([], [html.text(label)]),
-      html.span([attribute.class("badge")], [html.text(count)]),
     ],
   )
 }
@@ -1554,23 +1738,6 @@ fn main_area(model: Model) -> Element(Message) {
         None -> queue_screen(model)
       }
   }
-}
-
-fn screen_item(
-  label: String,
-  target: RailItem,
-  current: RailItem,
-) -> Element(Message) {
-  html.button(
-    [
-      attribute.class(case target == current {
-        True -> "rail-item active"
-        False -> "rail-item"
-      }),
-      event.on_click(GoToRail(target)),
-    ],
-    [html.text(label)],
-  )
 }
 
 fn meetings_screen(model: Model) -> Element(Message) {
@@ -2062,31 +2229,66 @@ fn route_stat(label: String, value: String) -> Element(Message) {
 }
 
 fn queue_screen(model: Model) -> Element(Message) {
-  let actionable =
-    model.documents
-    |> list.filter(fn(d) { api.needs_action(d.status) })
-    |> list.sort(fn(a, b) {
+  let sorted = fn(docs: List(api.Document)) {
+    list.sort(docs, fn(a, b) {
       case string.compare(a.id, b.id) {
         order.Gt -> order.Lt
         other -> other
       }
     })
+  }
 
-  html.main([attribute.class("main")], [
-    html.h1([attribute.class("h1")], [html.text("Мои задачи")]),
-    html.p([attribute.class("muted")], [
-      html.text(
-        int.to_string(list.length(actionable))
+  let actionable =
+    sorted(list.filter(model.documents, fn(d) { api.needs_action(d.status) }))
+
+  let approvals =
+    sorted(list.filter(model.documents, fn(d) { d.status == "broadcasted" }))
+
+  let quarantined =
+    sorted(list.filter(model.documents, fn(d) { d.status == "quarantined" }))
+
+  let #(title, note, empty_text, view_docs) = case model.rail_item {
+    RailRegistry -> #(
+      "Реестр документов",
+      "Документов в реестре: "
+        <> int.to_string(list.length(model.documents))
+        <> ".",
+      "Реестр пуст — документов ещё нет.",
+      sorted(model.documents),
+    )
+    RailQuarantine -> #(
+      "Карантин",
+      "Документов в карантине: "
+        <> int.to_string(list.length(quarantined))
+        <> ".",
+      "Карантин пуст.",
+      quarantined,
+    )
+    RailPending -> #(
+      "Согласование",
+      "Ожидают согласования: " <> int.to_string(list.length(approvals)) <> ".",
+      "Нет документов на согласовании.",
+      approvals,
+    )
+    _ -> #(
+      "Мои задачи",
+      int.to_string(list.length(actionable))
         <> " "
         <> plural(
-          list.length(actionable),
-          "решение ждёт",
-          "решения ждут",
-          "решений ждут",
-        )
+        list.length(actionable),
+        "решение ждёт",
+        "решения ждут",
+        "решений ждут",
+      )
         <> " вас.",
-      ),
-    ]),
+      "Очередь пуста — все решения приняты.",
+      actionable,
+    )
+  }
+
+  html.main([attribute.class("main")], [
+    html.h1([attribute.class("h1")], [html.text(title)]),
+    html.p([attribute.class("muted")], [html.text(note)]),
     case model.error {
       Some(err) ->
         html.div(
@@ -2107,11 +2309,8 @@ fn queue_screen(model: Model) -> Element(Message) {
         ])
       None -> html.div([], [])
     },
-    case actionable {
-      [] ->
-        html.div([attribute.class("empty")], [
-          html.text("Очередь пуста — все решения приняты."),
-        ])
+    case view_docs {
+      [] -> html.div([attribute.class("empty")], [html.text(empty_text)])
 
       docs ->
         html.ul([attribute.class("task-list")], list.map(docs, task_row(model)))

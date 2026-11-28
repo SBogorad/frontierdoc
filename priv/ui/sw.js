@@ -27,6 +27,7 @@ const PRECACHE = [
   "/app/static/imperial_showcase_dare_v64.json",
   "/app/static/mps_graph_topology_v64.json",
   "/app/static/workspace_ia_nav.js",
+  "/app/static/merkle_journal_panel.js",
   "/app/static/first_run_onboarding.js",
   "/app/static/offline_shim.js",
   "/app/static/offline_state.json",
