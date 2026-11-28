@@ -325,14 +325,14 @@
       '<button type="button" class="action action-secondary" data-selftest-download>Скачать лог (.json)</button>' +
       '</div>';
     aside.appendChild(panel);
-    panel.querySelector("[data-selftest-run]").addEventListener("click", function () { run(); });
-    panel.querySelector("[data-selftest-copy]").addEventListener("click", function () {
+    panel.querySelector("[data-selftest-run]")?.addEventListener("click", function () { run(); });
+    panel.querySelector("[data-selftest-copy]")?.addEventListener("click", function () {
       var text = JSON.stringify(window.__FRONTIER_SELFTEST_REPORT__ || makeReport(), null, 2);
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).catch(function () { /* noop */ });
       }
     });
-    panel.querySelector("[data-selftest-download]").addEventListener("click", function () {
+    panel.querySelector("[data-selftest-download]")?.addEventListener("click", function () {
       var text = JSON.stringify(window.__FRONTIER_SELFTEST_REPORT__ || makeReport(), null, 2);
       var blob = new Blob([text], { type: "application/json" });
       var url = URL.createObjectURL(blob);
