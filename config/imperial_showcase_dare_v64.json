@@ -2,9 +2,9 @@
   "schema_version": "imperial_showcase_dare_v64",
   "generated_at": "2026-11-27",
   "author": "Agent Laplace (FrontierDoc Open Enterprise Edition)",
-  "source_showcase_version": "1.0",
+  "source_showcase_version": "2.0",
   "mc_profiles_source": "config/mps_monte_carlo_profiles_v62.json",
-  "documents_count": 27,
+  "documents_count": 28,
   "documents": [
     {
       "pszri_number": "3055",
@@ -70,6 +70,60 @@
       }
     },
     {
+      "pszri_number": "37636",
+      "year": 1861,
+      "title": "О дозволении носить серебряные нашивки машинистам Николаевской железной дороги и их помощникам",
+      "source_ref": "urn:pszri:pszri3:1861:37636#sha256:12e825a6a7260e82",
+      "source_url": "https://ru.wikisource.org/wiki/%D0%9F%D0%BE%D0%BB%D0%BD%D0%BE%D0%B5_%D1%81%D0%BE%D0%B1%D1%80%D0%B0%D0%BD%D0%B8%D0%B5_%D0%B7%D0%B0%D0%BA%D0%BE%D0%BD%D0%BE%D0%B2_%D0%A0%D0%BE%D1%81%D1%81%D0%B8%D0%B9%D1%81%D0%BA%D0%BE%D0%B9_%D0%B8%D0%BC%D0%BF%D0%B5%D1%80%D0%B8%D0%B8/%D0%92%D0%A2/%D0%A1%D0%BE%D0%B1%D1%80%D0%B0%D0%BD%D0%B8%D0%B5_%D0%B2%D1%82%D0%BE%D1%80%D0%BE%D0%B5/37636",
+      "publication_lag_days": 12,
+      "process_observation_ids": [],
+      "graph_link_status": "candidate",
+      "monte_carlo_profile_id": "staffing",
+      "monte_carlo_binding": {
+        "profile_id": "staffing",
+        "title_ru": "Штаты, оклады и кадры",
+        "sample_size_n": 43,
+        "pert_historical_paper": {
+          "optimistic_days": 22,
+          "most_likely_days": 60,
+          "pessimistic_days": 124
+        },
+        "pert_frontierdoc_assisted": {
+          "optimistic_days": 4,
+          "most_likely_days": 11,
+          "pessimistic_days": 22,
+          "calibration_speedup_factor": 5.62
+        },
+        "p50_days": 60,
+        "p95_days": 132
+      },
+      "dare_items": [
+        {
+          "kind": "FACT",
+          "label_ru": "Норма закона",
+          "statement": "ПСЗРИ № 37636 (1861-11-16): Акт верховного управления Российской империи (до 1917 г., Public Domain). Зафиксирован лаг распубликования Сенатом: 12 дн. (до 1861-11-28).",
+          "source_ref": "urn:pszri:pszri3:1861:37636#sha256:12e825a6a7260e82"
+        },
+        {
+          "kind": "CONVENTION",
+          "label_ru": "Бюрократическая привычка",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «staffing» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "source_ref": "urn:pszri:pszri3:1861:37636#sha256:12e825a6a7260e82"
+        },
+        {
+          "kind": "UNKNOWN",
+          "label_ru": "Открытый вопрос",
+          "statement": "Фактическая длительность Этапа 1 (подготовка проекта до вынесения на утверждение) не отражена в печатной шапке указа.",
+          "source_ref": "urn:pszri:pszri3:1861:37636#sha256:12e825a6a7260e82"
+        }
+      ],
+      "dare_summary": {
+        "fact_count": 1,
+        "convention_count": 1,
+        "unknown_count": 1
+      }
+    },
+    {
       "pszri_number": "5309",
       "year": 1881,
       "title": "5309. полбря 6. высочаайше утвержденный уставь общества потребителей для служащих общества привислянской железной дороги",
@@ -104,7 +158,7 @@
         {
           "kind": "FACT",
           "label_ru": "Норма закона",
-          "statement": "ПСЗРИ № 5309 (1881-11-06): Высочайше утверждённое положение Комитета министров (межведомственный акт). Зафиксирован лаг распубликования Сенатом: 175 дн. (до 1882-04-30).",
+          "statement": "ПСЗРИ № 5309 (1881-11-06): Акт верховного управления Российской империи (до 1917 г., Public Domain). Зафиксирован лаг распубликования Сенатом: 175 дн. (до 1882-04-30).",
           "source_ref": "urn:pszri:pszri3:1881:5309#sha256:022d0dd195970b85"
         },
         {
@@ -459,24 +513,24 @@
       "publication_lag_days": "",
       "process_observation_ids": [],
       "graph_link_status": "candidate",
-      "monte_carlo_profile_id": "tariffs",
+      "monte_carlo_profile_id": "charter",
       "monte_carlo_binding": {
-        "profile_id": "tariffs",
-        "title_ru": "Тарифы, сборы и финансы",
-        "sample_size_n": 31,
+        "profile_id": "charter",
+        "title_ru": "Уставы, общества и концессии",
+        "sample_size_n": 22,
         "pert_historical_paper": {
-          "optimistic_days": 37,
-          "most_likely_days": 53,
-          "pessimistic_days": 91
+          "optimistic_days": 48,
+          "most_likely_days": 65,
+          "pessimistic_days": 196
         },
         "pert_frontierdoc_assisted": {
-          "optimistic_days": 7,
-          "most_likely_days": 9,
-          "pessimistic_days": 16,
+          "optimistic_days": 9,
+          "most_likely_days": 12,
+          "pessimistic_days": 35,
           "calibration_speedup_factor": 5.62
         },
-        "p50_days": 53,
-        "p95_days": 112
+        "p50_days": 65,
+        "p95_days": 214
       },
       "dare_items": [
         {
@@ -488,7 +542,7 @@
         {
           "kind": "CONVENTION",
           "label_ru": "Бюрократическая привычка",
-          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «tariffs» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
+          "statement": "Бумажное межведомственное согласование до утверждения и ручная рассылка в профиль «charter» (связи с графом процессов имеют статус candidate до подтверждения человеком с МЧД-003).",
           "source_ref": "urn:pszri:pszri3:1881:49816#sha256:c0f30d15a8aa2838"
         },
         {
@@ -863,7 +917,7 @@
         {
           "kind": "FACT",
           "label_ru": "Норма закона",
-          "statement": "ПСЗРИ № 14150 (1897-05-21): Высочайше утверждённое положение Комитета министров (межведомственный акт). Зафиксирован лаг распубликования Сенатом: 90 дн. (до 1897-08-19).",
+          "statement": "ПСЗРИ № 14150 (1897-05-21): Акт верховного управления Российской империи (до 1917 г., Public Domain). Зафиксирован лаг распубликования Сенатом: 90 дн. (до 1897-08-19).",
           "source_ref": "urn:pszri:pszri3:1897:14150#sha256:866fefc5f24a6175"
         },
         {
@@ -1241,7 +1295,7 @@
         {
           "kind": "FACT",
           "label_ru": "Норма закона",
-          "statement": "ПСЗРИ № 4007 (1881-10-17): Сенатский указ / распубликование через Правительствующий Сенат.",
+          "statement": "ПСЗРИ № 4007 (1881-10-17): Акт верховного управления Российской империи (до 1917 г., Public Domain).",
           "source_ref": "urn:pszri:pszri3:1881:4007#sha256:55d425c095eafd3f"
         },
         {

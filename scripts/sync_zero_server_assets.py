@@ -16,6 +16,7 @@ FILES = [
     "app.js",
     "mps_monte_carlo_profiles_v62.json",
     "imperial_showcase_texts_v64.json",
+    "imperial_showcase_dare_v64.json",
     "mps_graph_topology_v64.json",
     "sw.js",
     "manifest.webmanifest",

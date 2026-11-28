@@ -1,8 +1,9 @@
 :root{
   /* Светлая корпоративная палитра — основная (офис, дневные смены).
      Контраст текста к фону >= 4.5:1 (WCAG AA). */
-  --surface:#f1f5f9;--raised:#ffffff;--hover:#e2e8f0;--border:#cbd5e1;
-  --ink:#0f172a;--muted:#475569;--accent:#1d4ed8;--accent-ink:#ffffff;
+  /* v64.2.0 (DESIGN.md §3): тёплая монохромная палитра без чистого #000. */
+  --surface:#FBFBFA;--raised:#FFFFFF;--hover:#F1F0EC;--border:#EAEAEA;
+  --ink:#2F3437;--muted:#787774;--accent:#3B5BDB;--accent-ink:#FFFFFF;
   --ok:#047857;--warn:#b45309;--danger:#b91c1c;color-scheme:light;
   /* Пропорции панелей: перетаскиваются сплиттерами, запоминаются в localStorage. */
   --left-w:256px;--right-w:292px;
@@ -410,15 +411,7 @@ h3{font-size:14px;margin:0 0 12px}.sub{color:var(--muted);font-size:13px;margin:
   .studio-summary{grid-column:1}
 }
 
-/* v61.0.0 (ТЗ №221): единое раскрывающееся дерево и свёрнутый технический блок справа */
-.ia-branch{margin-bottom:6px}
-.ia-branch-hdr{list-style:none;cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;
-  letter-spacing:.05em;color:var(--muted);padding:6px 8px;border-radius:6px;display:flex;align-items:center;gap:6px;user-select:none}
-.ia-branch-hdr::-webkit-details-marker{display:none}
-.ia-branch-hdr::before{content:"▸";display:inline-block;width:12px;color:var(--accent)}
-.ia-branch[open]>.ia-branch-hdr::before{content:"▾"}
-.ia-branch-hdr:hover{background:var(--hover);color:var(--ink)}
-.ia-branch>.rail-item{width:100%;margin-left:4px;padding-left:14px;font-size:13px}
+/* v61.0.0 (ТЗ №221): свёрнутый технический блок справа. Дерево переработано в v64.2.0. */
 .aside-tech{margin-top:14px;border-top:1px solid var(--border);padding-top:10px}
 .aside-tech-hdr{list-style:none;cursor:pointer;font-size:12px;font-weight:600;color:var(--muted);padding:6px 0;display:flex;align-items:center;gap:6px}
 .aside-tech-hdr::-webkit-details-marker{display:none}
@@ -438,3 +431,91 @@ h3{font-size:14px;margin:0 0 12px}.sub{color:var(--muted);font-size:13px;margin:
   background:var(--raised);color:var(--muted);font-size:12px;font-weight:600}
 .studio-mc-mode.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .studio-mc-meta{flex:1 0 100%;font-size:12px;color:var(--muted);line-height:1.4}
+
+/* =======================================================================
+   v64.2.0 - левое дерево навигации: DESIGN.md §2 и эталон
+   UI_Skills_and_Design_Contract/frontierdoc_minimalist_nav_v64_2.html.
+   Без рамок и «кнопочного шума»: линия 1px #EAEAEA, один акцент #3B5BDB,
+   счётчики моноширинные, STATIC_ONLY (без анимаций, теней и FAB).
+   ======================================================================= */
+.rail{
+  --rail-line:#EAEAEA;--rail-ink:#2F3437;--rail-strong:#111111;
+  --rail-muted:#787774;--rail-accent:#3B5BDB;--rail-subtle:#FBFBFA;
+  background:#FFFFFF;border:1px solid var(--rail-line);border-radius:8px;
+  padding:16px 14px;gap:0;
+}
+body.theme-dark-corp .rail{
+  --rail-line:#26344e;--rail-ink:#e5e7eb;--rail-strong:#f8fafc;
+  --rail-muted:#94a3b8;--rail-accent:#93b4ff;--rail-subtle:#131c2e;
+  background:var(--raised);
+}
+.ia-search-wrap{margin-bottom:14px}
+.ia-search{
+  width:100%;padding:7px 10px;font:inherit;font-size:13px;
+  color:var(--rail-strong);background:var(--rail-subtle);
+  border:1px solid var(--rail-line);border-radius:6px;outline:none;
+}
+.ia-search:focus{border-color:#B8B8B4;background:#FFFFFF}
+body.theme-dark-corp .ia-search:focus{background:#131c2e;border-color:#3b4a66}
+.ia-search::placeholder{color:var(--rail-muted)}
+.ia-groups{display:flex;flex-direction:column;gap:2px}
+.ia-branch{margin:0}
+.ia-branch-hdr{
+  width:100%;display:flex;align-items:center;gap:8px;
+  padding:6px 4px;background:transparent;border:0;border-radius:0;
+  text-align:left;font:inherit;font-size:14px;font-weight:600;
+  color:var(--rail-ink);cursor:pointer;
+}
+.ia-branch-hdr:hover{color:var(--rail-strong)}
+.chevron{width:14px;height:14px;flex:0 0 auto;color:var(--rail-muted)}
+.ia-branch-hdr[aria-expanded="true"] .chevron{transform:rotate(90deg)}
+.ia-branch.has-active>.ia-branch-hdr[aria-expanded="true"],
+.ia-branch.has-active>.ia-branch-hdr[aria-expanded="true"] .chevron{color:var(--rail-accent)}
+.ia-children{
+  display:flex;flex-direction:column;gap:1px;
+  margin:2px 0 8px 10px;padding-left:14px;
+  border-left:1px solid var(--rail-line);
+}
+.ia-children[hidden]{display:none}
+.ia-children .rail-item{
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  gap:8px;padding:5px 4px;background:transparent;border:0;border-radius:0;
+  text-align:left;font:inherit;font-size:13.5px;font-weight:400;
+  color:var(--rail-ink);cursor:pointer;
+}
+.ia-children .rail-item:hover{color:var(--rail-strong)}
+.ia-children .rail-item.active{
+  background:transparent;border:0;color:var(--rail-accent);font-weight:600;
+}
+.ia-children .rail-item .badge{
+  background:transparent;border:0;padding:0;
+  font-family:'SF Mono','JetBrains Mono',ui-monospace,Menlo,monospace;
+  font-size:11px;color:var(--rail-muted);
+}
+.ia-children .rail-item.active .badge{color:var(--rail-accent)}
+.ia-empty{font-size:13px;color:var(--rail-muted);padding:8px 4px}
+
+/* v64.2.0 - «Журнал Меркла (WAL)»: спокойная read-only панель (DESIGN.md §3). */
+.mj-panel{margin:0 0 16px;padding:14px 16px;background:#FFFFFF;
+  border:1px solid #EAEAEA;border-radius:8px}
+.mj-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin-bottom:10px;font-size:14px;color:#2F3437}
+.mj-close{background:transparent;border:1px solid #EAEAEA;border-radius:6px;
+  padding:4px 10px;font:inherit;font-size:12px;color:#787774;cursor:pointer}
+.mj-close:hover{color:#2F3437;border-color:#B8B8B4}
+.mj-meta{display:flex;flex-wrap:wrap;gap:16px;font-size:12.5px;color:#787774;
+  margin-bottom:10px}
+.mj-meta strong{color:#2F3437;font-weight:600}
+.mj-pill{display:inline-block;padding:2px 8px;border-radius:999px;
+  font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.mj-ok{background:#EDF3EC;color:#346538}
+.mj-warn{background:#FBF3DB;color:#956400}
+.mj-danger{background:#FDEBEC;color:#9F2F2D}
+.mj-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.mj-table th{text-align:left;font-weight:600;color:#787774;font-size:11px;
+  letter-spacing:.05em;text-transform:uppercase;padding:6px 8px;
+  border-bottom:1px solid #EAEAEA}
+.mj-table td{padding:6px 8px;border-bottom:1px solid #F1F0EC;color:#2F3437}
+.mj-seq,.mj-hash,.mj-doc{font-family:'SF Mono','JetBrains Mono',ui-monospace,Menlo,monospace;
+  font-size:11.5px;color:#787774}
+.mj-note{margin:6px 0 0;font-size:12.5px;color:#787774;line-height:1.5}

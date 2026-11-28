@@ -1,0 +1,286 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:frontierdoc:schema:olap_slice_v1",
+  "title": "FrontierDoc Layer II OLAP Slice Ingest Contract (olap_slice_v1)",
+  "description": "Compact JSON ingest contract (<= 16 KB, offline-only, integer balance arithmetic with unit and scale_factor, direction='ingest', NO_NORM != ZERO_NORM, canonical URN source_ref #339, Fail-Closed OLAP-F01..06 / INJ-F01..06). Layer I (ADR-001) untouched.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "direction",
+    "slice_id",
+    "slice_sha256",
+    "idempotency_key",
+    "norm_catalog_version",
+    "period",
+    "unit",
+    "scale_factor",
+    "source_ref",
+    "operation_id",
+    "artifact_ref",
+    "measures",
+    "norm_status_counts",
+    "predictive_eda",
+    "routing_intent",
+    "drill_through_process_ids",
+    "pii_tokens",
+    "candidate_observations"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "olap_slice_v1"
+    },
+    "direction": {
+      "type": "string",
+      "const": "ingest"
+    },
+    "passport_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "dataset_passport_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "slice_id": {
+      "type": "string",
+      "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "description": "Deterministic UUIDv5(namespace, source_ref + '|' + operation_id + '|' + schema_version) without period boundaries."
+    },
+    "slice_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "idempotency_key": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_.:-]{8,128}$"
+    },
+    "norm_catalog_version": {
+      "type": "string",
+      "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ts_start",
+        "ts_end"
+      ],
+      "properties": {
+        "ts_start": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "ts_end": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        }
+      }
+    },
+    "unit": {
+      "type": "string",
+      "enum": [
+        "seconds",
+        "minutes",
+        "basis_points"
+      ]
+    },
+    "scale_factor": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "source_ref": {
+      "type": "string",
+      "pattern": "^urn:[a-z0-9_-]+:[a-z0-9_-]+:[0-9]{4}:[a-zA-Z0-9_-]+(@[a-zA-Z0-9_-]+:[0-9]+)?(#sha256:[a-f0-9]{64})?$",
+      "description": "Canonical URN source_ref per Nestor #339."
+    },
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_.-]{3,64}$"
+    },
+    "artifact_ref": {
+      "type": "string",
+      "pattern": "^urn:local:parquet:[a-zA-Z0-9_.-]+#sha256:[a-f0-9]{64}$",
+      "description": "Offline-only local URN reference to external Parquet snapshot (zero external http/https URIs allowed)."
+    },
+    "measures": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "normed_fact_total",
+        "unnormed_fact_total",
+        "full_fact_total",
+        "gross_positive_excess",
+        "gross_negative_savings",
+        "cycle_net_balance",
+        "scaled_net_balance"
+      ],
+      "properties": {
+        "normed_fact_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unnormed_fact_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "full_fact_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "gross_positive_excess": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "gross_negative_savings": {
+          "type": "integer",
+          "maximum": 0
+        },
+        "cycle_net_balance": {
+          "type": "integer"
+        },
+        "scaled_net_balance": {
+          "type": "integer"
+        }
+      }
+    },
+    "norm_status_counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "NORMED",
+        "NO_NORM",
+        "ZERO_NORM",
+        "no_norm_substituted_zero"
+      ],
+      "properties": {
+        "NORMED": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "NO_NORM": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ZERO_NORM": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "no_norm_substituted_zero": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+    "predictive_eda": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "p50_unit",
+        "p95_unit",
+        "tail_ratio_bp",
+        "cascade_depth_max"
+      ],
+      "properties": {
+        "p50_unit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "p95_unit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tail_ratio_bp": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cascade_depth_max": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "routing_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin_source",
+        "document_kind",
+        "legal_effect",
+        "draft_ttl_sec",
+        "frontier3_eligible"
+      ],
+      "properties": {
+        "origin_source": {
+          "type": "string",
+          "const": "olap_adapter"
+        },
+        "document_kind": {
+          "type": "string",
+          "const": "ORDER"
+        },
+        "legal_effect": {
+          "type": "boolean",
+          "const": false
+        },
+        "draft_ttl_sec": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 86400
+        },
+        "frontier3_eligible": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+    "drill_through_process_ids": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "type": "string",
+        "pattern": "^proc_[a-z0-9_]{3,48}$"
+      }
+    },
+    "pii_tokens": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "string",
+        "pattern": "^pii_hmac_[a-f0-9]{16,64}$"
+      }
+    },
+    "candidate_observations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "obs_id",
+          "vertex_status",
+          "event_count"
+        ],
+        "properties": {
+          "obs_id": {
+            "type": "string",
+            "pattern": "^obs_[a-z0-9_]{3,48}$"
+          },
+          "vertex_status": {
+            "type": "string",
+            "const": "candidate"
+          },
+          "event_count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  }
+}

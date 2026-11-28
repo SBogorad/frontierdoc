@@ -1,4 +1,4 @@
-/* FrontierDoc v64.1.1 — «Живая история МПС в графе» (ТЗ №316, Акт №342, витрина Нестора №341).
+/* FrontierDoc v64.2.0 — «Живая история МПС в графе» (ТЗ №316, Акт №342, витрина Нестора №341).
  *
  * Реализует внутри существующего раздела «Координация -> Тест-полигон МПС (1885–1913)» (STATIC_ONLY, 0 FAB, 0 новых узлов дерева):
  * 1. Интерактивную векторную SVG-карту (0 внешних библиотек, зум 50–300% / pan / pinch / fullscreen на базе window.FrontierRouteZoom)
@@ -17,7 +17,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "64.1.1";
+  var VERSION = "64.2.0";
 
   var AGENCY_COLORS = {
     mps: { color: "#1d4ed8", label: "МПС" },
@@ -50,6 +50,7 @@
     source_url: "https://archive.org/details/polnoesobraniezakonovrossijskojimperiit41",
     process_observation_ids: [42, 43, 44],
     basis_kinds: ["FACT"],
+    dareConfig: null,
     monte_carlo_profile_id: "charter",
     text_verbatim: "ОБЩІЙ УСТАВЪ РОССІЙСКИХЪ ЖЕЛѢЗНЫХЪ ДОРОГЪ (12 іюня 1885 г.).",
     text_modern_orthography: "ОБЩИЙ УСТАВ РОССИЙСКИХ ЖЕЛЕЗНЫХ ДОРОГ (12 июня 1885 г.).",
@@ -222,8 +223,30 @@
       edgeSvg + nodeSvg + '</svg>';
   }
 
+  function dareKindsFor(decree) {
+    // Приоритет: dare_items из конфига «Лапласа» -> basis_kinds витрины -> UNKNOWN.
+    var id = String(decree && decree.pszri_number);
+    var docs = state.dareConfig && state.dareConfig.documents;
+    if (Array.isArray(docs)) {
+      var hit = null;
+      for (var i = 0; i < docs.length; i++) {
+        if (String(docs[i].pszri_number) === id) { hit = docs[i]; break; }
+      }
+      if (hit && Array.isArray(hit.dare_items) && hit.dare_items.length > 0) {
+        var out = [];
+        for (var j = 0; j < hit.dare_items.length; j++) {
+          var k = hit.dare_items[j] && hit.dare_items[j].kind;
+          if (k && out.indexOf(k) < 0) out.push(k);
+        }
+        if (out.length > 0) return out;
+      }
+    }
+    if (Array.isArray(decree.basis_kinds) && decree.basis_kinds.length > 0) return decree.basis_kinds;
+    return ["UNKNOWN"];
+  }
+
   function renderDareCard(decree) {
-    var kinds = Array.isArray(decree.basis_kinds) && decree.basis_kinds.length > 0 ? decree.basis_kinds : ["UNKNOWN"];
+    var kinds = dareKindsFor(decree);
     var chips = kinds.map(function (k) {
       var cls = k === "FACT" ? "lh-dare-fact" : (k === "CONVENTION" ? "lh-dare-conv" : "lh-dare-unk");
       var desc = k === "FACT"
@@ -300,7 +323,7 @@
 
     return '<section id="fd-mps-living-history" class="lh-wrap" aria-label="Живая история МПС в графе">' +
       '<div class="lh-top">' +
-      '<strong>Живая история МПС в графе (v64.1.1)</strong>' +
+      '<strong>Живая история МПС в графе (v64.2.0)</strong>' +
       '<span>Граф G: ' + stats.process_vertices + ' вершин / ' + stats.process_edges + ' рёбер · Корпус ссылок: ' + stats.crossref_corpus_edges_total + ' рёбер · Витрина: ' + docs.length + ' указов</span>' +
       '</div>' +
       '<div class="lh-controls">' +
@@ -466,6 +489,21 @@
       .then(function (j) {
         if (j && Array.isArray(j.documents)) {
           state.showcase = j;
+          var slot = typeof document !== "undefined" ? document.getElementById("fd-lh-slot") : null;
+          if (slot) renderInto(slot);
+        }
+      })
+      .catch(function () {});
+
+    // v64.2.0 (акт #357, п. «D.A.R.E. v2»): 84 метки «Лапласа» лежат в конфиге
+    // config/imperial_showcase_dare_v64.json. Витрина несёт basis_kinds только у
+    // 3 указов из 28, поэтому без этого файла указ №37636 и остальные показывались
+    // как UNKNOWN. Читаем конфиг и предпочитаем dare_items[].kind.
+    fetch("/app/static/imperial_showcase_dare_v64.json")
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (j && Array.isArray(j.documents)) {
+          state.dareConfig = j;
           var slot = typeof document !== "undefined" ? document.getElementById("fd-lh-slot") : null;
           if (slot) renderInto(slot);
         }

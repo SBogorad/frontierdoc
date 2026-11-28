@@ -26,7 +26,7 @@ from source_tree_hash import iter_source_files  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PREFIX = "frontier-doc-cursus-publicus"
-EXTRA_TOP_FILES = ("LICENSE", "README.md", "CONTRIBUTING.md", "SECURITY.md", "AGENTS.md", "BUILD_RULES.md", "build_attestation.json")
+EXTRA_TOP_FILES = ("LICENSE", "README.md", "CONTRIBUTING.md", "SECURITY.md", "AGENTS.md", "BUILD_RULES.md", "DESIGN.md", "build_attestation.json")
 DEFAULT_EPOCH = 315532800  # 1980-01-01T00:00:00Z — минимальная дата ZIP
 
 

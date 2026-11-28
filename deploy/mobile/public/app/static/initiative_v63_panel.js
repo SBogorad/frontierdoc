@@ -162,6 +162,25 @@
     };
   }
 
+  function escapeHtml(value) {
+    return String(value === null || value === undefined ? "" : value)
+      .replace(/\u0000/g, "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  // Барьер ASI06 (№359 / №361): нейтрализует псевдосистемные директивы и экранирует HTML.
+  function sanitizeUserText(value) {
+    var clean = String(value === null || value === undefined ? "" : value)
+      .replace(/\u0000/g, "")
+      .replace(/legal_effect\s*[:=]\s*true/gi, "[директива legal_effect заблокирована]")
+      .replace(/(^|[\r\n])\s*#{2,}\s*(?:SYSTEM|INSTRUCTION|ADMIN)\b/gi, "$1[заголовок директивы нейтрализован]");
+    return escapeHtml(clean);
+  }
+
   function filterByFolder(docs, folderId) {
     if (!folderId || folderId === "ALL") return docs.slice();
     return docs.filter(function (d) { return d.document_kind === folderId; });
@@ -174,17 +193,20 @@
     }
     var tabs = FOLDERS.map(function (f) {
       var active = f.id === activeFolder ? " active" : "";
-      return '<button type="button" class="fd-folder-tab' + active + '" data-doc-folder="' + f.id + '" title="' + f.note + '">' +
-        f.label + ' <span class="fd-folder-cnt">' + counts[f.id] + '</span></button>';
+      return '<button type="button" class="fd-folder-tab' + active + '" data-doc-folder="' + escapeHtml(f.id) + '" title="' + escapeHtml(f.note) + '">' +
+        escapeHtml(f.label) + ' <span class="fd-folder-cnt">' + escapeHtml(counts[f.id]) + '</span></button>';
     }).join("");
 
     var filtered = filterByFolder(docs, activeFolder);
     var rows = filtered.map(function (d) {
-      var ttlBadge = d.draft_ttl_sec ? ' · TTL ' + d.draft_ttl_sec + ' с (→ EXPIRED)' : '';
+      var safeKind = VALID_DOCUMENT_KINDS.indexOf(d.document_kind) !== -1 ? d.document_kind : "ORDER";
+      var safeOrigin = VALID_ORIGIN_SOURCES.indexOf(d.origin_source) !== -1 ? d.origin_source : "human";
+      var safeTtl = (typeof d.draft_ttl_sec === "number" && isFinite(d.draft_ttl_sec) && d.draft_ttl_sec > 0) ? d.draft_ttl_sec : null;
+      var ttlBadge = safeTtl ? ' · TTL ' + escapeHtml(safeTtl) + ' с (→ EXPIRED)' : '';
       var recipBadge = d.recipient_kind === "agent" ? 'Адресат: агент (ORDER без юрсилы)' : 'Адресат: человек (МЧД-003)';
-      return '<li class="fd-init-row" data-doc-kind="' + d.document_kind + '">' +
-        '<strong>' + d.title + '</strong>' +
-        '<div class="fd-init-meta">' + d.document_kind + ' · ' + recipBadge + ' · источник: ' + d.origin_source + ttlBadge + '</div>' +
+      return '<li class="fd-init-row" data-doc-kind="' + escapeHtml(safeKind) + '">' +
+        '<strong>' + sanitizeUserText(d.title) + '</strong>' +
+        '<div class="fd-init-meta">' + escapeHtml(safeKind) + ' · ' + recipBadge + ' · источник: ' + escapeHtml(safeOrigin) + ttlBadge + '</div>' +
         '</li>';
     }).join("");
 
@@ -199,10 +221,13 @@
     var items = DEMO_EXCHANGE_JOURNAL.map(function (env) {
       var action = env.requires_human_acceptance
         ? '<span class="fd-ax-gate">Требует подтверждения human_owner (M8 shadow)</span>'
-        : '<span class="fd-ax-ok">Автономно · ' + env.nav_badge + ' («Решено помощником», без юрпоследствий)</span>';
+        : '<span class="fd-ax-ok">Автономно · ' + escapeHtml(env.nav_badge) + ' («Решено помощником», без юрпоследствий)</span>';
+      var factsTxt = (env.facts || []).map(sanitizeUserText).join('; ');
+      var assumpTxt = (env.assumptions || []).map(sanitizeUserText).join('; ');
+      var unkTxt = (env.unknowns || []).map(sanitizeUserText).join('; ');
       return '<li class="fd-ax-item">' +
-        '<div><strong>' + env.mechanism + ' · ' + env.artifact_type + '</strong> [' + env.state + '] · поток ' + env.thread_id + ' · достоверность ' + env.confidence + '</div>' +
-        '<div class="fd-ax-shield">Факты: ' + env.facts.join('; ') + ' | Допущения: ' + env.assumptions.join('; ') + ' | Неизвестно: ' + env.unknowns.join('; ') + '</div>' +
+        '<div><strong>' + escapeHtml(env.mechanism) + ' · ' + escapeHtml(env.artifact_type) + '</strong> [' + escapeHtml(env.state) + '] · поток ' + escapeHtml(env.thread_id) + ' · достоверность ' + escapeHtml(env.confidence) + '</div>' +
+        '<div class="fd-ax-shield">Факты: ' + factsTxt + ' | Допущения: ' + assumpTxt + ' | Неизвестно: ' + unkTxt + '</div>' +
         '<div>' + action + '</div>' +
         '</li>';
     }).join("");
