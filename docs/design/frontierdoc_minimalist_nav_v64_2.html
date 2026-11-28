@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FrontierDoc · v64.1.1 — Минималистичная навигация (DESIGN.md)</title>
+  <style>
+    :root {
+      --bg-canvas: #FFFFFF;
+      --bg-subtle: #FBFBFA;
+      --bg-bone: #F7F6F3;
+      --text-primary: #111111;
+      --text-body: #2F3437;
+      --text-muted: #787774;
+      --border-hairline: #EAEAEA;
+      --accent-active: #3B5BDB;
+      --pastel-green-bg: #EDF3EC;
+      --pastel-green-fg: #346538;
+      --pastel-yellow-bg: #FBF3DB;
+      --pastel-yellow-fg: #956400;
+      --pastel-red-bg: #FDEBEC;
+      --pastel-red-fg: #9F2F2D;
+      --pastel-blue-bg: #E1F3FE;
+      --pastel-blue-fg: #1F6C9F;
+      --font-sans: -apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
+      --font-serif: Georgia, 'Newsreader', 'Times New Roman', serif;
+      --font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg-canvas);
+      color: var(--text-body);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 52px;
+      background: var(--bg-canvas);
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      gap: 12px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .menu-toggle {
+      display: none;
+      background: transparent;
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .brand-name {
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .brand-version {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .pill-green { background: var(--pastel-green-bg); color: var(--pastel-green-fg); }
+    .pill-yellow { background: var(--pastel-yellow-bg); color: var(--pastel-yellow-fg); }
+    .pill-red { background: var(--pastel-red-bg); color: var(--pastel-red-fg); }
+    .pill-blue { background: var(--pastel-blue-bg); color: var(--pastel-blue-fg); }
+
+    /* Shell layout */
+    .shell {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      min-height: calc(100vh - 52px);
+    }
+
+    /* Sidebar — GitVerse lightweight tree + minimalist-ui */
+    .sidebar {
+      background: var(--bg-canvas);
+      border-right: 1px solid var(--border-hairline);
+      padding: 18px 16px 28px;
+      overflow-y: auto;
+    }
+
+    .sidebar-search-wrap {
+      margin-bottom: 16px;
+    }
+
+    .sidebar-search {
+      width: 100%;
+      padding: 7px 10px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      color: var(--text-primary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      outline: none;
+    }
+
+    .sidebar-search:focus {
+      border-color: #B8B8B4;
+      background: var(--bg-canvas);
+    }
+
+    .sidebar-search::placeholder {
+      color: var(--text-muted);
+    }
+
+    .tree-group {
+      margin-bottom: 6px;
+    }
+
+    .tree-branch-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 4px;
+      background: transparent;
+      border: none;
+      text-align: left;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-body);
+      cursor: pointer;
+    }
+
+    .tree-branch-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .chevron {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      color: var(--text-muted);
+      transition: transform 120ms ease;
+    }
+
+    .tree-branch-btn[aria-expanded="true"] .chevron {
+      transform: rotate(90deg);
+    }
+
+    .tree-branch-btn[aria-expanded="true"].has-active {
+      color: var(--accent-active);
+    }
+
+    .tree-branch-btn[aria-expanded="true"].has-active .chevron {
+      color: var(--accent-active);
+    }
+
+    .tree-children {
+      list-style: none;
+      margin: 2px 0 8px 10px;
+      padding-left: 14px;
+      border-left: 1px solid var(--border-hairline);
+    }
+
+    .tree-children[hidden] {
+      display: none;
+    }
+
+    .tree-leaf-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 4px;
+      background: transparent;
+      border: none;
+      text-align: left;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 400;
+      color: var(--text-body);
+      cursor: pointer;
+    }
+
+    .tree-leaf-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tree-leaf-btn.active {
+      color: var(--accent-active);
+      font-weight: 600;
+    }
+
+    .leaf-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .tree-leaf-btn.active .leaf-count {
+      color: var(--accent-active);
+    }
+
+    .sidebar-footer {
+      margin-top: 24px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-hairline);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .sidebar-footer kbd {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 5px;
+      background: var(--bg-bone);
+      border: 1px solid var(--border-hairline);
+      border-radius: 4px;
+      color: var(--text-body);
+    }
+
+    /* Main editorial workspace */
+    .main {
+      background: var(--bg-canvas);
+      padding: 36px 44px 56px;
+      max-width: 960px;
+      width: 100%;
+    }
+
+    .breadcrumb {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-hairline);
+      margin-bottom: 28px;
+    }
+
+    .page-title {
+      font-family: var(--font-serif);
+      font-size: 28px;
+      font-weight: 400;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .page-subtitle {
+      margin-top: 6px;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .btn-primary {
+      background: var(--text-primary);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover {
+      background: #333333;
+    }
+
+    .btn-secondary {
+      background: var(--bg-canvas);
+      color: var(--text-body);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-secondary:hover {
+      border-color: #C8C8C4;
+      color: var(--text-primary);
+    }
+
+    .btn-secondary.active-seg {
+      background: var(--bg-bone);
+      border-color: #BDBDB8;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Flat editorial bento grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 20px 22px;
+    }
+
+    .card-subtle {
+      background: var(--bg-subtle);
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Editorial table */
+    .table-wrap {
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      overflow-x: auto;
+      margin-bottom: 24px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-hairline);
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .doc-body {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      line-height: 1.7;
+      color: var(--text-primary);
+      padding: 24px 28px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    .doc-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    /* Slider & Monte Carlo */
+    .control-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--text-primary);
+    }
+
+    .bar-track {
+      height: 8px;
+      background: var(--bg-bone);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--text-primary);
+      border-radius: 4px;
+    }
+
+    .panel-collapsible-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .status-toast {
+      margin-top: 16px;
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-subtle);
+      font-size: 13px;
+      color: var(--text-body);
+    }
+
+    /* Mobile drawer */
+    @media (max-width: 820px) {
+      .menu-toggle {
+        display: inline-flex;
+        align-items: center;
+      }
+
+      .shell {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        display: none;
+        border-right: none;
+        border-bottom: 1px solid var(--border-hairline);
+        padding: 14px 16px 20px;
+      }
+
+      .sidebar.open {
+        display: block;
+      }
+
+      .main {
+        padding: 24px 18px 40px;
+      }
+
+      .kpi-grid, .control-row {
+        grid-template-columns: 1fr;
+      }
+
+      .page-header {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="sidebarNav">Разделы</button>
+      <div class="brand">
+        <span class="brand-name">FrontierDoc</span>
+        <span class="brand-version">· v64.1.1</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="pill pill-green">STATIC_ONLY</span>
+      <span class="pill pill-blue">AEGIS-GREEN</span>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="sidebar" id="sidebarNav" aria-label="Навигация СЭД">
+      <div class="sidebar-search-wrap">
+        <input type="search" id="navFilter" class="sidebar-search" placeholder="Поиск по разделам..." aria-label="Поиск по разделам">
+      </div>
+      <div id="treeContainer"></div>
+      <div class="sidebar-footer">
+        Стиль: <kbd>DESIGN.md</kbd> · дерево без рамок, 0 FAB, совместимо с офлайн-APK.
+      </div>
+    </nav>
+
+    <main class="main" id="mainWorkspace" tabindex="-1"></main>
+  </div>
+
+  <script>
+    const NAV_TREE = [
+      {
+        id: 'docs',
+        label: 'Документы',
+        items: [
+          { id: 'inbox', label: 'Входящие', count: '12' },
+          { id: 'approval', label: 'Согласование', count: '4' },
+          { id: 'registry', label: 'Реестр документов', count: '28' },
+          { id: 'mps-reader', label: 'Читалка указов МПС', count: '28' }
+        ]
+      },
+      {
+        id: 'processes',
+        label: 'Процессы и прогнозы',
+        items: [
+          { id: 'process-map', label: 'Карта процессов', count: '128' },
+          { id: 'link-graph', label: 'Граф ссылок', count: '483' },
+          { id: 'monte-carlo', label: 'Монте-Карло', count: '7' },
+          { id: 'workload', label: 'Нагрузка', count: '' }
+        ]
+      },
+      {
+        id: 'agents',
+        label: 'Цифровые помощники',
+        items: [
+          { id: 'agent-log', label: 'Журнал агентов', count: '3' },
+          { id: 'initiatives', label: 'Инициативы', count: '5' },
+          { id: 'pre-meeting', label: 'Подготовка к совещанию', count: '' }
+        ]
+      },
+      {
+        id: 'audit',
+        label: 'Контроль и аудит',
+        items: [
+          { id: 'merkle-wal', label: 'Журнал Меркла', count: '3510' },
+          { id: 'mandates', label: 'Полномочия (МЧД-003)', count: '' },
+          { id: 'integrity', label: 'Проверка целостности', count: '125' }
+        ]
+      }
+    ];
+
+    const DECREES = [
+      {
+        num: '№37636',
+        date: '15 июня 1865 г.',
+        title: 'Об учреждении Министерства Путей Сообщения',
+        profile: 'staffing',
+        dare: 'PASS',
+        modern: 'Высочайше утверждённым положением Главное управление путей сообщения и публичных зданий преобразовано в Министерство Путей Сообщения. Установлен строгий порядок согласования штатных расписаний и смет через Совет Министра с обязательной личной подписью руководителя ведомства.',
+        original: 'Высочайше утвержденнымъ положенiемъ Главное управленiе путей сообщенiя и публичныхъ зданiй преобразовано въ Министерство Путей Сообщенiя. Установленъ строгiй порядокъ согласованiя штатныхъ расписанiй и смѣтъ чрезъ Совѣтъ Министра.'
+      },
+      {
+        num: '№2861',
+        date: '12 июня 1885 г.',
+        title: 'Общий Устав Российских железных дорог',
+        profile: 'charter',
+        dare: 'PASS',
+        modern: 'Свод единых правил перевозки грузов и пассажиров, ответственности дорог за просрочку доставки, порядка предъявления претензий и обязательного ведения ведомостей движения на каждой станции сети.',
+        original: 'Сводъ единыхъ правилъ перевозки грузовъ и пассажировъ, отвѣтственности дорогъ за просрочку доставки, порядка предъявленiя претензiй и обязательнаго веденiя вѣдомостей движенiя.'
+      },
+      {
+        num: '№42480',
+        date: '17 сентября 1865 г.',
+        title: 'О порядке отчуждения земель под устройство железных дорог',
+        profile: 'land_expropriation',
+        dare: 'PASS',
+        modern: 'Определена последовательность оценки отчуждаемых участков, сроки рассмотрения возражений владельцев и предельные сроки утверждения актов в губернских комиссиях.',
+        original: 'Опредѣлена послѣдовательность оцѣнки отчуждаемыхъ участковъ, сроки разсмотрѣнiя возраженiй владѣльцевъ и предѣльные сроки утвержденiя актовъ въ губернскихъ комиссiяхъ.'
+      }
+    ];
+
+    const state = {
+      openGroups: { docs: true, processes: true, agents: false, audit: false },
+      activeItem: 'mps-reader',
+      filter: '',
+      decreeIndex: 0,
+      orthography: 'modern',
+      agentPanelExpanded: true,
+      agentOpenClicks: 1,
+      mcOpt: 10,
+      mcLikely: 24,
+      mcPess: 52,
+      actionMessage: ''
+    };
+
+    function chevronSvg() {
+      return '<svg class="chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5L10.5 8L6 12.5"/></svg>';
+    }
+
+    function renderTree() {
+      const container = document.getElementById('treeContainer');
+      const q = state.filter.trim().toLowerCase();
+      let html = '';
+
+      NAV_TREE.forEach(group => {
+        const filteredItems = q
+          ? group.items.filter(it => it.label.toLowerCase().includes(q) || group.label.toLowerCase().includes(q))
+          : group.items;
+
+        if (filteredItems.length === 0) return;
+
+        const hasActive = group.items.some(it => it.id === state.activeItem);
+        const isOpen = q ? true : Boolean(state.openGroups[group.id]);
+
+        html += '<div class="tree-group">';
+        html += `<button type="button" class="tree-branch-btn${hasActive ? ' has-active' : ''}" data-branch="${group.id}" aria-expanded="${isOpen}" aria-controls="group-${group.id}">`;
+        html += chevronSvg();
+        html += `<span>${group.label}</span>`;
+        html += '</button>';
+        html += `<ul class="tree-children" id="group-${group.id}"${isOpen ? '' : ' hidden'}>`;
+
+        filteredItems.forEach(item => {
+          const activeClass = item.id === state.activeItem ? ' active' : '';
+          html += '<li>';
+          html += `<button type="button" class="tree-leaf-btn${activeClass}" data-leaf="${item.id}" aria-current="${item.id === state.activeItem ? 'page' : 'false'}">`;
+          html += `<span>${item.label}</span>`;
+          if (item.count) html += `<span class="leaf-count">${item.count}</span>`;
+          html += '</button>';
+          html += '</li>';
+        });
+
+        html += '</ul></div>';
+      });
+
+      if (!html) {
+        html = '<div style="font-size:13px;color:var(--text-muted);padding:8px 4px;">Разделы не найдены</div>';
+      }
+
+      container.innerHTML = html;
+    }
+
+    function findActiveMeta() {
+      for (const g of NAV_TREE) {
+        for (const it of g.items) {
+          if (it.id === state.activeItem) return { group: g.label, item: it.label };
+        }
+      }
+      return { group: 'Документы', item: 'Читалка указов МПС' };
+    }
+
+    function renderMain() {
+      const main = document.getElementById('mainWorkspace');
+      const meta = findActiveMeta();
+      let body = '';
+
+      if (state.activeItem === 'mps-reader') {
+        const d = DECREES[state.decreeIndex];
+        body = `
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Читалка указов МПС</h1>
+              <p class="page-subtitle">Корпус Нестора v2 · 28 указов Российской империи (до 1917 г.), 7 профилей Монте-Карло</p>
+            </div>
+            <button type="button" class="btn-primary" id="jumpMcBtn">Запустить Монте-Карло</button>
+          </div>
+          <div class="toolbar">
+            <div class="seg-group" role="tablist" aria-label="Выбор указа">
+              ${DECREES.map((item, idx) => `<button type="button" class="btn-secondary${idx === state.decreeIndex ? ' active-seg' : ''}" data-decree="${idx}">${item.num}</button>`).join('')}
+            </div>
+            <div class="seg-group" role="group" aria-label="Орфография">
+              <button type="button" class="btn-secondary${state.orthography === 'modern' ? ' active-seg' : ''}" data-ortho="modern">Современная орфография</button>
+              <button type="button" class="btn-secondary${state.orthography === 'original' ? ' active-seg' : ''}" data-ortho="original">Подлинник</button>
+            </div>
+          </div>
+          <div class="doc-body">
+            <div class="doc-meta-row">
+              <span class="mono">${d.num}</span>
+              <span>${d.date}</span>
+              <span>Профиль: <strong class="mono">${d.profile}</strong></span>
+              <span class="pill pill-green">D.A.R.E. ${d.dare}</span>
+            </div>
+            <div style="font-size:19px;margin-bottom:12px;color:var(--text-primary);">${d.title}</div>
+            <p>${state.orthography === 'modern' ? d.modern : d.original}</p>
+          </div>
+          <div class="kpi-grid">
+            <div class="card">
+              <div class="kpi-label">Документов в витрине</div>
+              <div class="kpi-value">28</div>
+              <div class="kpi-note">Включая №37636 · 0 записей после 1917 г.</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Профили Монте-Карло</div>
+              <div class="kpi-value">7 / 7</div>
+              <div class="kpi-note">Все профили верифицированы</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Право подписи</div>
+              <div class="kpi-value">МЧД-003</div>
+              <div class="kpi-note">Только человек (SIGNATORY_NOT_HUMAN)</div>
+            </div>
+          </div>
+        `;
+      } else if (state.activeItem === 'agent-log') {
+        body = `
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Журнал обмена агентов</h1>
+              <p class="page-subtitle">Идемпотентный вход (исправление Д1): повторный клик в меню не закрывает панель</p>
+            </div>
+            <span class="pill pill-green">Входов: ${state.agentOpenClicks}</span>
+          </div>
+          <div class="card">
+            <div class="panel-collapsible-head">
+              <div>
+                <strong>Активные записи обмена (3)</strong>
+                <div style="font-size:12.5px;color:var(--text-muted);">Сворачивание вынесено на отдельную кнопку с aria-expanded</div>
+              </div>
+              <button type="button" class="btn-secondary" id="collapseAgentBtn" aria-expanded="${state.agentPanelExpanded}" aria-controls="agentEntriesTable">
+                ${state.agentPanelExpanded ? 'Свернуть' : 'Развернуть'}
+              </button>
+            </div>
+            <div id="agentEntriesTable"${state.agentPanelExpanded ? '' : ' hidden'}>
+              <div class="table-wrap" style="margin-bottom:0;">
+                <table>
+                  <thead>
+                    <tr><th>Документ</th><th>Агент</th><th>Статус</th><th>Подпись KYA</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td class="mono">№356</td><td>Zed</td><td><span class="pill pill-green">AEGIS-GREEN</span></td><td class="mono">ed25519:zed</td></tr>
+                    <tr><td class="mono">№357</td><td>Эгида</td><td><span class="pill pill-green">Принято v64.1.1</span></td><td class="mono">ed25519:aegis</td></tr>
+                    <tr><td class="mono">№358</td><td>Совет команды</td><td><span class="pill pill-blue">В работе v64.2+</span></td><td class="mono">ed25519:aegis</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.activeItem === 'monte-carlo') {
+        const opt = Number(state.mcOpt);
+        const likely = Math.max(opt, Number(state.mcLikely));
+        const pess = Math.max(likely, Number(state.mcPess));
+        const p50 = ((opt + 4 * likely + pess) / 6).toFixed(1);
+        const sigma = (pess - opt) / 6;
+        const p95 = (Number(p50) + 1.645 * sigma).toFixed(1);
+        const fillPct = Math.min(100, Math.round((Number(p95) / 90) * 100));
+
+        body = `
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Прогноз сроков (Монте-Карло PERT)</h1>
+              <p class="page-subtitle">Локальный расчёт в браузере · квота OLAP-07 (5 с / 256 МБ)</p>
+            </div>
+            <span class="pill pill-blue">SEED: 64101</span>
+          </div>
+          <div class="card" style="margin-bottom:20px;">
+            <div class="control-row">
+              <div>
+                <div class="slider-label"><span>Оптимистично (дн.)</span><strong class="mono">${opt}</strong></div>
+                <input type="range" id="mcOptInput" min="3" max="30" value="${opt}">
+              </div>
+              <div>
+                <div class="slider-label"><span>Вероятно (дн.)</span><strong class="mono">${likely}</strong></div>
+                <input type="range" id="mcLikelyInput" min="5" max="60" value="${likely}">
+              </div>
+              <div>
+                <div class="slider-label"><span>Пессимистично (дн.)</span><strong class="mono">${pess}</strong></div>
+                <input type="range" id="mcPessInput" min="15" max="90" value="${pess}">
+              </div>
+            </div>
+            <div class="kpi-grid" style="margin-bottom:0;">
+              <div class="card card-subtle">
+                <div class="kpi-label">Медиана p50</div>
+                <div class="kpi-value">${p50} дн.</div>
+              </div>
+              <div class="card card-subtle">
+                <div class="kpi-label">Порог риска p95</div>
+                <div class="kpi-value">${p95} дн.</div>
+                <div class="bar-track"><div class="bar-fill" style="width:${fillPct}%"></div></div>
+              </div>
+              <div class="card card-subtle">
+                <div class="kpi-label">Стандартное отклонение</div>
+                <div class="kpi-value">${sigma.toFixed(1)} дн.</div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.activeItem === 'merkle-wal') {
+        body = `
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Журнал Меркла (WAL)</h1>
+              <p class="page-subtitle">Сверка цепи вынесена вне актора (0,04 мс отклик) · честная маркировка legacy</p>
+            </div>
+            <span class="pill pill-yellow">DEGRADED_LEGACY</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="card">
+              <div class="kpi-label">Всего блоков WAL</div>
+              <div class="kpi-value">3 510</div>
+              <div class="kpi-note">Проверка вне актора за 632 мс</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Исторических без :seq</div>
+              <div class="kpi-value">1</div>
+              <div class="kpi-note">legacy_unverifiable_count = 1</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Слой I (ADR-001)</div>
+              <div class="kpi-value">0 правок</div>
+              <div class="kpi-note">tree_sha256 4a6a94b6...</div>
+            </div>
+          </div>
+          <div class="card card-subtle">
+            <div style="font-size:13.5px;">Согласно решению Совета №358, обычные чтения (GET) не пишутся в цепь Меркла; обязательной подписи <span class="mono">X-Agent-Signature</span> и фиксации подлежат мутации, расчёты, отказы <span class="mono">SLICE_REJECTED</span> и доступ к <span class="mono">pii_token</span>.</div>
+          </div>
+        `;
+      } else {
+        body = `
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">${meta.item}</h1>
+              <p class="page-subtitle">Ветка «${meta.group}» · чистая документная сетка без кнопочного шума</p>
+            </div>
+            <button type="button" class="btn-primary" id="sampleActionBtn">Проверить состояние</button>
+          </div>
+          <div class="kpi-grid">
+            <div class="card">
+              <div class="kpi-label">Сборка</div>
+              <div class="kpi-value">v64.1.1</div>
+              <div class="kpi-note">Версия синхронизирована с APK</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Формальные теоремы</div>
+              <div class="kpi-value">125</div>
+              <div class="kpi-note">11 модулей Lean 4 · 0 sorry</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Дизайн-гейт</div>
+              <div class="kpi-value">5 / 5</div>
+              <div class="kpi-note">Дерево 1px · 0 FAB · 0 градиентов</div>
+            </div>
+          </div>
+          ${state.actionMessage ? `<div class="status-toast">${state.actionMessage}</div>` : ''}
+        `;
+      }
+
+      main.innerHTML = `<div class="breadcrumb"><span>${meta.group}</span><span>/</span><span>${meta.item}</span></div>` + body;
+    }
+
+    document.getElementById('treeContainer').addEventListener('click', (e) => {
+      const branchBtn = e.target.closest('[data-branch]');
+      if (branchBtn) {
+        const id = branchBtn.getAttribute('data-branch');
+        state.openGroups[id] = !state.openGroups[id];
+        renderTree();
+        return;
+      }
+
+      const leafBtn = e.target.closest('[data-leaf]');
+      if (leafBtn) {
+        const id = leafBtn.getAttribute('data-leaf');
+        state.activeItem = id;
+        state.actionMessage = '';
+        if (id === 'agent-log') {
+          state.agentPanelExpanded = true;
+          state.agentOpenClicks += 1;
+        }
+        renderTree();
+        renderMain();
+        const sidebar = document.getElementById('sidebarNav');
+        const toggle = document.getElementById('menuToggle');
+        if (sidebar.classList.contains('open')) {
+          sidebar.classList.remove('open');
+          toggle.setAttribute('aria-expanded', 'false');
+        }
+      }
+    });
+
+    document.getElementById('navFilter').addEventListener('input', (e) => {
+      state.filter = e.target.value;
+      renderTree();
+    });
+
+    document.getElementById('menuToggle').addEventListener('click', () => {
+      const sidebar = document.getElementById('sidebarNav');
+      const toggle = document.getElementById('menuToggle');
+      const next = !sidebar.classList.contains('open');
+      sidebar.classList.toggle('open', next);
+      toggle.setAttribute('aria-expanded', String(next));
+    });
+
+    document.getElementById('mainWorkspace').addEventListener('click', (e) => {
+      const decBtn = e.target.closest('[data-decree]');
+      if (decBtn) {
+        state.decreeIndex = Number(decBtn.getAttribute('data-decree'));
+        renderMain();
+        return;
+      }
+      const orthoBtn = e.target.closest('[data-ortho]');
+      if (orthoBtn) {
+        state.orthography = orthoBtn.getAttribute('data-ortho');
+        renderMain();
+        return;
+      }
+      if (e.target.closest('#jumpMcBtn')) {
+        state.activeItem = 'monte-carlo';
+        state.openGroups.processes = true;
+        renderTree();
+        renderMain();
+        return;
+      }
+      if (e.target.closest('#collapseAgentBtn')) {
+        state.agentPanelExpanded = !state.agentPanelExpanded;
+        renderMain();
+        return;
+      }
+      if (e.target.closest('#sampleActionBtn')) {
+        state.actionMessage = 'Проверка пройдена: Слой I заморожен, no_fab=PASS, release_version_visible=PASS (v64.1.1).';
+        renderMain();
+      }
+    });
+
+    document.getElementById('mainWorkspace').addEventListener('input', (e) => {
+      if (e.target.id === 'mcOptInput') {
+        state.mcOpt = Number(e.target.value);
+        renderMain();
+      } else if (e.target.id === 'mcLikelyInput') {
+        state.mcLikely = Number(e.target.value);
+        renderMain();
+      } else if (e.target.id === 'mcPessInput') {
+        state.mcPess = Number(e.target.value);
+        renderMain();
+      }
+    });
+
+    renderTree();
+    renderMain();
+  </script>
+</body>
+</html>
