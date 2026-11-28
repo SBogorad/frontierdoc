@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:frontierdoc:schema:siem_event_v1",
+  "title": "FrontierDoc SIEM JSONL Security Event (SLICE_REJECTED / INJ-F / T29 / T37)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "timestamp_utc",
+    "severity",
+    "event_type",
+    "rule_id",
+    "agent_id",
+    "key_id",
+    "source_ref",
+    "action_taken",
+    "chain_merkle_root"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "siem_event_v1"
+    },
+    "timestamp_utc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "INFO",
+        "WARN",
+        "HIGH",
+        "CRITICAL"
+      ]
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "SLICE_REJECTED",
+        "T29_COORDINATION_ALERT",
+        "T37_KILL_SWITCH",
+        "EXAM_REJECTED"
+      ]
+    },
+    "rule_id": {
+      "type": "string",
+      "pattern": "^(OLAP-F0[1-6]|INJ-F0[1-6]|T29-R[1-4]|T37-AUTOSTOP|EXAM-F01)$"
+    },
+    "agent_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{3,48}$"
+    },
+    "key_id": {
+      "type": "string",
+      "pattern": "^ed25519_[a-z0-9_-]{4,48}$"
+    },
+    "source_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "action_taken": {
+      "type": "string",
+      "enum": [
+        "ROUTING_BLOCKED",
+        "KILL_SWITCH",
+        "ADMISSION_DENIED"
+      ]
+    },
+    "chain_merkle_root": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

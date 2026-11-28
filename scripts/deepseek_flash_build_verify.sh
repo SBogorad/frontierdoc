@@ -165,6 +165,11 @@ node scripts/test_v642_ui_design.mjs
 python3 scripts/verify_olap_balance_invariants_v64_1.py
 python3 scripts/verify_olap_slice_v1.py
 python3 scripts/verify_laplace_v64_2_pack.py
+python3 scripts/verify_agent_safety_and_fallback_v64_3.py
+python3 scripts/run_digital_employee_exam.py
+python3 scripts/t29_ocel_coordination_detector.py
+node scripts/test_v64_3_tabel_cabinet.mjs
+node scripts/test_v64_3_ai_firewall_and_tco.mjs
 node scripts/test_v64_living_history_pack.mjs
 if command -v lake >/dev/null 2>&1; then
   echo "[STEP 6.2.3/6] LEAN4_ALL_TARGETS_113_THEOREMS (10 целей: ядро + 9 компаньонов)"
@@ -180,6 +185,7 @@ if command -v lake >/dev/null 2>&1; then
   lake build HistoricalCorpusInvariants
   lake build ProcessGraphAndProtocolInvariants
   lake build OlapBalanceInvariants
+  lake build AgentSafetyAndFallbackInvariants
 fi
 python3 scripts/check_privacy_whitelist.py --self-test
 python3 scripts/orca_vps_smoke_v56.py --self-test

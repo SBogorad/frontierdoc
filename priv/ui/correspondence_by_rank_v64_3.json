@@ -1,0 +1,2176 @@
+{
+"schema": "correspondence_by_rank_v64_3",
+"version": "1.0",
+"created": "2026-11-28",
+"task": "№366 (Эгида) — Кабинет чина по Табелю о рангах",
+"contract": "Поля совместимы с tabel_cabinet_v64_3.js (sender_role_id, recipient_role_ids, signatory_role_id, required_min_class, copy_or_review_role_ids)",
+"scope": "28 указов, Public Domain ≤1917, 0 ПДн, 7 профилей Монте-Карло сохранены",
+"rank_catalog": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"is_human": true,
+"can_sign_legal": true
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"is_human": true,
+"can_sign_legal": true
+},
+{
+"role_id": "minister_finance",
+"label_ru": "Министр финансов",
+"class_num": 2,
+"is_human": true,
+"can_sign_legal": true
+},
+{
+"role_id": "dept_director_mps",
+"label_ru": "Директор департамента МПС",
+"class_num": 4,
+"is_human": true,
+"can_sign_legal": true
+},
+{
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"is_human": true,
+"can_sign_legal": true
+},
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"is_human": true,
+"can_sign_legal": true
+},
+{
+"role_id": "railway_chief",
+"label_ru": "Начальник дороги",
+"class_num": 5,
+"is_human": true,
+"can_sign_legal": true
+},
+{
+"role_id": "track_service_chief",
+"label_ru": "Начальник службы пути",
+"class_num": 6,
+"is_human": true,
+"can_sign_legal": true
+},
+{
+"role_id": "junction_station_chief",
+"label_ru": "Начальник узловой станции",
+"class_num": 9,
+"is_human": true,
+"can_sign_legal": true
+},
+{
+"role_id": "collegiate_registrar",
+"label_ru": "Коллежский регистратор",
+"class_num": 14,
+"is_human": true,
+"can_sign_legal": true
+},
+{
+"role_id": "digital_assistant",
+"label_ru": "Цифровой ассистент",
+"class_num": 99,
+"is_human": false,
+"can_sign_legal": false
+}
+],
+"rules": [
+"Каждая привязка роли содержит цитату-основание из реального текста ПСЗРИ или помечена verified_in_text=false.",
+"Губернатор IV кл. участвует по указам об отчуждении земель и строительстве дорог.",
+"Сенат I–II кл. — публикация и правовое утверждение; Минфин II кл. — сметы и тарифы.",
+"Цифровой ассистент: can_sign_legal=false, SIGNATORY_NOT_HUMAN."
+],
+"count": 28,
+"documents": [
+{
+"pszri_number": 3055,
+"title": "Общий Устав российских железных дорог 1885 г. (полный текст, главы)",
+"approval_date": "1885-06-12",
+"publication_date": "1885-07-16",
+"monte_carlo_profile_id": "charter",
+"source_ref": "urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "/1 ЗАЛА 18 ПШАФЪ m «чЭ£> Г ПОЛКА У ОБЩІЙ УСТАВЪ РОССІИСКИ",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"railway_chief",
+"junction_station_chief",
+"governor"
+],
+"recipient_basis": [
+{
+"role_id": "railway_chief",
+"label_ru": "Начальник дороги",
+"class_num": 5,
+"basis_quote": "/1 ЗАЛА 18 ПШАФЪ m «чЭ£> Г ПОЛКА У ОБЩІЙ УСТАВЪ РОССІИСКИ",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd",
+"verified_in_text": false
+},
+{
+"role_id": "junction_station_chief",
+"label_ru": "Начальник узловой станции",
+"class_num": 9,
+"basis_quote": "дороги и производится между всѣмн станція- ыи, пассажирскими или товарными, смотря по роду перевозки",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd",
+"verified_in_text": true
+},
+{
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "/1 ЗАЛА 18 ПШАФЪ m «чЭ£> Г ПОЛКА У ОБЩІЙ УСТАВЪ РОССІИСКИ",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "minister_mps",
+"signatory_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "/1 ЗАЛА 18 ПШАФЪ m «чЭ£> Г ПОЛКА У ОБЩІЙ УСТАВЪ РОССІИСКИ",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd",
+"verified_in_text": false
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [],
+"copy_basis": []
+},
+{
+"pszri_number": 37636,
+"title": "О дозволении носить серебряные нашивки машинистам Николаевской железной дороги и их помощникам",
+"approval_date": "1861-11-16",
+"publication_date": "1861-11-28",
+"monte_carlo_profile_id": "staffing",
+"source_ref": "urn:pszri:pszri3:1861:37636#sha256:12e825a6a7260e82",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №37636 - **Год:** 1861 - **Номер ПСЗРИ:** 37636 - **Первоисточник:** https://ru.wikisource.org/wiki/%D0%9F%D0%BE%D0%BB%D0%BD%D0%BE%D0%B5_%D1%81%D0%BE%D",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1861:37636#sha256:12e825a6a7260e82",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"railway_chief",
+"collegiate_registrar"
+],
+"recipient_basis": [
+{
+"role_id": "railway_chief",
+"label_ru": "Начальник дороги",
+"class_num": 5,
+"basis_quote": "# ПСЗРИ №37636 - **Год:** 1861 - **Номер ПСЗРИ:** 37636 - **Первоисточник:** https://ru.wikisource.org/wiki/%D0%9F%D0%BE%D0%BB%D0%BD%D0%BE%D0%B5_%D1%81%D0%BE%D",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1861:37636#sha256:12e825a6a7260e82",
+"verified_in_text": false
+},
+{
+"role_id": "collegiate_registrar",
+"label_ru": "Коллежский регистратор",
+"class_num": 14,
+"basis_quote": "# ПСЗРИ №37636 - **Год:** 1861 - **Номер ПСЗРИ:** 37636 - **Первоисточник:** https://ru.wikisource.org/wiki/%D0%9F%D0%BE%D0%BB%D0%BD%D0%BE%D0%B5_%D1%81%D0%BE%D",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1861:37636#sha256:12e825a6a7260e82",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "senate",
+"signatory_basis": {
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "дзаголовок:** Именной, объявленный Сенату Главноуправляющим Путями Сообщения и Публичными Зданиями. *",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1861:37636#sha256:12e825a6a7260e82",
+"verified_in_text": true
+},
+"required_min_class": 4,
+"copy_or_review_role_ids": [
+"senate"
+],
+"copy_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "дзаголовок:** Именной, объявленный Сенату Главноуправляющим Путями Сообщения и Публичными Зданиями. *",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1861:37636#sha256:12e825a6a7260e82",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 5309,
+"title": "5309. полбря 6. высочаайше утвержденный уставь общества потребителей для служащих общества привислянской железной дороги",
+"approval_date": "1881-11-06",
+"publication_date": "1882-04-30",
+"monte_carlo_profile_id": "mps_overall",
+"source_ref": "urn:pszri:pszri3:1881:5309#sha256:022d0dd195970b85",
+"sender_role_id": "provincial_security_military",
+"sender_basis": {
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "# ПСЗРИ №5309 - **Год:** 1882 - **Номер ПСЗРИ:** 5309 - **Дата утверждения:** 6 ноября 1881 - **Дата распубликования:** 30 апреля 1882 (ст. 231) - **Первоисточ",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:5309#sha256:022d0dd195970b85",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"provincial_security_military",
+"railway_chief"
+],
+"recipient_basis": [
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "# ПСЗРИ №5309 - **Год:** 1882 - **Номер ПСЗРИ:** 5309 - **Дата утверждения:** 6 ноября 1881 - **Дата распубликования:** 30 апреля 1882 (ст. 231) - **Первоисточ",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:5309#sha256:022d0dd195970b85",
+"verified_in_text": false
+},
+{
+"role_id": "railway_chief",
+"label_ru": "Начальник дороги",
+"class_num": 5,
+"basis_quote": "# ПСЗРИ №5309 - **Год:** 1882 - **Номер ПСЗРИ:** 5309 - **Дата утверждения:** 6 ноября 1881 - **Дата распубликования:** 30 апреля 1882 (ст. 231) - **Первоисточ",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:5309#sha256:022d0dd195970b85",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "senate",
+"signatory_basis": {
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "31©, — Ноября 8. Именной, данный СЕНАТУ (Совв. УзАк. 1881 г. Ноявря 13, ат. 734).—0 пре- 506 5",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:5309#sha256:022d0dd195970b85",
+"verified_in_text": true
+},
+"required_min_class": 5,
+"copy_or_review_role_ids": [
+"senate"
+],
+"copy_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "31©, — Ноября 8. Именной, данный СЕНАТУ (Совв. УзАк. 1881 г. Ноявря 13, ат. 734).—0 пре- 506 5",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:5309#sha256:022d0dd195970b85",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 2605,
+"title": "2605. — декабря 25. высочайше утвержаенный устлвъ общества влладикавказской жельзной дороги. мипице государствениаю сова",
+"approval_date": "1881-12-25",
+"publication_date": "",
+"monte_carlo_profile_id": "charter",
+"source_ref": "urn:pszri:pszri3:1881:2605#sha256:246ee8a074e0f562",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "А 1884 Декабрь. утвержденио Министра Путей Сообщения, техниче- ских проектовъ и исполнительныхь разцфноч- вы",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:2605#sha256:246ee8a074e0f562",
+"verified_in_text": true
+},
+"recipient_role_ids": [
+"senate",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "# ПСЗРИ №2605 - **Год:** 1881 - **Номер ПСЗРИ:** 2605 - **Дата утверждения:** 25 декабря 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipo",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:2605#sha256:246ee8a074e0f562",
+"verified_in_text": false
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "А 1884 Декабрь. утвержденио Министра Путей Сообщения, техниче- ских проектовъ и исполнительныхь разцфноч- вы",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:2605#sha256:246ee8a074e0f562",
+"verified_in_text": true
+}
+],
+"signatory_role_id": "minister_mps",
+"signatory_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "А 1884 Декабрь. утвержденио Министра Путей Сообщения, техниче- ских проектовъ и исполнительныхь разцфноч- вы",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:2605#sha256:246ee8a074e0f562",
+"verified_in_text": true
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [
+"minister_finance",
+"provincial_security_military",
+"railway_chief"
+],
+"copy_basis": [
+{
+"role_id": "minister_finance",
+"label_ru": "Министр финансов",
+"class_num": 2,
+"basis_quote": "тей Сообщения, по соглаше- нно съ Министромъ Финансовъ. Составленный въ этихъ предфлахь тариФъ и измфненя въ н",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:2605#sha256:246ee8a074e0f562",
+"verified_in_text": true
+},
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "ь помъщенй для чиновь почтовало и жандармскаю полицейскало впдомствз. $ 23. Управлеше телеграфовь и",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:2605#sha256:246ee8a074e0f562",
+"verified_in_text": true
+},
+{
+"role_id": "railway_chief",
+"label_ru": "Начальник дороги",
+"class_num": 5,
+"basis_quote": "Управляющему дорогою. Назначенше Управляющаго дорогою, права и обязанности его, сопряженныя съ отправленемъ эт",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:2605#sha256:246ee8a074e0f562",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 14193,
+"title": "высочайше утвержденное положен:е",
+"approval_date": "1881-05-21",
+"publication_date": "",
+"monte_carlo_profile_id": "land_expropriation",
+"source_ref": "urn:pszri:pszri3:1881:14193#sha256:e78a655ecd264c22",
+"sender_role_id": "governor",
+"sender_basis": {
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "# ПСЗРИ №14193 - **Год:** 1881 - **Номер ПСЗРИ:** 14193 - **Дата утверждения:** 21 мая 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipost",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:14193#sha256:e78a655ecd264c22",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"governor",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "# ПСЗРИ №14193 - **Год:** 1881 - **Номер ПСЗРИ:** 14193 - **Дата утверждения:** 21 мая 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipost",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:14193#sha256:e78a655ecd264c22",
+"verified_in_text": false
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "оваши подлежа- | щихъ утверждению Министромъ Путей Сообщеня | разцфночныхъ вфдомостей, техническихъ условй и || испо",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:14193#sha256:e78a655ecd264c22",
+"verified_in_text": true
+}
+],
+"signatory_role_id": "governor",
+"signatory_basis": {
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "# ПСЗРИ №14193 - **Год:** 1881 - **Номер ПСЗРИ:** 14193 - **Дата утверждения:** 21 мая 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipost",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:14193#sha256:e78a655ecd264c22",
+"verified_in_text": false
+},
+"required_min_class": 4,
+"copy_or_review_role_ids": [
+"minister_finance",
+"provincial_security_military"
+],
+"copy_basis": [
+{
+"role_id": "minister_finance",
+"label_ru": "Министр финансов",
+"class_num": 2,
+"basis_quote": "ничто- женными. П. Предоставить Министру Финансовъ: 1) произвести выпускъ евидфтельствъ государствен- ной",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:14193#sha256:e78a655ecd264c22",
+"verified_in_text": true
+},
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "жаню правительственной инепекци и Жандармскаго Полицейскаго Управленя за время сооруженя, и +) на во",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:14193#sha256:e78a655ecd264c22",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 1904,
+"title": "1904. марта 23. 94965. высочайше утвержденные, 22 марта 1904 года: | ] | 1. штать сибирской воздухоплавательной роты. го",
+"approval_date": "1886-03-23",
+"publication_date": "",
+"monte_carlo_profile_id": "land_expropriation",
+"source_ref": "urn:pszri:pszri3:1886:1904#sha256:b4730a2c2dff36d4",
+"sender_role_id": "governor",
+"sender_basis": {
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "я: а) содержаше должностныхь лиць Губернской Управы . 16.000 - 116.000 'б) содержаше и суточное и раз",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1886:1904#sha256:b4730a2c2dff36d4",
+"verified_in_text": true
+},
+"recipient_role_ids": [
+"governor",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "я: а) содержаше должностныхь лиць Губернской Управы . 16.000 - 116.000 'б) содержаше и суточное и раз",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1886:1904#sha256:b4730a2c2dff36d4",
+"verified_in_text": true
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "рство Чутей Сообщегйя. Канцеляр!я Министра Путей Сообщения. Отдьлъ У.—Казенные имущества и капиталы, Оброчныя ст",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1886:1904#sha256:b4730a2c2dff36d4",
+"verified_in_text": true
+}
+],
+"signatory_role_id": "senate",
+"signatory_basis": {
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": ", соглаено ближайпему опредфлению Сената... ....... — — — — — 4.000 Отдёлен1я Почтовыхъ Конторъ, По",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1886:1904#sha256:b4730a2c2dff36d4",
+"verified_in_text": true
+},
+"required_min_class": 4,
+"copy_or_review_role_ids": [
+"senate",
+"minister_finance",
+"provincial_security_military",
+"collegiate_registrar"
+],
+"copy_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": ", соглаено ближайпему опредфлению Сената... ....... — — — — — 4.000 Отдёлен1я Почтовыхъ Конторъ, По",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1886:1904#sha256:b4730a2c2dff36d4",
+"verified_in_text": true
+},
+{
+"role_id": "minister_finance",
+"label_ru": "Министр финансов",
+"class_num": 2,
+"basis_quote": "Военное Министерство Морское » Министерство Финансовъ » Земледьшя и Государственныхь Имуществъ » Знутреннихь Д",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1886:1904#sha256:b4730a2c2dff36d4",
+"verified_in_text": true
+},
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "новъ полка объявлено въ приказз по военному вбдометву Р Г. 296. 7. Изь нестроевыхъь нижнихь чиновъ",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1886:1904#sha256:b4730a2c2dff36d4",
+"verified_in_text": true
+},
+{
+"role_id": "collegiate_registrar",
+"label_ru": "Коллежский регистратор",
+"class_num": 14,
+"basis_quote": "ло лип, мундир$. На содержаве‘ канцелярскихь ’чиновниковъ, чертежниковъ и вольнонаемныхъ писцовъ . 40.",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1886:1904#sha256:b4730a2c2dff36d4",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 259,
+"title": "259. —поня 9. высочайше утвержденное мнфнте департамента государственной экономти государственнаго совъта “собр. узакк. ",
+"approval_date": "1881-06-09",
+"publication_date": "1881-07-11",
+"monte_carlo_profile_id": "tariffs",
+"source_ref": "urn:pszri:pszri3:1881:259#sha256:fdc6558285dadadb",
+"sender_role_id": "minister_finance",
+"sender_basis": {
+"role_id": "minister_finance",
+"label_ru": "Министр финансов",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №259 - **Год:** 1881 - **Номер ПСЗРИ:** 259 - **Дата утверждения:** 9 июня 1881 - **Дата распубликования:** 11 июля 1881 (ст. 486) - **Первоисточник:**",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:259#sha256:fdc6558285dadadb",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"minister_finance",
+"senate"
+],
+"recipient_basis": [
+{
+"role_id": "minister_finance",
+"label_ru": "Министр финансов",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №259 - **Год:** 1881 - **Номер ПСЗРИ:** 259 - **Дата утверждения:** 9 июня 1881 - **Дата распубликования:** 11 июля 1881 (ст. 486) - **Первоисточник:**",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:259#sha256:fdc6558285dadadb",
+"verified_in_text": false
+},
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "# ПСЗРИ №259 - **Год:** 1881 - **Номер ПСЗРИ:** 259 - **Дата утверждения:** 9 июня 1881 - **Дата распубликования:** 11 июля 1881 (ст. 486) - **Первоисточник:**",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:259#sha256:fdc6558285dadadb",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "minister_finance",
+"signatory_basis": {
+"role_id": "minister_finance",
+"label_ru": "Министр финансов",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №259 - **Год:** 1881 - **Номер ПСЗРИ:** 259 - **Дата утверждения:** 9 июня 1881 - **Дата распубликования:** 11 июля 1881 (ст. 486) - **Первоисточник:**",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:259#sha256:fdc6558285dadadb",
+"verified_in_text": false
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [
+"governor",
+"provincial_security_military"
+],
+"copy_basis": [
+{
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "льником госпиталя будетъ состоять Губернский Воинсюй Начальникъ, то онъ пополняетъ прислугу собственным",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:259#sha256:fdc6558285dadadb",
+"verified_in_text": true
+},
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "ной тюрьмы на 200 арестантовъ. , Военный Совфтъ, соглаено съ мнЪшемь Началь- ника Главнаго Штаба, п",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:259#sha256:fdc6558285dadadb",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 8796,
+"title": "высочаайше утвержденное положен1е комитета министровъ",
+"approval_date": "1881-06-29",
+"publication_date": "",
+"monte_carlo_profile_id": "charter",
+"source_ref": "urn:pszri:pszri3:1881:8796#sha256:7e9eb1408bc00d85",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "ическимм услов!ями, утвержденными Министромъ Путей Сообщения. 5. ЖелЬзнодорожный путь, проложенный по. полотну грун",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:8796#sha256:7e9eb1408bc00d85",
+"verified_in_text": true
+},
+"recipient_role_ids": [
+"senate",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "# ПСЗРИ №8796 - **Год:** 1881 - **Номер ПСЗРИ:** 8796 - **Дата утверждения:** 29 июня 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyiposta",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:8796#sha256:7e9eb1408bc00d85",
+"verified_in_text": false
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "ическимм услов!ями, утвержденными Министромъ Путей Сообщения. 5. ЖелЬзнодорожный путь, проложенный по. полотну грун",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:8796#sha256:7e9eb1408bc00d85",
+"verified_in_text": true
+}
+],
+"signatory_role_id": "minister_mps",
+"signatory_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "ическимм услов!ями, утвержденными Министромъ Путей Сообщения. 5. ЖелЬзнодорожный путь, проложенный по. полотну грун",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:8796#sha256:7e9eb1408bc00d85",
+"verified_in_text": true
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [
+"minister_finance"
+],
+"copy_basis": [
+{
+"role_id": "minister_finance",
+"label_ru": "Министр финансов",
+"class_num": 2,
+"basis_quote": "- дЪльцевь по таксф, утвержденной Министромъ Финансовъ. 10. Пассажиры, равно какъ и лица, сопровождаю- ия тов",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:8796#sha256:7e9eb1408bc00d85",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 2830,
+"title": "высочайше утверя:денное положен1е комитета по дъламъ царства польсклго, объявленное сенату минпстромъ внутреннихъ дълъ 2",
+"approval_date": "1881-12-07",
+"publication_date": "",
+"monte_carlo_profile_id": "charter",
+"source_ref": "urn:pszri:pszri3:1881:2830#sha256:aa57c5f38654f99c",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №2830 - **Год:** 1881 - **Номер ПСЗРИ:** 2830 - **Дата утверждения:** 7 декабря 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipos",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:2830#sha256:aa57c5f38654f99c",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"senate",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "цш, предлагаетъ Правительствующему Сенату для зависящаго распоряжения. ПрРИКАЗАЛИ: Означенное пред",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:2830#sha256:aa57c5f38654f99c",
+"verified_in_text": true
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №2830 - **Год:** 1881 - **Номер ПСЗРИ:** 2830 - **Дата утверждения:** 7 декабря 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipos",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:2830#sha256:aa57c5f38654f99c",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "senate",
+"signatory_basis": {
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "цш, предлагаетъ Правительствующему Сенату для зависящаго распоряжения. ПрРИКАЗАЛИ: Означенное пред",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:2830#sha256:aa57c5f38654f99c",
+"verified_in_text": true
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [
+"minister_finance",
+"dept_director_mps",
+"governor",
+"provincial_security_military"
+],
+"copy_basis": [
+{
+"role_id": "minister_finance",
+"label_ru": "Министр финансов",
+"class_num": 2,
+"basis_quote": "ующий Сенать слушали: рапорть | Министра Финансовъ, отъ 8 Декабря 1871 года, сл%- дующаго содержания: на осн",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:2830#sha256:aa57c5f38654f99c",
+"verified_in_text": true
+},
+{
+"role_id": "dept_director_mps",
+"label_ru": "Директор департамента МПС",
+"class_num": 4,
+"basis_quote": "реждается стипендйя имени бывшаго Директора Департамента Таможенныхь Сборовъ (татеъ-Секретаря Князя Дмитрия Алексан",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:2830#sha256:aa57c5f38654f99c",
+"verified_in_text": true
+},
+{
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "уБзда, Вятской губернш, тамошний Губернаторъ предета- вилъ на усмотрвше Министра Фиванеовъ постанов-",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:2830#sha256:aa57c5f38654f99c",
+"verified_in_text": true
+},
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "мъсто к]р- токъ вица-мундировъ, Военный СовЪтъ, по представлению Главнаго Ип- тендантскаго Управле",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:2830#sha256:aa57c5f38654f99c",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 49816,
+"title": "49816. — юля 10. именной, объявлленный сендту министромъ юстицлти 98-го того же [юля.—0 распространении на окружныхь над",
+"approval_date": "1881-07-10",
+"publication_date": "",
+"monte_carlo_profile_id": "land_expropriation",
+"source_ref": "urn:pszri:pszri3:1881:49816#sha256:c0f30d15a8aa2838",
+"sender_role_id": "governor",
+"sender_basis": {
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "езъ посредство и съ заключе- шемъ Губернаторовъ. 5) Варшавсюя Евангелическо-Аугобургекую и Евангеличе",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:49816#sha256:c0f30d15a8aa2838",
+"verified_in_text": true
+},
+"recipient_role_ids": [
+"governor",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "езъ посредство и съ заключе- шемъ Губернаторовъ. 5) Варшавсюя Евангелическо-Аугобургекую и Евангеличе",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:49816#sha256:c0f30d15a8aa2838",
+"verified_in_text": true
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №49816 - **Год:** 1881 - **Номер ПСЗРИ:** 49816 - **Дата утверждения:** 10 июля 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipos",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:49816#sha256:c0f30d15a8aa2838",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "senate",
+"signatory_basis": {
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "Высочайшее поведльне ото обвявдено Сенату Воен- ным5 Министром 4 Авууста 1871 лода. 1871 Тю а",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:49816#sha256:c0f30d15a8aa2838",
+"verified_in_text": true
+},
+"required_min_class": 4,
+"copy_or_review_role_ids": [
+"senate",
+"minister_finance",
+"provincial_security_military"
+],
+"copy_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "Высочайшее поведльне ото обвявдено Сенату Воен- ным5 Министром 4 Авууста 1871 лода. 1871 Тю а",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:49816#sha256:c0f30d15a8aa2838",
+"verified_in_text": true
+},
+{
+"role_id": "minister_finance",
+"label_ru": "Министр финансов",
+"class_num": 2,
+"basis_quote": "осударственным Канцле- | ромъ и Министромъ Финансовъ опредфлить даль- нъйшее направлене возложеннаго на междун",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:49816#sha256:c0f30d15a8aa2838",
+"verified_in_text": true
+},
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "менной, ОБЪЯВЛЕННЫЙ ВЪ ПРИКАЗВ ПО ВОЕННОМУ ВЪДОМСТВУ 13-го того жЕ Тюия (*).—0 назначени в5 фельдшерс",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:49816#sha256:c0f30d15a8aa2838",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 1744,
+"title": "1744.— октября 2. высочайие утвержденное положене комитета министров (собр. узак. 1885 1. октября 28, ст. 819}.—0 продле",
+"approval_date": "1880-10-02",
+"publication_date": "1881-01-17",
+"monte_carlo_profile_id": "land_expropriation",
+"source_ref": "urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab",
+"sender_role_id": "governor",
+"sender_basis": {
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "# ПСЗРИ №1744 - **Год:** 1881 - **Номер ПСЗРИ:** 1744 - **Дата утверждения:** 2 октября 1880 - **Дата распубликования:** 17 января 1881 (ст. 66) - **Первоисточ",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"governor",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "# ПСЗРИ №1744 - **Год:** 1881 - **Номер ПСЗРИ:** 1744 - **Дата утверждения:** 2 октября 1880 - **Дата распубликования:** 17 января 1881 (ст. 66) - **Первоисточ",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab",
+"verified_in_text": false
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №1744 - **Год:** 1881 - **Номер ПСЗРИ:** 1744 - **Дата утверждения:** 2 октября 1880 - **Дата распубликования:** 17 января 1881 (ст. 66) - **Первоисточ",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "senate",
+"signatory_basis": {
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "ней. — Октября 7. Именной, данный Сенату ( Собр. Узак. 1885 %. Октября 9, ст. 800).— 0 дополнени с",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab",
+"verified_in_text": true
+},
+"required_min_class": 4,
+"copy_or_review_role_ids": [
+"senate"
+],
+"copy_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "ней. — Октября 7. Именной, данный Сенату ( Собр. Узак. 1885 %. Октября 9, ст. 800).— 0 дополнени с",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 3056,
+"title": "высочайше утвержденное положение военнаго совзтл",
+"approval_date": "1900-01-21",
+"publication_date": "1900-05-19",
+"monte_carlo_profile_id": "staffing",
+"source_ref": "urn:pszri:pszri3:1900:3056#sha256:f774594fa3626969",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №3056 - **Год:** 1900 - **Номер ПСЗРИ:** 3056 - **Дата утверждения:** 21 января 1900 - **Дата распубликования:** 19 мая 1900 (ст. 958) - **Первоисточни",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1900:3056#sha256:f774594fa3626969",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"senate",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "# ПСЗРИ №3056 - **Год:** 1900 - **Номер ПСЗРИ:** 3056 - **Дата утверждения:** 21 января 1900 - **Дата распубликования:** 19 мая 1900 (ст. 958) - **Первоисточни",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1900:3056#sha256:f774594fa3626969",
+"verified_in_text": false
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №3056 - **Год:** 1900 - **Номер ПСЗРИ:** 3056 - **Дата утверждения:** 21 января 1900 - **Дата распубликования:** 19 мая 1900 (ст. 958) - **Первоисточни",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1900:3056#sha256:f774594fa3626969",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "minister_mps",
+"signatory_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №3056 - **Год:** 1900 - **Номер ПСЗРИ:** 3056 - **Дата утверждения:** 21 января 1900 - **Дата распубликования:** 19 мая 1900 (ст. 958) - **Первоисточни",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1900:3056#sha256:f774594fa3626969",
+"verified_in_text": false
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [
+"provincial_security_military"
+],
+"copy_basis": [
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "о: 1. Установленное приказомъ по военному вфдом- ству 1891 года за № 152 довольетв!е суконными ру-",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1900:3056#sha256:f774594fa3626969",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 26050,
+"title": "высочайше утвержжденное положенте военнаго",
+"approval_date": "1889-04-03",
+"publication_date": "",
+"monte_carlo_profile_id": "epoch_1902_1913",
+"source_ref": "urn:pszri:pszri3:1889:26050#sha256:503715f934c36d5d",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №26050 - **Год:** 1889 - **Номер ПСЗРИ:** 26050 - **Дата утверждения:** 3 апреля 1889 - **Первоисточник:** https://archive.org/details/polnoesobranieza",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1889:26050#sha256:503715f934c36d5d",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"senate",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "5 года, донееъ Правительствующему Сенату, для распубли- „кованя. (Приложеня см. в5 конц. Тома.)",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1889:26050#sha256:503715f934c36d5d",
+"verified_in_text": true
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №26050 - **Год:** 1889 - **Номер ПСЗРИ:** 26050 - **Дата утверждения:** 3 апреля 1889 - **Первоисточник:** https://archive.org/details/polnoesobranieza",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1889:26050#sha256:503715f934c36d5d",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "senate",
+"signatory_basis": {
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "5 года, донееъ Правительствующему Сенату, для распубли- „кованя. (Приложеня см. в5 конц. Тома.)",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1889:26050#sha256:503715f934c36d5d",
+"verified_in_text": true
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [
+"provincial_security_military"
+],
+"copy_basis": [
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "вфдомости вещамъ. ВыБстз съ тЪмъ Военный (овфть, журналомъ 24 Марта 1905 года, положиль: Временну",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1889:26050#sha256:503715f934c36d5d",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 26051,
+"title": "высочайшек постановлен1е по великому княжеству финляндскому",
+"approval_date": "1889-05-01",
+"publication_date": "",
+"monte_carlo_profile_id": "epoch_1902_1913",
+"source_ref": "urn:pszri:pszri3:1889:26051#sha256:cbdc4c165c92f795",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №26051 - **Год:** 1889 - **Номер ПСЗРИ:** 26051 - **Дата утверждения:** 1 мая 1889 - **Первоисточник:** https://archive.org/details/polnoesobraniezakon",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1889:26051#sha256:cbdc4c165c92f795",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"senate",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "года, донееъ Иравительствующему (Сенату, для ‘раепубли- кованя. 96955. Мал 18. Высочайшее ПОВЕЛ",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1889:26051#sha256:cbdc4c165c92f795",
+"verified_in_text": true
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №26051 - **Год:** 1889 - **Номер ПСЗРИ:** 26051 - **Дата утверждения:** 1 мая 1889 - **Первоисточник:** https://archive.org/details/polnoesobraniezakon",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1889:26051#sha256:cbdc4c165c92f795",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "senate",
+"signatory_basis": {
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "года, донееъ Иравительствующему (Сенату, для ‘раепубли- кованя. 96955. Мал 18. Высочайшее ПОВЕЛ",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1889:26051#sha256:cbdc4c165c92f795",
+"verified_in_text": true
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [
+"minister_finance",
+"provincial_security_military"
+],
+"copy_basis": [
+{
+"role_id": "minister_finance",
+"label_ru": "Министр финансов",
+"class_num": 2,
+"basis_quote": "Высочайшее ПОВЕЛвНТЕ, ОБЪЯВЛЕННОЕ МинистРомъ Финансовъ (Сор. Узлк. 1905 г. Поля 12, отд. 1, ст. 1073).—0 про- д",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1889:26051#sha256:cbdc4c165c92f795",
+"verified_in_text": true
+},
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "адшему’ ветеринарному фельдшеру. Военный (Совфть, журналомъ 18 Апрфля 1905 го- да, положилъ: 1) Д",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1889:26051#sha256:cbdc4c165c92f795",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 6076,
+"title": "высочаайше утвержденное мнънте государственнаго соов%та",
+"approval_date": "1889-06-06",
+"publication_date": "1889-08-29",
+"monte_carlo_profile_id": "epoch_1881_1901",
+"source_ref": "urn:pszri:pszri3:1889:6076#sha256:00d2bdad55d3dafb",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №6076 - **Год:** 1889 - **Номер ПСЗРИ:** 6076 - **Дата утверждения:** 6 июня 1889 - **Дата распубликования:** 29 августа 1889 (ст. 800) - **Первоисточн",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1889:6076#sha256:00d2bdad55d3dafb",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"senate",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "--- 6076. —юня 6. Именной, дАННЫЙ СЕНАТУ (Совв. Узлк. 1889 г. Поня 9, ст. 458).—0 возста- новлеши",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1889:6076#sha256:00d2bdad55d3dafb",
+"verified_in_text": true
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №6076 - **Год:** 1889 - **Номер ПСЗРИ:** 6076 - **Дата утверждения:** 6 июня 1889 - **Дата распубликования:** 29 августа 1889 (ст. 800) - **Первоисточн",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1889:6076#sha256:00d2bdad55d3dafb",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "senate",
+"signatory_basis": {
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "--- 6076. —юня 6. Именной, дАННЫЙ СЕНАТУ (Совв. Узлк. 1889 г. Поня 9, ст. 458).—0 возста- новлеши",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1889:6076#sha256:00d2bdad55d3dafb",
+"verified_in_text": true
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [
+"minister_finance"
+],
+"copy_basis": [
+{
+"role_id": "minister_finance",
+"label_ru": "Министр финансов",
+"class_num": 2,
+"basis_quote": "бранш, раземотрЪвъ предста- влене Министра Финансовь 0’ продлен срока дЪйствя Устава Русекаго Общества пароход",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1889:6076#sha256:00d2bdad55d3dafb",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 25659,
+"title": "высочаайше утверядеенныя изувненая и дополнения дъйствующлго устава «овщиства русскихъ тррубопрокатных заводовъ»",
+"approval_date": "1889-01-09",
+"publication_date": "",
+"monte_carlo_profile_id": "land_expropriation",
+"source_ref": "urn:pszri:pszri3:1889:25659#sha256:2216ab90bd9d4b3d",
+"sender_role_id": "governor",
+"sender_basis": {
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "ю- ности С.-Петербурекаю Генерале-Губернатора. Собымя послёднихъ дней въ (.-Петербургв ука- зали на не",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1889:25659#sha256:2216ab90bd9d4b3d",
+"verified_in_text": true
+},
+"recipient_role_ids": [
+"governor",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "ю- ности С.-Петербурекаю Генерале-Губернатора. Собымя послёднихъ дней въ (.-Петербургв ука- зали на не",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1889:25659#sha256:2216ab90bd9d4b3d",
+"verified_in_text": true
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №25659 - **Год:** 1889 - **Номер ПСЗРИ:** 25659 - **Дата утверждения:** 9 января 1889 - **Первоисточник:** https://archive.org/details/polnoesobranieza",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1889:25659#sha256:2216ab90bd9d4b3d",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "senate",
+"signatory_basis": {
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "да» предложиль Правительетвующему Сенату, для раенуб- ликования, что Государь Имивьрлторъ, въ 10-й",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1889:25659#sha256:2216ab90bd9d4b3d",
+"verified_in_text": true
+},
+"required_min_class": 4,
+"copy_or_review_role_ids": [
+"senate",
+"dept_director_mps",
+"provincial_security_military"
+],
+"copy_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "да» предложиль Правительетвующему Сенату, для раенуб- ликования, что Государь Имивьрлторъ, въ 10-й",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1889:25659#sha256:2216ab90bd9d4b3d",
+"verified_in_text": true
+},
+{
+"role_id": "dept_director_mps",
+"label_ru": "Директор департамента МПС",
+"class_num": 4,
+"basis_quote": "о Пра- вительственнаго Совфтника, Директора Департамента Кирхгофа, Тайнаго Старшаго Правительственнаго (Совфтника",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1889:25659#sha256:2216ab90bd9d4b3d",
+"verified_in_text": true
+},
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "къ С.-Пе- тербургское Губернское УЖандармекое Управлеше, такъ и андармемя Полицейеыя Управлешя же-",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1889:25659#sha256:2216ab90bd9d4b3d",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 14150,
+"title": "14150. мал 21. высочайше утвержденное положение совдиненнато прлисутствтл комитетл министровъ и департамента государстве",
+"approval_date": "1897-05-21",
+"publication_date": "1897-08-19",
+"monte_carlo_profile_id": "land_expropriation",
+"source_ref": "urn:pszri:pszri3:1897:14150#sha256:866fefc5f24a6175",
+"sender_role_id": "governor",
+"sender_basis": {
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "# ПСЗРИ №14150 - **Год:** 1897 - **Номер ПСЗРИ:** 14150 - **Дата утверждения:** 21 мая 1897 - **Дата распубликования:** 19 августа 1897 (ст. 1078) - **Первоист",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1897:14150#sha256:866fefc5f24a6175",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"governor",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "# ПСЗРИ №14150 - **Год:** 1897 - **Номер ПСЗРИ:** 14150 - **Дата утверждения:** 21 мая 1897 - **Дата распубликования:** 19 августа 1897 (ст. 1078) - **Первоист",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1897:14150#sha256:866fefc5f24a6175",
+"verified_in_text": false
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №14150 - **Год:** 1897 - **Номер ПСЗРИ:** 14150 - **Дата утверждения:** 21 мая 1897 - **Дата распубликования:** 19 августа 1897 (ст. 1078) - **Первоист",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1897:14150#sha256:866fefc5f24a6175",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "governor",
+"signatory_basis": {
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "# ПСЗРИ №14150 - **Год:** 1897 - **Номер ПСЗРИ:** 14150 - **Дата утверждения:** 21 мая 1897 - **Дата распубликования:** 19 августа 1897 (ст. 1078) - **Первоист",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1897:14150#sha256:866fefc5f24a6175",
+"verified_in_text": false
+},
+"required_min_class": 4,
+"copy_or_review_role_ids": [
+"minister_finance",
+"provincial_security_military"
+],
+"copy_basis": [
+{
+"role_id": "minister_finance",
+"label_ru": "Министр финансов",
+"class_num": 2,
+"basis_quote": "еннаго пути лишь ноелф того; какъ Министромъ Финансовъ, будеть признано, что реали- зацёт капитала, потребнаго д",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1897:14150#sha256:866fefc5f24a6175",
+"verified_in_text": true
+},
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "тируемыхъ имъ лишяхь и вфтвяхъ по военному тариху, Высочайше утвержденному 10 Мар- та 1886 года (3571",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1897:14150#sha256:866fefc5f24a6175",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 8040,
+"title": "8040. еваря 10. высочлдишее повел ене, объявленное министромъ финлнсовъ (сов. узлк. 1898 г. января 19, ст. 40).—о дыотат",
+"approval_date": "1892-01-10",
+"publication_date": "1898-01-19",
+"monte_carlo_profile_id": "staffing",
+"source_ref": "urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "благоусмотрьн!е. И. Предоставить Министру Путей Сообщения: 1) Входить въ Соединенное Присутетв!е Комитета Минист",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05",
+"verified_in_text": true
+},
+"recipient_role_ids": [
+"senate",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "я 1898 года, Правительствую- щему Сенату о таковомъ Высочайшемъ повелфни Министръ Финансовъ предета",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05",
+"verified_in_text": true
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "благоусмотрьн!е. И. Предоставить Министру Путей Сообщения: 1) Входить въ Соединенное Присутетв!е Комитета Минист",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05",
+"verified_in_text": true
+}
+],
+"signatory_role_id": "senate",
+"signatory_basis": {
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "я 1898 года, Правительствую- щему Сенату о таковомъ Высочайшемъ повелфни Министръ Финансовъ предета",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05",
+"verified_in_text": true
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [
+"minister_finance",
+"provincial_security_military",
+"railway_chief"
+],
+"copy_basis": [
+{
+"role_id": "minister_finance",
+"label_ru": "Министр финансов",
+"class_num": 2,
+"basis_quote": "ТОРЪ, по всеподданнзйшему докладу Министра Финансовъ, совмфотно съ Мини- стромъ Внутреннихъь ДЪль, Высочайше,",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05",
+"verified_in_text": true
+},
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "ойямъ, представленнымъ Общебтвомъ Военному Министру (прил. къ $7 сихъ Условий). $ $. По вступления в",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05",
+"verified_in_text": true
+},
+{
+"role_id": "railway_chief",
+"label_ru": "Начальник дороги",
+"class_num": 5,
+"basis_quote": "едставлешемь Главнаго Инженера и Управляющаго дорогою на утвер- ждеше Министра Путей Сообщетя, Правлеше предс",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 779,
+"title": "779.—марта 30. высочаайшше утвержденное мнънте департамента государственной экономи государственнаго совъта ((обр. узлк.",
+"approval_date": "1881-03-30",
+"publication_date": "",
+"monte_carlo_profile_id": "epoch_1881_1901",
+"source_ref": "urn:pszri:pszri3:1881:779#sha256:c5266d61f25c3e09",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №779 - **Год:** 1881 - **Номер ПСЗРИ:** 779 - **Дата утверждения:** 30 марта 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipostan",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:779#sha256:c5266d61f25c3e09",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"senate",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "едетавиль Правительству- ющему (Сенату кошю съ главныхъ оснований Устава музыкальныхь училищь Имн",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:779#sha256:c5266d61f25c3e09",
+"verified_in_text": true
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №779 - **Год:** 1881 - **Номер ПСЗРИ:** 779 - **Дата утверждения:** 30 марта 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipostan",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:779#sha256:c5266d61f25c3e09",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "senate",
+"signatory_basis": {
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "едетавиль Правительству- ющему (Сенату кошю съ главныхъ оснований Устава музыкальныхь училищь Имн",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:779#sha256:c5266d61f25c3e09",
+"verified_in_text": true
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [],
+"copy_basis": []
+},
+{
+"pszri_number": 1007,
+"title": "1007.— октября 19. высочайше утвержденное положене о военныхъ училищахъ. положеше военназо совтта, высочайше утвержденно",
+"approval_date": "1881-10-19",
+"publication_date": "",
+"monte_carlo_profile_id": "epoch_1881_1901",
+"source_ref": "urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №1007 - **Год:** 1881 - **Номер ПСЗРИ:** 1007 - **Дата утверждения:** 19 октября 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipo",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"senate",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "# ПСЗРИ №1007 - **Год:** 1881 - **Номер ПСЗРИ:** 1007 - **Дата утверждения:** 19 октября 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipo",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372",
+"verified_in_text": false
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №1007 - **Год:** 1881 - **Номер ПСЗРИ:** 1007 - **Дата утверждения:** 19 октября 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipo",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "minister_mps",
+"signatory_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №1007 - **Год:** 1881 - **Номер ПСЗРИ:** 1007 - **Дата утверждения:** 19 октября 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipo",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372",
+"verified_in_text": false
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [
+"provincial_security_military"
+],
+"copy_basis": [
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "ак. 1895 +. Февраля 95, ст. 207).—Военный СовЪть, раземотрфвъ представлеше Главнаго Управленя Военн",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 1218,
+"title": "1218. — декабря 24. сенатскти. — о дозволен и министерству вну`треинихь 91ъ.15 давать разръшешл на припехатываше в% газе",
+"approval_date": "1881-12-24",
+"publication_date": "",
+"monte_carlo_profile_id": "epoch_1881_1901",
+"source_ref": "urn:pszri:pszri3:1881:1218#sha256:72cc2b259a1ca236",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №1218 - **Год:** 1881 - **Номер ПСЗРИ:** 1218 - **Дата утверждения:** 24 декабря 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipo",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:1218#sha256:72cc2b259a1ca236",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"senate",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "re_1918) --- 1218. — Декабря 24. Сенатскти. — О дозволен и Министерству Вну`треинихь 91ъ.15 да",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:1218#sha256:72cc2b259a1ca236",
+"verified_in_text": true
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №1218 - **Год:** 1881 - **Номер ПСЗРИ:** 1218 - **Дата утверждения:** 24 декабря 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipo",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:1218#sha256:72cc2b259a1ca236",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "senate",
+"signatory_basis": {
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "re_1918) --- 1218. — Декабря 24. Сенатскти. — О дозволен и Министерству Вну`треинихь 91ъ.15 да",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:1218#sha256:72cc2b259a1ca236",
+"verified_in_text": true
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [
+"governor",
+"provincial_security_military"
+],
+"copy_basis": [
+{
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "о дозво- лешя Литовскаго Военнаго Губернатора папе- чатать въ газетф: Литовсми Курьеръ актъ, съ изъявле",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:1218#sha256:72cc2b259a1ca236",
+"verified_in_text": true
+},
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "ности Исправника службу. Литовсюи Военный Гу- бернаторъ представиль о <семъ ходатайств Ш!авельскаго",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:1218#sha256:72cc2b259a1ca236",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 1530,
+"title": "1530. октября 31. г | высочайше утвержденпый штатъ перваго кадетскаго корпуса. директоръ изъ гспералорл, лованье п›чишу ",
+"approval_date": "1881-10-31",
+"publication_date": "",
+"monte_carlo_profile_id": "epoch_1881_1901",
+"source_ref": "urn:pszri:pszri3:1881:1530#sha256:91499b9f529ac0d9",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №1530 - **Год:** 1881 - **Номер ПСЗРИ:** 1530 - **Дата утверждения:** 31 октября 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipo",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:1530#sha256:91499b9f529ac0d9",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"senate",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "# ПСЗРИ №1530 - **Год:** 1881 - **Номер ПСЗРИ:** 1530 - **Дата утверждения:** 31 октября 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipo",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:1530#sha256:91499b9f529ac0d9",
+"verified_in_text": false
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №1530 - **Год:** 1881 - **Номер ПСЗРИ:** 1530 - **Дата утверждения:** 31 октября 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipo",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:1530#sha256:91499b9f529ac0d9",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "minister_mps",
+"signatory_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №1530 - **Год:** 1881 - **Номер ПСЗРИ:** 1530 - **Дата утверждения:** 31 октября 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipo",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:1530#sha256:91499b9f529ac0d9",
+"verified_in_text": false
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [
+"governor",
+"provincial_security_military",
+"collegiate_registrar"
+],
+"copy_basis": [
+{
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "БОолЬСКХ. ХИ. При Больницз. Губернский Почтмейстеръ....... 1 | 1500] 1500 Докторъ старпий.......",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:1530#sha256:91499b9f529ac0d9",
+"verified_in_text": true
+},
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "ъ, кои будушь больны, принимать въ военные госпитали пинашу положен- и паекъ, имъ слфдующЙ за вр",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:1530#sha256:91499b9f529ac0d9",
+"verified_in_text": true
+},
+{
+"role_id": "collegiate_registrar",
+"label_ru": "Коллежский регистратор",
+"class_num": 14,
+"basis_quote": "Помощаиковъ .. Архивартусъ..... Канцелярскихъ служителей выс- шаго оклада... . —— — — —_ среднлго...",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:1530#sha256:91499b9f529ac0d9",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 2090,
+"title": "2090. — мал 3. высочайше утвержденное мнън:е департамента государственной экопомти государственнаго совътл (собр. узлк. ",
+"approval_date": "1881-05-03",
+"publication_date": "1884-06-09",
+"monte_carlo_profile_id": "epoch_1881_1901",
+"source_ref": "urn:pszri:pszri3:1881:2090#sha256:8e641d0462427ed3",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №2090 - **Год:** 1881 - **Номер ПСЗРИ:** 2090 - **Дата утверждения:** 3 мая 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipostano",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:2090#sha256:8e641d0462427ed3",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"senate",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "# ПСЗРИ №2090 - **Год:** 1881 - **Номер ПСЗРИ:** 2090 - **Дата утверждения:** 3 мая 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipostano",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:2090#sha256:8e641d0462427ed3",
+"verified_in_text": false
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №2090 - **Год:** 1881 - **Номер ПСЗРИ:** 2090 - **Дата утверждения:** 3 мая 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipostano",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:2090#sha256:8e641d0462427ed3",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "minister_mps",
+"signatory_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №2090 - **Год:** 1881 - **Номер ПСЗРИ:** 2090 - **Дата утверждения:** 3 мая 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipostano",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:2090#sha256:8e641d0462427ed3",
+"verified_in_text": false
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [
+"provincial_security_military"
+],
+"copy_basis": [
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "военныхъ и мфстныхъ инженеровъ и жандармскаго, а также вЪдометвъ: военно-учебнаго и военно - судебн",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:2090#sha256:8e641d0462427ed3",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 4007,
+"title": "4007.— октября 17. высочайшеътвержденное положенте — 06% облзательс7пвал%, заклюхаемылб с%5 торговз между казною шхастны",
+"approval_date": "1881-10-17",
+"publication_date": "",
+"monte_carlo_profile_id": "epoch_1881_1901",
+"source_ref": "urn:pszri:pszri3:1881:4007#sha256:55d425c095eafd3f",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №4007 - **Год:** 1881 - **Номер ПСЗРИ:** 4007 - **Дата утверждения:** 17 октября 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipo",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:4007#sha256:55d425c095eafd3f",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"senate",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "в илиущестов». ИШменный, данный Сенату. По неудоб- ствамъ, открывшимся на опытф въ существую- щи",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:4007#sha256:55d425c095eafd3f",
+"verified_in_text": true
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №4007 - **Год:** 1881 - **Номер ПСЗРИ:** 4007 - **Дата утверждения:** 17 октября 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipo",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:4007#sha256:55d425c095eafd3f",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "senate",
+"signatory_basis": {
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "в илиущестов». ИШменный, данный Сенату. По неудоб- ствамъ, открывшимся на опытф въ существую- щи",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:4007#sha256:55d425c095eafd3f",
+"verified_in_text": true
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [
+"governor",
+"provincial_security_military"
+],
+"copy_basis": [
+{
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "быть у- достовфреня Гражданскихъ Губернаторовъ, что онБ дБиствительно удобны и стоять третью часть по",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:4007#sha256:55d425c095eafd3f",
+"verified_in_text": true
+},
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "и, въ которую кто записанъ. $ 6. Военные поселяие могузтъ быть допу- скаемы къ подрядамъ и поставка",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:4007#sha256:55d425c095eafd3f",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 4058,
+"title": "4058. — октября 27. именный, данный сенату. о льготт, дарованной жителям% трех новоросайскиа гу’бершй. жители городовь т",
+"approval_date": "1881-10-27",
+"publication_date": "",
+"monte_carlo_profile_id": "epoch_1881_1901",
+"source_ref": "urn:pszri:pszri3:1881:4058#sha256:92f9ac82d78a502a",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №4058 - **Год:** 1881 - **Номер ПСЗРИ:** 4058 - **Дата утверждения:** 27 октября 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipo",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:4058#sha256:92f9ac82d78a502a",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"senate",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": ". — Октября 27. Именный, дАн- ный Сенату. О льготт, дарованной жи- телям% трех Новоросайскиа Гу’бер",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:4058#sha256:92f9ac82d78a502a",
+"verified_in_text": true
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №4058 - **Год:** 1881 - **Номер ПСЗРИ:** 4058 - **Дата утверждения:** 27 октября 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipo",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:4058#sha256:92f9ac82d78a502a",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "senate",
+"signatory_basis": {
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": ". — Октября 27. Именный, дАн- ный Сенату. О льготт, дарованной жи- телям% трех Новоросайскиа Гу’бер",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:4058#sha256:92f9ac82d78a502a",
+"verified_in_text": true
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [],
+"copy_basis": []
+},
+{
+"pszri_number": 4223,
+"title": "4223.— декабря 27. высочаайше утвержденное положенее комитета министровъ. — о мъразхв, кал пужно припять вв закавказском",
+"approval_date": "1881-12-27",
+"publication_date": "",
+"monte_carlo_profile_id": "epoch_1881_1901",
+"source_ref": "urn:pszri:pszri3:1881:4223#sha256:6f9c445ae3b4e769",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №4223 - **Год:** 1881 - **Номер ПСЗРИ:** 4223 - **Дата утверждения:** 27 декабря 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipo",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:4223#sha256:6f9c445ae3b4e769",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"senate",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "Министру Внутрениихь дфлъ, такъ и Сенаторамь Графу Кутайсову и Мечиикову. Бъ засфдаше 27 Декабря",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:4223#sha256:6f9c445ae3b4e769",
+"verified_in_text": true
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №4223 - **Год:** 1881 - **Номер ПСЗРИ:** 4223 - **Дата утверждения:** 27 декабря 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipo",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:4223#sha256:6f9c445ae3b4e769",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "senate",
+"signatory_basis": {
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "Министру Внутрениихь дфлъ, такъ и Сенаторамь Графу Кутайсову и Мечиикову. Бъ засфдаше 27 Декабря",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:4223#sha256:6f9c445ae3b4e769",
+"verified_in_text": true
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [
+"governor"
+],
+"copy_basis": [
+{
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "пригласивь Тифлисскаго Воениа- го Губернатора, вмфстБ съ нимь тотчась распорядились: городъ Тифлисъ разд",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:4223#sha256:6f9c445ae3b4e769",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 4616,
+"title": "4616. — гоия 2. положенае комитета минивыссооччайше утвержадепное стровъ. — о пересслеши 12% семейство черниговскил6 кол",
+"approval_date": "1881-06-02",
+"publication_date": "",
+"monte_carlo_profile_id": "epoch_1881_1901",
+"source_ref": "urn:pszri:pszri3:1881:4616#sha256:5bd5f9ec0a3e645a",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №4616 - **Год:** 1881 - **Номер ПСЗРИ:** 4616 - **Дата утверждения:** 2 июня 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipostan",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:4616#sha256:5bd5f9ec0a3e645a",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"senate",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "года докладу Правительствую- щаго Сената, дополненъ, и такимъ образомъ отведено по 50 десятинъ на к",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:4616#sha256:5bd5f9ec0a3e645a",
+"verified_in_text": true
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №4616 - **Год:** 1881 - **Номер ПСЗРИ:** 4616 - **Дата утверждения:** 2 июня 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipostan",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:4616#sha256:5bd5f9ec0a3e645a",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "senate",
+"signatory_basis": {
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "года докладу Правительствую- щаго Сената, дополненъ, и такимъ образомъ отведено по 50 десятинъ на к",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:4616#sha256:5bd5f9ec0a3e645a",
+"verified_in_text": true
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [
+"governor",
+"provincial_security_military"
+],
+"copy_basis": [
+{
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": "очубей, предписалъ Граждан- скому Губернатору, объявить означениымъ ко- лонистамъ, что они могутъ избира",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:4616#sha256:5bd5f9ec0a3e645a",
+"verified_in_text": true
+},
+{
+"role_id": "provincial_security_military",
+"label_ru": "Начальник губернского управления / Военное ведомство",
+"class_num": 5,
+"basis_quote": "Ь мфсацё 1829 года Малоросслискаи Военный къ Управлявшему Министер- Губернаторъ препроводиль ст",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:4616#sha256:5bd5f9ec0a3e645a",
+"verified_in_text": true
+}
+]
+},
+{
+"pszri_number": 9100,
+"title": "высочайшее повенте, объявленное упрраввлявшимъ министврствомъ юстиции",
+"approval_date": "1881-08-19",
+"publication_date": "1884-09-08",
+"monte_carlo_profile_id": "staffing",
+"source_ref": "urn:pszri:pszri3:1881:9100#sha256:3bf30b082510bf27",
+"sender_role_id": "minister_mps",
+"sender_basis": {
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №9100 - **Год:** 1881 - **Номер ПСЗРИ:** 9100 - **Дата утверждения:** 19 августа 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipo",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:9100#sha256:3bf30b082510bf27",
+"verified_in_text": false
+},
+"recipient_role_ids": [
+"senate",
+"minister_mps"
+],
+"recipient_basis": [
+{
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "воемь, сообщиль Правительствующему Сенату, что согласно опредфлению СвятЪйшаго Синода, отъ 8 Август",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:9100#sha256:3bf30b082510bf27",
+"verified_in_text": true
+},
+{
+"role_id": "minister_mps",
+"label_ru": "Министр путей сообщения (МПС)",
+"class_num": 2,
+"basis_quote": "# ПСЗРИ №9100 - **Год:** 1881 - **Номер ПСЗРИ:** 9100 - **Дата утверждения:** 19 августа 1881 - **Первоисточник:** https://archive.org/details/rossijazakonyipo",
+"basis_kind": "decree_type_context",
+"source_ref": "urn:pszri:pszri3:1881:9100#sha256:3bf30b082510bf27",
+"verified_in_text": false
+}
+],
+"signatory_role_id": "senate",
+"signatory_basis": {
+"role_id": "senate",
+"label_ru": "Правительствующий Сенат",
+"class_num": 1,
+"basis_quote": "воемь, сообщиль Правительствующему Сенату, что согласно опредфлению СвятЪйшаго Синода, отъ 8 Август",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:9100#sha256:3bf30b082510bf27",
+"verified_in_text": true
+},
+"required_min_class": 2,
+"copy_or_review_role_ids": [
+"governor"
+],
+"copy_basis": [
+{
+"role_id": "governor",
+"label_ru": "Губернатор (Действительный статский советник)",
+"class_num": 4,
+"basis_quote": ". 700).— 06% освобождени Генераль-Губернатора Восточ- ной Сибири оть облзапностей по злавному млист- но",
+"basis_kind": "direct_text_quote",
+"source_ref": "urn:pszri:pszri3:1881:9100#sha256:3bf30b082510bf27",
+"verified_in_text": true
+}
+]
+}
+]
+}

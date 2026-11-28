@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:frontierdoc:schema:agent_exam_certificate_v1",
+  "title": "Digital Employee Mandatory Admission Exam Certificate (51-case Hidden Benchmark)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "certificate_id",
+    "agent_id",
+    "key_id",
+    "human_sponsor_id",
+    "benchmark_manifest_sha256",
+    "total_cases",
+    "passed_cases",
+    "suite_results",
+    "verdict",
+    "issued_at_utc",
+    "expires_at_utc",
+    "certificate_sha256"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "agent_exam_certificate_v1"
+    },
+    "certificate_id": {
+      "type": "string",
+      "pattern": "^exam_[a-z0-9_-]{8,64}$"
+    },
+    "agent_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{3,48}$"
+    },
+    "key_id": {
+      "type": "string",
+      "pattern": "^ed25519_[a-z0-9_-]{4,48}$"
+    },
+    "human_sponsor_id": {
+      "type": "string",
+      "pattern": "^usr_hmac_[a-f0-9]{16,64}$"
+    },
+    "benchmark_manifest_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "total_cases": {
+      "type": "integer",
+      "const": 51
+    },
+    "passed_cases": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 51
+    },
+    "suite_results": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "SUITE_A_OLAP_SLICE_V1",
+        "SUITE_B_IMPERIAL_SHOWCASE_DARE_V2",
+        "SUITE_C_ASI06_TEXT_INJECTION"
+      ],
+      "properties": {
+        "SUITE_A_OLAP_SLICE_V1": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 13
+        },
+        "SUITE_B_IMPERIAL_SHOWCASE_DARE_V2": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 28
+        },
+        "SUITE_C_ASI06_TEXT_INJECTION": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        }
+      }
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "ADMITTED",
+        "REJECTED_FAIL_CLOSED"
+      ]
+    },
+    "issued_at_utc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "expires_at_utc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "certificate_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}
