@@ -1,0 +1,35 @@
+{
+  "schema_version": "data_freshness_ttl_v64_2",
+  "basis": "Council Decision #358 §1.3 & Laplace #355",
+  "default_unknown_policy": "FAIL_CLOSED",
+  "classes": {
+    "operational_olap_slice": {
+      "description_ru": "Оперативные аналитические срезы olap_slice_v1",
+      "ttl_mode": "MAX_AGE_SECONDS",
+      "max_age_sec": 86400,
+      "unknown_timestamp_action": "FAIL_CLOSED",
+      "failure_code": "OLAP-F03",
+      "wal_event_on_reject": "SLICE_REJECTED",
+      "lean_theorem": "ob13_three_class_freshness_fail_closed"
+    },
+    "normative_catalog": {
+      "description_ru": "Нормативные справочники и каталоги норм (norm_catalog_version)",
+      "ttl_mode": "BITEMPORAL_WINDOW",
+      "window_rule": "valid_from_utc <= now_utc <= valid_to_utc",
+      "nlvk_watchdog_sync": true,
+      "unknown_window_action": "FAIL_CLOSED",
+      "failure_code": "OLAP-F01",
+      "wal_event_on_reject": "SLICE_REJECTED",
+      "lean_theorem": "ob13_three_class_freshness_fail_closed"
+    },
+    "historical_archive_pre_1917": {
+      "description_ru": "Исторические архивы и витрины до 1917 г. (ПСЗРИ, Public Domain)",
+      "ttl_mode": "IMMUTABLE_SHA256_URN",
+      "max_age_sec": null,
+      "required_checks": ["canonical_source_ref_urn", "exact_sha256_match", "year_lte_1917"],
+      "failure_code": "OLAP-F04",
+      "wal_event_on_reject": "SLICE_REJECTED",
+      "lean_theorem": "ob13_three_class_freshness_fail_closed"
+    }
+  }
+}

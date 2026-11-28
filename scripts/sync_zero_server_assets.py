@@ -47,6 +47,10 @@ def main() -> None:
     # route_studio.js и sync_settings_panel.js) обязаны попасть в APK/PWA.
     for source in sorted(SRC.glob("*.js")):
         shutil.copy2(source, STATIC / source.name)
+    # v64.2.0 (пакет «Архимеда» №362): любые дополнительные таблицы стилей
+    # (например, тематические оверлеи) обязаны попадать в APK/PWA так же, как JS.
+    for source in sorted(SRC.glob("*.css")):
+        shutil.copy2(source, STATIC / source.name)
 
     board_core = SRC / "board-core"
     if not board_core.is_dir():

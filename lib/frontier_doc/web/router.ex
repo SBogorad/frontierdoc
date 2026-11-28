@@ -34,6 +34,10 @@ defmodule FrontierDoc.Web.Router do
   # Токены задаются во внешней среде FRONTIERDOC_API_TOKENS=token:role,...
   # — секреты не попадают в репозиторий.
   plug(:authenticate_api)
+
+  # KYA (№358): техническая подпись агента на мутирующих/расчётных операциях.
+  # Обычные GET проходят без подписи и остаются в access-логе.
+  plug(FrontierDoc.Security.AgentKyaPlug)
   # V54.4: дедупликация повторных мутирующих API-запросов по X-Idempotency-Key.
   plug(FrontierDoc.Web.IdempotencyPlug)
   plug(:match)
@@ -61,7 +65,10 @@ defmodule FrontierDoc.Web.Router do
     conn
     |> put_resp_header("access-control-allow-origin", origin)
     |> put_resp_header("access-control-allow-methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-    |> put_resp_header("access-control-allow-headers", "content-type, authorization")
+    |> put_resp_header(
+      "access-control-allow-headers",
+      "content-type, authorization, x-agent-id, x-agent-signature, x-agent-timestamp"
+    )
     |> put_resp_header("x-content-type-options", "nosniff")
     |> put_resp_header("x-frame-options", "DENY")
     |> put_resp_header("referrer-policy", "no-referrer")
@@ -1377,6 +1384,18 @@ defmodule FrontierDoc.Web.Router do
   post "/api/security/ten_attack_vectors" do
     res = FrontierDoc.Security.AgentThreatVectorsEngine.evaluate_ten_attack_vectors(conn.body_params || %{})
     json_resp(conn, 200, res)
+  end
+
+  # T37 (№358): сброс автостопа только по подписи человека. Подпись агента
+  # не принимается — агент не может снять собственный KILL_SWITCH.
+  post "/api/security/t37/reset" do
+    body = conn.body_params || %{}
+    human_signed = Map.get(body, :human_signed, Map.get(body, "human_signed")) == true
+
+    case FrontierDoc.Security.T37CircuitBreaker.reset(human_signed) do
+      :ok -> json_resp(conn, 200, %{status: :reset, by: :human})
+      {:error, reason} -> json_resp(conn, 403, %{error: reason})
+    end
   end
 
   get "/api/easd/core_services" do
