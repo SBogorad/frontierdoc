@@ -1,0 +1,59 @@
+{
+  "schema_version": "tco_stop_factor_policy_v64_3",
+  "basis": "Act #367 Section 4 & Archimedes #368 (ai_firewall_tco_widget.js)",
+  "formula": {
+    "net_effect_rub": "delta_t_human_h * c_hour_rub - (c_tokens_rub + c_review_rub + p_error * l_incident_rub)",
+    "integer_basis_points_form": "net_effect_kop_x10000 = delta_t_min * c_hour_kop * 10000 / 60 - (c_tokens_kop * 10000 + c_review_kop * 10000 + p_error_bp * l_incident_kop)",
+    "auto_stop_condition": "net_effect_rub <= 0",
+    "break_even_p_error_max": "(delta_t_human_h * c_hour_rub - (c_tokens_rub + c_review_rub)) / l_incident_rub",
+    "break_even_c_tokens_max": "delta_t_human_h * c_hour_rub - (c_review_rub + p_error * l_incident_rub)"
+  },
+  "verdicts": {
+    "AUTO_STOP": "net_effect_rub <= 0 or escalations_per_hour > attention_stop_threshold",
+    "WARN": "0 < net_effect_rub < warn_margin_rub or attention_warn_threshold < escalations_per_hour <= attention_stop_threshold",
+    "RUN": "net_effect_rub >= warn_margin_rub and escalations_per_hour <= attention_warn_threshold"
+  },
+  "defaults": {
+    "warn_margin_rub": 50.0,
+    "attention_warn_threshold_per_hour": 6,
+    "attention_stop_threshold_per_hour": 12
+  },
+  "reference_scenarios": [
+    {
+      "id": "TCO-SCEN-01-PROFITABLE",
+      "description_ru": "Рутинная подготовка справки ORDER (окупаемый шаг агента)",
+      "delta_t_human_h": 0.5,
+      "c_hour_rub": 2400.0,
+      "c_tokens_rub": 18.0,
+      "c_review_rub": 200.0,
+      "p_error": 0.01,
+      "l_incident_rub": 15000.0,
+      "expected_net_effect_rub": 832.0,
+      "expected_verdict": "RUN"
+    },
+    {
+      "id": "TCO-SCEN-02-HIGH-RISK-AUTO-STOP",
+      "description_ru": "Высокорисковый акт с высокой ценой инцидента (срабатывание стоп-фактора)",
+      "delta_t_human_h": 0.25,
+      "c_hour_rub": 2400.0,
+      "c_tokens_rub": 45.0,
+      "c_review_rub": 300.0,
+      "p_error": 0.05,
+      "l_incident_rub": 10000.0,
+      "expected_net_effect_rub": -245.0,
+      "expected_verdict": "AUTO_STOP"
+    },
+    {
+      "id": "TCO-SCEN-03-EXACT-ZERO-STOP",
+      "description_ru": "Граничный нулевой эффект (строго <= 0 -> AUTO_STOP)",
+      "delta_t_human_h": 0.25,
+      "c_hour_rub": 2000.0,
+      "c_tokens_rub": 100.0,
+      "c_review_rub": 200.0,
+      "p_error": 0.02,
+      "l_incident_rub": 10000.0,
+      "expected_net_effect_rub": 0.0,
+      "expected_verdict": "AUTO_STOP"
+    }
+  ]
+}

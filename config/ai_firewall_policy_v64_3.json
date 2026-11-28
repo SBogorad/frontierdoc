@@ -1,0 +1,38 @@
+{
+  "schema": "frontierdoc_ai_firewall_policy_v1",
+  "target_release": "64.3.0",
+  "mode": "fail_closed",
+  "data_instruction_separation": true,
+  "tool_allowlist": [
+    "read_process_graph",
+    "read_mps_showcase",
+    "read_correspondence_by_rank",
+    "draft_order_envelope",
+    "compute_monte_carlo",
+    "compute_tco_budget",
+    "query_olap_slice"
+  ],
+  "forbidden_tools": [
+    "sign_legal_document",
+    "reset_kill_switch",
+    "shell_exec",
+    "http_egress",
+    "write_wal_raw",
+    "change_role_class"
+  ],
+  "tco_defaults": {
+    "delta_t_human_hours": 0.45,
+    "c_hour_rub": 1800,
+    "c_tokens_rub": 45,
+    "c_review_rub": 240,
+    "p_error": 0.04,
+    "l_incident_rub": 5000,
+    "auto_stop_threshold_rub": 0
+  },
+  "attention_budget": {
+    "max_escalations_per_hour": 6,
+    "warn_ratio": 0.75,
+    "hard_stop_ratio": 1.0
+  },
+  "siem_event_schema": "frontierdoc_siem_event_v1"
+}

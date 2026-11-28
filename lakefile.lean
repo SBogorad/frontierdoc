@@ -56,3 +56,9 @@ lean_lib ProcessGraphAndProtocolInvariants where
 lean_lib OlapBalanceInvariants where
   srcDir := "formal"
   roots := #[`OlapBalanceInvariants]
+
+-- Companion-пакет безопасности агентов и ручного резерва v64.3.0
+-- (8 теорем KYA-01..03, T29-01..02, TBL-01..02, MC-01; итого 136 в проекте).
+lean_lib AgentSafetyAndFallbackInvariants where
+  srcDir := "formal"
+  roots := #[`AgentSafetyAndFallbackInvariants]

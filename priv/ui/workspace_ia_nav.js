@@ -1,4 +1,4 @@
-/* FrontierDoc v64.2.1 — Контроллер единого встроенного дерева навигации (ia_version: "1.0-static", STATIC_ONLY).
+/* FrontierDoc v64.3.0 — Контроллер единого встроенного дерева навигации (ia_version: "1.0-static", STATIC_ONLY).
  * Выполняет ТЗ №221:
  * - НЕ создаёт вторую фиксированную панель поверх левой колонки (0 position:fixed накладок, 0 дубля селектора роли).
  * - Привязывает пункты встроенного дерева #fd-ia-nav ([data-ia-action]) к открытию панелей и тест-полигона МПС.
@@ -11,7 +11,7 @@
   if (typeof window === "undefined" || typeof document === "undefined") {
     return;
   }
-  if (window.FrontierWorkspaceIA && window.FrontierWorkspaceIA.version === "64.2.1") {
+  if (window.FrontierWorkspaceIA && window.FrontierWorkspaceIA.version === "64.3.0") {
     return;
   }
 
@@ -108,7 +108,7 @@
     if (btn) btn.addEventListener("click", function () { existing.remove(); });
   }
 
-  // v64.2.1 (DESIGN.md): «Карта процессов» и «Граф ссылок» открывают один и тот же
+  // v64.3.0 (DESIGN.md): «Карта процессов» и «Граф ссылок» открывают один и тот же
   // офлайн-модал МПС, но сразу в нужном виде — клик по вкладке вида внутри панели.
   function openLivingGraph(viewMode) {
     var lh = window.FrontierMpsLivingHistory;
@@ -207,7 +207,7 @@
   });
 
   window.FrontierWorkspaceIA = {
-    version: "64.2.1",
+    version: "64.3.0",
     tree: IA_TREE,
     nav0202Allowlist: NAV_02_02_ALLOWLIST,
     routeAssistantEvent: routeAssistantEvent,
