@@ -42,6 +42,36 @@ defmodule FrontierDoc.AuditChainAsyncTest do
     assert {:degraded_legacy, 2, 1} = Verifier.verify(%{seq: 2, ram_log: [e1, legacy], wal_path: nil})
   end
 
+  # Регрессия №375: legacy-запись без :seq не должна удлинять цепь в сравнении
+  # со счётчиком актора. До исправления: 1 legacy + 3521 новых → length=3522,
+  # seq=3521 → complete? false → :corrupted вместо :degraded_legacy.
+  test "Verifier: 1 legacy без :seq + N новых → :degraded_legacy (№375 off-by-one)" do
+    n = 3_521
+
+    sequenced =
+      Enum.reduce(1..n, {@genesis, []}, fn seq, {prev, acc} ->
+        e = entry(seq, prev)
+        {e.entry_hash, [e | acc]}
+      end)
+      |> elem(1)
+      |> Enum.reverse()
+
+    legacy = %{event: "OLD_BROADCAST", doc_id: "OLD", actor: "a", details: %{}}
+    entries = [legacy | sequenced]
+
+    assert {:degraded_legacy, 3_522, 1} =
+             Verifier.verify(%{seq: n, ram_log: entries, wal_path: nil})
+  end
+
+  test "Verifier: разрыв в sequenced-записях остаётся :corrupted (№375 не ослабляет проверку)" do
+    e1 = entry(1, @genesis)
+    e3 = entry(3, @hash)
+    legacy = %{event: "OLD_BROADCAST", doc_id: "OLD", actor: "a", details: %{}}
+
+    assert {:corrupted, 3, 1} =
+             Verifier.verify(%{seq: 2, ram_log: [legacy, e1, e3], wal_path: nil})
+  end
+
   test "Verifier: повреждена запись С :seq — :corrupted, а не degraded (№342 разд. 2)" do
     e1 = %{entry(1, @genesis) | entry_hash: "bad" <> String.duplicate("0", 61)}
     assert {:corrupted, 1, 0} = Verifier.verify(%{seq: 1, ram_log: [e1], wal_path: nil})
