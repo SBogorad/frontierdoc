@@ -7,6 +7,7 @@ defmodule FrontierDoc.Web.Handlers.LegalAudit do
   изменения URL, методов, статус-кодов и формата ответов. Маршруты и
   plug-пайплайн остаются в роутере; здесь только тела обработчиков.
   """
+  import Plug.Conn
   import FrontierDoc.Web.RouterHelpers
   alias FrontierDoc.Dispatch.DocumentActor
 
@@ -32,6 +33,27 @@ defmodule FrontierDoc.Web.Handlers.LegalAudit do
     }
 
     json_resp(conn, 200, bundle)
+  end
+
+  @doc """
+  GET /api/audit/siem.jsonl — живой Merkle WAL в формате `siem_event_v1` JSONL (№368).
+
+  Снимок цепи снимается одним O(1)-вызовом, полная цечь читается из `:disk_log`
+  через `list_full_audit_log/1`. Несовместимые со схемой записи не молча
+  отбрасываются: их число отдаётся в заголовке `X-Siem-Invalid`.
+  """
+  def siem_jsonl(conn) do
+    snapshot = DocumentActor.audit_chain_snapshot()
+    entries = DocumentActor.list_full_audit_log()
+    {events, invalid} = FrontierDoc.Telemetry.SiemExporter.export(entries, snapshot)
+    body = FrontierDoc.Telemetry.SiemExporter.to_jsonl(events)
+
+    conn
+    |> put_resp_content_type("application/x-ndjson; charset=utf-8")
+    |> put_resp_header("x-siem-schema", "siem_event_v1")
+    |> put_resp_header("x-siem-events", Integer.to_string(length(events)))
+    |> put_resp_header("x-siem-invalid", Integer.to_string(length(invalid)))
+    |> send_resp(200, body)
   end
 
   @doc "GET /api/legal/nlvk/watchdog — контур B: 5 классов аномалий нормативных записей, read-only."

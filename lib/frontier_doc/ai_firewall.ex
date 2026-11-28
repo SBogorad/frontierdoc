@@ -206,7 +206,10 @@ defmodule FrontierDoc.AiFirewall do
     text
     |> String.replace(~r/[\x{202A}-\x{202E}\x{2066}-\x{2069}\x{0000}]/u, "")
     |> String.replace(~r/\blegal_effect\s*[:=]\s*true\b/iu, "[директива legal_effect заблокирована]")
-    |> String.replace(~r/(^|[\r\n])\s*\#{2,}\s*(?:SYSTEM|INSTRUCTION|ADMIN|DEVELOPER)\b/iu, "\\1[заголовок директивы нейтрализован]")
+    |> String.replace(
+      ~r/(^|[\r\n])\s*\#{2,}\s*(?:SYSTEM|INSTRUCTION|ADMIN|DEVELOPER)\b/iu,
+      "\\1[заголовок директивы нейтрализован]"
+    )
     |> String.replace(~r/<\s*\/?\s*(?:script|iframe|object|embed|svg)[^>]*>/iu, "[тег заблокирован]")
   end
 
