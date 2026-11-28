@@ -53,6 +53,16 @@ def main() -> None:
     for source in sorted(SRC.glob("*.css")):
         shutil.copy2(source, STATIC / source.name)
 
+    # v64.4.0: историческая карта (пакет Oma/Nestor v2) — каталог статики целиком,
+    # чтобы витрина открывалась и в офлайн-APK.
+    map_dir = SRC / "map"
+    if map_dir.is_dir():
+        target_map = STATIC / "map"
+        target_map.mkdir(parents=True, exist_ok=True)
+        for item in map_dir.iterdir():
+            if item.is_file():
+                shutil.copy2(item, target_map / item.name)
+
     board_core = SRC / "board-core"
     if not board_core.is_dir():
         raise SystemExit(f"нет ассетов board-core: {board_core}")

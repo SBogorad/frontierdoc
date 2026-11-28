@@ -1440,6 +1440,7 @@ fn rail(model: Model) -> Element(Message) {
     ]),
     #("processes", "Процессы и прогнозы", [
       RailAction("process_map", "Карта процессов", ""),
+      RailAction("imperial_map", "Карта империи (1708–1917)", ""),
       RailAction("reference_graph", "Граф ссылок", ""),
       RailLeaf(RailRoutes, "Монте-Карло", ""),
       RailAction("forecast", "Нагрузка", ""),
