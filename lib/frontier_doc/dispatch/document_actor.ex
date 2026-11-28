@@ -205,10 +205,14 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
     task =
       Task.Supervisor.async_nolink(FrontierDoc.LlmTaskSupervisor, FrontierDoc.AuditChain.Verifier, :verify, [snapshot])
 
+    # OLAP-07: свёрка цепи не должна держать HTTP-воркер дольше 5 с.
+    # При таймауте — Fail-Closed с отдельным кодом, а не `:corrupted`
+    # (повреждение цепи и недостижимость расчёта — разные состояния).
     result =
       try do
-        Task.await(task, 30_000)
+        Task.await(task, FrontierDoc.Simulation.OlapBudget.deadline_ms())
       catch
+        :exit, {:timeout, _} -> {:fail_closed, :deadline_exceeded, 0}
         :exit, _ -> {:corrupted, 0, 0}
       end
 
