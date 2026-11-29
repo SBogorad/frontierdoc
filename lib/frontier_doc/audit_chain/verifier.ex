@@ -81,25 +81,42 @@ defmodule FrontierDoc.AuditChain.Verifier do
   end
 
   defp fold(entries) do
+    # №420: legacy внутри цепи не разрывает sequenced-подцепь. Состояние:
+    # {legacy_count, expected_prev, expected_seq, desync?}. expect_sync=true
+    # после legacy — следующая sequenced-запись становится новым якорем цепи.
     {legacy, result} =
-      Enum.reduce_while(entries, {0, @genesis_hash}, fn entry, {n, expected_prev} ->
-        case chain_fields(entry, expected_prev) do
-          {:ok, _seq, prev_hash, entry_hash, recomputed} ->
-            if prev_hash == expected_prev and entry_hash == recomputed do
-              {:cont, {n, entry_hash}}
-            else
-              {:halt, {n, :corrupted}}
-            end
+      case Enum.reduce_while(
+             entries,
+             {0, @genesis_hash, 1, false},
+             fn entry, {n, expected_prev, expected_seq, desync?} ->
+               case chain_fields(entry, if(desync?, do: Map.get(entry, :prev_hash), else: expected_prev)) do
+                 {:ok, seq, prev_hash, entry_hash, recomputed} ->
+                   continuous_seq? = seq == expected_seq
+                   # Обычный путь: prev_hash должен совпадать с ожидаемым.
+                   # После legacy: якорь — prev_hash самой записи; проверяем его
+                   # пересчётом хеша (подмена prev_hash ловится через recompute).
+                   prev_ok? = if desync?, do: true, else: prev_hash == expected_prev
 
-          :legacy ->
-            # Историческая запись: хеш пересчитать нельзя. Она не ломает цепь,
-            # но помечает её как degradation.
-            {:cont, {n + 1, expected_prev}}
+                   if continuous_seq? and prev_ok? and entry_hash == recomputed do
+                     {:cont, {n, entry_hash, seq + 1, false}}
+                   else
+                     {:halt, {n, :corrupted}}
+                   end
 
-          :corrupted ->
-            {:halt, {n, :corrupted}}
-        end
-      end)
+                 :legacy ->
+                   # Историческая запись: хеш пересчитать нельзя. Она не ломает цепь,
+                   # но помечает её как degradation и требует пересинхронизации
+                   # по следующей sequenced-записи (№420).
+                   {:cont, {n + 1, expected_prev, expected_seq, true}}
+
+                 :corrupted ->
+                   {:halt, {n, :corrupted}}
+               end
+             end
+           ) do
+        {legacy, entry_hash, _next_seq, _desync?} -> {legacy, entry_hash}
+        {legacy, :corrupted} -> {legacy, :corrupted}
+      end
 
     {legacy, result != :corrupted}
   end
