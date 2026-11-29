@@ -1,4 +1,4 @@
-/* FrontierDoc v64.5.0 — индикатор статуса ключа агента KYA, строго read-only.
+/* FrontierDoc v64.5.1 — индикатор статуса ключа агента KYA, строго read-only.
  *
  * Спецификация: пакет «Архимеда» №402 (чистовик), контракт agent_kya_v1.
  * Правила, закрытые по ревью «Эгиды»:
@@ -186,7 +186,7 @@
   }
 
   window.FrontierKyaIndicator = {
-    version: "64.5.0",
+    version: "64.5.1",
     id: ID,
     lineText: lineText,
     normalize: normalize,
