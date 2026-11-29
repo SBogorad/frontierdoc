@@ -1,0 +1,86 @@
+// FrontierDoc v64.5.0 — гейт вехи: InboundPolicy + siem_event_v1, экзамен 57 кейсов,
+// 138 теорем Lean 4, read-only индикатор KYA (пакет «Архимеда» №402).
+// Запуск: node scripts/test_v64_5_inbound_kya.mjs
+
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, "..");
+let passed = 0;
+function test(name, fn) { fn(); passed += 1; console.log(`PASS ${name}`); }
+const read = (p) => fs.readFileSync(path.join(rootDir, p), "utf8");
+
+const kya = read("priv/ui/kya_indicator.js");
+const cabinet = read("priv/ui/tabel_cabinet_v64_3.js");
+const appHtml = read("priv/ui/app.html");
+const sw = read("priv/ui/sw.js");
+const css = read("priv/ui/app.css");
+const spec = JSON.parse(read("config/digital_employee_exam_57_spec.json"));
+const siem = JSON.parse(read("schemas/siem_event_v1.schema.json"));
+const lean = read("formal/VerifierAndInboundPolicyInvariants.lean");
+
+test("K-01 Индикатор KYA строго read-only: нет действия смены ключа", () => {
+  // Требование №402: из интерфейса нельзя ни сменить статус, ни перевыпустить ключ.
+  // Пояснительный текст («ротация вне интерфейса») допустим — запрещено ДЕЙСТВИЕ.
+  assert.ok(!/can_rotate\s*:/.test(kya), "Нельзя задавать поле can_rotate");
+  assert.ok(!/data-kya-rotate|kya-rotate|onRotate|rotateKey/i.test(kya), "Нет обработчика смены ключа");
+  assert.ok(!/fetch\([^)]*rotate/i.test(kya), "Нет сетевого вызова ротации");
+  assert.ok(kya.includes("Только просмотр"), "Нужна явная пометка «только просмотр»");
+  assert.ok(kya.includes("вне интерфейса"), "Пометка, что смена ключа — вне интерфейса");
+});
+
+test("K-02 Рендер без innerHTML с данными и без alert", () => {
+  assert.ok(!kya.includes("innerHTML"), "В индикаторе запрещён innerHTML");
+  assert.ok(!kya.includes("alert("), "Запрещён alert");
+  assert.ok(kya.includes("textContent"), "Рендер через textContent");
+});
+
+test("K-03 Честный статус: таймаут/5xx не подменяется на expired", () => {
+  assert.ok(kya.includes("Статус ключа не проверен"), "Нет честной строки для неизвестного статуса");
+  assert.ok(kya.includes("Проверить снова"), "Нет кнопки повторной проверки");
+  const fake = ["active", "grace", "expired", "revoked"];
+  for (const s of fake) assert.ok(kya.includes(`"${s}"`), `Нет статуса ${s}`);
+});
+
+test("K-04 Индикатор подключён в app.html, офлайн-кэш и «Кабинет чина»", () => {
+  assert.ok(appHtml.includes("/app/static/kya_indicator.js"), "Не подключён в app.html");
+  assert.ok(sw.includes('"/app/static/kya_indicator.js"'), "Нет в PRECACHE");
+  assert.ok(cabinet.includes('id="fd-kya-line"'), "Нет контейнера в шапке кабинета");
+  assert.ok(css.includes(".kya-dot-active"), "Нет пастельных статусов в CSS");
+});
+
+test("E-01 Экзамен: 4 набора, ровно 57 кейсов, FAIL-CLOSED 100%", () => {
+  assert.equal(spec.pass_policy, "FAIL_CLOSED_100_PERCENT");
+  const total = spec.suites.reduce((s, x) => s + x.cases, 0);
+  assert.equal(total, 57, `Сумма наборов ${total} != 57`);
+  assert.equal(spec.min_required_cases, 57);
+  const ids = spec.suites.map((s) => s.id);
+  assert.ok(ids.includes("SUITE_D_INBOUND_POLICY_COMBINED"), "Нет набора InboundPolicy");
+});
+
+test("S-01 siem_event_v1: новые события InboundPolicy в схеме", () => {
+  const raw = JSON.stringify(siem);
+  for (const token of ["INBOUND_BLOCKED", "INBOUND_QUARANTINED", "inbound_policy"]) {
+    assert.ok(raw.includes(token), `В схеме нет ${token}`);
+  }
+});
+
+test("L-01 Lean: ровно 2 защитные теоремы VF-01 и IP-01, без sorry/axiom", () => {
+  const th = [...lean.matchAll(/^theorem\s+(\w+)/gm)].map((m) => m[1]);
+  assert.equal(th.length, 2, `Теорем ${th.length}, ожидалось 2`);
+  assert.ok(th.some((n) => n.startsWith("vf01")), "Нет VF-01");
+  assert.ok(th.some((n) => n.startsWith("ip01")), "Нет IP-01");
+  // Комментарии в шапке файла декларируют «0 sorry, 0 axiom» — это текст, не тактика.
+  const code = lean
+    .replace(/\/\-[\s\S]*?\-\//g, " ")
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("--"))
+    .join("\n");
+  assert.ok(!/\bsorry\b/.test(code), "Есть sorry в доказательстве");
+  assert.ok(!/\baxiom\b/.test(code), "Есть axiom в доказательстве");
+});
+
+console.log(`V64_5_INBOUND_KYA_OK ${passed}/${passed}`);

@@ -1,7 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:frontierdoc:schema:siem_event_v1",
-  "title": "FrontierDoc SIEM JSONL Security Event (SLICE_REJECTED / INJ-F / T29 / T37)",
+  "title": "FrontierDoc Unified SIEM JSONL Security Event (siem_event_v1, v64.5 InboundPolicy Ready)",
+  "description": "Backward-compatible 10-field SIEM JSONL schema (SiemExporter #376/#392) extended additively for InboundPolicy (KYA + HomographGuard FW-I01/I02 + injection barrier ASI06-*/INJ-F*). Existing FW-* and KYA-* codes preserved verbatim. Layer I untouched.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -40,12 +41,15 @@
         "SLICE_REJECTED",
         "T29_COORDINATION_ALERT",
         "T37_KILL_SWITCH",
-        "EXAM_REJECTED"
+        "EXAM_REJECTED",
+        "INBOUND_BLOCKED",
+        "INBOUND_QUARANTINED"
       ]
     },
     "rule_id": {
       "type": "string",
-      "pattern": "^(OLAP-F0[1-6]|INJ-F0[1-6]|T29-R[1-4]|T37-AUTOSTOP|EXAM-F01)$"
+      "pattern": "^(OLAP-F0[1-6]|INJ-F0[1-6]|T29-R[1-4]|T37-AUTOSTOP|EXAM-F01|FW-[A-Z0-9_-]{2,24}|KYA-[A-Z0-9_-]{2,24}|ASI06-(0[1-9]|10))$",
+      "description": "Primary failure code (precedence: KYA-* > INJ-F*/ASI06-* > FW-*). Existing FW-* and KYA-* codes preserved verbatim."
     },
     "agent_id": {
       "type": "string",
@@ -53,7 +57,8 @@
     },
     "key_id": {
       "type": "string",
-      "pattern": "^ed25519_[a-z0-9_-]{4,48}$"
+      "pattern": "^ed25519_[a-z0-9_-]{4,48}$",
+      "description": "Key ID from config/agent_keys.json, or 'ed25519_unauthenticated' when KYA rejects an unsigned/missing-key request."
     },
     "source_ref": {
       "type": "string",
@@ -64,13 +69,51 @@
       "type": "string",
       "enum": [
         "ROUTING_BLOCKED",
+        "INBOUND_QUARANTINED",
         "KILL_SWITCH",
         "ADMISSION_DENIED"
       ]
     },
     "chain_merkle_root": {
       "type": "string",
-      "pattern": "^[a-f0-9]{64}$"
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "Canonical WAL last_hash from audit_chain_snapshot/1 (#376 confirmed)."
+    },
+    "inbound_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stage",
+        "mode",
+        "secondary_codes"
+      ],
+      "description": "Optional InboundPolicy forensic block (omitted on legacy 10-field events for 100% backward compatibility).",
+      "properties": {
+        "stage": {
+          "type": "string",
+          "enum": [
+            "KYA",
+            "HOMOGRAPH_GUARD",
+            "INJECTION_BARRIER",
+            "COMBINED"
+          ]
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "block",
+            "quarantine"
+          ]
+        },
+        "secondary_codes": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "pattern": "^(OLAP-F0[1-6]|INJ-F0[1-6]|FW-[A-Z0-9_-]{2,24}|KYA-[A-Z0-9_-]{2,24}|ASI06-(0[1-9]|10))$"
+          }
+        }
+      }
     }
   }
 }

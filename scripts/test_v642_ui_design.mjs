@@ -31,10 +31,15 @@ const railEnd = fui.indexOf("fn tree_action_item(");
 assert.ok(railStart > 0 && railEnd > railStart, "rail() block not found in frontier_ui.gleam");
 const railBlock = fui.slice(railStart, railEnd);
 
-// Секция стилей дерева (v64.2.0) в app.css.
+// Секция стилей дерева (v64.2.0) в app.css: от маркера до следующего блока.
+// Границу обязательно ограничивать следующей секцией: всё, что дописано ниже
+// (журнал Меркла, KYA и т.д.), не относится к дереву и не должно попадать
+// под запреты теней/анимаций.
 const cssStart = css.indexOf("левое дерево навигации: DESIGN.md");
 assert.ok(cssStart > 0, "v64.2.0 tree CSS section not found in app.css");
-const railCss = css.slice(cssStart);
+const nextSection = css.indexOf("/*", cssStart + 1);
+const railCss = nextSection > cssStart ? css.slice(cssStart, nextSection) : css.slice(cssStart);
+assert.ok(railCss.includes("--rail-line:#EAEAEA"), "секция дерева обрезана до первого же комментария");
 
 test("1. DESIGN.md на месте и фиксирует 4 корневые ветки", () => {
   for (const branch of ["Документы", "Процессы и прогнозы", "Цифровые помощники", "Контроль и аудит"]) {

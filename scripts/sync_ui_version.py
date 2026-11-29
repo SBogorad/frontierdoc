@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import re
 import sys
 from pathlib import Path
@@ -22,6 +23,7 @@ TARGETS = (
     "priv/ui/tabel_cabinet_v64_3.js",
     "priv/ui/map/imperial-map.html",
     "priv/ui/error_probe.js",
+    "priv/ui/kya_indicator.js",
 )
 
 # В этих файлах есть СВОИ версии (например, схема карты v0.2.0), поэтому общая
@@ -48,6 +50,13 @@ def main() -> int:
             text = re.sub(pattern, version, original)
             if text != original:
                 path.write_text(text, encoding="utf-8")
+                # Патч карты поставляется со своим .sha256: после смены подписи
+                # контрольная сумма обязана описывать отгружаемые байты, иначе
+                # приёмка справедливо ловит расхождение (Д3-класс дефекта).
+                sidecar = path.with_name(path.name + ".sha256")
+                if sidecar.is_file():
+                    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+                    sidecar.write_text(f"{digest}  {path.name}\n", encoding="utf-8")
                 changed.append(rel)
             stale = [
                 m.group(0)
