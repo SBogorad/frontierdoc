@@ -24,6 +24,7 @@ TARGETS = (
     "priv/ui/map/imperial-map.html",
     "priv/ui/error_probe.js",
     "priv/ui/kya_indicator.js",
+    "priv/ui/layer2_v65_workspace_panel.js",
 )
 
 # В этих файлах есть СВОИ версии (например, схема карты v0.2.0), поэтому общая

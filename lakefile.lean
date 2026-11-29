@@ -68,3 +68,9 @@ lean_lib AgentSafetyAndFallbackInvariants where
 lean_lib VerifierAndInboundPolicyInvariants where
   srcDir := "formal"
   roots := #[`VerifierAndInboundPolicyInvariants]
+
+-- Companion-пакет графа документов и доверенностей v65.0.0
+-- (DG-01, DG-02; итого 140 теорем на 14 целях).
+lean_lib DocumentGraphAndMandateInvariants where
+  srcDir := "formal"
+  roots := #[`DocumentGraphAndMandateInvariants]

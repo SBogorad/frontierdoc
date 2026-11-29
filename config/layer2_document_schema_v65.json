@@ -1,0 +1,103 @@
+{
+  "schema": "frontierdoc_layer2_document_schema_v65",
+  "target_release": "65.0.0",
+  "source_request": "Doc #409 / Directive #410",
+  "layer1_frozen": true,
+  "financial_class_excluded": true,
+  "document_groups": {
+    "INFORMATIONAL": {
+      "label": "Информационно-справочные",
+      "kinds": ["order", "letter", "memo_report"],
+      "kind_labels": {
+        "order": "Поручение",
+        "letter": "Письмо",
+        "memo_report": "Записка / справка / отчёт"
+      },
+      "default_registrable": false
+    },
+    "ORGANIZATIONAL": {
+      "label": "Организационно-распорядительные",
+      "kinds": ["decree", "directive", "act", "protocol", "charter", "regulation", "instruction", "recommendation", "decision", "resolution"],
+      "kind_labels": {
+        "decree": "Приказ",
+        "directive": "Распоряжение",
+        "act": "Акт",
+        "protocol": "Протокол",
+        "charter": "Устав",
+        "regulation": "Положение",
+        "instruction": "Инструкция",
+        "recommendation": "Рекомендация",
+        "decision": "Решение",
+        "resolution": "Постановление"
+      },
+      "default_registrable": true
+    },
+    "PERSONNEL": {
+      "label": "По личному составу",
+      "kinds": ["application", "hr_order"],
+      "kind_labels": {
+        "application": "Заявление",
+        "hr_order": "Кадровый приказ"
+      },
+      "default_registrable": true
+    },
+    "TECHNICAL": {
+      "label": "Производственно-технические",
+      "kinds": ["tech_spec", "tech_act", "tech_process", "tech_norm"],
+      "kind_labels": {
+        "tech_spec": "Техническое задание",
+        "tech_act": "Технический акт",
+        "tech_process": "Технический процесс",
+        "tech_norm": "Технический норматив"
+      },
+      "default_registrable": true
+    }
+  },
+  "required_attributes": [
+    "uuid",
+    "group",
+    "kind",
+    "title",
+    "creator_profile",
+    "graph_links",
+    "required_mandates",
+    "commit_chain",
+    "registrable",
+    "lifecycle_status",
+    "mutable",
+    "agent_processing_allowed"
+  ],
+  "lifecycle_mutability": {
+    "draft": true,
+    "rework": true,
+    "approval": false,
+    "signing": false,
+    "signed": false,
+    "archived": false
+  },
+  "workspace_routing": {
+    "initiative_actions": ["created", "signing"],
+    "execution_actions": ["approval", "review", "execute_order"]
+  },
+  "delegation_graph": {
+    "hierarchy": ["Управление", "Служба", "Отдел"],
+    "modes": ["INHERIT_CHAIN", "ISOLATE_CURRENT", "GENERAL_CONTOUR"],
+    "agent_signatory_forbidden": true,
+    "agent_signatory_code": "SIGNATORY_NOT_HUMAN",
+    "fail_closed_codes": [
+      "NO_PRIVILEGE_ESCALATION",
+      "SIGNATORY_NOT_HUMAN",
+      "AGENT_PROCESSING_FORBIDDEN",
+      "MANDATE_REVOKED",
+      "CHAIN_ISOLATED"
+    ]
+  },
+  "honest_import_reconciliation": {
+    "silent_autofix_forbidden": true,
+    "user_choices": [
+      "REJECT_IMPORT",
+      "REPLACE_WORKING_COPY",
+      "MARK_DIVERGENCE"
+    ]
+  }
+}
