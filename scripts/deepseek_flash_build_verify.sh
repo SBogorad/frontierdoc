@@ -161,6 +161,7 @@ echo "[STEP 6.2.2e/6] V64_SHOWCASE_DARE_AND_OLAP (Laplace #344/#345, Archimedes 
 python3 scripts/verify_showcase_dare_v64.py
 node scripts/test_v64_2_asi06_sanitization.mjs
 node scripts/test_v64_2_merkle_journal.mjs
+node scripts/test_v64_4_2_map_version_and_safe_area.mjs
 node scripts/test_v642_ui_design.mjs
 python3 scripts/verify_olap_balance_invariants_v64_1.py
 python3 scripts/verify_olap_slice_v1.py

@@ -30,11 +30,10 @@ defmodule FrontierDoc.AuditChain.Verifier do
     entries = choose_chain(seq, ram, wal_path)
     {legacy_count, valid?} = fold(entries)
 
-    # №375: legacy-записи не имеют :seq и не учитываются в счётчике актора.
-    # Сравнивать нужно только проверяемые (sequenced) записи, иначе 1 legacy
-    # + 3521 новых даёт 3522 != 3521 и ложное :corrupted вместо :degraded_legacy.
-    # №375: только legacy БЕЗ :seq не учитываются счётчиком актора.
-    # У legacy с :seq (№342) номер занят, и его нельзя вычитать из длины.
+    # №375: из длины цепи вычитаются только legacy БЕЗ :seq — они не занимают
+    # номер в счётчике актора. Legacy с :seq (№342) номер занял и не вычитается.
+    # Иначе 1 legacy + 3521 новых даёт 3522 != 3521 и ложное :corrupted
+    # вместо честного :degraded_legacy.
     unsequenced_legacy_count =
       entries
       |> Enum.count(fn e ->

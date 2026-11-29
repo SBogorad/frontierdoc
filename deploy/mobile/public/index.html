@@ -14,6 +14,7 @@
 <body class="theme-light-corp">
   <div id="app"></div>
   <!-- Zero-Server: локальные правила Gleam→JS и офлайн-провайдер /api/*. На сервере шим неактивен. -->
+  <script src="/app/static/error_probe.js"></script>
   <script src="/app/static/offline_rules.js"></script>
   <script src="/app/static/route_studio.js" defer></script>
   <script src="/app/static/route_studio_zoom.js" defer></script>
@@ -62,8 +63,8 @@
     window.addEventListener('resize', measureOverflow);
   </script>
   <script>
-    // PWA: регистрация Service Worker с областью /app (релиз v64.4.1).
-    // v64.4.1 (Aegis #342, раздел 5): автоматическое обновление без ручной очистки кэша.
+    // PWA: регистрация Service Worker с областью /app (релиз v64.4.2).
+    // v64.4.2 (Aegis #342, раздел 5): автоматическое обновление без ручной очистки кэша.
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/app/sw.js', { scope: '/app' }).then(function (reg) {

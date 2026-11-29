@@ -20,7 +20,15 @@ TARGETS = (
     "priv/ui/workspace_ia_nav.js",
     "priv/ui/ai_firewall_tco_widget.js",
     "priv/ui/tabel_cabinet_v64_3.js",
+    "priv/ui/map/imperial-map.html",
+    "priv/ui/error_probe.js",
 )
+
+# В этих файлах есть СВОИ версии (например, схема карты v0.2.0), поэтому общая
+# замена «любой vX.Y.Z» их бы испортила. Меняем только видимую подпись релиза.
+SIGNATURE_ONLY = {
+    "priv/ui/map/imperial-map.html": (r"(?<=FrontierDoc · v)\d+\.\d+\.\d+", "FrontierDoc · v"),
+}
 
 
 def main() -> int:
@@ -35,6 +43,21 @@ def main() -> int:
             print(f"UI_VERSION_SYNC_FAIL: нет файла {rel}", file=sys.stderr)
             return 1
         original = path.read_text(encoding="utf-8")
+        if rel in SIGNATURE_ONLY:
+            pattern, marker = SIGNATURE_ONLY[rel]
+            text = re.sub(pattern, version, original)
+            if text != original:
+                path.write_text(text, encoding="utf-8")
+                changed.append(rel)
+            stale = [
+                m.group(0)
+                for m in re.finditer(marker + r"(\d+\.\d+\.\d+)", text)
+                if m.group(1) != version
+            ]
+            if stale:
+                print(f"UI_VERSION_SYNC_FAIL: {rel}: подпись релиза {sorted(set(stale))}", file=sys.stderr)
+                return 1
+            continue
         text = re.sub(r"(?<=v)\d+\.\d+\.\d+", version, original)
         text = re.sub(r"(?<=onboarding_v)\d+_\d+_\d+", version.replace(".", "_"), text)
         text = re.sub(r'(?<=version === ")\d+\.\d+\.\d+', version, text)
