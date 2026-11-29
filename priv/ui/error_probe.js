@@ -1,4 +1,4 @@
-/* FrontierDoc v64.5.0 — зонд необработанных ошибок оболочки (APK/PWA).
+/* FrontierDoc v64.5.1 — зонд необработанных ошибок оболочки (APK/PWA).
  *
  * Зачем: дефект «3 × TypeError на холодном старте APK» висел десять релизов,
  * потому что в отчётах приёмки не было стека. Зонд ничего не исправляет — он
@@ -60,7 +60,7 @@
   });
 
   window.__FRONTIER_ERRORS__ = {
-    version: "64.5.0",
+    version: "64.5.1",
     list: function () { return errors.slice(); },
     last: function (n) { return errors.slice(-(n || 3)); },
     clear: function () { errors.length = 0; },

@@ -529,7 +529,7 @@ body.theme-dark-corp .ia-search:focus{background:#131c2e;border-color:#3b4a66}
 .kya-dot-active{background:#346538}
 .kya-dot-grace{background:#956400}
 .kya-dot-expired{background:#9F2F2D}
-.kya-dot-revoked{background:#9F2F2D;box-shadow:inset 0 0 0 2px #FFFFFF}
+.kya-dot-revoked{background:#FFFFFF;border:2px solid #9F2F2D}
 .kya-dot-unverified{background:#787774}
 .kya-popover{display:none;margin:6px 0 10px;padding:10px 12px;border:1px solid #EAEAEA;
   border-radius:8px;background:#FFFFFF;max-width:520px}

@@ -93,6 +93,14 @@ curl -fsS -H "authorization: Bearer $TOKEN" http://127.0.0.1:4000/api/audit/expo
 коммит `af12153`): сравниваются только `sequenced`-записи, настоящий разрыв по-прежнему
 даёт `:corrupted`.
 
+Диагностика, если `:corrupted` сохраняется после v64.5.0: проверка `complete?`
+(счётчик против длины цепи) уже исправлена в af12153, поэтому сохраняющийся
+статус приходит из `valid?` — это расхождение при пересчёте хеша в `fold/1`,
+а не off-by-one и не «повреждение журнала». Порядок разбора: снять export,
+убедиться, что `seq` идут подряд без дублей, что `prev_hash` сшит от genesis
+непрерывно, и только после этого эскалировать Hermes с номером записи. WAL
+руками не править (решение №342).
+
 Проверка на живой системе:
 
 ```sh
@@ -106,8 +114,10 @@ curl -fsS -H "authorization: Bearer $TOKEN" http://127.0.0.1:4000/api/audit/expo
 (см. `router.ex`). Проверка за Caddy:
 
 ```sh
-curl -sI https://62-113-108-70.sslip.io/app     | grep -i cache-control
-curl -sI https://62-113-108-70.sslip.io/app/sw.js | grep -i cache-control
+# ВАЖНО: HEAD /app на этом контуре отдаёт 404, поэтому заголовки снимаем GET-запросом
+# (-D - печатает заголовки, -o /dev/null выбрасывает тело).
+curl -s -D - -o /dev/null https://62-113-108-70.sslip.io/app      | grep -i cache-control
+curl -s -D - -o /dev/null https://62-113-108-70.sslip.io/app/sw.js | grep -i cache-control
 ```
 
 Ожидается `no-cache`. Если Caddy добавляет своё кэширование для `*.js` — снять
@@ -127,6 +137,25 @@ curl -fsS -H "authorization: Bearer $TOKEN" http://127.0.0.1:4000/api/audit/expo
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["merkle_integrity"]["status"])'
 python3 scripts/orca_vps_smoke_v56.py --base http://127.0.0.1:4000 --token "$TOKEN"
 ```
+
+Отдельно проверяем историческую карту и выгрузку SIEM:
+
+```sh
+# Карта: 200, размер ~1.2 МБ и маркер актуальной версии внутри страницы.
+curl -s -o /tmp/map.html -w "%{http_code} %{size_download}\n" \
+  http://127.0.0.1:4000/app/static/map/imperial-map.html
+grep -o "FrontierDoc · v[0-9.]*" /tmp/map.html | head -1
+
+# SIEM: заголовки важнее тела.
+curl -s -D - -o /dev/null -H "authorization: Bearer $TOKEN" \
+  http://127.0.0.1:4000/api/audit/siem.jsonl | grep -i "x-siem"
+```
+
+Как читать SIEM: `x-siem-events: 0` при отсутствии атак — **норма** (экспортировать
+нечего). Тревожно другое сочетание: `x-siem-events: 0` при `x-siem-invalid > 0` —
+значит события в журнале есть, но схема `siem_event_v1` их не принимает; это
+несовпадение контракта, и оно эскалируется к Hermes/«Синхрону», а не «лечится»
+чисткой журнала.
 
 Последняя команда — штатный смоук (9 проверок): healthz, `/app`, отказ без токена,
 рабочий вызов с токеном, отсутствие ПДн в ответе, лимит 85%, рекомендации и справедливость.
