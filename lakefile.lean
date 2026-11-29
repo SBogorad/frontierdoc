@@ -62,3 +62,9 @@ lean_lib OlapBalanceInvariants where
 lean_lib AgentSafetyAndFallbackInvariants where
   srcDir := "formal"
   roots := #[`AgentSafetyAndFallbackInvariants]
+
+-- Companion-пакет защитных инвариантов Verifier и InboundPolicy v64.5.0
+-- (VF-01, IP-01; итого 138 теорем на 13 целях).
+lean_lib VerifierAndInboundPolicyInvariants where
+  srcDir := "formal"
+  roots := #[`VerifierAndInboundPolicyInvariants]

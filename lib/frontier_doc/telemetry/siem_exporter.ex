@@ -24,8 +24,10 @@ defmodule FrontierDoc.Telemetry.SiemExporter do
 
   @schema_version "siem_event_v1"
   @severities ~w(INFO WARN HIGH CRITICAL)
-  @event_types ~w(SLICE_REJECTED T29_COORDINATION_ALERT T37_KILL_SWITCH EXAM_REJECTED)
-  @actions ~w(ROUTING_BLOCKED KILL_SWITCH ADMISSION_DENIED)
+  @rule_id_regex ~r/^(OLAP-F0[1-6]|INJ-F0[1-6]|T29-R[1-4]|T37-AUTOSTOP|EXAM-F01|FW-[A-Z0-9_-]{2,24}|KYA-[A-Z0-9_-]{2,24}|ASI06-(0[1-9]|10))$/
+  @secondary_code_regex ~r/^(OLAP-F0[1-6]|INJ-F0[1-6]|FW-[A-Z0-9_-]{2,24}|KYA-[A-Z0-9_-]{2,24}|ASI06-(0[1-9]|10))$/
+  @event_types ~w(SLICE_REJECTED T29_COORDINATION_ALERT T37_KILL_SWITCH EXAM_REJECTED INBOUND_BLOCKED INBOUND_QUARANTINED)
+  @actions ~w(ROUTING_BLOCKED INBOUND_QUARANTINED KILL_SWITCH ADMISSION_DENIED)
 
   @rule_by_event %{
     "SLICE_REJECTED" => "OLAP-F01",
@@ -92,28 +94,70 @@ defmodule FrontierDoc.Telemetry.SiemExporter do
     |> Enum.map(fn event ->
       fields() |> Enum.map(&Map.fetch!(event, &1))
     end)
-    |> Enum.map(fn values -> Jason.encode!(Map.new(Enum.zip(fields(), values))) <> "\n" end)
+    |> Enum.zip(events)
+    |> Enum.map(fn {values, event} ->
+      base = Map.new(Enum.zip(fields(), values))
+
+      base =
+        case Map.get(event, :inbound_policy) do
+          nil -> base
+          block -> Map.put(base, :inbound_policy, normalize_inbound_policy(block))
+        end
+
+      Jason.encode!(base) <> "\n"
+    end)
     |> IO.iodata_to_binary()
   end
 
   @doc "Валидация события по схеме siem_event_v1 (без внешних зависимостей)."
   @spec valid_event?(map()) :: boolean()
   def valid_event?(event) when is_map(event) do
-    Map.keys(event) |> Enum.sort() == Enum.sort(fields()) and
+    keys_ok?(event) and
       Map.get(event, :schema_version) == @schema_version and
       Map.get(event, :severity) in @severities and
       Map.get(event, :event_type) in @event_types and
       Map.get(event, :action_taken) in @actions and
       is_binary(event.timestamp_utc) and Regex.match?(~r/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/, event.timestamp_utc) and
-      is_binary(event.rule_id) and
-      Regex.match?(~r/^(OLAP-F0[1-6]|INJ-F0[1-6]|T29-R[1-4]|T37-AUTOSTOP|EXAM-F01)$/, event.rule_id) and
+      is_binary(event.rule_id) and Regex.match?(@rule_id_regex, event.rule_id) and
       is_binary(event.agent_id) and Regex.match?(~r/^[a-z0-9_-]{3,48}$/, event.agent_id) and
       is_binary(event.key_id) and Regex.match?(~r/^ed25519_[a-z0-9_-]{4,48}$/, event.key_id) and
       is_binary(event.source_ref) and byte_size(event.source_ref) in 1..256 and
-      is_binary(event.chain_merkle_root) and Regex.match?(~r/^[a-f0-9]{64}$/, event.chain_merkle_root)
+      is_binary(event.chain_merkle_root) and Regex.match?(~r/^[a-f0-9]{64}$/, event.chain_merkle_root) and
+      inbound_policy_valid?(Map.get(event, :inbound_policy))
   end
 
   def valid_event?(_), do: false
+
+  defp inbound_policy_valid?(nil), do: true
+
+  defp inbound_policy_valid?(block) when is_map(block) do
+    Map.keys(block) |> Enum.sort() == [:mode, :secondary_codes, :stage] and
+      Map.get(block, :stage) in ~w(KYA HOMOGRAPH_GUARD INJECTION_BARRIER COMBINED) and
+      Map.get(block, :mode) in ~w(block quarantine) and
+      is_list(Map.get(block, :secondary_codes)) and
+      length(Map.get(block, :secondary_codes)) <= 8 and
+      Enum.all?(Map.get(block, :secondary_codes), fn code ->
+        is_binary(code) and Regex.match?(@secondary_code_regex, code)
+      end)
+  end
+
+  defp inbound_policy_valid?(_), do: false
+
+  defp keys_ok?(event) do
+    keys = Map.keys(event) |> Enum.sort()
+    base = Enum.sort(fields())
+    keys == base or Enum.sort([:inbound_policy | base]) == keys
+  end
+
+  defp normalize_inbound_policy(block) when is_map(block) do
+    %{
+      stage: Map.get(block, :stage),
+      mode: Map.get(block, :mode),
+      secondary_codes: Map.get(block, :secondary_codes, [])
+    }
+  end
+
+  defp normalize_inbound_policy(_), do: %{stage: "COMBINED", mode: "block", secondary_codes: []}
 
   defp to_event(entry, root) when is_map(entry) do
     event_type = normalize_event(entry)

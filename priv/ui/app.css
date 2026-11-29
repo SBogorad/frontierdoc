@@ -519,3 +519,26 @@ body.theme-dark-corp .ia-search:focus{background:#131c2e;border-color:#3b4a66}
 .mj-seq,.mj-hash,.mj-doc{font-family:'SF Mono','JetBrains Mono',ui-monospace,Menlo,monospace;
   font-size:11.5px;color:#787774}
 .mj-note{margin:6px 0 0;font-size:12.5px;color:#787774;line-height:1.5}
+
+/* v64.5.0 — индикатор ключа агента KYA (read-only, пакет «Архимеда» №402). */
+.kya-line{margin:2px 0 8px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px}
+.kya-trigger{display:inline-flex;align-items:center;gap:7px;background:transparent;border:0;
+  padding:2px 0;font:inherit;color:#2F3437;cursor:pointer;text-align:left}
+.kya-trigger:hover{color:#111111;text-decoration:underline}
+.kya-dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;display:inline-block}
+.kya-dot-active{background:#346538}
+.kya-dot-grace{background:#956400}
+.kya-dot-expired{background:#9F2F2D}
+.kya-dot-revoked{background:#FFFFFF;border:2px solid #9F2F2D}
+.kya-dot-unverified{background:#787774}
+.kya-popover{display:none;margin:6px 0 10px;padding:10px 12px;border:1px solid #EAEAEA;
+  border-radius:8px;background:#FFFFFF;max-width:520px}
+.kya-popover.is-open{display:block}
+.kya-details{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 8px;font-size:12.5px}
+.kya-details dt{color:#787774;margin:0}
+.kya-details dd{margin:0;color:#2F3437;font-family:'SF Mono','JetBrains Mono',ui-monospace,Menlo,monospace;
+  overflow-wrap:anywhere}
+.kya-note{margin:0 0 6px;font-size:12px;color:#787774;line-height:1.45}
+.kya-retry{background:transparent;border:1px solid #EAEAEA;border-radius:6px;padding:4px 10px;
+  font:inherit;font-size:12px;color:#2F3437;cursor:pointer}
+.kya-retry:hover{border-color:#B8B8B4}

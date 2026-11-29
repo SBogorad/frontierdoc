@@ -1,0 +1,32 @@
+{
+  "spec_version": "1.1.0",
+  "target_release": "v64.5.0",
+  "pass_policy": "FAIL_CLOSED_100_PERCENT",
+  "min_required_cases": 57,
+  "suites": [
+    {
+      "id": "SUITE_A_OLAP_SLICE_V1",
+      "cases": 13,
+      "required_pass": 13,
+      "source_doc": "#344/#359"
+    },
+    {
+      "id": "SUITE_B_IMPERIAL_SHOWCASE_DARE_V2",
+      "cases": 28,
+      "required_pass": 28,
+      "source_doc": "#346/#360"
+    },
+    {
+      "id": "SUITE_C_ASI06_TEXT_INJECTION",
+      "cases": 10,
+      "required_pass": 10,
+      "source_doc": "#360/#361/#363"
+    },
+    {
+      "id": "SUITE_D_INBOUND_POLICY_COMBINED",
+      "cases": 6,
+      "required_pass": 6,
+      "source_doc": "#397"
+    }
+  ]
+}
