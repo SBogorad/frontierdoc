@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Автотесты компактного UI-пакета FrontierDoc v65.1.0 («Архимед»).
+/* Автотесты компактного UI-пакета карточки документа («Архимед»); версия сверяется с VERSION.
  * Проверяет:
  * 1. Экспорт в Word (.docx) + обратный импорт .docx (round-trip без потерь и с расхождениями).
  * 2. Живую «честную сверку» (отказ / замена рабочей версии / видимый флажок о различии, 0 тихих автоисправлений)
@@ -50,7 +50,8 @@ const sandbox = {
 vm.runInNewContext(jsSource, sandbox, { filename: "doc_card_v65_1.js" });
 const api = sandbox.window.FrontierDocCardV651;
 assert.ok(api, "window.FrontierDocCardV651 должен экспортироваться");
-assert.equal(api.version, "65.1.0");
+const releaseVersion = fs.readFileSync(path.join(ROOT, "VERSION"), "utf8").trim();
+assert.equal(api.version, releaseVersion, "версия UI-пакета должна совпадать с VERSION");
 
 let passed = 0;
 async function test(name, fn) {

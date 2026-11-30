@@ -30,3 +30,5 @@ ui/manifest.toml
 # ─── Quality Gates №322: бинарные PLT не попадают в репозиторий ───
 /priv/plts/
 *.plt
+
+/deploy_manifest.json

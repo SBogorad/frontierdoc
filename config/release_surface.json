@@ -1,0 +1,21 @@
+{
+  "schema_version": "frontierdoc_release_surface_v1",
+  "note": "Реестр поверхностей релиза (Волна 1, №450 п.1.5). in_tree_hash — входит в tree_sha256 аттестации; in_zip — входит в релизный ZIP. Правка пути с in_zip=true меняет SHA-256 архива; если при этом in_tree_hash=false, аттестация НЕ меняется — значит опубликованный хеш ZIP 'протухает' и нужна пере-подпись.",
+  "default": {"in_tree_hash": true, "in_zip": true},
+  "paths": [
+    {"path": "src/", "in_tree_hash": true, "in_zip": true, "note": "Слой I (ADR-001), заморожен"},
+    {"path": "lib/", "in_tree_hash": true, "in_zip": true, "note": "Слой II, Elixir"},
+    {"path": "test/", "in_tree_hash": true, "in_zip": true, "note": "Тесты"},
+    {"path": "scripts/", "in_tree_hash": true, "in_zip": true, "note": "Сборка, гейты, верификаторы"},
+    {"path": "config/", "in_tree_hash": true, "in_zip": true, "note": "Конфигурация и схемы"},
+    {"path": "formal/", "in_tree_hash": true, "in_zip": true, "note": "Lean 4"},
+    {"path": "priv/ui/", "in_tree_hash": true, "in_zip": true, "note": "Статика UI"},
+    {"path": "deploy/", "in_tree_hash": true, "in_zip": true, "note": "Развёртывание и Capacitor-проект"},
+    {"path": "site/", "in_tree_hash": false, "in_zip": true, "note": "Витрина: в ZIP, но вне tree_sha256 → правка меняет хеш ZIP, не аттестацию"},
+    {"path": "build_attestation.json", "in_tree_hash": false, "in_zip": true, "note": "Самоссылка: в ZIP, но не в tree_sha256"},
+    {"path": "deploy_manifest.json", "in_tree_hash": false, "in_zip": false, "note": "Deploy-манифест для Orca: рядом с архивом, не внутри (самоссылка на ZIP SHA-256)"},
+    {"path": "deploy/mobile/android/app/src/main/assets/public/", "in_tree_hash": false, "in_zip": false, "note": "cap sync: только внутри APK"},
+    {"path": "priv/plts/", "in_tree_hash": false, "in_zip": false, "note": "PLT dialyzer, бинарный кэш"},
+    {"path": "_build/", "in_tree_hash": false, "in_zip": false, "note": "Артефакты сборки"}
+  ]
+}

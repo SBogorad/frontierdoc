@@ -1,0 +1,67 @@
+# CODEOWNERS — матрица владения путями FrontierDoc (Волна 1, сводное решение №450 п.1.2)
+#
+# Правило: 1 путь = 1 ответственный агент (кроме явно перечисленных пар).
+# Источник истины по зонам; исполняется (а) защитой ветки main на GitVerse —
+# настраивает Тихон, (б) автоматически в dry_run_merge.py (Волна 2).
+#
+# Псевдонимы агентов (@zed, @hermes, …) — роли. Соответствие логинам GitVerse
+# ведёт владелец продукта (@Bogorad) в настройках защиты ветки main.
+# Изменение этого файла — отдельной карточкой (ADR-007).
+
+# ─── Фолбэк: всё неперечисленное ───
+*                                   @Bogorad
+
+# ─── Слой I — ЗАМОРОЖЕН (ADR-001): только по карточке владельца ───
+/src/                               @Bogorad
+/gleam.toml                         @Bogorad
+/formal/FrontierDocInvariants.lean  @Bogorad
+
+# ─── Формальная верификация (спутники Слоя II) ───
+/formal/                            @laplace
+
+# ─── Сборка, релизы, витрина (Zed) ───
+/scripts/                           @zed
+/VERSION                            @zed
+/build_attestation.json             @zed
+/config/release_surface.json        @zed
+/site/                              @zed
+/CODEOWNERS                         @zed
+
+# ─── Бэкенд Слоя II (Hermes) ───
+/lib/frontier_doc/audit_chain/      @hermes
+/lib/frontier_doc/security/         @hermes
+/lib/frontier_doc/layer2/           @hermes
+/lib/frontier_doc/pipeline/         @hermes
+/lib/frontier_doc/storage/          @hermes
+/lib/frontier_doc/layer2_*.ex       @hermes
+/config/layer2_*.json               @hermes
+
+# ─── Моделирование, политики, данные (Лаплас) ───
+/lib/frontier_doc/simulation/       @laplace
+/lib/frontier_doc/workload/         @laplace
+/lib/frontier_doc/meetings/         @laplace
+/fixtures/                          @laplace
+
+# ─── Интерфейс (Архимед; app.html и sw.js — только Zed, аддитивно) ───
+/ui/src/                            @archimedes
+/priv/ui/                           @archimedes @zed
+/priv/ui/app.html                   @zed
+/priv/ui/sw.js                      @zed
+
+# ─── Документация и стандарты (Эгида, Тихон) ───
+/docs/                              @egida @tikhon
+/CONTRIBUTING.md                    @egida
+/SECURITY.md                        @egida
+/AGENTS.md                          @tikhon
+/SPEC.md                            @tikhon
+
+# ─── Эксплуатация, VPS, развёртывание (Orca) ───
+/OPS_RUNBOOK.md                     @orca
+/Dockerfile                         @orca
+/docker-compose.yml                 @orca
+/deploy/                            @orca
+/loadtest/                          @orca
+
+# ─── Входные пакеты агентов (MANIFEST-схема v1) ───
+# Каждый ZIP-пакет содержит manifest.json (frontierdoc_pkg_manifest_v1).
+# Коллизия путей двух активных пакетов — ошибка сборки (CONFLICT_PATH).

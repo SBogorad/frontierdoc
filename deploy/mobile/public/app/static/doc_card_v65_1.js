@@ -1,4 +1,4 @@
-/* FrontierDoc v65.1.0 — компактный UI-пакет карточки документа («Архимед»).
+/* FrontierDoc v65.2.0 — компактный UI-пакет карточки документа («Архимед»).
  *
  * Содержит:
  * 1. Рабочее гипертекст-представление карточки документа и панель файловых действий
@@ -21,7 +21,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "65.1.0";
+  var VERSION = "65.2.0";
   var DESKTOP_DND_MIN_WIDTH = 521;
 
   /* ---------- Встроенные демо-документы (офлайн-режим APK и стартовый граф связей) ---------- */
@@ -919,7 +919,7 @@
     var desktopDnd = isDesktopDragEnabled();
 
     var shell = el("section", "fd-v651-shell");
-    shell.setAttribute("aria-label", "Карточка документа v65.1.0");
+    shell.setAttribute("aria-label", "Карточка документа v65.2.0");
     shell.setAttribute("data-doc-uuid", doc.uuid);
     shell.setAttribute("data-dnd-mode", desktopDnd ? "desktop" : "mobile");
 
