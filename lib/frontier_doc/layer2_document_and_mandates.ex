@@ -18,8 +18,11 @@ defmodule FrontierDoc.Layer2DocumentAndMandates do
   """
 
   @groups %{
-    "INFORMATIONAL" => ["order", "letter", "memo_report"],
+    # v65.2.0: «Поручение» (order) перенесено в ORGANIZATIONAL/:record;
+    # в INFORMATIONAL остаются только письма, записки, поздравления и уведомления (:informal).
+    "INFORMATIONAL" => ["letter", "memo_report", "greeting", "notice"],
     "ORGANIZATIONAL" => [
+      "order",
       "decree",
       "directive",
       "act",
@@ -36,6 +39,34 @@ defmodule FrontierDoc.Layer2DocumentAndMandates do
   }
 
   @mutable_statuses ["draft", "rework"]
+
+  # v65.2.0: явный класс сущности по ГОСТ Р 7.0.97 / ISO 9001 (Clean-Room,
+  # без внутренних распоряжений). Класс НЕ заменяет таксономию №409 — он
+  # определяет режим аудита, версионирование и возможность прямого выпуска.
+  @entity_class_by_kind %{
+    "charter" => :rule,
+    "regulation" => :rule,
+    "instruction" => :rule,
+    "tech_norm" => :rule,
+    "order" => :record,
+    "decree" => :record,
+    "directive" => :record,
+    "act" => :record,
+    "protocol" => :record,
+    "decision" => :record,
+    "resolution" => :record,
+    "hr_order" => :record,
+    "tech_act" => :record,
+    "tech_spec" => :record,
+    "tech_process" => :record,
+    "letter" => :informal,
+    "memo_report" => :informal,
+    "recommendation" => :informal,
+    "application" => :informal,
+    "greeting" => :informal,
+    "notice" => :informal
+  }
+  @rule_kinds ["charter", "regulation", "instruction", "tech_norm"]
   @all_permissions [:read, :comment, :approve, :execute, :sign, :delegate]
 
   @doc """
@@ -333,6 +364,94 @@ defmodule FrontierDoc.Layer2DocumentAndMandates do
   end
 
   def document_links(_, _), do: %{predecessors: [], related: [], successors: []}
+
+  @doc """
+  Явный класс сущности документа: :rule, :record или :informal.
+  «Поручение» (order) переносится в :record — это неизменяемый факт из прошлого.
+  """
+  @spec entity_class(map()) :: :rule | :record | :informal
+  def entity_class(doc) when is_map(doc) do
+    explicit = Map.get(doc, :entity_class) || Map.get(doc, "entity_class")
+
+    case explicit do
+      cls when cls in [:rule, :record, :informal] ->
+        cls
+
+      "rule" ->
+        :rule
+
+      "record" ->
+        :record
+
+      "informal" ->
+        :informal
+
+      _ ->
+        kind = Map.get(doc, :kind) || Map.get(doc, "kind")
+        Map.get(@entity_class_by_kind, kind, :record)
+    end
+  end
+
+  def entity_class(_), do: :record
+
+  @doc """
+  Проверка, что вид документа соответствует заявленному классу.
+  """
+  @spec entity_class_allowed?(map(), atom()) :: boolean()
+  def entity_class_allowed?(doc, expected) when is_map(doc) and expected in [:rule, :record, :informal] do
+    entity_class(doc) == expected
+  end
+
+  def entity_class_allowed?(_, _), do: false
+
+  @doc """
+  Выпуск директивы в 1 шаг без согласующих (v65.2.0).
+
+  Разрешён ТОЛЬКО если одновременно:
+    * инициатор — человек (не агент): SIGNATORY_NOT_HUMAN безусловно;
+    * conflict_flags == [] (не затронуты чужие ресурсы, бюджет и безопасность);
+    * класс сущности не :rule (правила НОРМАТИВНЫХ видов требуют согласования);
+    * документ находится в пределах полномочий инициатора.
+
+  Любое нарушение — fail-closed, без тихой подмены на :ok.
+  """
+  @spec direct_issue(map(), map()) :: {:ok, map()} | {:error, atom(), String.t()}
+  def direct_issue(doc, initiator) when is_map(doc) and is_map(initiator) do
+    actor_kind = Map.get(initiator, :kind) || Map.get(initiator, "kind")
+    conflicts = Map.get(doc, :conflict_flags) || Map.get(doc, "conflict_flags") || []
+    class = entity_class(doc)
+    within = Map.get(doc, :within_initiator_authority) || Map.get(doc, "within_initiator_authority")
+    kind = Map.get(doc, :kind) || Map.get(doc, "kind")
+    normative? = kind in @rule_kinds
+
+    cond do
+      actor_kind == :agent or actor_kind == "agent" ->
+        {:error, :signatory_not_human, "SIGNATORY_NOT_HUMAN"}
+
+      conflicts != [] ->
+        {:error, :approval_required, "CONFLICT_REQUIRES_APPROVAL"}
+
+      class == :rule or normative? ->
+        {:error, :approval_required, "NORMATIVE_RULE_REQUIRES_APPROVAL"}
+
+      within != true ->
+        {:error, :authority_exceeded, "OUT_OF_INITIATOR_AUTHORITY"}
+
+      class == :informal ->
+        {:error, :not_a_regulated_directive, "INFORMAL_CLASS_NOT_ISSUABLE"}
+
+      true ->
+        {:ok,
+         doc
+         |> Map.put(:entity_class, :record)
+         |> Map.put(:lifecycle_status, "signed")
+         |> Map.put(:mutable, false)
+         |> Map.put(:issued_by, Map.get(initiator, :id) || Map.get(initiator, "id"))
+         |> Map.put(:approval_chain, [])}
+    end
+  end
+
+  def direct_issue(_, _), do: {:error, :invalid_input, "EXPECTED_DOC_AND_INITIATOR_MAPS"}
 
   defp compute_block_diffs(orig, imp) do
     max_len = max(length(orig), length(imp))
