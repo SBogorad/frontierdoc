@@ -36,6 +36,35 @@ defmodule FrontierDoc.Web.Handlers.LegalAudit do
   end
 
   @doc """
+  GET /api/audit/evidence/:doc_id — 1-кликовая read-only выгрузка «Арбитражного
+  пакета доказательств» (ZIP: manifest/document/mandate/wal_segment/bundle.sha256)
+  по одному документу (v65.1.0, `FrontierDoc.AuditChain.EvidenceBundle`).
+  """
+  def evidence(conn) do
+    doc_id = conn.path_params["doc_id"]
+
+    case DocumentActor.get_document_status(doc_id) do
+      nil ->
+        json_resp(conn, 404, %{error: "EVIDENCE_DOC_NOT_FOUND"})
+
+      document ->
+        {status, _blocks, _legacy} = DocumentActor.verify_audit_chain_detailed()
+        wal_entries = DocumentActor.list_full_audit_log()
+
+        case FrontierDoc.AuditChain.EvidenceBundle.build(document, %{status: status}, %{}, wal_entries) do
+          {:ok, bytes} ->
+            conn
+            |> put_resp_content_type("application/zip")
+            |> put_resp_header("content-disposition", "attachment; filename=evidence-bundle.zip")
+            |> send_resp(200, bytes)
+
+          {:error, _reason, code} ->
+            json_resp(conn, 500, %{error: code})
+        end
+    end
+  end
+
+  @doc """
   GET /api/audit/siem.jsonl — живой Merkle WAL в формате `siem_event_v1` JSONL (№368).
 
   Снимок цепи снимается одним O(1)-вызовом, полная цечь читается из `:disk_log`
