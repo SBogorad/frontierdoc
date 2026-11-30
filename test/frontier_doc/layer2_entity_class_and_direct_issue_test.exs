@@ -40,7 +40,7 @@ defmodule FrontierDoc.Layer2EntityClassAndDirectIssueTest do
     end
 
     test "вежливая переписка даёт класс :informal и вне строгого аудита" do
-      for kind <- ~w(letter memo_report recommendation application) do
+      for kind <- ~w(letter memo_report recommendation application greeting notice) do
         assert L2.entity_class(%{kind: kind}) == :informal, "вид #{kind} должен быть :informal"
       end
     end
@@ -53,6 +53,10 @@ defmodule FrontierDoc.Layer2EntityClassAndDirectIssueTest do
       assert Map.has_key?(schema["entity_classes"], "record")
       assert Map.has_key?(schema["entity_classes"], "informal")
       assert schema["kind_to_entity_class"]["order"] == "record"
+      assert "order" in schema["document_groups"]["ORGANIZATIONAL"]["kinds"]
+      refute "order" in schema["document_groups"]["INFORMATIONAL"]["kinds"]
+      assert schema["kind_to_entity_class"]["greeting"] == "informal"
+      assert schema["kind_to_entity_class"]["notice"] == "informal"
     end
   end
 

@@ -8,14 +8,16 @@
     "INFORMATIONAL": {
       "label": "Информационно-справочные",
       "kinds": [
-        "order",
         "letter",
-        "memo_report"
+        "memo_report",
+        "greeting",
+        "notice"
       ],
       "kind_labels": {
-        "order": "Поручение",
         "letter": "Письмо",
-        "memo_report": "Записка / справка / отчёт"
+        "memo_report": "Записка / справка / отчёт",
+        "greeting": "Поздравление",
+        "notice": "Уведомление"
       },
       "default_registrable": false,
       "entity_class_note": "Поручение (order) переносится в класс :record; INFORMATIONAL сохраняет только письма, записки и нестрогую переписку"
@@ -23,6 +25,7 @@
     "ORGANIZATIONAL": {
       "label": "Организационно-распорядительные",
       "kinds": [
+        "order",
         "decree",
         "directive",
         "act",
@@ -44,7 +47,8 @@
         "instruction": "Инструкция",
         "recommendation": "Рекомендация",
         "decision": "Решение",
-        "resolution": "Постановление"
+        "resolution": "Постановление",
+        "order": "Поручение"
       },
       "default_registrable": true
     },
@@ -179,7 +183,9 @@
         "letter",
         "memo_report",
         "recommendation",
-        "application"
+        "application",
+        "greeting",
+        "notice"
       ]
     }
   },
@@ -202,6 +208,8 @@
     "hr_order": "record",
     "tech_act": "record",
     "tech_spec": "record",
-    "tech_process": "record"
+    "tech_process": "record",
+    "greeting": "informal",
+    "notice": "informal"
   }
 }

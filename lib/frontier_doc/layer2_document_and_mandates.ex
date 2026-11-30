@@ -18,8 +18,11 @@ defmodule FrontierDoc.Layer2DocumentAndMandates do
   """
 
   @groups %{
-    "INFORMATIONAL" => ["order", "letter", "memo_report"],
+    # v65.2.0: «Поручение» (order) перенесено в ORGANIZATIONAL/:record;
+    # в INFORMATIONAL остаются только письма, записки, поздравления и уведомления (:informal).
+    "INFORMATIONAL" => ["letter", "memo_report", "greeting", "notice"],
     "ORGANIZATIONAL" => [
+      "order",
       "decree",
       "directive",
       "act",
@@ -59,7 +62,9 @@ defmodule FrontierDoc.Layer2DocumentAndMandates do
     "letter" => :informal,
     "memo_report" => :informal,
     "recommendation" => :informal,
-    "application" => :informal
+    "application" => :informal,
+    "greeting" => :informal,
+    "notice" => :informal
   }
   @rule_kinds ["charter", "regulation", "instruction", "tech_norm"]
   @all_permissions [:read, :comment, :approve, :execute, :sign, :delegate]
