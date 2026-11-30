@@ -34,6 +34,7 @@
   <script src="/app/static/ai_firewall_tco_widget.js" defer></script>
   <script src="/app/static/tabel_cabinet_v64_3.js" defer></script>
   <script src="/app/static/kya_indicator.js" defer></script>
+  <script src="/app/static/layer2_v65_workspace_panel.js" defer></script>
   <script src="/app/static/initiative_v63_panel.js" defer></script>
   <script src="/app/static/first_run_onboarding.js" defer></script>
   <script src="/app/static/selftest.js"></script>
@@ -64,8 +65,8 @@
     window.addEventListener('resize', measureOverflow);
   </script>
   <script>
-    // PWA: регистрация Service Worker с областью /app (релиз v64.5.1).
-    // v64.5.1 (Aegis #342, раздел 5): автоматическое обновление без ручной очистки кэша.
+    // PWA: регистрация Service Worker с областью /app (релиз v65.0.0).
+    // v65.0.0 (Aegis #342, раздел 5): автоматическое обновление без ручной очистки кэша.
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/app/sw.js', { scope: '/app' }).then(function (reg) {
