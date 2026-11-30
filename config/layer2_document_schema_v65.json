@@ -1,23 +1,39 @@
 {
   "schema": "frontierdoc_layer2_document_schema_v65",
-  "target_release": "65.0.0",
+  "target_release": "65.2.0",
   "source_request": "Doc #409 / Directive #410",
   "layer1_frozen": true,
   "financial_class_excluded": true,
   "document_groups": {
     "INFORMATIONAL": {
       "label": "Информационно-справочные",
-      "kinds": ["order", "letter", "memo_report"],
+      "kinds": [
+        "order",
+        "letter",
+        "memo_report"
+      ],
       "kind_labels": {
         "order": "Поручение",
         "letter": "Письмо",
         "memo_report": "Записка / справка / отчёт"
       },
-      "default_registrable": false
+      "default_registrable": false,
+      "entity_class_note": "Поручение (order) переносится в класс :record; INFORMATIONAL сохраняет только письма, записки и нестрогую переписку"
     },
     "ORGANIZATIONAL": {
       "label": "Организационно-распорядительные",
-      "kinds": ["decree", "directive", "act", "protocol", "charter", "regulation", "instruction", "recommendation", "decision", "resolution"],
+      "kinds": [
+        "decree",
+        "directive",
+        "act",
+        "protocol",
+        "charter",
+        "regulation",
+        "instruction",
+        "recommendation",
+        "decision",
+        "resolution"
+      ],
       "kind_labels": {
         "decree": "Приказ",
         "directive": "Распоряжение",
@@ -34,7 +50,10 @@
     },
     "PERSONNEL": {
       "label": "По личному составу",
-      "kinds": ["application", "hr_order"],
+      "kinds": [
+        "application",
+        "hr_order"
+      ],
       "kind_labels": {
         "application": "Заявление",
         "hr_order": "Кадровый приказ"
@@ -43,7 +62,12 @@
     },
     "TECHNICAL": {
       "label": "Производственно-технические",
-      "kinds": ["tech_spec", "tech_act", "tech_process", "tech_norm"],
+      "kinds": [
+        "tech_spec",
+        "tech_act",
+        "tech_process",
+        "tech_norm"
+      ],
       "kind_labels": {
         "tech_spec": "Техническое задание",
         "tech_act": "Технический акт",
@@ -76,12 +100,27 @@
     "archived": false
   },
   "workspace_routing": {
-    "initiative_actions": ["created", "signing"],
-    "execution_actions": ["approval", "review", "execute_order"]
+    "initiative_actions": [
+      "created",
+      "signing"
+    ],
+    "execution_actions": [
+      "approval",
+      "review",
+      "execute_order"
+    ]
   },
   "delegation_graph": {
-    "hierarchy": ["Управление", "Служба", "Отдел"],
-    "modes": ["INHERIT_CHAIN", "ISOLATE_CURRENT", "GENERAL_CONTOUR"],
+    "hierarchy": [
+      "Управление",
+      "Служба",
+      "Отдел"
+    ],
+    "modes": [
+      "INHERIT_CHAIN",
+      "ISOLATE_CURRENT",
+      "GENERAL_CONTOUR"
+    ],
     "agent_signatory_forbidden": true,
     "agent_signatory_code": "SIGNATORY_NOT_HUMAN",
     "fail_closed_codes": [
@@ -99,5 +138,70 @@
       "REPLACE_WORKING_COPY",
       "MARK_DIVERGENCE"
     ]
+  },
+  "entity_classes": {
+    "rule": {
+      "label": "Правила на будущее",
+      "standard": "GOST R 7.97 / ISO 9001",
+      "versioned": true,
+      "kinds": [
+        "charter",
+        "regulation",
+        "instruction",
+        "tech_norm"
+      ]
+    },
+    "record": {
+      "label": "Записи и неизменяемые факты из прошлого",
+      "standard": "GOST R 7.97 / ISO 9001",
+      "versioned": false,
+      "kinds": [
+        "order",
+        "decree",
+        "directive",
+        "act",
+        "protocol",
+        "decision",
+        "resolution",
+        "hr_order",
+        "tech_act",
+        "tech_spec",
+        "tech_process"
+      ]
+    },
+    "informal": {
+      "label": "Вежливая переписка и поздравления",
+      "standard": "GOST R 7.97 / ISO 9001",
+      "versioned": false,
+      "strict_audit": false,
+      "in_task_graph": false,
+      "kinds": [
+        "letter",
+        "memo_report",
+        "recommendation",
+        "application"
+      ]
+    }
+  },
+  "kind_to_entity_class": {
+    "order": "record",
+    "decree": "record",
+    "directive": "record",
+    "act": "record",
+    "protocol": "record",
+    "charter": "rule",
+    "regulation": "rule",
+    "instruction": "rule",
+    "tech_norm": "rule",
+    "letter": "informal",
+    "memo_report": "informal",
+    "recommendation": "informal",
+    "application": "informal",
+    "decision": "record",
+    "resolution": "record",
+    "hr_order": "record",
+    "tech_act": "record",
+    "tech_spec": "record",
+    "tech_process": "record"
   }
 }
