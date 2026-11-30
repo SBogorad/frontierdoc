@@ -60,6 +60,7 @@ defmodule FrontierDoc.Layer2OwnerDecisionsV65Test do
     m = mandate(%{graph_broken: false, ancestor_agent_denied: true})
 
     assert L2.effective_agent_allowed(d, m) == false
+
     assert {:error, :agent_processing_forbidden, "AGENT_PROCESSING_FORBIDDEN"} =
              L2.evaluate_access(d, m, :read)
   end

@@ -19,6 +19,7 @@ defmodule FrontierDoc.Web.RouterContractTest do
     {"post", "/api/demo/reset"},
     {"get", "/api/audit/export"},
     {"get", "/api/audit/siem.jsonl"},
+    {"get", "/api/audit/evidence/:doc_id"},
     {"get", "/api/meetings/preflight"},
     {"post", "/api/meetings/preflight"},
     {"get", "/api/meetings"},

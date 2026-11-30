@@ -305,6 +305,11 @@ defmodule FrontierDoc.Web.Router do
     FrontierDoc.Web.Handlers.LegalAudit.siem_jsonl(conn)
   end
 
+  # Арбитражный пакет доказательств по документу (v65.1.0, read-only ZIP).
+  get "/api/audit/evidence/:doc_id" do
+    FrontierDoc.Web.Handlers.LegalAudit.evidence(conn)
+  end
+
   # ─── Совещания (M1–M4) и отпуска (V1–V3): проверки идут через ядро Gleam ───
 
   # M6 (Слой II): чистое решение «нулевое совещание» без персональных данных.

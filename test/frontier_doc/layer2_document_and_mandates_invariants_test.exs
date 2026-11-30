@@ -61,6 +61,7 @@ defmodule FrontierDoc.Layer2DocumentAndMandatesInvariantsTest do
       }
 
       service_head = %{id: "service-head-1", kind: :human, unit: "Служба"}
+
       {:ok, service_mandate} =
         L2.delegate_access(root_mandate, service_head, [:read, :delegate], :isolate_current)
 

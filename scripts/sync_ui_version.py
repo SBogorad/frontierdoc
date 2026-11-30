@@ -25,6 +25,8 @@ TARGETS = (
     "priv/ui/error_probe.js",
     "priv/ui/kya_indicator.js",
     "priv/ui/layer2_v65_workspace_panel.js",
+    "priv/ui/doc_card_v65_1.js",
+    "priv/ui/doc_card_v65_1.css",
 )
 
 # В этих файлах есть СВОИ версии (например, схема карты v0.2.0), поэтому общая

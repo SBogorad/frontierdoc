@@ -297,6 +297,43 @@ defmodule FrontierDoc.Layer2DocumentAndMandates do
     end
   end
 
+  @doc """
+  Три списка связей карточки: `predecessors`, `related`, `successors`.
+
+  Если включён режим Б (`ISOLATE_CURRENT`) и связь ведёт в закрытую цепочку,
+  соответствующая запись помечается `access: :chain_isolated` — без утечки содержимого.
+  """
+  @spec document_links(map(), [map()]) ::
+          %{predecessors: [map()], related: [map()], successors: [map()]}
+  def document_links(doc, links) when is_map(doc) and is_list(links) do
+    mode = Map.get(doc, :mandate_mode) || Map.get(doc, "mandate_mode") || :inherit_chain
+    isolated? = mode in [:isolate_current, "ISOLATE_CURRENT", "isolate_current"]
+
+    links
+    |> Enum.map(fn link ->
+      kind = Map.get(link, :kind) || Map.get(link, "kind") || :related
+      target = Map.get(link, :doc_id) || Map.get(link, "doc_id")
+      restriction = Map.get(link, :restriction) || Map.get(link, "restriction")
+
+      if isolated? and restriction == :chain_isolated do
+        Map.put(link, :access, :chain_isolated)
+      else
+        Map.put(link, :access, :allow)
+      end
+      |> Map.put(:relation, kind)
+      |> Map.put(:target, target)
+    end)
+    |> then(fn normalized ->
+      %{
+        predecessors: Enum.filter(normalized, &(&1.relation in [:predecessor, "predecessor"])),
+        related: Enum.filter(normalized, &(&1.relation in [:related, "related"])),
+        successors: Enum.filter(normalized, &(&1.relation in [:successor, "successor"]))
+      }
+    end)
+  end
+
+  def document_links(_, _), do: %{predecessors: [], related: [], successors: []}
+
   defp compute_block_diffs(orig, imp) do
     max_len = max(length(orig), length(imp))
 

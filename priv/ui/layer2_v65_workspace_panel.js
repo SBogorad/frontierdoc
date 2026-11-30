@@ -1,4 +1,4 @@
-/* FrontierDoc v65.0.0 — UX-слой Слоя II по Архитектурному запросу №409 и Директиве №410.
+/* FrontierDoc v65.1.0 — UX-слой Слоя II по Архитектурному запросу №409 и Директиве №410.
  *
  * Включает:
  * 1. Таксономию 4 базовых групп документов (без финансового класса) и реквизиты Слоя II
@@ -389,7 +389,7 @@
 
   if (typeof window !== "undefined") {
     window.FrontierLayer2V65 = {
-      version: "65.0.0",
+      version: "65.1.0",
       taxonomy: TAXONOMY,
       validateDocument: validateDocument,
       setRegistrable: setRegistrable,
