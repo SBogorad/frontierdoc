@@ -1,4 +1,4 @@
-/* FrontierDoc v65.1.0 — UX-слой Слоя II по Архитектурному запросу №409 и Директиве №410.
+/* FrontierDoc v65.2.1 — UX-слой Слоя II по Архитектурному запросу №409 и Директиве №410.
  *
  * Включает:
  * 1. Таксономию 4 базовых групп документов (без финансового класса) и реквизиты Слоя II
@@ -22,43 +22,62 @@
     INFORMATIONAL: {
       label: "Информационно-справочные",
       kinds: [
-        { id: "order", label: "Поручение" },
-        { id: "letter", label: "Письмо" },
-        { id: "memo_report", label: "Записка / справка / отчёт" }
+        { id: "letter", label: "Письмо", entity_class: "informal" },
+        { id: "memo_report", label: "Записка / справка / отчёт", entity_class: "informal" },
+        { id: "greeting", label: "Поздравление", entity_class: "informal" },
+        { id: "notice", label: "Уведомление", entity_class: "informal" }
       ]
     },
     ORGANIZATIONAL: {
       label: "Организационно-распорядительные",
       kinds: [
-        { id: "decree", label: "Приказ" },
-        { id: "directive", label: "Распоряжение" },
-        { id: "act", label: "Акт" },
-        { id: "protocol", label: "Протокол" },
-        { id: "charter", label: "Устав" },
-        { id: "regulation", label: "Положение" },
-        { id: "instruction", label: "Инструкция" },
-        { id: "recommendation", label: "Рекомендация" },
-        { id: "decision", label: "Решение" },
-        { id: "resolution", label: "Постановление" }
+        { id: "order", label: "Поручение", entity_class: "record" },
+        { id: "decree", label: "Приказ", entity_class: "record" },
+        { id: "directive", label: "Распоряжение", entity_class: "record" },
+        { id: "act", label: "Акт", entity_class: "record" },
+        { id: "protocol", label: "Протокол", entity_class: "record" },
+        { id: "charter", label: "Устав", entity_class: "rule" },
+        { id: "regulation", label: "Положение", entity_class: "rule" },
+        { id: "instruction", label: "Инструкция", entity_class: "rule" },
+        { id: "recommendation", label: "Рекомендация", entity_class: "informal" },
+        { id: "decision", label: "Решение", entity_class: "record" },
+        { id: "resolution", label: "Постановление", entity_class: "record" }
       ]
     },
     PERSONNEL: {
       label: "По личному составу",
       kinds: [
-        { id: "application", label: "Заявление" },
-        { id: "hr_order", label: "Кадровый приказ" }
+        { id: "application", label: "Заявление", entity_class: "informal" },
+        { id: "hr_order", label: "Кадровый приказ", entity_class: "record" }
       ]
     },
     TECHNICAL: {
       label: "Производственно-технические",
       kinds: [
-        { id: "tech_spec", label: "Техническое задание" },
-        { id: "tech_act", label: "Технический акт" },
-        { id: "tech_process", label: "Технический процесс" },
-        { id: "tech_norm", label: "Технический норматив" }
+        { id: "tech_spec", label: "Техническое задание", entity_class: "record" },
+        { id: "tech_act", label: "Технический акт", entity_class: "record" },
+        { id: "tech_process", label: "Технический процесс", entity_class: "record" },
+        { id: "tech_norm", label: "Технический норматив", entity_class: "rule" }
       ]
     }
   };
+
+  /* Онтологические классы (ГОСТ Р 7.0.97-2025 / ISO 9001), синхронно с
+     config/layer2_document_schema_v65.json (entity_classes / kind_to_entity_class). */
+  var ENTITY_CLASS_LABELS = {
+    rule: "Правило на будущее",
+    record: "Запись / факт из прошлого",
+    informal: "Нестрогая переписка"
+  };
+
+  function entityClassFor(group, kind) {
+    var grp = TAXONOMY[group];
+    if (!grp) return null;
+    for (var i = 0; i < grp.kinds.length; i++) {
+      if (grp.kinds[i].id === kind) return grp.kinds[i].entity_class || null;
+    }
+    return null;
+  }
 
   var MUTABLE_STATUSES = ["draft", "rework"];
   var ALL_PERMS = ["read", "comment", "approve", "execute", "sign", "delegate"];
@@ -228,7 +247,7 @@
       },
       {
         uuid: "doc-sluzhba-002",
-        group: "INFORMATIONAL",
+        group: "ORGANIZATIONAL",
         kind: "order",
         title: "Поручение Службы на подготовку сводки Отделом",
         lifecycle_status: "draft",
@@ -312,9 +331,11 @@
       });
       top.appendChild(flagBtn);
       li.appendChild(top);
+      var entityClass = entityClassFor(doc.group, doc.kind);
       li.appendChild(el("div", "fd-l2-meta",
         TAXONOMY[doc.group].label + " · " + (doc.mutable ? "изменяемый" : "неизменяемый") +
-        " · " + (doc.registrable ? "регистрируемый" : "нерегистрируемый")));
+        " · " + (doc.registrable ? "регистрируемый" : "нерегистрируемый") +
+        " · класс: " + (ENTITY_CLASS_LABELS[entityClass] || entityClass)));
       ul.appendChild(li);
     });
     root.appendChild(ul);
@@ -389,8 +410,10 @@
 
   if (typeof window !== "undefined") {
     window.FrontierLayer2V65 = {
-      version: "65.1.0",
+      version: "65.2.1",
       taxonomy: TAXONOMY,
+      entityClassFor: entityClassFor,
+      entityClassLabels: ENTITY_CLASS_LABELS,
       validateDocument: validateDocument,
       setRegistrable: setRegistrable,
       routeWorkspaceStream: routeWorkspaceStream,

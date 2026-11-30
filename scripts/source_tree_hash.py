@@ -35,7 +35,7 @@ INCLUDED_TOP = frozenset(
         "wasm",
         "deploy", ".github", "docs", "AGENTS.md", "SPEC.md", "DEMO_TESTING_GUIDE.md", "AGENTS.md",
         "BUILD_RULES.md", "DESIGN.md", "OPS_RUNBOOK.md",
-        "LICENSE", "README.md", "CONTRIBUTING.md", "SECURITY.md",
+        "LICENSE", "README.md", "CONTRIBUTING.md", "SECURITY.md", "CODEOWNERS",
         "VERSION",
         "f3.md", "mix.exs", "mix.lock", "manifest.toml", "mise.toml",
         "gleam.toml", "Dockerfile", "docker-compose.yml", "Makefile",
