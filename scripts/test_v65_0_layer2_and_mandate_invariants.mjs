@@ -44,7 +44,7 @@ test("V65-01", "Таксономия Слоя II содержит ровно 4 �
 });
 
 test("V65-02", "Автоматический расчёт mutable и блокировка registrable после этапа подготовки", () => {
-  const draft = L2.validateDocument({ group: "INFORMATIONAL", kind: "order", lifecycle_status: "draft", agent_processing_allowed: true });
+  const draft = L2.validateDocument({ group: "INFORMATIONAL", kind: "letter", lifecycle_status: "draft", agent_processing_allowed: true });
   assert.strictEqual(draft.ok, true);
   assert.strictEqual(draft.document.mutable, true);
   assert.strictEqual(L2.setRegistrable(draft.document, true).ok, true);
@@ -55,6 +55,17 @@ test("V65-02", "Автоматический расчёт mutable и блоки�
   const lockRes = L2.setRegistrable(signed.document, false);
   assert.strictEqual(lockRes.ok, false);
   assert.strictEqual(lockRes.code, "REGISTRABLE_LOCKED_AFTER_DRAFT");
+
+  // v65.2.0 (ГОСТ Р 7.0.97 — 2025 / ISO 9001): «Поручение» — организационно-распорядительный
+  // :record, а не INFORMATIONAL; greeting/notice — :informal.
+  assert.strictEqual(
+    L2.validateDocument({ group: "INFORMATIONAL", kind: "order", agent_processing_allowed: true }).code,
+    "INVALID_DOCUMENT_KIND",
+    "order больше не относится к INFORMATIONAL"
+  );
+  assert.strictEqual(L2.validateDocument({ group: "ORGANIZATIONAL", kind: "order", agent_processing_allowed: true }).ok, true);
+  assert.strictEqual(L2.validateDocument({ group: "INFORMATIONAL", kind: "greeting", agent_processing_allowed: true }).ok, true);
+  assert.strictEqual(L2.validateDocument({ group: "INFORMATIONAL", kind: "notice", agent_processing_allowed: true }).ok, true);
 });
 
 test("V65-03", "Строгое разделение потоков «Инициатива / Исполнение» (№409 п. 3.1)", () => {
@@ -164,6 +175,34 @@ test("V65-12", "Безопасность ASI06 (0 innerHTML, 0 alert), minimalis
   assert.ok(appHtml.includes("/app/static/layer2_v65_workspace_panel.js"), "Скрипт не подключён в app.html");
   assert.ok(swJs.includes('"/app/static/layer2_v65_workspace_panel.js"'), "Скрипт отсутствует в PRECACHE sw.js");
   assert.ok(!/турникет|нитка графика/i.test(jsCode + exCode), "Нарушение Clean-Room");
+});
+
+test("V65-13", "Д5 (регрессия): онтология ГОСТ Р 7.0.97 дошла до UI — entity_class у всех видов, «Поручение» в ORGANIZATIONAL/record", () => {
+  const taxonomy = L2.taxonomy;
+  assert.ok(taxonomy, "taxonomy не экспортирована");
+  const kinds = [];
+  for (const group of Object.keys(taxonomy)) {
+    for (const k of taxonomy[group].kinds) {
+      kinds.push(k);
+      assert.ok(["rule", "record", "informal"].includes(k.entity_class), `Вид ${k.id} без валидного entity_class`);
+    }
+  }
+  assert.ok(kinds.length >= 21, `Ожидалось >= 21 вида, получено ${kinds.length}`);
+
+  const orderKind = taxonomy.ORGANIZATIONAL.kinds.find((k) => k.id === "order");
+  assert.ok(orderKind, "Поручение (order) отсутствует в ORGANIZATIONAL");
+  assert.strictEqual(orderKind.entity_class, "record");
+  assert.ok(!taxonomy.INFORMATIONAL.kinds.some((k) => k.id === "order"), "Поручение не должно быть в INFORMATIONAL");
+  assert.ok(taxonomy.INFORMATIONAL.kinds.some((k) => k.id === "greeting"), "Нет Поздравления (greeting) в INFORMATIONAL");
+  assert.ok(taxonomy.INFORMATIONAL.kinds.some((k) => k.id === "notice"), "Нет Уведомления (notice) в INFORMATIONAL");
+
+  // Паритет UI-классов с канонической схемой config/layer2_document_schema_v65.json
+  const canonical = schema.kind_to_entity_class;
+  for (const k of kinds) {
+    if (Object.prototype.hasOwnProperty.call(canonical, k.id)) {
+      assert.strictEqual(k.entity_class, canonical[k.id], `Рассинхронизация класса вида ${k.id}`);
+    }
+  }
 });
 
 console.log(`V65_0_LAYER2_AND_MANDATES_TEST_OK ${passed}/${passed}`);
