@@ -54,6 +54,28 @@ def find_substring_occurrences(text: str, codes: set[str]) -> int:
     return sum(len(re.findall(re.escape(code), text)) for code in codes)
 
 
+BEGIN_MARK = "/* BEGIN GENERATED FD_CODES */"
+END_MARK = "/* END GENERATED FD_CODES */"
+
+
+def load_generator():
+    import importlib.util
+    path = Path(__file__).resolve().parent / "gen_code_literals_v66.py"
+    spec = importlib.util.spec_from_file_location("fd_gen_codes", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def split_generated_block(text: str) -> tuple[str, str, bool]:
+    """Возвращает (до блока, содержимое блока, найден ли блок)."""
+    if BEGIN_MARK not in text or END_MARK not in text:
+        return text, "", False
+    start = text.index(BEGIN_MARK) + len(BEGIN_MARK)
+    end = text.index(END_MARK)
+    return text[: start] + text[end:], text[start:end], True
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Линтер литералов кодов Слоя I в UI")
     ap.add_argument("--strict", action="store_true", help="Fail-Closed при найденных литералах")
@@ -71,11 +93,25 @@ def main() -> int:
         return 2
 
     text = Path(args.html).read_text(encoding="utf-8")
-    found = find_literals(text, codes)
+    outside, block, has_block = split_generated_block(text)
+    found = find_literals(outside, codes)
+
+    # Правило (а): блок между маркерами обязан побайтно совпадать с выводом генератора
+    block_error = None
+    if not has_block:
+        block_error = "маркеры BEGIN/END GENERATED FD_CODES не найдены"
+    else:
+        expected = load_generator().render_block(codes) if hasattr(load_generator(), "render_block") else None
+        expected = load_generator().render_block()
+        if block.strip("\n") != expected.strip("\n"):
+            block_error = "блок FD_CODES не совпадает с выводом генератора (ручная правка?)"
+    if block_error:
+        print(f"UI_LITERAL_LINT_FAIL: {block_error}")
+        return 1
 
     if args.control_mutation:
         sentinel = sorted(codes)[0]
-        mutated = text + f'\n<script>var __m = "{sentinel}";</script>\n'
+        mutated = outside + f'\n<script>var __m = "{sentinel}";</script>\n'
         caught = sentinel in find_literals(mutated, codes)
         print(f"CONTROL_MUTATION: литерал {sentinel} {'пойман' if caught else 'НЕ пойман'}")
         if not caught:
@@ -83,7 +119,7 @@ def main() -> int:
             return 1
 
     total = sum(found.values())
-    substrings = find_substring_occurrences(text, codes)
+    substrings = find_substring_occurrences(outside, codes)
     print(
         f"UI_LITERAL_LINT: кодов Слоя I — {len(codes)}, "
         f"уникальных кавычечных литералов — {len(found)}, вхождений — {total}, "
@@ -93,7 +129,7 @@ def main() -> int:
         print(f"  {code}: {count}")
 
     if args.strict and total:
-        print("UI_LITERAL_LINT_FAIL: рукописные литералы кодов должны быть заменены вызовами Gleam")
+        print("UI_LITERAL_LINT_FAIL: вне блока FD_CODES запрещены кавычечные литералы кодов")
         return 1
     if total:
         print("UI_LITERAL_LINT_WARN: литералы найдены (report-only); в --strict это отказ")

@@ -88,7 +88,7 @@ def check_ui_literals() -> str:
     контрольную мутацию, чтобы линтер не был «зелёным по пустоте».
     """
     out = subprocess.run(
-        [sys.executable, str(SCRIPTS / "lint_ui_code_literals.py"), "--control-mutation"],
+        [sys.executable, str(SCRIPTS / "lint_ui_code_literals.py"), "--strict", "--control-mutation"],
         capture_output=True,
         text=True,
         cwd=str(ROOT),

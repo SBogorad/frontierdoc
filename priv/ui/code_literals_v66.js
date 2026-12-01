@@ -1,10 +1,9 @@
 /* FrontierDoc v66.0.0 — сгенерированный read-only словарь кодов Слоя I.
  * Источник: src/frontier_rules/frontiers/*.gleam (ADR-001, только чтение).
- * НЕ редактировать вручную: генерируется scripts/gen_code_literals_v66.py.
- * Назначение: убрать рукописные литералы кодов из index.html. */
+ * НЕ редактировать вручную: генерируется scripts/gen_code_literals_v66.py. */
 (function (root) {
   "use strict";
-  var FD_CODES = {
+var FD_CODES = {
     ADMIN_CORE_FRONTIER_NONBYPASS: "ADMIN-CORE-FRONTIER-NONBYPASS",
     ADMIN_FEATURE_TOGGLE_DUAL_AUTH: "ADMIN-FEATURE-TOGGLE-DUAL-AUTH",
     ADMIN_SUBSTITUTION_MCHD_CONTINUITY: "ADMIN-SUBSTITUTION-MCHD-CONTINUITY",
@@ -118,7 +117,7 @@
     WORKLOAD_CAPACITY_FEASIBILITY: "WORKLOAD-CAPACITY-FEASIBILITY",
     WORKLOAD_CONTEXT_SWITCH_THRASHING: "WORKLOAD-CONTEXT-SWITCH-THRASHING",
     WORKLOAD_RUBBER_STAMP_ANOMALY: "WORKLOAD-RUBBER-STAMP-ANOMALY",
-  };
+};
 
   if (typeof module !== "undefined" && module.exports) module.exports = FD_CODES;
   if (root) root.FD_CODES = FD_CODES;
