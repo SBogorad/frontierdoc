@@ -122,6 +122,35 @@
       }
     });
 
+    /* Потолок ИИ-агента (NIST-RBAC-LIMIT) считается полным путём verify(),
+     * а не отдельным модулем: переносим только этот код, чтобы не менять
+     * результаты графа и не дублировать нарушения. */
+    if (typeof e.verify === "function") {
+      try {
+        var full = e.verify({
+          doc_id: payload.doc_id,
+          title: payload.title,
+          body_text: payload.body_text,
+          amount_sesterces: payload.amount_sesterces,
+          role_id: payload.role_id,
+          actor_kind: payload.actor_kind,
+          classification: payload.classification
+        });
+        var codes = (full && full.reason_codes) || [];
+        var hasRbLimit = codes.indexOf("NIST-RBAC-LIMIT") !== -1;
+        var already = violations.some(function (v) { return v.regulation_code === "NIST-RBAC-LIMIT"; });
+        if (hasRbLimit && !already) {
+          violations.push({
+            regulation_code: "NIST-RBAC-LIMIT",
+            clause: "Sec. 4.2",
+            description: "Сумма превышает допустимый потолок для ИИ-агента"
+          });
+        }
+      } catch (err) {
+        /* fail-safe: потолок не должен ронять офлайн-движок */
+      }
+    }
+
     return {
       violations: violations,
       per_module: perModule,

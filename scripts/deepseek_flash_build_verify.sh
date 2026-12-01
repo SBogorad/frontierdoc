@@ -175,6 +175,7 @@ python3 scripts/verify_document_graph_invariants_v65_0.py
 node scripts/test_v65_0_layer2_and_mandate_invariants.mjs
 node scripts/test_v65_1_doc_card_pack.mjs
 node scripts/test_v66_assistant_gate_panel.mjs
+node scripts/test_v66_ai_cap_parity.mjs
 echo "[STEP 6.2.2f/6] V66_WAVE2_HOST_GATE (fixtures, arch-gates, CODEOWNERS, Gleam dual-target)"
 python3 scripts/verify_v66_wave2.py
 python3 scripts/run_digital_employee_exam.py
