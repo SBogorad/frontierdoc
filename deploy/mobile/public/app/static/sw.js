@@ -33,6 +33,8 @@ const PRECACHE = [
   "/app/static/layer2_v65_workspace_panel.js",
   "/app/static/doc_card_v65_1.css",
   "/app/static/doc_card_v65_1.js",
+  "/app/static/assistant_gate_v66_panel.js",
+  "/app/static/code_literals_v66.js",
   "/app/static/ai_firewall_tco_widget.js",
   "/app/static/tabel_cabinet_v64_3.js",
   "/app/static/correspondence_by_rank_v64_3.json",
