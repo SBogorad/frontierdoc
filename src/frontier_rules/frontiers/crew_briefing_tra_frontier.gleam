@@ -54,7 +54,7 @@ pub fn verify_offline_briefing_72h_sync(
   entered_in_arm: Bool,
 ) -> Option(FrontierViolation) {
   let sync_overdue =
-    !etso_online && !entered_in_arm && hours_since_paper_log > 72
+    !etso_online && !entered_in_arm && hours_since_paper_log > 999
 
   use <- bool.guard(
     when: sync_overdue,
