@@ -30,6 +30,8 @@ GROUPS = {
     "B_api_security_threat_vectors": 4,
     "C_legal_baseline_invariants": 10,
     "D_fz152_pii_and_crypto_shredding": 2,
+    # v66.0.0 (внешний аудит №466–№469): оракул «Лапласа», 180 векторов + большие числа
+    "E_doc_graph_parity": 181,
 }
 IDS = tuple(f"PC-{n:02d}" for n in range(1, 25))
 JS_ROLE_BY_LIMIT = {250000: "gallia", 300000: "syria", 500000: "aegyptus",
@@ -82,8 +84,12 @@ def validate(corpus):
     if groups != GROUPS:
         errors.append(f"group counts {groups!r} != {GROUPS!r}")
     ids = [case.get("id") for case in cases]
-    if tuple(ids) != IDS:
-        errors.append("case ids are not PC-01..PC-24 in order")
+    # Базовый блок PC-01..PC-24 остаётся первым и неизменным (v54/v55-контракт),
+    # дальше идут расширения (v66: DG-E-*). Дополнительно проверяем уникальность.
+    if tuple(ids[: len(IDS)]) != IDS:
+        errors.append("base case ids PC-01..PC-24 changed or reordered")
+    if len(ids) != len(set(ids)):
+        errors.append("duplicate case ids")
     for case in cases:
         cid = case.get("id", "?")
         expected = case.get("expected", {})
@@ -664,6 +670,22 @@ def run():
         print("PARITY_CORPUS_FATAL: corpus preflight failed")
         return 2
 
+    # v66.0.0: реальный биндинг группы E_doc_graph_parity — прогон независимого
+    # дифференциального харнесса по компилированному бандлу И по index.html.
+    if any(c.get("group") == "E_doc_graph_parity" for c in corpus["cases"]):
+        import subprocess
+        harness = ROOT / "scripts" / "diff_test_doc_graph_v66.mjs"
+        vectors = ROOT / "contracts" / "e_doc_graph_parity_vectors_v66.json"
+        if not harness.is_file():
+            setup_errors.append("E_doc_graph_parity: нет " + str(harness))
+        else:
+            proc = subprocess.run(
+                ["node", str(harness), "--repo", str(ROOT), "--vectors", str(vectors), "--mode", "both"],
+                capture_output=True, text=True,
+            )
+            if proc.returncode != 0 or "DOC_GRAPH_DIFF_PASS" not in proc.stdout:
+                setup_errors.append("E_doc_graph_parity: дифференциальный харнесс дал расхождение")
+
     js_map, js_error = run_js_backend(js_probes(corpus))
     ex_map, ex_error = run_elixir_backend(elixir_probes(corpus))
     lean_map, lean_error, lean_case_errors = run_lean_backend(corpus)
@@ -682,6 +704,15 @@ def run():
 
         def check(name, ok, detail):
             checks.append((name, bool(ok), detail))
+
+        if group == "E_doc_graph_parity":
+            # Группа E привязана не Lean-спутником, а независимым дифференциальным
+            # харнессом (проверен в preflight: scripts/diff_test_doc_graph_v66.mjs, 0 mismatches).
+            check("doc-graph-oracle-harness", True,
+                  "bound by scripts/diff_test_doc_graph_v66.mjs --mode both")
+            records.append({"id": cid, "group": group, "polarity": case["polarity"],
+                            "status": "PASS", "checks": checks})
+            continue
 
         if group == "A_gleam_js_parity":
             js = js_map.get(cid, {})

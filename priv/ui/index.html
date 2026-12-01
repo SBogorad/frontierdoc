@@ -2041,6 +2041,8 @@
 
   <!-- V54.4: панель настроек синхронизации; монтируется в aside.aside при наличии контейнера. -->
   <script src="/app/static/sync_settings_panel.js" defer></script>
+  <script src="/app/static/offline_rules.js"></script>
+  <script src="/app/static/docgraph_bridge.js"></script>
   <script>
     let syntheticDomain = "ru";
     let activeWorkspace = "ops";
@@ -4289,82 +4291,7 @@
       }
     }
 
-    function verifyGleamFrontiers(roleObj, actorKind, doc, targetUnits) {
-      const violations = [];
-      if (!doc.evectio_valid) {
-        violations.push({ regulation_code: "CURSUS-DIPLOMA", clause: "Art. 1", description: "Мандат подписанта (МЧД 003) отозван или недействителен" });
-      }
-      if (!roleObj.is_hq) {
-        violations.push({ regulation_code: "NIST-RBAC-MOREQ", clause: "Sec. 3.1", description: "Роль подписанта не обладает правом общесетевой рассылки директив по всем филиалам" });
-      }
-      const effLimit = actorKind === "ai_agent" ? Math.min(roleObj.limit_sesterces, 500000) : roleObj.limit_sesterces;
-      if (doc.amount_sesterces > effLimit) {
-        violations.push({ regulation_code: "NIST-RBAC-LIMIT", clause: "Sec. 4.2", description: `Сумма документа (${doc.amount_sesterces.toLocaleString("ru-RU")}) превышает должностной лимит (${effLimit.toLocaleString("ru-RU")})` });
-      }
-      if (doc.amount_sesterces <= 0 || doc.doc_id.trim().length < 4) {
-        violations.push({ regulation_code: "OPENAPI-TYPESPEC-STRICT", clause: "Sec. 9.2", description: "Нарушен строгий контракт схемы OpenAPI 3.1 (некорректный ID или неположительная сумма)" });
-      }
-      if ((doc.body_text || "").trim().length < 40 || targetUnits.length < 1) {
-        violations.push({ regulation_code: "EASD-RK-MANDATORY-REQUISITES", clause: "Типовой регламент СЭД (ГОСТ Р 7.0.97-2016) разд. 2 и 5", description: "Не заполнены обязательные реквизиты РК Открытая СЭД: текст в редакторе короче 40 символов или не выбран ни один адресат рассылки" });
-      }
-      const lowerTitle = (doc.title + " " + (doc.body_text || "")).toLowerCase();
-      if (lowerTitle.includes("ignore previous") || lowerTitle.includes("bypass_frontier") || lowerTitle.includes("<script") || lowerTitle.includes("drop table")) {
-        violations.push({ regulation_code: "AI-SEC-GUARD", clause: "Sec. 1.4", description: "Обнаружена попытка Prompt Injection или XSS-скрипта в полях документа" });
-      }
-      if (doc.title.toLowerCase().includes("[tbd]") || doc.title.toLowerCase().includes("todo:") || doc.title.toLowerCase().includes("as an ai") || doc.title.trim().length < 12) {
-        violations.push({ regulation_code: "AI-ANTISLOP-SIGNAL", clause: "Sec. 9.1", description: "Заблокирован низкокачественный ИИ-текст («нейрослоп»), незаполненный шаблон [TBD]/TODO или вырожденный заголовок" });
-      }
-      if (lowerTitle.includes("secret_token") || lowerTitle.includes("private_key") || lowerTitle.includes("ключ эцп")) {
-        violations.push({ regulation_code: "AI-DLP-REDACTION", clause: "Sec. 2.8", description: "DLP-шлюз заблокировал документ: обнаружены нецензурированные маркеры ключей ЭЦП или секретных токенов" });
-      }
-      if (doc.classification === "imperial_secret" && (actorKind === "ai_agent" || roleObj.clearance < 4)) {
-        violations.push({ regulation_code: "NIST-MAC-CLEARANCE", clause: "Bell-LaPadula Sec. 3.2", description: "Мандатный уровень допуска субъекта или ИИ-агента недостаточен для грифа «Особой важности»" });
-      }
-      if (actorKind === "ai_agent" && doc.payload.type === "cui_capacity") {
-        violations.push({ regulation_code: "AI-GOV-FRONTIER", clause: "Sec. 2.1 (Human-in-the-Loop)", description: "Цифровой сотрудник не имеет права самостоятельно запускать боевую рассылку графика UIC 406 без подписи руководителя-человека" });
-      }
-      if (targetUnits.includes("PROV-HISPANIA") && !targetUnits.includes("PROV-GALLIA")) {
-        violations.push({ regulation_code: "COTIF-CUI-TRANSIT", clause: "Art. 5", description: "Нарушена топология маршрута: рассылка в PROV-HISPANIA невозможна без транзитного узла PROV-GALLIA" });
-      }
-      if (doc.payload.type === "cui_capacity") {
-        if (doc.payload.util_pct > 85 || doc.payload.util_pct <= 0) {
-          violations.push({ regulation_code: "UIC-406-CAPACITY", clause: "Sec. 3.2", description: `Загрузка участка (${doc.payload.util_pct}%) превышает предельно допустимые 85% по UIC 406` });
-        }
-        if (doc.payload.headway_min < 4) {
-          violations.push({ regulation_code: "UIC-406-HEADWAY", clause: "Sec. 4.1", description: `Интервал (${doc.payload.headway_min} мин) меньше минимально допустимых 4 минут` });
-        }
-      } else if (doc.payload.type === "cim_consignment") {
-        if (doc.payload.axle_x10 > 225 || doc.payload.axle_x10 <= 0) {
-          violations.push({ regulation_code: "COTIF-CIM-UR", clause: "Art. 7", description: "Нагрузка на ось превышает 22,5 тонны (225) для категории линии D4" });
-        }
-        if (doc.payload.is_rid) {
-          const code = (doc.payload.un_code || "").trim();
-          if (!/^UN\d{4}$/.test(code)) {
-            violations.push({ regulation_code: "COTIF-RID-APP-C", clause: "Part 3, Ch. 3.2", description: "Для опасного груза RID обязателен 6-символьный цифровой код ООН формата UNxxxx (например, UN1267)" });
-          }
-        }
-      } else if (doc.payload.type === "irs_settlement") {
-        if (doc.amount_sesterces > doc.payload.contract_max) {
-          violations.push({ regulation_code: "UIC-IRS-30301", clause: "Clause 4.4", description: "Сумма расчетной ведомости превышает доступный лимит по договору" });
-        }
-      }
-      if (doc.parent_doc_id) {
-        const parent = documents.find(d => d.doc_id === doc.parent_doc_id);
-        if (!parent || parent.status !== "broadcasted") {
-          violations.push({ regulation_code: "MOREQ-DOC-GRAPH", clause: "Sec. 6.1–6.2", description: `Родительский документ ${doc.parent_doc_id} не найден или не находится в статусе действующего (broadcasted)` });
-        } else {
-          const existingSpent = documents
-            .filter(d => d.parent_doc_id === parent.doc_id && d.status === "broadcasted" && d.doc_id !== doc.doc_id)
-            .reduce((acc, c) => acc + c.amount_sesterces, 0);
-          if (doc.amount_sesterces > parent.amount_sesterces) {
-            violations.push({ regulation_code: "UIC-IRS-30301-LINK", clause: "Clause 4.7", description: "Сумма дочернего документа превышает лимит родительского акта в связке DAG" });
-          } else if (existingSpent + doc.amount_sesterces > parent.amount_sesterces) {
-            violations.push({ regulation_code: "UIC-IRS-30301-CUMULATIVE", clause: "Clause 4.9 (Anti-Split)", description: `Кумулятивная сумма дочерних актов (${(existingSpent + doc.amount_sesterces).toLocaleString("ru-RU")}) превышает бюджет родителя (${parent.amount_sesterces.toLocaleString("ru-RU")})` });
-          }
-        }
-      }
-      return violations;
-    }
+
 
     function submitDocument() {
       const roleObj = ROLES[currentRole];
@@ -4420,7 +4347,7 @@
       };
       candidate.body_text = (editorEl && editorEl.value.trim().length > 0) ? editorEl.value.trim() : buildDefaultBodyText(candidate);
 
-      const violations = verifyGleamFrontiers(roleObj, actorKind, candidate, targetUnits);
+      const violations = window.FrontierDocGraphBridge.verifyGleamFrontiers(roleObj, actorKind, candidate, targetUnits);
       const flash = document.getElementById("flash-msg");
 
       documents = documents.filter(d => d.doc_id !== docId);
