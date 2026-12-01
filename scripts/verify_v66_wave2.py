@@ -117,6 +117,43 @@ def check_docgraph_bridge() -> str:
     return next((ln for ln in out.stdout.splitlines() if ln.startswith("PASS 1:")), "PASS")
 
 
+def check_doc_graph_bridge_v2() -> str:
+    """БЛОКИРУЮЩИЙ гейт: 180-сетка ЧЕРЕЗ МОСТ (харнесс v2 «Лапласа»).
+
+    Проверяет то, чего не хватало в v66.0.0: сам `docgraph_bridge.js` на
+    реальном пути UI, смоук «документ без родителя» и паритет потолка ИИ.
+    """
+    out = subprocess.run(
+        ["node", str(SCRIPTS / "diff_test_doc_graph_v66.mjs"), "--repo", str(ROOT),
+         "--vectors", str(ROOT / "contracts" / "e_doc_graph_parity_vectors_v66.json"),
+         "--mode", "both"],
+        capture_output=True, text=True, cwd=str(ROOT),
+    )
+    text = out.stdout + out.stderr
+    if out.returncode != 0 or "DOC_GRAPH_DIFF_V2_PASS" not in text:
+        raise SystemExit(f"WAVE2_FAIL: docgraph bridge v2: {text[-700:]}")
+    return "DOC_GRAPH_DIFF_V2_PASS (0/180 grid, 0/5 ai cap, no-parent smoke)"
+
+
+def check_ui_path_probe() -> str:
+    """Пробник Клода (отчётный): документ без родителя и потолок ИИ обязаны быть 0.
+
+    Блок «путь UI» пробника подаёт документ БЕЗ контекста родителя (4 аргумента),
+    поэтому он не может совпасть с эталоном по построению; авторитетная
+    180-сетка через мост проверяется в check_doc_graph_bridge_v2().
+    """
+    out = subprocess.run(
+        ["node", str(SCRIPTS / "ui_path_probe_v66.js"), str(ROOT), "--report-only"],
+        capture_output=True, text=True, cwd=str(ROOT),
+    )
+    text = out.stdout + out.stderr
+    if "документ без родителя 0" not in text:
+        raise SystemExit(f"WAVE2_FAIL: ui_path_probe: документ без родителя не проходит: {text[-500:]}")
+    if "потолок ИИ 0" not in text:
+        raise SystemExit(f"WAVE2_FAIL: ui_path_probe: потолок ИИ расходится: {text[-500:]}")
+    return "no-parent=0, ai_cap=0 (ui-path block is 4-arg, see v2 gate)"
+
+
 def check_doc_graph_parity_report() -> str:
     """Отчётный прогон независимого оракула паритета графа (харнесс «Лапласа»).
 
@@ -210,7 +247,8 @@ def main() -> int:
     check_release_surface()
     ui_literals = check_ui_literals()
     bridge = check_docgraph_bridge()
-    parity = check_doc_graph_parity_report()
+    parity = check_doc_graph_bridge_v2()
+    probe = check_ui_path_probe()
     check_architecture_gates()
 
     packs = {"status": "SKIPPED_NO_PACKS_DIR"}
@@ -231,6 +269,7 @@ def main() -> int:
                 "ui_literals": ui_literals,
                 "docgraph_bridge": bridge,
                 "doc_graph_parity": parity,
+                "ui_path_probe": probe,
                 "architecture_gates": "PASS",
                 "packs": packs,
             },
