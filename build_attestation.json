@@ -1,6 +1,6 @@
 {
   "version": "v66.0.2",
-  "tree_sha256": "83229d6fda6a3b0ed9fdfc60bb7d625d692e9a62d90350aba23d17a06d735ea8",
+  "tree_sha256": "5be86eb9bb238f873c9f20919a24daf9a439d8b817a502b1c914249d5ac53939",
   "artifact_sha256": "639888f4d9e53e09f6e9d82d65cd7299c013b5fea44fad349b1f6570cdb37308",
   "apk_sha256": "50e2cb8ffd5842382c4ce1cabb3ac10ae4716f6e09db989379066d71c6f97a85",
   "apk_bytes": 4143997,
@@ -14,10 +14,10 @@
   "elixir_tests": 321,
   "mutation_score": "93/93",
   "lustre_bundle_bytes": 229433,
-  "built_at_utc": "2026-12-01T10:01:25Z",
+  "built_at_utc": "2026-12-01T10:37:21Z",
   "hash_algorithm": "sha256",
   "signer_id": "zed",
   "signature_alg": "ed25519",
   "accepted_by_human_owner": null,
-  "signature_b64": "LLtXF38XI8cq94jWe3rAl0MOUsAToEHPNfHWI0i/d0/ih1tMFhdiprGHhoAHaS4GIuI0ds1tOdSQWibQ3fBuDA=="
+  "signature_b64": "Z/vQ99A0/mlfLLnAHg3vqzx4jfTMlvGrVcgOCZndkjkdvAR/yhg8z/QUHe9dyp7eIgtjT3aGFSxC/mAiiRomAQ=="
 }
