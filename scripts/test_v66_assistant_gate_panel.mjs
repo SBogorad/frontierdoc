@@ -34,6 +34,10 @@ assert.ok(!/https?:\/\//i.test(src), "STATIC_ONLY: запрещены внешн
 
 const app = fs.readFileSync(APP, "utf8");
 assert.ok(app.includes("/app/static/assistant_gate_v66_panel.js"), "панель не подключена в app.html");
+// Д6 (v66.0.2): панель обязана иметь смонтированный контейнер и мост, иначе
+// она «работает, но не видна» — именно этот дефект поймал Пробник (№477).
+assert.ok(/id="fd-v66-gate"/.test(app), "в app.html нет контейнера #fd-v66-gate (дефект Д6)");
+assert.ok(app.includes("/app/static/docgraph_bridge.js"), "в app.html не подключён docgraph_bridge.js (дефект Д6)");
 const sw = fs.readFileSync(SW, "utf8");
 assert.ok(sw.includes('"/app/static/assistant_gate_v66_panel.js"'), "панель отсутствует в PRECACHE sw.js");
 
@@ -43,9 +47,17 @@ for (const marker of ["Human Gate", "Решено ассистентом", "over
 
 const apkIdx = process.argv.indexOf("--apk-assets");
 if (apkIdx !== -1 && process.argv[apkIdx + 1]) {
-  const apkAsset = path.join(process.argv[apkIdx + 1], "app/static/assistant_gate_v66_panel.js");
+  const publicDir = process.argv[apkIdx + 1];
+  const apkAsset = path.join(publicDir, "app/static/assistant_gate_v66_panel.js");
   assert.ok(fs.existsSync(apkAsset), "панели нет в собранном APK");
   assert.ok(fs.readFileSync(apkAsset, "utf8").includes("FrontierAssistantGateV66"), "APK-копия повреждена");
+  assert.ok(fs.existsSync(path.join(publicDir, "app/static/docgraph_bridge.js")), "в APK нет docgraph_bridge.js (Д6)");
+  const apkIndex = path.join(publicDir, "index.html");
+  if (fs.existsSync(apkIndex)) {
+    const idx = fs.readFileSync(apkIndex, "utf8");
+    assert.ok(/id="fd-v66-gate"/.test(idx), "в APK нет контейнера #fd-v66-gate (Д6)");
+    assert.ok(idx.includes("docgraph_bridge.js"), "в APK index.html не подключён docgraph_bridge.js (Д6)");
+  }
 }
 
-console.log("V66_ASSISTANT_GATE_PANEL_OK (присутствие, гигиена, 4 уровня, подключение)"); 
+console.log("V66_ASSISTANT_GATE_PANEL_OK (присутствие, гигиена, 4 уровня, подключение, контейнер #fd-v66-gate и мост — Д6)"); 
