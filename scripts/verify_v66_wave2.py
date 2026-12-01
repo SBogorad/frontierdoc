@@ -98,6 +98,24 @@ def check_ui_literals() -> str:
     return summary
 
 
+def check_docgraph_bridge() -> str:
+    """Структурный смоук моста к скомпилированному Gleam-бандлу (Шаг 1а-1).
+
+    Это НЕ паритет: ожидаемые коды берутся из независимого oracle. Здесь
+    проверяется, что адаптер живой, видит все заявленные модули бандла и не
+    падает на кейсах корпуса.
+    """
+    out = subprocess.run(
+        ["node", str(SCRIPTS / "test_v66_docgraph_bridge.mjs")],
+        capture_output=True,
+        text=True,
+        cwd=str(ROOT),
+    )
+    if out.returncode != 0 or "V66_DOCGRAPH_BRIDGE_SMOKE_OK" not in out.stdout:
+        raise SystemExit(f"WAVE2_FAIL: docgraph bridge smoke: {out.stdout[-500:]}{out.stderr[-500:]}")
+    return next((ln for ln in out.stdout.splitlines() if ln.startswith("PASS 1:")), "PASS")
+
+
 def check_architecture_gates() -> None:
     out = subprocess.run(
         [sys.executable, str(SCRIPTS / "check_architecture_gates.py"), "--root", str(ROOT)],
@@ -172,6 +190,7 @@ def main() -> int:
     version = check_readme_version()
     check_release_surface()
     ui_literals = check_ui_literals()
+    bridge = check_docgraph_bridge()
     check_architecture_gates()
 
     packs = {"status": "SKIPPED_NO_PACKS_DIR"}
@@ -190,6 +209,7 @@ def main() -> int:
                 "fixtures": schemes,
                 "release_surface": "PASS",
                 "ui_literals": ui_literals,
+                "docgraph_bridge": bridge,
                 "architecture_gates": "PASS",
                 "packs": packs,
             },
