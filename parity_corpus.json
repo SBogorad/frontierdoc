@@ -13,14 +13,15 @@
     "lean_companion": "formal/LegalBaselineInvariants.lean (v55.0.0, 16 theorems, 0 sorry)"
   },
   "summary": {
-    "total_cases": 24,
-    "positive_cases": 5,
-    "negative_cases": 19,
+    "total_cases": 205,
+    "positive_cases": 39,
+    "negative_cases": 166,
     "groups": {
       "A_gleam_js_parity": 8,
       "B_api_security_threat_vectors": 4,
       "C_legal_baseline_invariants": 10,
-      "D_fz152_pii_and_crypto_shredding": 2
+      "D_fz152_pii_and_crypto_shredding": 2,
+      "E_doc_graph_parity": 181
     }
   },
   "cases": [
@@ -665,6 +666,5123 @@
         "vault_epoch_id_after": 2,
         "reason_codes": []
       }
+    },
+    {
+      "id": "DG-E-001",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-001",
+        "child_type": "cim_consignment",
+        "child_amount": 100,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-002",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-002",
+        "child_type": "cim_consignment",
+        "child_amount": 100,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-003",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-003",
+        "child_type": "cim_consignment",
+        "child_amount": 100,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-004",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-004",
+        "child_type": "cim_consignment",
+        "child_amount": 100,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-005",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-005",
+        "child_type": "cim_consignment",
+        "child_amount": 100,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-006",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-006",
+        "child_type": "cim_consignment",
+        "child_amount": 500,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-007",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-007",
+        "child_type": "cim_consignment",
+        "child_amount": 500,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-008",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-008",
+        "child_type": "cim_consignment",
+        "child_amount": 500,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-009",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-009",
+        "child_type": "cim_consignment",
+        "child_amount": 500,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-010",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-010",
+        "child_type": "cim_consignment",
+        "child_amount": 500,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-011",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-011",
+        "child_type": "cim_consignment",
+        "child_amount": 900,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-012",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-012",
+        "child_type": "cim_consignment",
+        "child_amount": 900,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-013",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-013",
+        "child_type": "cim_consignment",
+        "child_amount": 900,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-014",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-014",
+        "child_type": "cim_consignment",
+        "child_amount": 900,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-015",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-015",
+        "child_type": "cim_consignment",
+        "child_amount": 900,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-016",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-016",
+        "child_type": "cim_consignment",
+        "child_amount": 1000,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-017",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-017",
+        "child_type": "cim_consignment",
+        "child_amount": 1000,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-018",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-018",
+        "child_type": "cim_consignment",
+        "child_amount": 1000,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-019",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-019",
+        "child_type": "cim_consignment",
+        "child_amount": 1000,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-020",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-020",
+        "child_type": "cim_consignment",
+        "child_amount": 1000,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-021",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-021",
+        "child_type": "cim_consignment",
+        "child_amount": 1001,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-022",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-022",
+        "child_type": "cim_consignment",
+        "child_amount": 1001,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-023",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-023",
+        "child_type": "cim_consignment",
+        "child_amount": 1001,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-024",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-024",
+        "child_type": "cim_consignment",
+        "child_amount": 1001,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-025",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-025",
+        "child_type": "cim_consignment",
+        "child_amount": 1001,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-026",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-026",
+        "child_type": "cim_consignment",
+        "child_amount": 1500,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-027",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-027",
+        "child_type": "cim_consignment",
+        "child_amount": 1500,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-028",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-028",
+        "child_type": "cim_consignment",
+        "child_amount": 1500,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-029",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-029",
+        "child_type": "cim_consignment",
+        "child_amount": 1500,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-030",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-030",
+        "child_type": "cim_consignment",
+        "child_amount": 1500,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-031",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-031",
+        "child_type": "irs_settlement",
+        "child_amount": 100,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-032",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-032",
+        "child_type": "irs_settlement",
+        "child_amount": 100,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-033",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-033",
+        "child_type": "irs_settlement",
+        "child_amount": 100,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-034",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-034",
+        "child_type": "irs_settlement",
+        "child_amount": 100,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-035",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-035",
+        "child_type": "irs_settlement",
+        "child_amount": 100,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-036",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-036",
+        "child_type": "irs_settlement",
+        "child_amount": 500,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-037",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-037",
+        "child_type": "irs_settlement",
+        "child_amount": 500,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-038",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-038",
+        "child_type": "irs_settlement",
+        "child_amount": 500,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-039",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-039",
+        "child_type": "irs_settlement",
+        "child_amount": 500,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-040",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-040",
+        "child_type": "irs_settlement",
+        "child_amount": 500,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-041",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-041",
+        "child_type": "irs_settlement",
+        "child_amount": 900,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-042",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-042",
+        "child_type": "irs_settlement",
+        "child_amount": 900,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-043",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-043",
+        "child_type": "irs_settlement",
+        "child_amount": 900,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-044",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-044",
+        "child_type": "irs_settlement",
+        "child_amount": 900,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-045",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-045",
+        "child_type": "irs_settlement",
+        "child_amount": 900,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-046",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-046",
+        "child_type": "irs_settlement",
+        "child_amount": 1000,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-047",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-047",
+        "child_type": "irs_settlement",
+        "child_amount": 1000,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-048",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-048",
+        "child_type": "irs_settlement",
+        "child_amount": 1000,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-049",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-049",
+        "child_type": "irs_settlement",
+        "child_amount": 1000,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-050",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-050",
+        "child_type": "irs_settlement",
+        "child_amount": 1000,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-051",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-051",
+        "child_type": "irs_settlement",
+        "child_amount": 1001,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-052",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-052",
+        "child_type": "irs_settlement",
+        "child_amount": 1001,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-053",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-053",
+        "child_type": "irs_settlement",
+        "child_amount": 1001,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-054",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-054",
+        "child_type": "irs_settlement",
+        "child_amount": 1001,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-055",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-055",
+        "child_type": "irs_settlement",
+        "child_amount": 1001,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-056",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-056",
+        "child_type": "irs_settlement",
+        "child_amount": 1500,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-057",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-057",
+        "child_type": "irs_settlement",
+        "child_amount": 1500,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-058",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-058",
+        "child_type": "irs_settlement",
+        "child_amount": 1500,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-059",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-059",
+        "child_type": "irs_settlement",
+        "child_amount": 1500,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-060",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-060",
+        "child_type": "irs_settlement",
+        "child_amount": 1500,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-061",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-061",
+        "child_type": "irs_settlement",
+        "child_amount": 100,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-062",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-062",
+        "child_type": "irs_settlement",
+        "child_amount": 100,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-063",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-063",
+        "child_type": "irs_settlement",
+        "child_amount": 100,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-064",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-064",
+        "child_type": "irs_settlement",
+        "child_amount": 100,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-065",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-065",
+        "child_type": "irs_settlement",
+        "child_amount": 100,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-066",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-066",
+        "child_type": "irs_settlement",
+        "child_amount": 500,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-067",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-067",
+        "child_type": "irs_settlement",
+        "child_amount": 500,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-068",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-068",
+        "child_type": "irs_settlement",
+        "child_amount": 500,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-069",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-069",
+        "child_type": "irs_settlement",
+        "child_amount": 500,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-070",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-070",
+        "child_type": "irs_settlement",
+        "child_amount": 500,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-071",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-071",
+        "child_type": "irs_settlement",
+        "child_amount": 900,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-072",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-072",
+        "child_type": "irs_settlement",
+        "child_amount": 900,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-073",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-073",
+        "child_type": "irs_settlement",
+        "child_amount": 900,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-074",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-074",
+        "child_type": "irs_settlement",
+        "child_amount": 900,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-075",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-075",
+        "child_type": "irs_settlement",
+        "child_amount": 900,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-076",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: без нарушений",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-076",
+        "child_type": "irs_settlement",
+        "child_amount": 1000,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-077",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-077",
+        "child_type": "irs_settlement",
+        "child_amount": 1000,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-078",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-078",
+        "child_type": "irs_settlement",
+        "child_amount": 1000,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-079",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-079",
+        "child_type": "irs_settlement",
+        "child_amount": 1000,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-080",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-080",
+        "child_type": "irs_settlement",
+        "child_amount": 1000,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-081",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-081",
+        "child_type": "irs_settlement",
+        "child_amount": 1001,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-082",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-082",
+        "child_type": "irs_settlement",
+        "child_amount": 1001,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-083",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-083",
+        "child_type": "irs_settlement",
+        "child_amount": 1001,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-084",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-084",
+        "child_type": "irs_settlement",
+        "child_amount": 1001,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-085",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-085",
+        "child_type": "irs_settlement",
+        "child_amount": 1001,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-086",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-086",
+        "child_type": "irs_settlement",
+        "child_amount": 1500,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-087",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-087",
+        "child_type": "irs_settlement",
+        "child_amount": 1500,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-088",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-088",
+        "child_type": "irs_settlement",
+        "child_amount": 1500,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-089",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-089",
+        "child_type": "irs_settlement",
+        "child_amount": 1500,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-090",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-090",
+        "child_type": "irs_settlement",
+        "child_amount": 1500,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-091",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-091",
+        "child_type": "cui_capacity",
+        "child_amount": 100,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-092",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-092",
+        "child_type": "cui_capacity",
+        "child_amount": 100,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-093",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-093",
+        "child_type": "cui_capacity",
+        "child_amount": 100,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-094",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-094",
+        "child_type": "cui_capacity",
+        "child_amount": 100,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-095",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-095",
+        "child_type": "cui_capacity",
+        "child_amount": 100,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-096",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-096",
+        "child_type": "cui_capacity",
+        "child_amount": 500,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-097",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-097",
+        "child_type": "cui_capacity",
+        "child_amount": 500,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-098",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-098",
+        "child_type": "cui_capacity",
+        "child_amount": 500,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-099",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-099",
+        "child_type": "cui_capacity",
+        "child_amount": 500,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-100",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-100",
+        "child_type": "cui_capacity",
+        "child_amount": 500,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-101",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-101",
+        "child_type": "cui_capacity",
+        "child_amount": 900,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-102",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-102",
+        "child_type": "cui_capacity",
+        "child_amount": 900,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-103",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-103",
+        "child_type": "cui_capacity",
+        "child_amount": 900,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-104",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-104",
+        "child_type": "cui_capacity",
+        "child_amount": 900,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-105",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-105",
+        "child_type": "cui_capacity",
+        "child_amount": 900,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-106",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-106",
+        "child_type": "cui_capacity",
+        "child_amount": 1000,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-107",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-107",
+        "child_type": "cui_capacity",
+        "child_amount": 1000,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-108",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-108",
+        "child_type": "cui_capacity",
+        "child_amount": 1000,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-109",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-109",
+        "child_type": "cui_capacity",
+        "child_amount": 1000,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-110",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-110",
+        "child_type": "cui_capacity",
+        "child_amount": 1000,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-111",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-111",
+        "child_type": "cui_capacity",
+        "child_amount": 1001,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-112",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-112",
+        "child_type": "cui_capacity",
+        "child_amount": 1001,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-113",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-113",
+        "child_type": "cui_capacity",
+        "child_amount": 1001,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-114",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-114",
+        "child_type": "cui_capacity",
+        "child_amount": 1001,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-115",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-115",
+        "child_type": "cui_capacity",
+        "child_amount": 1001,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-116",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-116",
+        "child_type": "cui_capacity",
+        "child_amount": 1500,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-117",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-117",
+        "child_type": "cui_capacity",
+        "child_amount": 1500,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-118",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-118",
+        "child_type": "cui_capacity",
+        "child_amount": 1500,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-119",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-119",
+        "child_type": "cui_capacity",
+        "child_amount": 1500,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-120",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cim_consignment",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-120",
+        "child_type": "cui_capacity",
+        "child_amount": 1500,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-121",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-121",
+        "child_type": "cim_consignment",
+        "child_amount": 100,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-122",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-122",
+        "child_type": "cim_consignment",
+        "child_amount": 100,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-123",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-123",
+        "child_type": "cim_consignment",
+        "child_amount": 100,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-124",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-124",
+        "child_type": "cim_consignment",
+        "child_amount": 100,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-125",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-125",
+        "child_type": "cim_consignment",
+        "child_amount": 100,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-126",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-126",
+        "child_type": "cim_consignment",
+        "child_amount": 500,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-127",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-127",
+        "child_type": "cim_consignment",
+        "child_amount": 500,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-128",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-128",
+        "child_type": "cim_consignment",
+        "child_amount": 500,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-129",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-129",
+        "child_type": "cim_consignment",
+        "child_amount": 500,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-130",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-130",
+        "child_type": "cim_consignment",
+        "child_amount": 500,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-131",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-131",
+        "child_type": "cim_consignment",
+        "child_amount": 900,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-132",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-132",
+        "child_type": "cim_consignment",
+        "child_amount": 900,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-133",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-133",
+        "child_type": "cim_consignment",
+        "child_amount": 900,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-134",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-134",
+        "child_type": "cim_consignment",
+        "child_amount": 900,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-135",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-135",
+        "child_type": "cim_consignment",
+        "child_amount": 900,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-136",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-136",
+        "child_type": "cim_consignment",
+        "child_amount": 1000,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-137",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-137",
+        "child_type": "cim_consignment",
+        "child_amount": 1000,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-138",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-138",
+        "child_type": "cim_consignment",
+        "child_amount": 1000,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-139",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-139",
+        "child_type": "cim_consignment",
+        "child_amount": 1000,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-140",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-140",
+        "child_type": "cim_consignment",
+        "child_amount": 1000,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-141",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-141",
+        "child_type": "cim_consignment",
+        "child_amount": 1001,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-142",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-142",
+        "child_type": "cim_consignment",
+        "child_amount": 1001,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-143",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-143",
+        "child_type": "cim_consignment",
+        "child_amount": 1001,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-144",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-144",
+        "child_type": "cim_consignment",
+        "child_amount": 1001,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-145",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-145",
+        "child_type": "cim_consignment",
+        "child_amount": 1001,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-146",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-146",
+        "child_type": "cim_consignment",
+        "child_amount": 1500,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-147",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-147",
+        "child_type": "cim_consignment",
+        "child_amount": 1500,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-148",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-148",
+        "child_type": "cim_consignment",
+        "child_amount": 1500,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-149",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-149",
+        "child_type": "cim_consignment",
+        "child_amount": 1500,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-150",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "irs_settlement",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-150",
+        "child_type": "cim_consignment",
+        "child_amount": 1500,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-151",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-151",
+        "child_type": "cui_capacity",
+        "child_amount": 100,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-152",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-152",
+        "child_type": "cui_capacity",
+        "child_amount": 100,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-153",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-153",
+        "child_type": "cui_capacity",
+        "child_amount": 100,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-154",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-154",
+        "child_type": "cui_capacity",
+        "child_amount": 100,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-155",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-155",
+        "child_type": "cui_capacity",
+        "child_amount": 100,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-156",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-156",
+        "child_type": "cui_capacity",
+        "child_amount": 500,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-157",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-157",
+        "child_type": "cui_capacity",
+        "child_amount": 500,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-158",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-158",
+        "child_type": "cui_capacity",
+        "child_amount": 500,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-159",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-159",
+        "child_type": "cui_capacity",
+        "child_amount": 500,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-160",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-160",
+        "child_type": "cui_capacity",
+        "child_amount": 500,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-161",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-161",
+        "child_type": "cui_capacity",
+        "child_amount": 900,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-162",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-162",
+        "child_type": "cui_capacity",
+        "child_amount": 900,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-163",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-163",
+        "child_type": "cui_capacity",
+        "child_amount": 900,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-164",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-164",
+        "child_type": "cui_capacity",
+        "child_amount": 900,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-165",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-165",
+        "child_type": "cui_capacity",
+        "child_amount": 900,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-166",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-166",
+        "child_type": "cui_capacity",
+        "child_amount": 1000,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-167",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-167",
+        "child_type": "cui_capacity",
+        "child_amount": 1000,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-168",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-168",
+        "child_type": "cui_capacity",
+        "child_amount": 1000,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-169",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-169",
+        "child_type": "cui_capacity",
+        "child_amount": 1000,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-170",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-170",
+        "child_type": "cui_capacity",
+        "child_amount": 1000,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-171",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-171",
+        "child_type": "cui_capacity",
+        "child_amount": 1001,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-172",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-172",
+        "child_type": "cui_capacity",
+        "child_amount": 1001,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-173",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-173",
+        "child_type": "cui_capacity",
+        "child_amount": 1001,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-174",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-174",
+        "child_type": "cui_capacity",
+        "child_amount": 1001,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-175",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-175",
+        "child_type": "cui_capacity",
+        "child_amount": 1001,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-176",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-176",
+        "child_type": "cui_capacity",
+        "child_amount": 1500,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-177",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-177",
+        "child_type": "cui_capacity",
+        "child_amount": 1500,
+        "existing_children_total": 100
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-178",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-178",
+        "child_type": "cui_capacity",
+        "child_amount": 1500,
+        "existing_children_total": 101
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-179",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-179",
+        "child_type": "cui_capacity",
+        "child_amount": 1500,
+        "existing_children_total": 500
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-180",
+      "group": "E_doc_graph_parity",
+      "polarity": "negative",
+      "title": "Граф документов: MOREQ-DOC-GRAPH, UIC-IRS-30301-CUMULATIVE, UIC-IRS-30301-LINK",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-1000",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 1000,
+        "doc_id": "CHILD-180",
+        "child_type": "cui_capacity",
+        "child_amount": 1500,
+        "existing_children_total": 1000
+      },
+      "expected": {
+        "allowed": false,
+        "reason_codes": [
+          "MOREQ-DOC-GRAPH",
+          "UIC-IRS-30301-CUMULATIVE",
+          "UIC-IRS-30301-LINK"
+        ]
+      },
+      "oracle": "laplace/doc_graph_diff_harness_v1"
+    },
+    {
+      "id": "DG-E-181",
+      "group": "E_doc_graph_parity",
+      "polarity": "positive",
+      "title": "Граф документов: большие суммы (< 2^53-1) сохраняют точность",
+      "lean_ref": "FrontierDocInvariants.doc_graph_soundness",
+      "targets": [
+        "gleam_js_bundle",
+        "ui_bridge"
+      ],
+      "input": {
+        "parent_doc_id": "PARENT-BIG",
+        "parent_is_broadcasted": true,
+        "parent_type": "cui_capacity",
+        "parent_amount": 9007199254740990,
+        "doc_id": "CHILD-BIG",
+        "child_type": "cim_consignment",
+        "child_amount": 9007199254740990,
+        "existing_children_total": 0
+      },
+      "expected": {
+        "allowed": true,
+        "reason_codes": []
+      },
+      "oracle": "derived_from_layer1_rules"
     }
   ]
 }

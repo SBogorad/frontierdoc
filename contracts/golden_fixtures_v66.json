@@ -1,0 +1,59 @@
+{
+  "schema_version": "frontierdoc_golden_fixtures_v1",
+  "canonicalization_rules": {
+    "encoding": "UTF-8",
+    "sort_keys": true,
+    "separators": [
+      ",",
+      ":"
+    ],
+    "fixed_timestamp_utc": "2026-11-30T00:00:00Z",
+    "elixir_boundary": "Use FrontierDoc.V66InteropContract.to_json/1 before canonical JSON hashing (never raw term_to_binary)."
+  },
+  "fixtures": {
+    "siem_event_v1": {
+      "payload": {
+        "schema_version": "siem_event_v1",
+        "timestamp_utc": "2026-11-30T00:00:00Z",
+        "severity": "CRITICAL",
+        "event_type": "T29_COORDINATION_ALERT",
+        "rule_id": "REF-02",
+        "agent_id": "sync_v66",
+        "key_id": "ed25519_sync_01",
+        "source_ref": "urn:frontierdoc:run:run_chain_g0_base:chain_g0_base",
+        "action_taken": "ROUTING_BLOCKED",
+        "chain_merkle_root": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "canonical_json": "{\"action_taken\":\"ROUTING_BLOCKED\",\"agent_id\":\"sync_v66\",\"chain_merkle_root\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"event_type\":\"T29_COORDINATION_ALERT\",\"key_id\":\"ed25519_sync_01\",\"rule_id\":\"REF-02\",\"schema_version\":\"siem_event_v1\",\"severity\":\"CRITICAL\",\"source_ref\":\"urn:frontierdoc:run:run_chain_g0_base:chain_g0_base\",\"timestamp_utc\":\"2026-11-30T00:00:00Z\"}",
+      "canonical_sha256": "e416f012c809be44987334718ba208b7e9f558cde09ef17f491238fbedb6a074"
+    },
+    "evidence_bundle_v1": {
+      "payload": {
+        "schema": "frontierdoc.evidence_bundle_v1",
+        "document_id": "DIR-OPEN-001",
+        "entity_class": "record",
+        "chain_status": "ok",
+        "divergence_flag": false,
+        "honest": true,
+        "note": "CHAIN_CHECKED",
+        "wal_segment_count": 1
+      },
+      "canonical_json": "{\"chain_status\":\"ok\",\"divergence_flag\":false,\"document_id\":\"DIR-OPEN-001\",\"entity_class\":\"record\",\"honest\":true,\"note\":\"CHAIN_CHECKED\",\"schema\":\"frontierdoc.evidence_bundle_v1\",\"wal_segment_count\":1}",
+      "canonical_sha256": "1196929491ea749276d7cf81d83a021efc81ba5432b4da431f130440f1c58aee"
+    },
+    "preflight_error": {
+      "payload": {
+        "status": "error",
+        "code": "SIGNATORY_NOT_HUMAN",
+        "reason": "signatory_not_human",
+        "module": "FrontierDoc.Layer2DocumentAndMandates",
+        "details": {
+          "actor_kind": "agent",
+          "action": "direct_issue"
+        }
+      },
+      "canonical_json": "{\"code\":\"SIGNATORY_NOT_HUMAN\",\"details\":{\"action\":\"direct_issue\",\"actor_kind\":\"agent\"},\"module\":\"FrontierDoc.Layer2DocumentAndMandates\",\"reason\":\"signatory_not_human\",\"status\":\"error\"}",
+      "canonical_sha256": "597d8761ab1fbf85a0d6cd11d858fc5f438256398a55c71d851d6fb393fa7ebb"
+    }
+  }
+}

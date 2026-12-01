@@ -1,4 +1,4 @@
-/* FrontierDoc v65.2.1 — Компактная карточка первого входа (30-секундный онбординг, STATIC_ONLY).
+/* FrontierDoc v66.0.3 — Компактная карточка первого входа (30-секундный онбординг, STATIC_ONLY).
  * Выполняет требования актов «Эгиды» №197, №204 и Раздела 4 №251 (Reliability / C.A.R.E.):
  * - Объясняет назначение системы, конструктор маршрутов + Монте-Карло + D.A.R.E., роль цифровых помощников
  *   (юридически значимая подпись строго за человеком с МЧД-003) и смысл исторического тест-полигона МПС (1885–1913).
@@ -12,11 +12,11 @@
   if (typeof window === "undefined" || typeof document === "undefined") {
     return;
   }
-  if (window.FrontierOnboarding && window.FrontierOnboarding.version === "65.2.1") {
+  if (window.FrontierOnboarding && window.FrontierOnboarding.version === "66.0.3") {
     return;
   }
 
-  var STORAGE_KEY = "frontierdoc_onboarding_v65_2_1_dismissed";
+  var STORAGE_KEY = "frontierdoc_onboarding_v66_0_3_dismissed";
   var HONEST_LIMITS_TEXT =
     "Чего система НЕ делает: не подписывает юридические документы вместо человека и не требует переноса закрытых данных в чужое облако.";
 
@@ -42,7 +42,7 @@
   function injectStyles() {
     if (document.getElementById("fd-onboard-styles")) return;
     var css = [
-      /* v65.2.1 (акт №367, раздел 3): карточка первого входа — оверлей, а не блок в потоке.
+      /* v66.0.3 (акт №367, раздел 3): карточка первого входа — оверлей, а не блок в потоке.
          Раньше она вставлялась перед #app и сдвигала всё приложение ниже первого экрана.
          position:fixed не сдвигает контент; release_version_visible сохранён (подпись · vX.Y.Z на карточке). */
       "#fd-onboard-card{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:9000;margin:0;width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 76px);overflow:auto;padding:14px 18px;border-radius:12px;border:1px solid #bfdbfe;background:#f8fafc;color:#0f172a;font:400 13.5px/1.45 system-ui,-apple-system,sans-serif;box-shadow:0 6px 18px rgba(15,23,42,.08);overscroll-behavior:contain;}",
@@ -68,7 +68,7 @@
     document.head.appendChild(st);
   }
 
-  // v65.2.1: оверлей не должен закрывать шапку, даже когда она переносится на узком экране.
+  // v66.0.3: оверлей не должен закрывать шапку, даже когда она переносится на узком экране.
   function positionCard(card) {
     if (!card) return;
     var header = document.querySelector("header.header") || document.querySelector("header");
@@ -101,7 +101,7 @@
     card.className = "";
     card.innerHTML = [
       '<div class="fd-ob-head">',
-      '  <div><span class="fd-ob-title">Первый раз здесь? FrontierDoc за 30 секунд</span><span class="fd-ob-sub">Открытая система документооборота и моделирования процессов · v65.2.1</span></div>',
+      '  <div><span class="fd-ob-title">Первый раз здесь? FrontierDoc за 30 секунд</span><span class="fd-ob-sub">Открытая система документооборота и моделирования процессов · v66.0.3</span></div>',
       '  <button type="button" id="fd-ob-hide" class="fd-ob-btn fd-ob-btn-primary">Понятно, скрыть</button>',
       '</div>',
       '<div class="fd-ob-grid">',
@@ -153,7 +153,7 @@
   }
 
   window.FrontierOnboarding = {
-    version: "65.2.1",
+    version: "66.0.3",
     storageKey: STORAGE_KEY,
     honestLimitsText: HONEST_LIMITS_TEXT,
     show: function () { setDismissed(false); render(); },

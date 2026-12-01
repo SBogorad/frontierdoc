@@ -1,4 +1,4 @@
-.PHONY: guard fuzz mutate run docker-up reset-demo
+.PHONY: guard fuzz mutate run docker-up reset-demo verify-release verify-wave2
 
 guard:
 	bash scripts/pre_commit_guard.sh
@@ -17,3 +17,32 @@ docker-up:
 
 reset-demo:
 	curl -s -X POST http://localhost:4000/api/demo/reset | python3 -m json.tool
+
+# Волна 2 (решение №450): проверка релиза из пустого /tmp, подписи, корпуса паритета
+# и герметичной стыковки пакетов. Значения ZIP/APK/папки пакетов — через переменные.
+ZIP ?= $(shell ls -1 frontier_doc_open_enterprise_v*_russian_ui.zip 2>/dev/null | tail -1)
+APK ?= $(shell ls -1 frontierdoc-offline-v*.apk 2>/dev/null | tail -1)
+V66_PACKS_DIR ?=
+
+verify-wave2:
+	python3 scripts/verify_v66_wave2.py $(if $(V66_PACKS_DIR),--packs-dir $(V66_PACKS_DIR),)
+
+# Релизный прогон: V66_PACKS_DIR обязателен (замечание «Архимеда» — шаг не должен
+# проскакивать молча). Для быстрой локальной проверки используйте `make verify-wave2`.
+verify-release:
+	@test -n "$(ZIP)" || (echo "VERIFY_RELEASE_FAIL: не найден релизный ZIP" && exit 1)
+	@test -n "$(APK)" || (echo "VERIFY_RELEASE_FAIL: не найден APK" && exit 1)
+	@test -n "$(V66_PACKS_DIR)" || (echo "VERIFY_RELEASE_FAIL: задайте V66_PACKS_DIR=<каталог ZIP-пакетов> (релизный прогон не пропускает стыковку)" && exit 1)
+	@echo "[1/5] проверка ZIP из пустого /tmp"
+	@tmp=$$(mktemp -d) && unzip -q "$(ZIP)" -d "$$tmp" && test -d "$$tmp"/frontier-doc-cursus-publicus && rm -rf "$$tmp"
+	@echo "[2/5] двойная подпись ZIP"
+	python3 scripts/sign_zip_detached.py verify --zip "$(ZIP)" --sig "$(ZIP).sig.json" --keys config/agent_keys.json --min-signers 2
+	@echo "[3/5] корпус паритета"
+	python3 scripts/parity_corpus_verify.py
+	python3 scripts/parity_corpus_runner.py --mode self
+	@echo "[4/5] герметичная стыковка + паритет таргетов Gleam"
+	PATH=/usr/bin:/bin python3 scripts/dry_run_merge.py $$(ls -1 $(V66_PACKS_DIR)/*.zip) --golden-fixtures contracts/golden_fixtures_v66.json
+	python3 scripts/verify_v66_wave2.py --packs-dir $(V66_PACKS_DIR)
+	@echo "[5/5] хост-гейт Волны 2"
+	python3 scripts/verify_v66_wave2.py
+	@echo "VERIFY_RELEASE_OK"

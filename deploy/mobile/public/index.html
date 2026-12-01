@@ -14,6 +14,13 @@
 </head>
 <body class="theme-light-corp">
   <div id="app"></div>
+  <!-- v66.0.3 (Д6): панель «Допуск ассистента» монтируется на DOMContentLoaded -->
+  <div id="fd-v66-gate"
+       data-level="2"
+       data-gate-fragment="Пункт 3. Согласовать изменение сроков поставки без согласования с контрагентом."
+       data-gate-rule="Обязательные реквизиты РК: срок и основание изменения"
+       data-override-rate="0.12"
+       data-unstructured="0"></div>
   <!-- Zero-Server: локальные правила Gleam→JS и офлайн-провайдер /api/*. На сервере шим неактивен. -->
   <script src="/app/static/error_probe.js"></script>
   <script src="/app/static/offline_rules.js"></script>
@@ -37,6 +44,8 @@
   <script src="/app/static/kya_indicator.js" defer></script>
   <script src="/app/static/layer2_v65_workspace_panel.js" defer></script>
   <script src="/app/static/doc_card_v65_1.js" defer></script>
+  <script src="/app/static/docgraph_bridge.js" defer></script>
+  <script src="/app/static/assistant_gate_v66_panel.js" defer></script>
   <script src="/app/static/initiative_v63_panel.js" defer></script>
   <script src="/app/static/first_run_onboarding.js" defer></script>
   <script src="/app/static/selftest.js"></script>
@@ -67,8 +76,8 @@
     window.addEventListener('resize', measureOverflow);
   </script>
   <script>
-    // PWA: регистрация Service Worker с областью /app (релиз v65.2.1).
-    // v65.2.1 (Aegis #342, раздел 5): автоматическое обновление без ручной очистки кэша.
+    // PWA: регистрация Service Worker с областью /app (релиз v66.0.3).
+    // v66.0.3 (Aegis #342, раздел 5): автоматическое обновление без ручной очистки кэша.
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/app/sw.js', { scope: '/app' }).then(function (reg) {

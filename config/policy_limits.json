@@ -1,0 +1,10 @@
+{
+  "schema_version": "frontierdoc_policy_limits_v1",
+  "note": "Системные дефолты лимитов (внешний аудит Claude, №466–№469). Значения — только дефолты: динамический расчёт auto_sign_limit остаётся в ядре Слоя I (src/frontier_rules/domain/organization.gleam, DigitalEmployee.auto_sign_limit, min(role_limit, auto_sign_limit)). Слой I не изменяется.",
+  "default_agent_auto_sign_limit": 100000,
+  "units": {
+    "default_agent_auto_sign_limit": "условные единицы лимита роли (как в role_limit_sesterces)"
+  },
+  "source_of_truth": "src/frontier_rules/domain/organization.gleam",
+  "updated_by": "v66.0.0"
+}

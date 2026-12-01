@@ -24,7 +24,6 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CORPUS_CANDIDATES = (
-    ROOT / "test" / "fixtures" / "parity_corpus.json",
     ROOT / "parity_corpus.json",
 )
 DEFAULT_OFFLINE_RULES = ROOT / "priv" / "ui" / "offline_rules.js"
