@@ -5,9 +5,11 @@
  *
  * Блок 1. Оболочка doc_graph_frontier в бандле против эталона (скомпилированные Ul/Bl, собранные
  *         как на сервере) на сетке 180 случаев — с ПОЛНЫМИ полями. Проверяет бандл.
- * Блок 2. Путь, которым идёт документ из index.html: FrontierDocGraphBridge.verifyGleamFrontiers
- *         с документом ровно такой формы, какую собирает index.html (parent_doc_id, сумма, payload).
- *         Проверяет мост. Смоук-кейсы: документ без родителя должен проходить; потолок ИИ-агента.
+ * Блок 2. Путь из index.html: FrontierDocGraphBridge.verifyGleamFrontiers.
+ *         2a — вызов В ТОЙ ФОРМЕ, КАК ЕГО ДЕЛАЕТ index.html (число аргументов берётся из его текста);
+ *         2b — смоук: документ без родителя должен проходить; 2c — потолок ИИ-агента;
+ *         2d — сетка 180 при передаче списка документов (5-й аргумент моста, v66.0.2+);
+ *         2e — статическая проверка: передаёт ли index.html список документов, если мост его принимает.
  *
  * Запуск: node ui_path_probe_v66.js [КОРЕНЬ_РЕПОЗИТОРИЯ] [--report-only]
  * Выход: 0 — всё сходится; 1 — расхождения; 2 — тест не удалось подготовить.
@@ -48,7 +50,13 @@ const base = { title: 'Нормальный заголовок документ�
 
 // ---- Блок 1
 const P = 1000, pairs = [['cui', 'cim'], ['cui', 'irs'], ['cim', 'irs'], ['irs', 'cui'], ['cim', 'cui'], ['cim', 'cim']];
-let total = 0, wrapperDiff = 0, uiPathDiff = 0; const examples = [];
+const html = need('priv/ui/index.html');
+const callM = html.match(/FrontierDocGraphBridge\.verifyGleamFrontiers\(([^;]*)\);/);
+const split = a => { let d = 0, n = 1; for (const ch of a) { if ('([{'.includes(ch)) d++; else if (')]}'.includes(ch)) d--; else if (ch === ',' && d === 0) n++; } return n; };
+const callArgs = callM ? split(callM[1]) : 0;
+const bridgeTakesDocs = B.verifyGleamFrontiers.length >= 5;
+const passDocs = callArgs >= 5;                         // что делает index.html
+let total = 0, wrapperDiff = 0, uiPathDiff = 0, withDocsDiff = 0; const examples = [];
 for (const [pt, ct] of pairs) for (const c of [1, 100, 999, 1000, 1001, 5000]) for (const ex of [0, 1, 900, 999, 1000]) {
   total++;
   const ref = reference(mk('P', pt, P), mk('N', ct, c), ex);
@@ -56,9 +64,13 @@ for (const [pt, ct] of pairs) for (const c of [1, 100, 999, 1000, 1001, 5000]) f
     parent_amount: P, child_amount: c, parent_type: TYPE[pt], child_type: TYPE[ct], existing_children_total: ex }).reason_codes.filter(x => GRAPH.has(x)).sort();
   if (JSON.stringify(ref) !== JSON.stringify(w)) { wrapperDiff++; if (examples.length < 3) examples.push({ pt, ct, c, ex, ref, w }); }
   // Блок 2 (сетка): документ в том виде, как его собирает index.html — без сведений о родителе, кроме id
-  const ui = B.verifyGleamFrontiers(role, 'human', { ...base, doc_id: 'NEW-1', amount_sesterces: c, parent_doc_id: 'PAR-1', payload: { type: TYPE[ct] } }, ['PROV-GALLIA'])
-    .map(x => x.regulation_code).filter(x => GRAPH.has(x)).sort();
-  if (JSON.stringify(ref) !== JSON.stringify(ui)) uiPathDiff++;
+  const docsList = [{ doc_id: 'PAR-1', status: 'broadcasted', amount_sesterces: P, payload: { type: TYPE[pt] } }]
+    .concat(ex > 0 ? [{ doc_id: 'OLD-1', status: 'broadcasted', parent_doc_id: 'PAR-1', amount_sesterces: ex, payload: { type: 'cim_consignment' } }] : []);
+  const child = { ...base, doc_id: 'NEW-1', amount_sesterces: c, parent_doc_id: 'PAR-1', payload: { type: TYPE[ct] } };
+  const g = v => v.map(x => x.regulation_code).filter(x => GRAPH.has(x)).sort();
+  const asIndexHtml = g(B.verifyGleamFrontiers(role, 'human', child, ['PROV-GALLIA'], passDocs ? docsList : undefined));
+  if (JSON.stringify(ref) !== JSON.stringify(asIndexHtml)) uiPathDiff++;
+  if (bridgeTakesDocs) { const w5 = g(B.verifyGleamFrontiers(role, 'human', child, ['PROV-GALLIA'], docsList)); if (JSON.stringify(ref) !== JSON.stringify(w5)) withDocsDiff++; }
 }
 
 // ---- Блок 2 (смоук)
@@ -72,11 +84,14 @@ const aiDiff = ai.filter(r => r.ui !== r.bundle).length;
 
 console.log(`Блок 1. Оболочка бандла против эталона: ${total} случаев, расхождений ${wrapperDiff}`);
 for (const e of examples) console.log(`   пример: родитель ${e.pt} / ребёнок ${e.ct} ${e.c} / выпущено ${e.ex}: эталон ${JSON.stringify(e.ref)} | оболочка ${JSON.stringify(e.w)}`);
-console.log(`Блок 2a. Путь из UI (мост), форма документа как у index.html: ${total} случаев, расхождений с эталоном ${uiPathDiff}`);
+console.log(`Блок 2a. Вызов моста КАК В index.html (аргументов в вызове: ${callArgs}, список документов ${passDocs ? 'передаётся' : 'НЕ передаётся'}): ${total} случаев, расхождений с эталоном ${uiPathDiff}`);
+if (bridgeTakesDocs) console.log(`Блок 2d. Мост со списком документов (5-й аргумент): ${total} случаев, расхождений с эталоном ${withDocsDiff}`);
+else console.log('Блок 2d. Мост не принимает список документов (старая версия моста) — пропущено');
+console.log(`Блок 2e. Мост принимает documents: ${bridgeTakesDocs ? 'да' : 'нет'}; index.html передаёт: ${passDocs ? 'да' : 'нет'}${bridgeTakesDocs && !passDocs ? '   <-- возможность есть, но вызов её не использует' : ''}`);
 console.log(`Блок 2b. Документ БЕЗ родителя (parent_doc_id=null)  -> коды графа: ${JSON.stringify(noParent)}   (ожидается [])`);
 console.log(`          то же, parent_doc_id не задан           -> коды графа: ${JSON.stringify(noParentUndef)}   (ожидается [])`);
 console.log('Блок 2c. Потолок суммы ИИ-агента (NIST-RBAC-LIMIT), мост против verify() бандла:');
 for (const r of ai) console.log(`   ${String(r.amount).padStart(7)}  мост: ${r.ui ? 'блок' : 'пропуск'} | verify: ${r.bundle ? 'блок' : 'пропуск'}${r.ui !== r.bundle ? '   <-- расхождение' : ''}`);
-const bad = wrapperDiff + (noParent.length ? 1 : 0) + (noParentUndef.length ? 1 : 0) + aiDiff + (uiPathDiff ? 1 : 0);
-console.log(`\nИТОГ: ${bad === 0 ? 'ВСЁ СХОДИТСЯ' : 'ЕСТЬ ПРОБЛЕМЫ (оболочка ' + wrapperDiff + ', документ без родителя ' + (noParent.length + noParentUndef.length) + ', путь UI ' + uiPathDiff + '/' + total + ', потолок ИИ ' + aiDiff + ')'}`);
+const bad = wrapperDiff + (noParent.length ? 1 : 0) + (noParentUndef.length ? 1 : 0) + aiDiff + (uiPathDiff ? 1 : 0) + withDocsDiff + (bridgeTakesDocs && !passDocs ? 1 : 0);
+console.log(`\nИТОГ: ${bad === 0 ? 'ВСЁ СХОДИТСЯ' : 'ЕСТЬ ПРОБЛЕМЫ (оболочка ' + wrapperDiff + ', документ без родителя ' + (noParent.length + noParentUndef.length) + ', путь UI как в index.html ' + uiPathDiff + '/' + total + ', мост со списком документов ' + withDocsDiff + '/' + total + ', потолок ИИ ' + aiDiff + ')'}`);
 process.exit(REPORT_ONLY || bad === 0 ? 0 : 1);

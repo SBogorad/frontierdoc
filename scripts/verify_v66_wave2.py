@@ -136,22 +136,19 @@ def check_doc_graph_bridge_v2() -> str:
 
 
 def check_ui_path_probe() -> str:
-    """Пробник Клода (отчётный): документ без родителя и потолок ИИ обязаны быть 0.
+    """Пробник Клода v2 (блокирующий): все блоки обязаны дать 0 расхождений.
 
-    Блок «путь UI» пробника подаёт документ БЕЗ контекста родителя (4 аргумента),
-    поэтому он не может совпасть с эталоном по построению; авторитетная
-    180-сетка через мост проверяется в check_doc_graph_bridge_v2().
+    v2 проверяет и «вызов как в index.html» (5 аргументов), и «мост с documents»,
+    и сам проброс; финальная строка — «ИТОГ: ВСЁ СХОДИТСЯ».
     """
     out = subprocess.run(
-        ["node", str(SCRIPTS / "ui_path_probe_v66.js"), str(ROOT), "--report-only"],
+        ["node", str(SCRIPTS / "ui_path_probe_v66.js"), str(ROOT)],
         capture_output=True, text=True, cwd=str(ROOT),
     )
     text = out.stdout + out.stderr
-    if "документ без родителя 0" not in text:
-        raise SystemExit(f"WAVE2_FAIL: ui_path_probe: документ без родителя не проходит: {text[-500:]}")
-    if "потолок ИИ 0" not in text:
-        raise SystemExit(f"WAVE2_FAIL: ui_path_probe: потолок ИИ расходится: {text[-500:]}")
-    return "no-parent=0, ai_cap=0 (ui-path block is 4-arg, see v2 gate)"
+    if out.returncode != 0 or "ВСЁ СХОДИТСЯ" not in text:
+        raise SystemExit(f"WAVE2_FAIL: ui_path_probe: {text[-700:]}")
+    return "ui_path_probe exit 0 (оболочка 0/180, путь UI 0/180, без родителя 0, потолок ИИ 0)"
 
 
 def check_doc_graph_parity_report() -> str:
