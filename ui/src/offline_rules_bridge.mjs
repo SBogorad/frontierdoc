@@ -37,6 +37,12 @@ import * as f32 from "../../build/dev/javascript/frontier_rules/frontier_rules/f
 
 import { Some, None } from "../../build/dev/javascript/gleam_stdlib/gleam/option.mjs";
 import { HumanOfficial, DigitalEmployee } from "../../build/dev/javascript/frontier_rules/frontier_rules/domain/organization.mjs";
+import {
+  RailwayDocument,
+  CuiCapacityDirective,
+  CimConsignmentNote,
+  IrsSettlementSheet,
+} from "../../build/dev/javascript/frontier_rules/frontier_rules/domain/railway_doc.mjs";
 import { MODULE_CATALOG, RULE_DOMAINS, explainViolationCode } from "./rule_catalog_ru.mjs";
 
 const fronts = {
@@ -130,6 +136,24 @@ function collectListViolations(codes, listVerdict) {
     pushUnique(codes, extractCode(cur.head));
     cur = cur.tail;
   }
+}
+
+/* Документ для проверок графа: для иерархии важен ТИП payload, для
+ * потолка и кумулятива — сумма. Поля, которые эти функции не читают,
+ * заполняются нейтральными значениями. */
+function makeGraphDoc(docId, amountSesterces, docType, parentId = null) {
+  const id = String(docId || "DOC");
+  const amount = Number(amountSesterces || 0);
+  let payload;
+  if (docType === "cim_consignment") {
+    payload = new CimConsignmentNote("Груз", 200, false, "");
+  } else if (docType === "irs_settlement") {
+    payload = new IrsSettlementSheet("PERIOD", 10000000);
+  } else {
+    payload = new CuiCapacityDirective("NORTH", 50, 10);
+  }
+  const parentOpt = parentId ? new Some(String(parentId)) : new None();
+  return new RailwayDocument(id, "Документ графа", amount, payload, parentOpt, null);
 }
 
 function pushUnique(codes, code) {
@@ -650,6 +674,7 @@ export const MODULE_EVALUATORS = {
 
   doc_graph_frontier(p = {}) {
     const codes = [];
+    // (1) родитель существует и разослан — скомпилированная функция Слоя I
     if (p.parent_required === true || p.parent_doc_id !== undefined || p.parent_is_broadcasted !== undefined) {
       const childDoc = { doc_id: String(p.doc_id || "CHILD-1") };
       const parentOpt = p.parent_doc_id ? new Some({ doc_id: String(p.parent_doc_id) }) : new None();
@@ -657,6 +682,19 @@ export const MODULE_EVALUATORS = {
         childDoc,
         parentOpt,
         Boolean(p.parent_is_broadcasted)
+      )));
+    }
+    // (2) потолок «ребёнок <= родитель» (UIC-IRS-30301-LINK) и иерархия CUI->CIM->IRS
+    // (MOREQ-DOC-GRAPH) — скомпилированная функция Слоя I
+    if (p.parent_amount !== undefined && p.child_amount !== undefined) {
+      const parentDoc = makeGraphDoc(p.parent_doc_id || "PARENT", p.parent_amount, p.parent_type);
+      const childFull = makeGraphDoc(p.doc_id || "CHILD", p.child_amount, p.child_type);
+      collectListViolations(codes, f16.verify_parent_child_consistency(parentDoc, childFull));
+      // (3) кумулятивный бюджет детей (UIC-IRS-30301-CUMULATIVE)
+      pushUnique(codes, violationCode(f16.verify_cumulative_children_budget(
+        parentDoc,
+        Number(p.existing_children_total ?? 0),
+        childFull
       )));
     }
     return codes;
