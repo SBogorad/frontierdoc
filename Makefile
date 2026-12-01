@@ -27,9 +27,12 @@ V66_PACKS_DIR ?=
 verify-wave2:
 	python3 scripts/verify_v66_wave2.py $(if $(V66_PACKS_DIR),--packs-dir $(V66_PACKS_DIR),)
 
+# Релизный прогон: V66_PACKS_DIR обязателен (замечание «Архимеда» — шаг не должен
+# проскакивать молча). Для быстрой локальной проверки используйте `make verify-wave2`.
 verify-release:
 	@test -n "$(ZIP)" || (echo "VERIFY_RELEASE_FAIL: не найден релизный ZIP" && exit 1)
 	@test -n "$(APK)" || (echo "VERIFY_RELEASE_FAIL: не найден APK" && exit 1)
+	@test -n "$(V66_PACKS_DIR)" || (echo "VERIFY_RELEASE_FAIL: задайте V66_PACKS_DIR=<каталог ZIP-пакетов> (релизный прогон не пропускает стыковку)" && exit 1)
 	@echo "[1/5] проверка ZIP из пустого /tmp"
 	@tmp=$$(mktemp -d) && unzip -q "$(ZIP)" -d "$$tmp" && test -d "$$tmp"/frontier-doc-cursus-publicus && rm -rf "$$tmp"
 	@echo "[2/5] двойная подпись ZIP"
@@ -38,11 +41,7 @@ verify-release:
 	python3 scripts/parity_corpus_verify.py
 	python3 scripts/parity_corpus_runner.py --mode self
 	@echo "[4/5] герметичная стыковка пакетов (strict-ci)"
-	@if [ -n "$(V66_PACKS_DIR)" ]; then \
-		python3 scripts/dry_run_merge.py $$(ls -1 "$(V66_PACKS_DIR)"/*.zip) --strict-ci --golden-fixtures contracts/golden_fixtures_v66.json; \
-	else \
-		echo "SKIPPED_NO_PACKS_DIR: укажите V66_PACKS_DIR=<каталог ZIP-пакетов> для строгого прогона"; \
-	fi
+	python3 scripts/dry_run_merge.py $(wildcard $(V66_PACKS_DIR)/*.zip) --strict-ci --golden-fixtures contracts/golden_fixtures_v66.json
 	@echo "[5/5] хост-гейт Волны 2"
 	python3 scripts/verify_v66_wave2.py
 	@echo "VERIFY_RELEASE_OK"
