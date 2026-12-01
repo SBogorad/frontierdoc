@@ -29,6 +29,7 @@ import glob
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -116,6 +117,24 @@ def check_docgraph_bridge() -> str:
     return next((ln for ln in out.stdout.splitlines() if ln.startswith("PASS 1:")), "PASS")
 
 
+def check_doc_graph_parity_report() -> str:
+    """Отчётный прогон независимого оракула паритета графа (харнесс «Лапласа»).
+
+    Не блокирует релиз, пока идёт Шаг 1а-2 (перевод index.html на мост):
+    печатает фактическое расхождение, чтобы долг был виден и не «зеленел».
+    """
+    out = subprocess.run(
+        ["node", str(SCRIPTS / "diff_test_doc_graph_v66.mjs"), "--repo", str(ROOT),
+         "--vectors", str(ROOT / "contracts" / "e_doc_graph_parity_vectors_v66.json"),
+         "--mode", "bundle"],
+        capture_output=True, text=True, cwd=str(ROOT),
+    )
+    text = out.stdout + out.stderr
+    m = re.search(r'"mismatches":\s*(\d+)', text)
+    total = re.search(r'"total":\s*(\d+)', text)
+    return f"mismatches={m.group(1) if m else '?'}/{total.group(1) if total else '?'}"
+
+
 def check_architecture_gates() -> None:
     out = subprocess.run(
         [sys.executable, str(SCRIPTS / "check_architecture_gates.py"), "--root", str(ROOT)],
@@ -191,6 +210,7 @@ def main() -> int:
     check_release_surface()
     ui_literals = check_ui_literals()
     bridge = check_docgraph_bridge()
+    parity = check_doc_graph_parity_report()
     check_architecture_gates()
 
     packs = {"status": "SKIPPED_NO_PACKS_DIR"}
@@ -210,6 +230,7 @@ def main() -> int:
                 "release_surface": "PASS",
                 "ui_literals": ui_literals,
                 "docgraph_bridge": bridge,
+                "doc_graph_parity": parity,
                 "architecture_gates": "PASS",
                 "packs": packs,
             },
