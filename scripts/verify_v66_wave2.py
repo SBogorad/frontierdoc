@@ -79,6 +79,25 @@ def check_release_surface() -> None:
             raise SystemExit(f"WAVE2_FAIL: отсутствует {rel} (Волна 1)")
 
 
+def check_ui_literals() -> str:
+    """Report-only линтер литералов кодов Слоя I в UI (долг по №466–№469).
+
+    Не блокирует релиз, пока идёт переписывание офлайн-движка на вызовы
+    скомпилированных Gleam-функций: печатает объём долга и прогоняет
+    контрольную мутацию, чтобы линтер не был «зелёным по пустоте».
+    """
+    out = subprocess.run(
+        [sys.executable, str(SCRIPTS / "lint_ui_code_literals.py"), "--control-mutation"],
+        capture_output=True,
+        text=True,
+        cwd=str(ROOT),
+    )
+    if out.returncode != 0:
+        raise SystemExit(f"WAVE2_FAIL: ui literal lint: {out.stdout[-400:]}")
+    summary = next((ln for ln in out.stdout.splitlines() if ln.startswith("UI_LITERAL_LINT:")), "")
+    return summary
+
+
 def check_architecture_gates() -> None:
     out = subprocess.run(
         [sys.executable, str(SCRIPTS / "check_architecture_gates.py"), "--root", str(ROOT)],
@@ -152,6 +171,7 @@ def main() -> int:
     schemes = check_fixtures()
     version = check_readme_version()
     check_release_surface()
+    ui_literals = check_ui_literals()
     check_architecture_gates()
 
     packs = {"status": "SKIPPED_NO_PACKS_DIR"}
@@ -169,6 +189,7 @@ def main() -> int:
                 "version": version,
                 "fixtures": schemes,
                 "release_surface": "PASS",
+                "ui_literals": ui_literals,
                 "architecture_gates": "PASS",
                 "packs": packs,
             },

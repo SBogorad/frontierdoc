@@ -32,3 +32,4 @@ ui/manifest.toml
 *.plt
 
 /deploy_manifest.json
+/deploy_manifest_v*.json
