@@ -38,12 +38,20 @@ def layer1_codes() -> set[str]:
 
 
 def find_literals(text: str, codes: set[str]) -> dict[str, int]:
+    """Считаем только КАВЫЧЕЧНЫЕ литералы: подстрочные вхождения
+    (`UIC-IRS-30301` внутри `UIC-IRS-30301-LINK`) долгом не являются и
+    раньше завышали оценку в 14 раз."""
     found: dict[str, int] = {}
     for code in codes:
-        count = len(re.findall(re.escape(code), text))
+        count = len(re.findall(r'"' + re.escape(code) + r'"', text))
         if count:
             found[code] = count
     return found
+
+
+def find_substring_occurrences(text: str, codes: set[str]) -> int:
+    """Справочная метрика (подстроки), печатается отдельно и не блокирует."""
+    return sum(len(re.findall(re.escape(code), text)) for code in codes)
 
 
 def main() -> int:
@@ -67,7 +75,7 @@ def main() -> int:
 
     if args.control_mutation:
         sentinel = sorted(codes)[0]
-        mutated = text + f'\n<!-- control-mutation: {sentinel} -->\n'
+        mutated = text + f'\n<script>var __m = "{sentinel}";</script>\n'
         caught = sentinel in find_literals(mutated, codes)
         print(f"CONTROL_MUTATION: литерал {sentinel} {'пойман' if caught else 'НЕ пойман'}")
         if not caught:
@@ -75,9 +83,11 @@ def main() -> int:
             return 1
 
     total = sum(found.values())
+    substrings = find_substring_occurrences(text, codes)
     print(
         f"UI_LITERAL_LINT: кодов Слоя I — {len(codes)}, "
-        f"уникальных литералов в UI — {len(found)}, вхождений — {total}"
+        f"уникальных кавычечных литералов — {len(found)}, вхождений — {total}, "
+        f"подстрочных вхождений (справочно) — {substrings}"
     )
     for code, count in sorted(found.items(), key=lambda kv: (-kv[1], kv[0]))[:25]:
         print(f"  {code}: {count}")
