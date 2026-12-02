@@ -163,7 +163,10 @@ def write_manifest(root: Path, out: Path | None = None) -> Path:
     не работает, и без списка хеш заведомо разойдётся с релизным.
     """
     out = out or (root / MANIFEST_NAME)
-    files = sorted(p.relative_to(root).as_posix() for p in iter_source_files(root))
+    # Порядок ОБХОДА, а не sorted(): source_tree_sha256() хеширует именно в нём,
+    # а _manifest_files() отдаёт строки как есть. С sorted() хеш архива
+    # расходился с деревом (ab3ce202 вместо 3879eeef, Oma №596).
+    files = [p.relative_to(root).as_posix() for p in iter_source_files(root)]
     out.write_text("\n".join(files) + "\n", encoding="utf-8")
     return out
 

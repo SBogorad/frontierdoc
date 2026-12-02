@@ -22,7 +22,12 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from source_tree_hash import iter_source_files, missing_required_artifacts, REQUIRED_ARTIFACTS  # noqa: E402
+from source_tree_hash import (  # noqa: E402
+    REQUIRED_ARTIFACTS,
+    iter_source_files,
+    missing_required_artifacts,
+    write_manifest,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 PREFIX = "frontier-doc-cursus-publicus"
@@ -37,9 +42,11 @@ def collect_files() -> list[tuple[Path, str]]:
     # Манифест состава: без .git tree_sha256 из архива невоспроизводим, потому
     # что фильтр по индексу не работает и в хеш лезут сгенерированные файлы.
     # Список фиксирует ровно то, что вошло в хеш при сборке (Oma №595).
-    manifest = ROOT / "TREE_MANIFEST.txt"
-    if manifest.is_file():
-        entries["TREE_MANIFEST.txt"] = manifest
+    # Манифест ПИШЕТСЯ здесь, а не берётся с диска: на чистом worktree его нет,
+    # а без него verify_attestation --zip отказывает — гейт был бы всегда
+    # красным. В архив кладём не сам файл, а его байты: файл на диске не
+    # должен влиять на состав (Oma №596).
+    manifest_bytes = write_manifest(ROOT).read_bytes()
     for name in EXTRA_TOP_FILES:
         path = ROOT / name
         if path.is_file():
@@ -73,7 +80,18 @@ def build(destination: Path) -> tuple[int, str]:
         )
         return 2
     destination.parent.mkdir(parents=True, exist_ok=True)
+
+    # Манифест ПИШЕТСЯ при сборке, а не берётся с диска: на чистом worktree его
+    # нет, а без него verify_attestation --zip отказывает — гейт был бы всегда
+    # красным. Байты берём из write_manifest, а не из файла на диске, чтобы
+    # состав архива не зависел от содержимого рабочей папки (Oma №596).
+    manifest_data = write_manifest(ROOT).read_bytes()
     with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        m_info = zipfile.ZipInfo(f"{PREFIX}/TREE_MANIFEST.txt", date_time=(1980, 1, 1, 0, 0, 0))
+        m_info.compress_type = zipfile.ZIP_DEFLATED
+        m_info.external_attr = 0o644 << 16
+        m_info.create_system = 3
+        archive.writestr(m_info, manifest_data, compresslevel=9)
         for path, rel in entries:
             info = zipfile.ZipInfo(f"{PREFIX}/{rel}", date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
@@ -81,7 +99,7 @@ def build(destination: Path) -> tuple[int, str]:
             info.create_system = 3
             archive.writestr(info, path.read_bytes(), compresslevel=9)
     digest = hashlib.sha256(destination.read_bytes()).hexdigest()
-    return len(entries), digest
+    return len(entries) + 1, digest
 
 
 def main() -> int:
