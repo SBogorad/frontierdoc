@@ -1,0 +1,14 @@
+name = "frontier_doc_v66_human_gate_lustre"
+version = "0.2.1"
+description = "R&D v66.1.0 чистая MVU-модель Human Gate (#fd-v66-gate), 3-режимный проигрыватель сценариев (scenario_player_fsm) и контракт 4-раздельной раскладки UI на Gleam/Lustre"
+licences = ["MIT"]
+target = "javascript"
+
+# Изолирован в packages/v66_human_gate_lustre/ (ADR-001: 0 касаний корневого gleam.toml и замороженного src/).
+# Чистая модель init/update тестируется без браузера под оба таргета (JS и Erlang).
+
+[dependencies]
+gleam_stdlib = ">= 0.44.0 and < 2.0.0"
+
+[dev-dependencies]
+gleeunit = ">= 1.0.0 and < 2.0.0"

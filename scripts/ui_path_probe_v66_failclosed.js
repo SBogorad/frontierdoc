@@ -372,6 +372,112 @@ results.push({
   });
 }
 
+/* 2f-q: неполное покрытие профиля подписи (P5e, Hermes №529).
+ * Движок отдал 12 модулей из 13 профильных — раньше checked=12 проходило
+ * как «чисто», потому что полнота считалась от e.modules, а не от профиля. */
+{
+  const sb = sandbox();
+  vm.runInContext(bridgeSrc, sb);
+  const all = (sb.FrontierDocGraphBridge.modules || []).slice();
+  const shapes = [all.length - 1, Math.ceil(all.length / 2), 1].filter(n => n > 0 && n < all.length);
+  const leaked = [];
+  for (const n of shapes) {
+    const s2 = sandbox();
+    s2.__frontierOfflineRules = {
+      modules: all.slice(0, n),
+      verify() { return { allowed: true, reason_codes: [] }; },
+      verifyModule() { return { allowed: true, reason_codes: [] }; },
+    };
+    vm.runInContext(bridgeSrc, s2);
+    const r = s2.FrontierDocGraphBridge.verifyDocument(modDoc, role, 'human', [], modDocs);
+    const codes = (r.violations || []).map(v => v.regulation_code);
+    if (codes.indexOf('ENGINE-INCOMPLETE') === -1) leaked.push(n + '/' + all.length);
+  }
+  results.push({
+    name: '2f-q неполный профиль подписи не считается «чисто» (' + shapes.length + ' урезания)',
+    ok: shapes.length > 0 && leaked.length === 0,
+    why: shapes.length === 0 ? 'в мосте меньше двух модулей — сценарий вырожденный'
+      : (leaked.length ? 'прошли молча при покрытии: ' + leaked.join(', ') : ''),
+  });
+}
+
+/* 2f-r: нечисловая сумма (P6a–c, Hermes №529). NaN не проходит ни одно
+ * сравнение, поэтому все пороги молчат, а UIC-IRS-30301 из verify() мост
+ * не переносит — документ подписывался. Проверяем и человеческую, и агентскую
+ * подпись, и отравление соседнего документа NaN-ом. */
+{
+  const sb = sandbox();
+  vm.runInContext(engineSrc, sb);
+  vm.runInContext(bridgeSrc, sb);
+  const B = sb.FrontierDocGraphBridge;
+  const bigRole = { role_id: 'hq_owner', is_hq: true, limit_sesterces: 999999999, clearance: 4, unit_code: 'ROME-HQ' };
+  const poison = Object.assign({}, modDoc, { doc_id: 'P6-NAN', parent_doc_id: null, amount_sesterces: NaN });
+  const cases = [
+    ['человек, NaN', poison, 'human'],
+    ['агент, NaN', poison, 'ai_agent'],
+    ['человек, строка "abc"', Object.assign({}, poison, { amount_sesterces: 'abc' }), 'human'],
+  ];
+  const leaked = [];
+  for (const [label, doc, kind] of cases) {
+    const r = B.verifyDocument(doc, bigRole, kind, [], []);
+    if ((r.violations || []).length === 0) leaked.push(label);
+  }
+  /* Отравление соседа проверяем как ИНВАРИАНТНОСТЬ, а не как «есть нарушения»:
+   * легальный документ обязан получить одинаковый вердикт с NaN-соседом и без
+   * него. Первая редакция ждала непустой список и падала на исправном коде —
+   * легальный документ и так проходит, ловить там нечего. */
+  const legal = Object.assign({}, modDoc, { doc_id: 'P6-OK', parent_doc_id: null, amount_sesterces: 100000 });
+  const codesOf = r => (r.violations || []).map(v => v.regulation_code).sort().join(',');
+  const withPoison = codesOf(B.verifyDocument(legal, bigRole, 'human', [], [poison, legal]));
+  const without = codesOf(B.verifyDocument(legal, bigRole, 'human', [], [legal]));
+  if (withPoison !== without) leaked.push('вердикт соседа изменился: ' + without + ' -> ' + withPoison);
+  results.push({
+    name: '2f-r нечисловая сумма не подписывается (' + (cases.length + 1) + ' случая)',
+    ok: leaked.length === 0,
+    why: leaked.length ? 'подписались: ' + leaked.join('; ') : '',
+  });
+}
+
+/* 2f-s: у каждого рантайм-кода моста есть русская подпись в UI.
+ * Мост публикует runtimeCodes/runtimeMessages; index.html подмешивает их в
+ * RULE_MESSAGE_RU. Без этого пользователь видит сырой ENGINE-INCOMPLETE
+ * без пояснения (отказ срабатывает — это дефект отображения, не fail-open).
+ * Мотивация: Hermes №529 — коды моста отсутствуют в FD_CODES/parity_corpus. */
+{
+  const sb = sandbox();
+  vm.runInContext(bridgeSrc, sb);
+  const B = sb.FrontierDocGraphBridge;
+  const ix = indexHtml;
+  const missing = [];
+  const required = ['ENGINE-UNAVAILABLE', 'ENGINE-INCOMPLETE', 'FRONTIER-UNDECIDED'];
+  if (!B || !Array.isArray(B.runtimeCodes) || !B.runtimeCodes.length) {
+    missing.push('мост не публикует runtimeCodes');
+  }
+  if (!B || typeof B.runtimeMessages !== 'function') {
+    missing.push('мост не публикует runtimeMessages');
+  }
+  const msgs = (B && typeof B.runtimeMessages === 'function') ? B.runtimeMessages() : {};
+  for (const c of required) {
+    if (!(B && Array.isArray(B.runtimeCodes) && B.runtimeCodes.indexOf(c) !== -1)) {
+      missing.push('нет кода ' + c);
+    }
+    const m = msgs[c] || '';
+    if (m.length < 10) missing.push('нет подписи для ' + c);
+    else if (m.trim() === c) missing.push('подпись для ' + c + ' равна самому коду');
+  }
+  if (!/RULE_MESSAGE_RU\s*=\s*Object\.assign/.test(ix)) {
+    missing.push('index.html не объединяет подписи моста');
+  }
+  if (!/runtimeMessages\s*\(\)/.test(ix)) {
+    missing.push('index.html не вызывает runtimeMessages()');
+  }
+  results.push({
+    name: '2f-s рантайм-коды моста имеют русские подписи (' + required.length + ')',
+    ok: missing.length === 0,
+    why: missing.length ? missing.join('; ') : '',
+  });
+}
+
 let failed = 0;
 console.log('Блок 2f. Fail-closed предусловия подписи (Oma №500/№502, v2 по №507):');
 for (const r of results) {

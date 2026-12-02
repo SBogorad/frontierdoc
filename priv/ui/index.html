@@ -2206,12 +2206,17 @@ var FD_CODES = {
     };
 
     // Подписи кодов правил и статусов выводятся отдельно от служебных значений полей.
-    const RULE_MESSAGE_RU = {
+    /* Коды Слоя I берутся из сгенерированного FD_CODES; рантайм-коды моста
+     * (ENGINE-UNAVAILABLE, ENGINE-INCOMPLETE, FRONTIER-UNDECIDED, …) в него не
+     * попадают, потому что генерируются из JS-моста, а не из Gleam. Их подписи
+     * приходят от самого моста — иначе пользователю виден сырой код. */
+    const RULE_MESSAGE_RU = Object.assign({
       [FD_CODES.AI_ANTISLOP_SIGNAL]: "В тексте остался незаполненный шаблон (например, [TBD]) или слишком короткий заголовок",
       [FD_CODES.OPENAPI_TYPESPEC_STRICT]: "Сумма документа превышает допустимый предел полномочий вашей должности",
       [FD_CODES.ADMIN_VACATION_NO_OVERLAP_DEPUTY_READY]: "Даты отпуска пересекаются с другим отпуском или не назначен доступный замещающий",
       [FD_CODES.EASD_MEETING_QUORUM_IDEMPOTENT_CONFIRM]: "Не собран кворум подтверждённых участников совещания"
-    };
+    }, (typeof FrontierDocGraphBridge !== "undefined" && FrontierDocGraphBridge.runtimeMessages)
+      ? FrontierDocGraphBridge.runtimeMessages() : {});
 
     const STATUS_LABELS_RU = {
       requested: "на рассмотрении",

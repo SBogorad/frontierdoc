@@ -404,13 +404,33 @@
     return out;
   }
 
+  /* Рантайм-коды моста — не коды Слоя I. FD_CODES генерируется только из
+   * src/frontier_rules/frontiers (Gleam), поэтому коды вида ENGINE-… и
+   * FRONTIER-… в него не попадают по построению. Без подписи пользователь
+   * видел сырой код без русского пояснения; отказ при этом срабатывал, то
+   * есть это дефект отображения, а не fail-open. Список ниже — единственный
+   * источник подписей для этих кодов. */
+  var RUNTIME_CODES = [
+    { code: "ENGINE-UNAVAILABLE", message: "Движок правил не загружен — проверка не выполнена" },
+    { code: "ENGINE-INCOMPLETE", message: "Проверка выполнена не полностью — подпись невозможна" },
+    { code: "FRONTIER-UNDECIDED", message: "Модуль правил не дал решения по документу" },
+    { code: "NIST-RBAC-LIMIT", message: "Сумма документа превышает предел полномочий роли" },
+    { code: "UIC-IRS-30301", message: "Сумма документа не является числом" }
+  ];
+
   var api = {
     version: "66.0.0",
     modules: MODULES.slice(),
     setParentResolver: setParentResolver,
     toPayload: toPayload,
     verifyDocument: verifyDocument,
-    verifyGleamFrontiers: verifyGleamFrontiers
+    verifyGleamFrontiers: verifyGleamFrontiers,
+    runtimeCodes: RUNTIME_CODES.map(function (r) { return r.code; }),
+    runtimeMessages: function () {
+      var m = {};
+      RUNTIME_CODES.forEach(function (r) { m[r.code] = r.message; });
+      return m;
+    }
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = api;
