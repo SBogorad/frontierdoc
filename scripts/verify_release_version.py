@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -21,6 +22,17 @@ BRANCH_RE = re.compile(r"^release/v(\d+\.\d+\.\d+)$")
 
 
 def current_branch(root: Path) -> str | None:
+    """Имя ветки. В CI checkout даёт detached HEAD, поэтому сначала окружение.
+
+    Без этого гейт в CI был no-op: `actions/checkout@v4` без `ref` даёт
+    detached HEAD, скрипт печатал SKIP и выходил 0 при заведомо неверном
+    VERSION. Защита была, но не исполнялась — тот же тихий зелёный, из-за
+    которого уехал v66.1.1 (Oma №586, найдено ночным контролем).
+    """
+    for env in ("GITHUB_REF_NAME", "CI_COMMIT_REF_NAME", "BRANCH_NAME"):
+        value = os.environ.get(env, "").strip()
+        if value and value != "HEAD":
+            return value
     try:
         res = subprocess.run(
             ["git", "-C", str(root), "rev-parse", "--abbrev-ref", "HEAD"],
@@ -47,6 +59,14 @@ def main() -> int:
         print(f"RELEASE_VERSION_SKIP: git недоступен (версия {version})")
         return 0
     if branch == "":
+        # В CI молча пропускать нельзя: именно так гейт стал no-op.
+        # Локально detached HEAD бывает законно (проверка тега), там SKIP.
+        if os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS"):
+            print(
+                "RELEASE_VERSION_FAIL: detached HEAD в CI и не задан "
+                "GITHUB_REF_NAME — гейт не может определить ветку"
+            )
+            return 1
         print(f"RELEASE_VERSION_SKIP: detached HEAD (версия {version})")
         return 0
 

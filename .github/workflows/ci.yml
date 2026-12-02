@@ -15,6 +15,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          # Гейт verify_release_version.py определяет ветку по GITHUB_REF_NAME:
+          # без этого checkout даёт detached HEAD и гейт был no-op (Oma №587).
+          ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Install mise and required system packages
         run: |
