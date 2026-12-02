@@ -34,6 +34,8 @@ defmodule FrontierDoc.Security.VerdictV1 do
           codes: [String.t()],
           agent_policy_level: AgentPolicy.level(),
           human_gate?: boolean(),
+          modules_checked: non_neg_integer(),
+          modules_total: non_neg_integer(),
           source: String.t()
         }
   def evaluate(doc, actor, context) when is_map(doc) and is_map(actor) and is_map(context) do
@@ -61,6 +63,8 @@ defmodule FrontierDoc.Security.VerdictV1 do
         codes: codes,
         agent_policy_level: level,
         human_gate?: gate?,
+        modules_checked: 1,
+        modules_total: 1,
         source: "beam-runtime"
       }
     rescue
@@ -107,6 +111,8 @@ defmodule FrontierDoc.Security.VerdictV1 do
       codes: ["ASSISTANT-UNAVAILABLE"],
       agent_policy_level: 0,
       human_gate?: true,
+      modules_checked: 0,
+      modules_total: 1,
       source: "beam-runtime"
     }
   end

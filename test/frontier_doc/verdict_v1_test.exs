@@ -32,6 +32,8 @@ defmodule FrontierDoc.Security.VerdictV1Test do
     assert v.verdict == :clean
     assert v.codes == []
     assert v.source == "beam-runtime"
+    assert v.modules_checked == 1
+    assert v.modules_total == 1
     assert VerdictV1.sign_allowed?(v)
   end
 
@@ -64,6 +66,8 @@ defmodule FrontierDoc.Security.VerdictV1Test do
     v = VerdictV1.evaluate(nil, nil, nil)
     assert v.verdict == :unavailable
     assert v.codes == ["ASSISTANT-UNAVAILABLE"]
+    assert v.modules_checked == 0
+    assert v.modules_total == 1
     refute VerdictV1.sign_allowed?(v)
   end
 
