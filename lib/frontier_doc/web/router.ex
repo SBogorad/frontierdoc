@@ -1148,6 +1148,55 @@ defmodule FrontierDoc.Web.Router do
     end
   end
 
+  # v66.1.1 (№567 §2): серверный прокси демо-помощника. Демо-ключ — только
+  # из окружения VPS, BYOK сюда не принимается. Fail-closed по квотам/ключу.
+  post "/api/ai/demo-assist" do
+    params = conn.body_params || %{}
+    ip = client_ip(conn)
+
+    request = %{
+      ip: ip,
+      prompt: Map.get(params, "prompt", ""),
+      estimated_cost_usd: Map.get(params, "estimated_cost_usd", 0.005)
+    }
+
+    # Ключ в теле — ошибка клиента (BYOK живёт в sessionStorage браузера).
+    request =
+      if Map.has_key?(params, "api_key") or Map.has_key?(params, "authorization"),
+        do: Map.put(request, :api_key, :present),
+        else: request
+
+    case FrontierDoc.Ai.DemoAssistProxy.assist(request) do
+      {:ok, %{text: text, quota: quota}} ->
+        json_resp(conn, 200, %{result: "ok", text: text, quota: quota, source: "server-demo-key"})
+
+      {:error, status, code} ->
+        json_resp(conn, status, %{error: code, hint: demo_assist_hint(code)})
+    end
+  end
+
+  defp demo_assist_hint("DEMO_QUOTA_EXCEEDED"),
+    do: "Демо-квота исчерпана (10/мин, 60/час, $0.50/сутки). Подключите свой ключ (BYOK)."
+
+  defp demo_assist_hint("BYOK_NOT_ACCEPTED_SERVER_SIDE"),
+    do: "Ключ провайдера не передаётся на сервер: он остаётся в sessionStorage браузера."
+
+  defp demo_assist_hint(_), do: "Демо-помощник недоступен — повторите позже."
+
+  # IP берём из X-Forwarded-For (за Caddy) иначе из peer.
+  defp client_ip(conn) do
+    case get_req_header(conn, "x-forwarded-for") do
+      [first | _] ->
+        first |> String.split(",") |> List.first() |> String.trim()
+
+      _ ->
+        case conn.remote_ip do
+          {a, b, c, d} -> "#{a}.#{b}.#{c}.#{d}"
+          other -> inspect(other)
+        end
+    end
+  end
+
   post "/api/dispatch" do
     params = conn.body_params
     role_key = Map.get(params, "role_id", "caesar")

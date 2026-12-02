@@ -1,0 +1,323 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://frontierdoc.local/schemas/interactive_scenarios_v1.schema.json",
+  "title": "FrontierDoc Interactive Scenarios Contract v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "version",
+    "corpus_source",
+    "forbidden_runtime_codes_in_corpus",
+    "ui_layout_contract",
+    "result_card_contract",
+    "scenarios"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "interactive_scenarios_v1"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "corpus_source": {
+      "const": "parity_corpus.json"
+    },
+    "forbidden_runtime_codes_in_corpus": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 3
+      }
+    },
+    "ui_layout_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_primary_actions_above_fold",
+        "viewport_mobile_px",
+        "inline_hint_max_height_px",
+        "service_menu_id",
+        "sections"
+      ],
+      "properties": {
+        "max_primary_actions_above_fold": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "viewport_mobile_px": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 320,
+            "maximum": 480
+          }
+        },
+        "inline_hint_max_height_px": {
+          "type": "integer",
+          "minimum": 32,
+          "maximum": 72
+        },
+        "service_menu_id": {
+          "const": "service"
+        },
+        "sections": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title_ru",
+              "goal_ru"
+            ],
+            "properties": {
+              "id": {
+                "enum": [
+                  "documents_and_sign",
+                  "orders_and_budget",
+                  "ai_assistant_and_control",
+                  "audit_map_and_scenarios"
+                ]
+              },
+              "title_ru": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 64
+              },
+              "goal_ru": {
+                "type": "string",
+                "minLength": 10,
+                "maxLength": 160
+              }
+            }
+          }
+        }
+      }
+    },
+    "result_card_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "modes",
+        "allowed_results",
+        "verdict_source_attr",
+        "allowed_verdict_sources",
+        "required_data_attributes",
+        "required_ui_labels_ru",
+        "replay_action_label_ru"
+      ],
+      "properties": {
+        "modes": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "enum": [
+              "auto_demo",
+              "guided_replay",
+              "ai_assisted"
+            ]
+          }
+        },
+        "allowed_results": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "enum": [
+              "PASS",
+              "FAIL"
+            ]
+          }
+        },
+        "verdict_source_attr": {
+          "const": "data-verdict-source"
+        },
+        "allowed_verdict_sources": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "enum": [
+              "gleam-runtime",
+              "beam-runtime"
+            ]
+          }
+        },
+        "required_data_attributes": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "enum": [
+              "data-scenario-id",
+              "data-mode",
+              "data-actual-codes",
+              "data-expected-codes",
+              "data-result",
+              "data-timestamp"
+            ]
+          }
+        },
+        "required_ui_labels_ru": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "type": "string",
+            "minLength": 2
+          }
+        },
+        "replay_action_label_ru": {
+          "type": "string",
+          "minLength": 2
+        }
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "not": {
+          "required": [
+            "expected_codes"
+          ]
+        },
+        "required": [
+          "id",
+          "section",
+          "title_ru",
+          "goal_ru",
+          "modes_supported",
+          "agent_policy_level_expected",
+          "human_gate_step",
+          "steps"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^scn_[0-9]{2}_[a-z0-9_]+$"
+          },
+          "section": {
+            "enum": [
+              "documents_and_sign",
+              "orders_and_budget",
+              "ai_assistant_and_control",
+              "audit_map_and_scenarios"
+            ]
+          },
+          "title_ru": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 100
+          },
+          "goal_ru": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 240
+          },
+          "modes_supported": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "enum": [
+                "auto_demo",
+                "guided_replay",
+                "ai_assisted"
+              ]
+            }
+          },
+          "agent_policy_level_expected": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "human_gate_step": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "not": {
+                "required": [
+                  "expected_codes"
+                ]
+              },
+              "required": [
+                "step",
+                "actor",
+                "action",
+                "target_selector",
+                "hint_ru",
+                "corpus_case_id"
+              ],
+              "properties": {
+                "step": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "actor": {
+                  "enum": [
+                    "human",
+                    "ai_assistant"
+                  ]
+                },
+                "action": {
+                  "enum": [
+                    "verify_doc_graph",
+                    "attempt_sign",
+                    "human_gate_sign",
+                    "direct_issue",
+                    "verify_word_diff",
+                    "export_evidence_bundle"
+                  ]
+                },
+                "target_selector": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 64
+                },
+                "hint_ru": {
+                  "type": "string",
+                  "minLength": 5,
+                  "maxLength": 140
+                },
+                "corpus_case_id": {
+                  "type": "string",
+                  "pattern": "^(PC-[0-9]{2,4}|DG-E-[0-9]{3,4})$"
+                },
+                "ui_context_override": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "include_cancelled_sibling_amount": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "status_filter": {
+                      "const": "broadcasted"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

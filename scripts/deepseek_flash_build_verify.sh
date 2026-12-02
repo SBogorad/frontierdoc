@@ -124,7 +124,21 @@ fi
 
 echo "[STEP 6/6] MUTATION_AND_PROPERTY_FUZZ_GATE (full mutation corpus + 1000 fuzz runs across HTTP contracts)"
 python3 scripts/contract_fuzzer.py
-python3 scripts/mutation_verify.py
+# Счётчик мутаций снимаем ЗДЕСЬ и передаём в STEP 7. Без этого
+# build_attestation.py падает на MUTATION_GATE_FAILED: он обязан получить
+# killed из фактического прогона, а не из пересчёта корпуса (Oma №539).
+MUTATION_OUT=$(python3 scripts/mutation_verify.py)
+printf '%s\n' "$MUTATION_OUT"
+MUTATION_KILLED=$(printf '%s' "$MUTATION_OUT" | sed -nE 's/.*убито ([0-9]+)\/([0-9]+) мутаций.*/\1/p' | tail -1)
+MUTATION_TOTAL=$(printf '%s' "$MUTATION_OUT" | sed -nE 's/.*убито ([0-9]+)\/([0-9]+) мутаций.*/\2/p' | tail -1)
+if [ -z "$MUTATION_KILLED" ] || [ -z "$MUTATION_TOTAL" ]; then
+  echo "MUTATION_GATE_FAILED: не удалось разобрать 'убито N/M' из вывода mutation_verify.py" >&2
+  exit 1
+fi
+if [ "$MUTATION_KILLED" -lt "$MUTATION_TOTAL" ]; then
+  echo "MUTATION_GATE_FAILED: убито $MUTATION_KILLED из $MUTATION_TOTAL — релиз блокирован" >&2
+  exit 1
+fi
 echo "[STEP 6.1/6] LEGAL_PARITY_CORPUS (Laplace, 24 cases)"
 python3 scripts/parity_corpus_verify.py
 python3 scripts/parity_corpus_runner.py --mode self
@@ -231,8 +245,9 @@ ELIXIR_TEST_COUNT=$(mix test 2>&1 | sed -n 's/^\([0-9][0-9]*\) tests\?, 0 failur
 ATT_ARGS="--parent ${FRONTIERDOC_PARENT_SHA256:?задайте SHA-256 родительского архива в FRONTIERDOC_PARENT_SHA256}"
 [ -n "$GLEAM_TEST_COUNT" ] && ATT_ARGS="$ATT_ARGS --gleam-tests $GLEAM_TEST_COUNT"
 [ -n "$ELIXIR_TEST_COUNT" ] && ATT_ARGS="$ATT_ARGS --elixir-tests $ELIXIR_TEST_COUNT"
+ATT_ARGS="$ATT_ARGS --mutation-killed $MUTATION_KILLED --mutation-total $MUTATION_TOTAL"
 # shellcheck disable=SC2086
 python3 scripts/build_attestation.py $ATT_ARGS
 
 RELEASE_VERSION="$(cat VERSION)"
-echo "{\"agent\":\"Aegis-Formal-Auditor\",\"release\":\"v${RELEASE_VERSION}\",\"frontiers\":32,\"normative_codes\":109,\"mutations_killed\":93,\"lean4_theorems\":33,\"http_contracts\":47,\"status\":\"BUILD_AND_VERIFICATION_GREEN\"}"
+echo "{\"agent\":\"Aegis-Formal-Auditor\",\"release\":\"v${RELEASE_VERSION}\",\"frontiers\":32,\"normative_codes\":109,\"mutations_killed\":${MUTATION_KILLED},\"lean4_theorems\":33,\"http_contracts\":47,\"status\":\"BUILD_AND_VERIFICATION_GREEN\"}"

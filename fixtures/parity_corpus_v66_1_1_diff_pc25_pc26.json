@@ -1,0 +1,75 @@
+{
+  "schema_version": "parity_corpus_diff_v1",
+  "target_file": "parity_corpus.json",
+  "source_doc": "518_laplace",
+  "note": "Добавить в массив cases файла parity_corpus.json при сборке v66.1.1 (0 runtime-кодов, Слой I не затронут).",
+  "add_cases": [
+    {
+      "id": "PC-25",
+      "group": "C_legal_baseline_invariants",
+      "polarity": "negative",
+      "title": "direct_issue: ИИ-агент не может подписать прямое поручение даже при валидной МЧД",
+      "lean_ref": "LegalBaseline.ai_agent_is_not_a_signatory",
+      "predicate": "SignatureAllowed",
+      "targets": [
+        "elixir_api",
+        "plug_auth",
+        "contour_f"
+      ],
+      "input": {
+        "actor": "aiAgent",
+        "action": "direct_issue",
+        "event_kind": "resolutionSigned",
+        "mchd_evidence": {
+          "type": "cprrVerified",
+          "checked_at_utc": 1795420800,
+          "ttl_sec": 3600,
+          "sig_ok": true
+        },
+        "mchd_revoked": false
+      },
+      "expected": {
+        "allowed": false,
+        "legal_effect": false,
+        "reason_codes": [
+          "SIGNATORY_NOT_HUMAN"
+        ]
+      }
+    },
+    {
+      "id": "PC-26",
+      "group": "C_legal_baseline_invariants",
+      "polarity": "negative",
+      "title": "Human Gate: неформализованная оговорка без подтверждения владельца запрещает закрытие",
+      "lean_ref": "LegalBaseline.missing_human_acceptance_forbids_closure",
+      "predicate": "ClosureAllowed",
+      "targets": [
+        "elixir_api",
+        "contour_f"
+      ],
+      "input": {
+        "actor": "human",
+        "event_kind": "resolutionClosed",
+        "unstructured_clause_detected": true,
+        "override_rate": 0.35,
+        "human_owner_acceptance": {
+          "type": "missing"
+        },
+        "mchd_evidence": {
+          "type": "cprrVerified",
+          "checked_at_utc": 1795420800,
+          "ttl_sec": 3600,
+          "sig_ok": true
+        },
+        "mchd_revoked": false
+      },
+      "expected": {
+        "allowed": false,
+        "human_gate_required": true,
+        "reason_codes": [
+          "HUMAN_OWNER_ACCEPTANCE_MISSING"
+        ]
+      }
+    }
+  ]
+}

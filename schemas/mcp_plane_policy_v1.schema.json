@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FrontierDoc MCP Plane Separation Contract v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "plane",
+    "tool_name",
+    "actor_agent_id",
+    "caller_id",
+    "required_permission",
+    "three_factor_context"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "mcp_plane_policy_v1"
+    },
+    "plane": {
+      "type": "string",
+      "enum": [
+        "omcp",
+        "pmcp"
+      ]
+    },
+    "tool_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "actor_agent_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "caller_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "required_permission": {
+      "type": "string",
+      "minLength": 1
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999999999
+    },
+    "creator_agent_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "requires_sod": {
+      "type": "boolean"
+    },
+    "external_target": {
+      "type": "boolean"
+    },
+    "external_mode": {
+      "type": "string",
+      "enum": [
+        "read_only",
+        "saga_writeback"
+      ]
+    },
+    "idempotency_key": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "compensation_handler": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "three_factor_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner_permissions",
+        "agent_scope",
+        "caller_permissions",
+        "role_limit",
+        "supervisor_limit"
+      ],
+      "properties": {
+        "owner_permissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "agent_scope": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "caller_permissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "role_limit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "supervisor_limit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "agent_auto_sign_limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

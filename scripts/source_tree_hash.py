@@ -33,6 +33,7 @@ INCLUDED_TOP = frozenset(
         "src", "lib", "test", "priv", "config", "scripts", "formal", "ui",
         "schemas", "fixtures",
         "wasm",
+        "packages",
         "contracts",
         "parity_corpus.json",
         "deploy", ".github", "docs", "AGENTS.md", "SPEC.md", "DEMO_TESTING_GUIDE.md", "AGENTS.md",

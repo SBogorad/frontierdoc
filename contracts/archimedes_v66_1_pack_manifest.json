@@ -1,0 +1,75 @@
+{
+  "schema_version": "frontierdoc_pkg_manifest_v1",
+  "package_id": "v66_1_gleam_boundary_and_human_gate",
+  "version": "0.3.1",
+  "owner_agent": "archimedes",
+  "target_layer": "v66_rd",
+  "verify_cmd": "python3 scripts/verify_v66_1_archimedes_pack.py",
+  "supersedes": [
+    "frontierdoc_archimedes_v66_typed_docgraph_boundary_pack_v1.zip",
+    "frontierdoc_archimedes_v66_1_gleam_boundary_and_gate_pack.zip",
+    "frontierdoc_archimedes_v66_1_gleam_boundary_and_gate_pack_v2.zip"
+  ],
+  "files": [
+    {
+      "path": "packages/v66_docgraph_boundary/gleam.toml",
+      "sha256": "ca36012d84fccaf392726d6684f568cdd176f5c56e20f3bbcc35eaa4a8297d1b"
+    },
+    {
+      "path": "packages/v66_docgraph_boundary/src/frontier_doc/doc_graph_boundary.gleam",
+      "sha256": "b8ea12bcbca14ede696227b19319eab4507fc2a9c6b3052d3916f84f699c3686"
+    },
+    {
+      "path": "packages/v66_docgraph_boundary/src/frontier_doc/doc_graph_decoder.gleam",
+      "sha256": "ec736314fe2a285d5f8c74c3e075f74fbd3b1a545162161670ce00e595fa8c72"
+    },
+    {
+      "path": "packages/v66_docgraph_boundary/src/frontier_doc/verdict_boundary.gleam",
+      "sha256": "87abb8d330cc8d6354c8c190c7874cc94ed28f61f59f61fcf9aa1435537d104d"
+    },
+    {
+      "path": "packages/v66_docgraph_boundary/test/doc_graph_boundary_test.gleam",
+      "sha256": "e9ef8bbd5ba34bf0a03241891a0028fe1d4c3d23c73b9c5d9017c908f369006d"
+    },
+    {
+      "path": "packages/v66_docgraph_boundary/test/frontier_doc_v66_docgraph_boundary_test.gleam",
+      "sha256": "1de3b3fc14f6c79a0829b39954afec969acc60295c645d4932a7a4492474f3af"
+    },
+    {
+      "path": "packages/v66_docgraph_boundary/test/verdict_boundary_test.gleam",
+      "sha256": "1c666439d567522c6df9aceee9e4a76f9960a8d0715a562e93e769709d7b953f"
+    },
+    {
+      "path": "packages/v66_human_gate_lustre/gleam.toml",
+      "sha256": "44d1df974fb41b56806c16818edfacedcfa8d4ff2703fb4e1e5a8534f0030945"
+    },
+    {
+      "path": "packages/v66_human_gate_lustre/src/frontier_doc/human_gate_mvu.gleam",
+      "sha256": "2a4c40f8a9b2d6c89dd2caa0e91e5608f2cd941159cf0e6a033ebd7772127810"
+    },
+    {
+      "path": "packages/v66_human_gate_lustre/src/frontier_doc/scenario_player_fsm.gleam",
+      "sha256": "c0c3a1020c640444225faa8c77620d0f9d66ac0a411db2774b4427ffcfa3c21f"
+    },
+    {
+      "path": "packages/v66_human_gate_lustre/test/frontier_doc_v66_human_gate_lustre_test.gleam",
+      "sha256": "1de3b3fc14f6c79a0829b39954afec969acc60295c645d4932a7a4492474f3af"
+    },
+    {
+      "path": "packages/v66_human_gate_lustre/test/human_gate_mvu_test.gleam",
+      "sha256": "04a9feb8ad883dd4811ea9cba0a6f0441610bf8c81e83a7976c1ee9362b71ee8"
+    },
+    {
+      "path": "packages/v66_human_gate_lustre/test/scenario_player_fsm_test.gleam",
+      "sha256": "588ad78c28e87abb652975109d3db8a526c6f0229ec4c15400dc0fb477fd7eca"
+    },
+    {
+      "path": "scripts/audit_constants_table.py",
+      "sha256": "b1674b82abc173c77d12e56cde7153a5f823911aca67d7d167f1e7ee48c218ac"
+    },
+    {
+      "path": "scripts/verify_v66_1_archimedes_pack.py",
+      "sha256": "725b13871fd8e0524ef88591cf0677e761aa7a3064250a443d7113705a07f398"
+    }
+  ]
+}

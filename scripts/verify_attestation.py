@@ -34,6 +34,12 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ATTESTATION = ROOT / "build_attestation.json"
 DEFAULT_KEYS = ROOT / "config" / "agent_keys.json"
 BUNDLE_PATH = ROOT / "priv" / "ui" / "app.js"
+# Функциональные маркеры актуального UI (Oma №544): размер и mtime подделываются
+# одним `touch`/обрезкой, а содержимое — нет. Каждый маркер — конкретная
+# возможность, которая была потеряна в регрессии v66.0.4.
+BUNDLE_MARKERS = ("Журнал Меркла", "merkle_journal", "imperial_map")
+# Источник Gleam-JS, из которого bun собирает priv/ui/app.js.
+BUNDLE_SOURCE = ROOT / "ui" / "build" / "dev" / "javascript" / "frontier_ui" / "frontier_ui.mjs"
 DEFAULT_SIGNING_KEY = Path.home() / ".config" / "frontier_doc" / "zed_ed25519.key"
 
 SIGNER_ID = "zed"
@@ -342,6 +348,59 @@ def ensure_registry_signer(public_key: bytes, keys_path: Path | None = None) -> 
 # Проверка attestation
 # ---------------------------------------------------------------------------
 
+def verify_bundle(attestation: dict) -> None:
+    """Гейт свежести и паритета Lustre-бандла (Oma №539, Orca №541).
+
+    `BUNDLE_PATH` был объявлен и ни разу не использован — из-за этого зелёный акт
+    прошёл при `app.js` 216 629 Б без «Журнала Меркла». Теперь аттестация
+    сверяется с реально отгружаемым файлом, а сам файл — с отслеживаемым
+    зеркалом, из которого он попадает в ZIP и APK.
+    """
+    if not BUNDLE_PATH.is_file():
+        raise AttestationError(f"бандл не найден: {BUNDLE_PATH} (гейт свежести Oma №539)")
+
+    data = BUNDLE_PATH.read_bytes()
+    actual_size = len(data)
+    declared_size = attestation.get("lustre_bundle_bytes")
+    if isinstance(declared_size, int) and declared_size > 0 and actual_size != declared_size:
+        raise AttestationError(
+            f"lustre_bundle_bytes: в attestation {declared_size}, фактически {actual_size}"
+        )
+
+    actual_sha = hashlib.sha256(data).hexdigest()
+    declared_sha = attestation.get("artifact_sha256")
+    if isinstance(declared_sha, str) and HEX64.match(declared_sha) and actual_sha != declared_sha:
+        raise AttestationError(
+            f"artifact_sha256 не совпадает с priv/ui/app.js: {declared_sha} != {actual_sha}"
+        )
+
+    # Побайтовый паритет с зеркалом, из которого бандл уходит в ZIP и APK.
+    mirror = ROOT / "deploy" / "mobile" / "public" / "app" / "static" / "app.js"
+    if mirror.is_file() and mirror.read_bytes() != data:
+        raise AttestationError(
+            "priv/ui/app.js и deploy/mobile/public/app/static/app.js расходятся — "
+            "нарушен паритет «принятый артефакт == отгружаемый файл» (Orca №541)"
+        )
+
+    # Маркеры возможностей: mtime подделывается, содержимое — нет (Oma №544).
+    text = data.decode("utf-8", errors="replace")
+    missing = [m for m in BUNDLE_MARKERS if m not in text]
+    if missing:
+        raise AttestationError(
+            "в бандле нет маркеров: " + ", ".join(missing) +
+            " — бандл собран не из текущего источника (Oma №544)"
+        )
+
+    # Свежесть в рабочем дереве: dev-сборка ui/build не должна быть новее бандла.
+    dev_bundle = BUNDLE_SOURCE
+    if dev_bundle.is_file():
+        if dev_bundle.stat().st_mtime > BUNDLE_PATH.stat().st_mtime + 2:
+            raise AttestationError(
+                "ui/build/.../frontier_ui.mjs новее priv/ui/app.js — бандл устарел, "
+                "пересоберите: gleam build --target javascript && bun build --minify"
+            )
+
+
 def verify_attestation(
     file_path: Path = DEFAULT_ATTESTATION,
     keys_path: Path = DEFAULT_KEYS,
@@ -391,6 +450,8 @@ def verify_attestation(
             f"tree_sha256 не совпадает с исходным деревом: "
             f"в attestation {attestation.get('tree_sha256')!r}, фактический {actual_tree}"
         )
+
+    verify_bundle(attestation)
 
     parent = attestation.get("parent_artifact_sha256")
     if not isinstance(parent, str) or not HEX64.match(parent):

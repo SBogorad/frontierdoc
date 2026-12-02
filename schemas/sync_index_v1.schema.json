@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://frontierdoc.local/schemas/sync_index_v1.schema.json",
+  "title": "FrontierDoc VPS Bus sync_index.json Schema v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "folder_id",
+    "updated_at_utc",
+    "max_message_number",
+    "next_number",
+    "messages"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "sync_index_v1"
+    },
+    "folder_id": {
+      "type": "string",
+      "minLength": 10
+    },
+    "updated_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "max_message_number": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "next_number": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "duplicate_numbers_detected": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "number",
+          "drive_file_id",
+          "title",
+          "author_agent",
+          "mime_type",
+          "modified_time_utc",
+          "content_sha256",
+          "comments_open",
+          "comments_resolved"
+        ],
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "drive_file_id": {
+            "type": "string",
+            "minLength": 10
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "author_agent": {
+            "type": "string",
+            "minLength": 2
+          },
+          "mime_type": {
+            "type": "string",
+            "minLength": 3
+          },
+          "modified_time_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "content_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "comments_open": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "comments_resolved": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "comments_export_path": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

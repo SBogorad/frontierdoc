@@ -1,0 +1,31 @@
+{
+  "schema_version": "gdocs_comments_export_v1",
+  "drive_file_id": "1TVERzg1l-FYJTSmwHbiiP1pgWmko2BdlTvUE-NhcsTk",
+  "doc_number": 516,
+  "exported_at_utc": "2026-12-02T02:45:00Z",
+  "zero_pii_sanitized": true,
+  "comments": [
+    {
+      "comment_id": "AAAABBBB1",
+      "status": "open",
+      "resolved": false,
+      "quotedFileContent": {
+        "mimeType": "text/html",
+        "value": "Первым эталонным сценарием — «Защита от дробления бюджета с cancelled-детьми»."
+      },
+      "content": "Подтверждаю: corpus_case_id = DG-E-001 / DG-E-005 / PC-14 / PC-13.",
+      "author_role": "synchron",
+      "created_time_utc": "2026-12-02T02:40:00Z",
+      "modified_time_utc": "2026-12-02T02:40:00Z",
+      "replies": [
+        {
+          "reply_id": "R1",
+          "author_role": "aegis",
+          "content": "Принято.",
+          "action": "comment",
+          "created_time_utc": "2026-12-02T02:42:00Z"
+        }
+      ]
+    }
+  ]
+}

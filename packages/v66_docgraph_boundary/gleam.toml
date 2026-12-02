@@ -1,0 +1,14 @@
+name = "frontier_doc_v66_docgraph_boundary"
+version = "0.3.1"
+description = "R&D v66.1.0 типизированная граница графа документов (ParentContext, opaque SafeAmount, Verdict ADT, EngineFailure, 13 sign_profile_modules) на чистом Gleam (BEAM + JS)"
+licences = ["MIT"]
+target = "erlang"
+
+# Изолирован в packages/v66_docgraph_boundary/ (ADR-001: 0 касаний корневого gleam.toml и замороженного src/).
+# Двойной таргет: компилируется под Erlang (BEAM) и JavaScript (офлайн APK / Lustre) с голым gleam_stdlib.
+
+[dependencies]
+gleam_stdlib = ">= 0.44.0 and < 2.0.0"
+
+[dev-dependencies]
+gleeunit = ">= 1.0.0 and < 2.0.0"
