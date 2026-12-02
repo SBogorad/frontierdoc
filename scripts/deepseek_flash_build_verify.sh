@@ -193,10 +193,19 @@ python3 scripts/verify_sidecars.py
 # артефакт с чужим номером (ветка v66.1.2 несла VERSION=66.1.1).
 python3 scripts/verify_release_version.py
 python3 scripts/verify_document_graph_invariants_v65_0.py
+# Гейты v66+, которые работали, но не вызывались (Oma №596).
+python3 scripts/verify_doc_graph_diff_harness_v66.py
+python3 scripts/verify_interop_bus_contract.py
 node scripts/test_v65_0_layer2_and_mandate_invariants.mjs
 node scripts/test_v65_1_doc_card_pack.mjs
 node scripts/test_v66_assistant_gate_panel.mjs
 node scripts/test_v66_ai_cap_parity.mjs
+# Тесты v60–v66, которые работали, но не вызывались (Oma №596).
+node scripts/test_sync_settings_panel.mjs
+node scripts/test_v60_document_actor_decouple.mjs
+node scripts/test_v63_archimedes_pack.mjs
+node scripts/test_v66_1_ui_sections.mjs
+node scripts/test_v66_docgraph_bridge.mjs
 echo "[STEP 6.2.2f/6] V66_WAVE2_HOST_GATE (fixtures, arch-gates, CODEOWNERS, Gleam dual-target)"
 python3 scripts/verify_v66_wave2.py
 python3 scripts/run_digital_employee_exam.py
@@ -262,6 +271,8 @@ RELEASE_VERSION="$(cat VERSION)"
 # архиве, подписать двумя ключами и проверить подпись. Без него
 # BUILD_AND_VERIFICATION_GREEN печатается без артефакта, и ZIP собирается
 # потом руками — так v66.1.1 уехал с рассинхроном карты (Oma №588/№589).
+python3 scripts/verify_gates_wired.py
+
 echo "[STEP 8/8] RELEASE_ARTIFACT (zip + sidecar gate + dual signature)"
 bash scripts/release_artifact_finalize.sh
 

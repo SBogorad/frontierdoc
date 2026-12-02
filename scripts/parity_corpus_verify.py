@@ -28,12 +28,15 @@ SCHEMA = "frontierdoc-parity-corpus-v1.0"
 GROUPS = {
     "A_gleam_js_parity": 8,
     "B_api_security_threat_vectors": 4,
-    "C_legal_baseline_invariants": 10,
+    "C_legal_baseline_invariants": 12,
     "D_fz152_pii_and_crypto_shredding": 2,
     # v66.0.0 (внешний аудит №466–№469): оракул «Лапласа», 180 векторов + большие числа
     "E_doc_graph_parity": 181,
 }
 IDS = tuple(f"PC-{n:02d}" for n in range(1, 25))
+# v66.1.2 (№570 «Синхрон», решение №567): корпус расширен кейсами
+# PC-25/PC-26 (группа C). База PC-01..PC-24 остаётся первыми 24 записями
+# и неизменна — расширения идут после неё.
 JS_ROLE_BY_LIMIT = {250000: "gallia", 300000: "syria", 500000: "aegyptus",
                     1000000: "agrippa", 999999999: "caesar"}
 BEAM_ROLE_BY_LIMIT = {250000: ("legatus_pro_praetore", "prov_gallia"),

@@ -121,13 +121,21 @@ jobs:
           python3 scripts/verify_sidecars.py
           python3 scripts/verify_release_version.py
           python3 scripts/verify_document_graph_invariants_v65_0.py
+          python3 scripts/verify_doc_graph_diff_harness_v66.py
+          python3 scripts/verify_interop_bus_contract.py
           node scripts/test_v65_0_layer2_and_mandate_invariants.mjs
           node scripts/test_v65_1_doc_card_pack.mjs
           python3 scripts/verify_v66_wave2.py
           node scripts/test_v66_assistant_gate_panel.mjs
           node scripts/test_v66_ai_cap_parity.mjs
+          node scripts/test_sync_settings_panel.mjs
+          node scripts/test_v60_document_actor_decouple.mjs
+          node scripts/test_v63_archimedes_pack.mjs
+          node scripts/test_v66_1_ui_sections.mjs
+          node scripts/test_v66_docgraph_bridge.mjs
           python3 scripts/patch_capacitor_systembars.py
           python3 scripts/run_digital_employee_exam.py
+          python3 scripts/verify_gates_wired.py
           python3 scripts/t29_ocel_coordination_detector.py
           node scripts/test_v64_3_tabel_cabinet.mjs
           node scripts/test_v64_3_ai_firewall_and_tco.mjs

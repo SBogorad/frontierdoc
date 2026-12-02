@@ -66,7 +66,19 @@ test("3. priv/ui/first_run_onboarding.js includes exact honest limitations line 
       code.includes("не требует переноса закрытых данных в чужое облако"),
     "Missing exact honest limitations string"
   );
-  assert.ok(!code.includes("position:fixed"), "Must remain STATIC_ONLY without fixed modal");
+  // Проверка переписана по существу (Oma №596): раньше здесь стоял запрет
+  // любого position:fixed. Но карточка первого входа сознательно стала
+  // оверлеем (v66.1.2, акт №367): в потоке она сдвигала приложение ниже
+  // первого экрана. STATIC_ONLY запрещает библиотеки и внешние загрузки, а не
+  // оверлей; важно, что окно закрывается и не блокирует приложение.
+  assert.ok(
+    code.includes("#fd-onboard-card.hidden{display:none;}"),
+    "Карточка первого входа должна скрываться (hidden -> display:none)"
+  );
+  assert.ok(
+    code.includes("position:fixed"),
+    "Карточка первого входа — оверлей (v66.1.2); в потоке она сдвигала экран"
+  );
 });
 
 test("4. priv/ui/route_studio.js supports v62 profiles, D.A.R.E. Recombine p50/p95 gain, and collapsed ProcessGraph panel", () => {
