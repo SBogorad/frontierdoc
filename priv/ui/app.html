@@ -14,7 +14,7 @@
 </head>
 <body class="theme-light-corp">
   <div id="app"></div>
-  <!-- v66.0.5 (Д6): панель «Допуск ассистента» монтируется на DOMContentLoaded -->
+  <!-- v66.1.0 (Д6): панель «Допуск ассистента» монтируется на DOMContentLoaded -->
   <div id="fd-v66-gate"
        data-level="2"
        data-gate-fragment="Пункт 3. Согласовать изменение сроков поставки без согласования с контрагентом."
@@ -76,8 +76,8 @@
     window.addEventListener('resize', measureOverflow);
   </script>
   <script>
-    // PWA: регистрация Service Worker с областью /app (релиз v66.0.5).
-    // v66.0.5 (Aegis #342, раздел 5): автоматическое обновление без ручной очистки кэша.
+    // PWA: регистрация Service Worker с областью /app (релиз v66.1.0).
+    // v66.1.0 (Aegis #342, раздел 5): автоматическое обновление без ручной очистки кэша.
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/app/sw.js', { scope: '/app' }).then(function (reg) {

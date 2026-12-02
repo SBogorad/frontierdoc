@@ -1,4 +1,4 @@
-/* FrontierDoc v66.0.5 — Контроллер единого встроенного дерева навигации (ia_version: "1.0-static", STATIC_ONLY).
+/* FrontierDoc v66.1.0 — Контроллер единого встроенного дерева навигации (ia_version: "1.0-static", STATIC_ONLY).
  * Выполняет ТЗ №221:
  * - НЕ создаёт вторую фиксированную панель поверх левой колонки (0 position:fixed накладок, 0 дубля селектора роли).
  * - Привязывает пункты встроенного дерева #fd-ia-nav ([data-ia-action]) к открытию панелей и тест-полигона МПС.
@@ -11,7 +11,7 @@
   if (typeof window === "undefined" || typeof document === "undefined") {
     return;
   }
-  if (window.FrontierWorkspaceIA && window.FrontierWorkspaceIA.version === "66.0.5") {
+  if (window.FrontierWorkspaceIA && window.FrontierWorkspaceIA.version === "66.1.0") {
     return;
   }
 
@@ -108,7 +108,7 @@
     if (btn) btn.addEventListener("click", function () { existing.remove(); });
   }
 
-  // v66.0.5 (DESIGN.md): «Карта процессов» и «Граф ссылок» открывают один и тот же
+  // v66.1.0 (DESIGN.md): «Карта процессов» и «Граф ссылок» открывают один и тот же
   // офлайн-модал МПС, но сразу в нужном виде — клик по вкладке вида внутри панели.
   function openLivingGraph(viewMode) {
     var lh = window.FrontierMpsLivingHistory;
@@ -170,7 +170,7 @@
       runIntegrityCheck();
       return;
     }
-    // v66.0.5: историческая карта губерний и железных дорог (пакет Oma/Nestor v2).
+    // v66.1.0: историческая карта губерний и железных дорог (пакет Oma/Nestor v2).
     // Статическая офлайн-страница внутри приложения — открывается отдельной вкладкой,
     // чтобы не ломать спокойную навигацию и не тянуть 800 КБ в основной экран.
     if (action === "imperial_map") {
@@ -215,7 +215,7 @@
   });
 
   window.FrontierWorkspaceIA = {
-    version: "66.0.5",
+    version: "66.1.0",
     tree: IA_TREE,
     nav0202Allowlist: NAV_02_02_ALLOWLIST,
     routeAssistantEvent: routeAssistantEvent,
