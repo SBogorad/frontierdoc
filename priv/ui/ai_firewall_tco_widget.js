@@ -1,4 +1,4 @@
-/* FrontierDoc v66.1.1 — Виджет «AI Firewall (M2), Бюджет внимания и TCO / стоп-факторы»
+/* FrontierDoc v66.1.2 — Виджет «AI Firewall (M2), Бюджет внимания и TCO / стоп-факторы»
  * в разделе «Цифровые помощники (Агенты)».
  *
  * Выполняет требования Акта №367 (раздел 2 пп. 2, 7; раздел 3 «Архимед»; раздел 4 формула TCO):
@@ -208,7 +208,8 @@
     var st = document.createElement("style");
     st.id = "fd-v64-3-fw-tco-styles";
     st.textContent = css;
-    document.head.appendChild(st);
+    if (document.head) { document.head.appendChild(st); }
+    else { document.addEventListener("DOMContentLoaded", function () { if (document.head) document.head.appendChild(st); }); }
   }
 
   function renderWidgetHtml(customState) {
@@ -307,7 +308,7 @@
 
   if (typeof window !== "undefined") {
     window.FrontierAiFirewallTco = {
-      version: "66.1.1",
+      version: "66.1.2",
       toolAllowlist: TOOL_ALLOWLIST.slice(),
       humanOnlyTools: HUMAN_ONLY_TOOLS.slice(),
       inspectInbound: inspectInbound,

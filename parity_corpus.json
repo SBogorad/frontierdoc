@@ -13,13 +13,13 @@
     "lean_companion": "formal/LegalBaselineInvariants.lean (v55.0.0, 16 theorems, 0 sorry)"
   },
   "summary": {
-    "total_cases": 205,
+    "total_cases": 207,
     "positive_cases": 39,
-    "negative_cases": 166,
+    "negative_cases": 168,
     "groups": {
       "A_gleam_js_parity": 8,
       "B_api_security_threat_vectors": 4,
-      "C_legal_baseline_invariants": 10,
+      "C_legal_baseline_invariants": 12,
       "D_fz152_pii_and_crypto_shredding": 2,
       "E_doc_graph_parity": 181
     }
@@ -665,6 +665,73 @@
         "active_pii_records_after": 0,
         "vault_epoch_id_after": 2,
         "reason_codes": []
+      }
+    },
+    {
+      "id": "PC-25",
+      "group": "C_legal_baseline_invariants",
+      "polarity": "negative",
+      "title": "direct_issue: ИИ-агент не может подписать прямое поручение даже при валидной МЧД",
+      "lean_ref": "LegalBaseline.ai_agent_is_not_a_signatory",
+      "predicate": "SignatureAllowed",
+      "targets": [
+        "elixir_api",
+        "plug_auth",
+        "contour_f"
+      ],
+      "input": {
+        "actor": "aiAgent",
+        "action": "direct_issue",
+        "event_kind": "resolutionSigned",
+        "mchd_evidence": {
+          "type": "cprrVerified",
+          "checked_at_utc": 1795420800,
+          "ttl_sec": 3600,
+          "sig_ok": true
+        },
+        "mchd_revoked": false
+      },
+      "expected": {
+        "allowed": false,
+        "legal_effect": false,
+        "reason_codes": [
+          "SIGNATORY_NOT_HUMAN"
+        ]
+      }
+    },
+    {
+      "id": "PC-26",
+      "group": "C_legal_baseline_invariants",
+      "polarity": "negative",
+      "title": "Human Gate: неформализованная оговорка без подтверждения владельца запрещает закрытие",
+      "lean_ref": "LegalBaseline.missing_human_acceptance_forbids_closure",
+      "predicate": "ClosureAllowed",
+      "targets": [
+        "elixir_api",
+        "contour_f"
+      ],
+      "input": {
+        "actor": "human",
+        "event_kind": "resolutionClosed",
+        "unstructured_clause_detected": true,
+        "override_rate": 0.35,
+        "human_owner_acceptance": {
+          "type": "missing"
+        },
+        "mchd_evidence": {
+          "type": "cprrVerified",
+          "checked_at_utc": 1795420800,
+          "ttl_sec": 3600,
+          "sig_ok": true
+        },
+        "mchd_revoked": false
+      },
+      "expected": {
+        "allowed": false,
+        "human_gate_required": true,
+        "reason_codes": [
+          "HUMAN_OWNER_ACCEPTANCE_MISSING"
+        ]
       }
     },
     {

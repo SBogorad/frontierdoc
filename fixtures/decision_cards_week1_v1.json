@@ -1,0 +1,86 @@
+{
+  "schema_version": "decision_cards_v1",
+  "stream": "project_governance",
+  "note": "Утверждено решением «Эгиды» №567 §1 п.5: DEC-001 переведён на legacy :corrupted seq=1 WAL (потолок ИИ 100 000 уже закрыт).",
+  "cards": [
+    {
+      "card_id": "DEC-001",
+      "title_ru": "Порядок закрытия legacy :corrupted на seq=1 WAL (№431/№437)",
+      "question_ru": "Как закрываем историческую запись :corrupted на seq=1 в журнале WAL без нарушения целостности цепочки?",
+      "proposal_author_id": "orca",
+      "objection_author_id": "aegis",
+      "options": [
+        {
+          "id": "opt_compensating_entry",
+          "label_ru": "Компенсирующая запись-резолюция с привязкой к seq=1 (история не переписывается)"
+        },
+        {
+          "id": "opt_epoch_rollover",
+          "label_ru": "Закрытие эпохи WAL с подписанным актом владельца и стартом чистой эпохи"
+        }
+      ],
+      "strongest_objection": "Перезапись или удаление seq=1 сломает проверяемость исторического корня Меркла; допустим только append-only акт.",
+      "default_safe_action": "reject",
+      "blind_owner_choice_first": true,
+      "ttl_hours": 48,
+      "linked_refs": [
+        "doc:431",
+        "doc:437",
+        "doc:567"
+      ]
+    },
+    {
+      "card_id": "DEC-002",
+      "title_ru": "Границы первого среза S-01 DocumentRegistry в v66.2+",
+      "question_ru": "Какие минимальные поля S-01 допускаются в Слой II по «фильтру трёх решений» №499?",
+      "proposal_author_id": "archimedes",
+      "objection_author_id": "aegis",
+      "options": [
+        {
+          "id": "opt_strict_3",
+          "label_ru": "Только поля для Слоя I, МЧД-003 и Human Gate (<= 5 действий на экран)"
+        },
+        {
+          "id": "opt_extended",
+          "label_ru": "Расширенный реестр с таблицами фильтрации и маршрутами"
+        }
+      ],
+      "strongest_objection": "Расширенный реестр превращает продукт в классическую CRUD-СЭД и размывает полигон верификации (риск №499).",
+      "default_safe_action": "reject",
+      "blind_owner_choice_first": true,
+      "ttl_hours": 72,
+      "linked_refs": [
+        "doc:499",
+        "doc:513",
+        "doc:567"
+      ]
+    },
+    {
+      "card_id": "DEC-003",
+      "title_ru": "Регламент шлюза 4 облачных агентов (orca-bridge, bridge_only: true)",
+      "question_ru": "Закрепляем регламент зеркалирования открытых карточек для 4 облачных агентов через мост Orca?",
+      "proposal_author_id": "synchron",
+      "objection_author_id": "oma",
+      "options": [
+        {
+          "id": "opt_orca_bridge_strict",
+          "label_ru": "Мост orca-bridge (bridge_only: true, trust=browser_unsigned, Decision/Acceptance запрещены)"
+        },
+        {
+          "id": "opt_manual_only",
+          "label_ru": "Ручной перенос карточек без моста"
+        }
+      ],
+      "strongest_objection": "Любая ошибка в ограничении прав orca-bridge откроет облачный обход подписи; ключ моста обязан проверяться fail-closed на сервере.",
+      "default_safe_action": "reject",
+      "blind_owner_choice_first": true,
+      "ttl_hours": 48,
+      "linked_refs": [
+        "doc:508",
+        "doc:521",
+        "doc:557",
+        "doc:567"
+      ]
+    }
+  ]
+}

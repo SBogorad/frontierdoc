@@ -265,7 +265,8 @@
     var st = document.createElement("style");
     st.id = "fd-v63-init-styles";
     st.textContent = css;
-    document.head.appendChild(st);
+    if (document.head) { document.head.appendChild(st); }
+    else { document.addEventListener("DOMContentLoaded", function () { if (document.head) document.head.appendChild(st); }); }
   }
 
   function mountFolders() {
