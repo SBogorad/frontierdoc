@@ -125,7 +125,8 @@ def iter_source_files(root: Path):
                 # (router.ex, app.html:53). Убрав его фильтром по git, я
                 # сломал UI в ZIP: 404 на /app/static/app.js (Oma №592).
                 # Берём только явный список, а не возврат обхода ФС.
-                continue
+                if posix not in REQUIRED_ARTIFACTS:
+                    continue
             yield file
 
 

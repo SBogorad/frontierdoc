@@ -22,6 +22,8 @@ from pathlib import Path
 
 # Все данные карты и витрины, у которых есть sidecar. Список шире карты
 # намеренно: рассинхрон возможен у любого файла, а не только у HTML.
+REQUIRED_ARTIFACTS = ("priv/ui/app.js",)
+
 TARGETS = (
     "priv/ui/map/imperial-map.html",
     "deploy/mobile/public/app/static/map/imperial-map.html",
@@ -67,6 +69,12 @@ def check_pair(root: Path, rel: str) -> list[str]:
 
 def check_tree(root: Path) -> list[str]:
     problems: list[str] = []
+    # Обязательные артефакты проверяются и здесь: гейт sidecar на ZIP был
+    # зелёным на архиве без priv/ui/app.js, потому что смотрел только карту
+    # и данные (Oma №594). Без бандла SPA отдаёт 404.
+    for rel in REQUIRED_ARTIFACTS:
+        if not (root / rel).is_file():
+            problems.append(f"{rel}: обязательный артефакт отсутствует в поставке")
     for rel in TARGETS:
         problems += check_pair(root, rel)
     # Копии обязаны быть побайтово равны: APK собирается из зеркала.

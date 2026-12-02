@@ -22,7 +22,7 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from source_tree_hash import iter_source_files, missing_required_artifacts  # noqa: E402
+from source_tree_hash import iter_source_files, missing_required_artifacts, REQUIRED_ARTIFACTS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PREFIX = "frontier-doc-cursus-publicus"
@@ -50,7 +50,12 @@ def build(destination: Path) -> tuple[int, str]:
     epoch = int(os.environ.get("SOURCE_DATE_EPOCH", DEFAULT_EPOCH))
     if epoch < DEFAULT_EPOCH:
         epoch = DEFAULT_EPOCH
-    missing = missing_required_artifacts(ROOT)
+    entries = collect_files()
+    # Проверяем по СОСТАВУ списка, а не по файловой системе: файл может лежать
+    # на диске и всё равно не попасть в список (именно так пропал app.js в
+    # b71ac33 — проверка по ФС говорила «есть», а ZIP уходил без бандла).
+    listed = {rel for _, rel in entries}
+    missing = sorted(rel for rel in REQUIRED_ARTIFACTS if rel not in listed)
     if missing:
         print(
             "REQUIRED_ARTIFACT_MISSING: " + ", ".join(missing) +
@@ -61,7 +66,6 @@ def build(destination: Path) -> tuple[int, str]:
             file=sys.stderr,
         )
         return 2
-    entries = collect_files()
     destination.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for path, rel in entries:
