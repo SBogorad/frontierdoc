@@ -22,7 +22,7 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from source_tree_hash import iter_source_files  # noqa: E402
+from source_tree_hash import iter_source_files, missing_required_artifacts  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PREFIX = "frontier-doc-cursus-publicus"
@@ -50,6 +50,17 @@ def build(destination: Path) -> tuple[int, str]:
     epoch = int(os.environ.get("SOURCE_DATE_EPOCH", DEFAULT_EPOCH))
     if epoch < DEFAULT_EPOCH:
         epoch = DEFAULT_EPOCH
+    missing = missing_required_artifacts(ROOT)
+    if missing:
+        print(
+            "REQUIRED_ARTIFACT_MISSING: " + ", ".join(missing) +
+            " — бандл собирается bun из ui/build; без него SPA отдаёт 404 "
+            "(router.ex, app.html:53). Соберите: gleam build --target javascript "
+            "&& bun build frontier_ui/frontier_ui.mjs --outfile=priv/ui/app.js "
+            "--target=browser --minify",
+            file=sys.stderr,
+        )
+        return 2
     entries = collect_files()
     destination.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
@@ -107,7 +118,10 @@ def main() -> int:
         )
         return 2
 
-    count, digest = build(destination)
+    built = build(destination)
+    if isinstance(built, int):
+        return built  # REQUIRED_ARTIFACT_MISSING уже напечатан в build()
+    count, digest = built
     size = destination.stat().st_size
     print(f"✅ {destination.name}: {count} файлов, {size} байт, sha256={digest}")
     if args.write_sha256:

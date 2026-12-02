@@ -18,6 +18,14 @@ cd "$(dirname "$0")/.."
 python3 scripts/verify_release_version.py
 python3 scripts/verify_sidecars.py
 
+# Аттестация должна описывать ЭТО дерево, иначе подпись подтверждает не то,
+# что мы кладём в ZIP. Гейт существовал, но вызывался только из pre-commit;
+# в конвейере и CI его не было (Oma №593).
+if python3 scripts/build_attestation.py --help >/dev/null 2>&1; then
+  echo "[0/4] проверка аттестации"
+  python3 scripts/verify_attestation.py
+fi
+
 OUT="${1:-}"
 if [ -z "$OUT" ]; then
   V="$(tr -d '[:space:]' < VERSION | tr '.' '_')"
