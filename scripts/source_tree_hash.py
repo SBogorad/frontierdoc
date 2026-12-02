@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import hashlib
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -47,7 +48,33 @@ INCLUDED_TOP = frozenset(
 )
 
 
+def _git_tracked(root: Path) -> set[str] | None:
+    """Пути из индекса git. None — если это не репозиторий (архив, ZIP)."""
+    try:
+        res = subprocess.run(
+            ["git", "-C", str(root), "ls-files", "-z"],
+            capture_output=True, text=True, timeout=120,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if res.returncode != 0:
+        return None
+    return {p for p in res.stdout.split("\0") if p}
+
+
 def iter_source_files(root: Path):
+    """Файлы, входящие в поставку.
+
+    Только отслеживаемые git: иначе в tree_sha256 и в релизный ZIP попадают
+    черновики (docs/tasks/, docs/release_notes_*.md), и артефакт перестаёт быть
+    функцией коммита — у двух агентов с разными черновиками получаются разные
+    хеш и ZIP при одном SHA ветки. Проверено: 3 untracked-файла меняли хеш с
+    3bc5722a на 1a864708 и уезжали в опубликованный v66.1.1 (Oma №591).
+
+    В архиве/ZIP без .git список берётся из файловой системы как раньше — там
+    черновиков нет по определению.
+    """
+    tracked = _git_tracked(root)
     for top in sorted(INCLUDED_TOP):
         path = root / top
         if path.is_file():
@@ -73,6 +100,8 @@ def iter_source_files(root: Path):
             if posix == CAP_SYNCED_ASSETS or posix.startswith(CAP_SYNCED_ASSETS + "/"):
                 continue
             if any(posix == d or posix.startswith(d + "/") for d in BUILD_ARTIFACT_DIRS):
+                continue
+            if tracked is not None and posix not in tracked:
                 continue
             yield file
 
