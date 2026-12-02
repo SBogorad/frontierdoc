@@ -189,6 +189,9 @@ node scripts/test_v64_5_1_map_v7_and_apk_guard.mjs
 # imperial-map.html = 59e46a78 при sidecar 7d068daf, и ни один гейт
 # выше этого не видел (Oma №582).
 python3 scripts/verify_sidecars.py
+# VERSION обязан совпадать с релизной веткой: иначе прогон выпустит
+# артефакт с чужим номером (ветка v66.1.2 несла VERSION=66.1.1).
+python3 scripts/verify_release_version.py
 python3 scripts/verify_document_graph_invariants_v65_0.py
 node scripts/test_v65_0_layer2_and_mandate_invariants.mjs
 node scripts/test_v65_1_doc_card_pack.mjs
