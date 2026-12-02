@@ -106,7 +106,7 @@ def count_gleam_tests() -> int:
 
 
 def count_mutations() -> int:
-    """Число убитых мутаций — из корпуса (валидированного прогоном)."""
+    """Всего мутаций в корпусе (знаменатель)."""
     try:
         src = (ROOT / "scripts" / "mutation_verify.py").read_text(encoding="utf-8")
         return len(re.findall(r"Мутация #\d+", src))
@@ -119,6 +119,18 @@ def main() -> int:
     # Родитель — фактический SHA-256 принятого HEAD v53.2.2 (карточка №85).
     ap.add_argument("--elixir-tests", type=int, default=None, help="Число Elixir-тестов (из конвейера)")
     ap.add_argument("--gleam-tests", type=int, default=None, help="Число Gleam-тестов (из конвейера)")
+    ap.add_argument(
+        "--mutation-killed",
+        type=int,
+        default=None,
+        help="Сколько мутаций убито в реальном прогоне scripts/mutation_verify.py (Oma №539)",
+    )
+    ap.add_argument(
+        "--mutation-total",
+        type=int,
+        default=None,
+        help="Всего мутаций в корпусе (по умолчанию — из mutation_verify.py)",
+    )
     ap.add_argument(
         "--parent",
         default=os.environ.get("FRONTIERDOC_PARENT_SHA256", ""),
@@ -140,6 +152,21 @@ def main() -> int:
     apk = Path(args.apk).expanduser()
     if not apk.is_absolute():
         apk = ROOT / apk
+
+    # Fail-Closed: без реального прогона мутаций поле не должно выглядеть зелёным.
+    mutation_total = args.mutation_total if args.mutation_total is not None else count_mutations()
+    mutation_killed = args.mutation_killed
+    if mutation_killed is None:
+        raise SystemExit(
+            "MUTATION_GATE_FAILED: не передан --mutation-killed — запустите "
+            "scripts/mutation_verify.py последовательно (не параллельно сборке) "
+            "и передайте убитые/всего"
+        )
+    if mutation_total <= 0 or mutation_killed < 0:
+        raise SystemExit(f"MUTATION_GATE_FAILED: некорректные счётчики {mutation_killed}/{mutation_total}")
+    if mutation_killed < mutation_total:
+        raise SystemExit(f"MUTATION_GATE_FAILED: убито {mutation_killed} из {mutation_total} мутаций")
+
     tree_hash = source_tree_sha256(ROOT)
     attestation = {
         "version": read_version(),
@@ -160,7 +187,13 @@ def main() -> int:
         ),
         "gleam_tests": args.gleam_tests if args.gleam_tests is not None else count_gleam_tests(),
         "elixir_tests": args.elixir_tests if args.elixir_tests is not None else run_elixir_tests(),
-        "mutation_score": f"{count_mutations()}/{count_mutations()}",
+        # Oma №539: числитель и знаменатель раньше были ОДНИМ вызовом
+        # (f"{count_mutations()}/{count_mutations()}"), поэтому поле физически
+        # не могло показать провал. Теперь killed — только из реального прогона
+        # mutation_verify.py (передаётся конвейером), и killed < total = отказ.
+        "mutation_killed": mutation_killed,
+        "mutation_total": mutation_total,
+        "mutation_score": f"{mutation_killed}/{mutation_total}",
         "lustre_bundle_bytes": bundle.stat().st_size if bundle.exists() else 0,
         "built_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "hash_algorithm": "sha256",

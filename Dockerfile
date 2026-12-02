@@ -38,21 +38,18 @@ COPY scripts ./scripts
 COPY formal ./formal
 COPY SPEC.md AGENTS.md ./
 
-# Lustre UI: priv/ui/app.js собирается из ui/ во время чистого docker build,
-# чтобы git clone + docker compose up -d --build сразу отдавал рабочий /app.
-# Bun 1.4.2 (musl) зафиксирован по SHA-512 и SHA-256 официального релиза.
+# Lustre-бандл: побайтовый паритет «принятый артефакт == работающий сервер»
+# (Oma №539, Orca №541). Раньше образ пересобирал app.js из ui/ и получал
+# +461 Б расхождения с ZIP/APK. Теперь берём зафиксированный файл из
+# отслеживаемого зеркала (тот же файл уходит в ZIP и APK) и только проверяем его.
+ARG APP_JS_SHA256=""
+COPY deploy/mobile/public/app/static/app.js ./priv/ui/app.js
 RUN set -eux; \
-    [ "$(uname -m)" = x86_64 ] || { echo 'UI build: unsupported arch'; exit 1; }; \
-    curl -fsSL -m 180 https://github.com/oven-sh/bun/releases/download/bun-v1.4.2/bun-linux-x64-musl.zip -o /tmp/bun.zip; \
-    echo '4835eca59d6da70f4674f5642f6e459dcadab773695b2ed9922d131057989742  /tmp/bun.zip' | sha256sum -c -; \
-    echo 'b10c1263b56cbf8fb242ad0727bc92f84d445a0ec18892509da7e132b3150fb85e0df981501aabaea11555e758e6cc31aacc878915cc72813fb82d473322d2d2  /tmp/bun.zip' | sha512sum -c -; \
-    unzip -q /tmp/bun.zip -d /tmp/bun; \
-    install -m 0755 /tmp/bun/bun-linux-x64-musl/bun /usr/local/bin/bun; \
-    bun --version; \
-    (cd ui && gleam build --target javascript); \
-    (cd ui/build/dev/javascript && \
-      bun build frontier_ui/frontier_ui.mjs \
-        --outfile=../../../../priv/ui/app.js --target=browser --minify)
+    test -f priv/ui/app.js; \
+    grep -q merkle_journal priv/ui/app.js; \
+    grep -q "Журнал Меркла" priv/ui/app.js; \
+    grep -q imperial_map priv/ui/app.js; \
+    if [ -n "$APP_JS_SHA256" ]; then echo "$APP_JS_SHA256  priv/ui/app.js" | sha256sum -c -; fi
 
 RUN ERL_FLAGS="+S 1:1" gleam build --target erlang && \
     ERL_FLAGS="+S 1:1" mix compile --warnings-as-errors && \
