@@ -67,8 +67,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument(
         "--output",
-        default="frontier_doc_open_enterprise_v53_3_2_russian_ui.zip",
-        help="Путь к архиву (по умолчанию — корень репозитория)",
+        default=None,
+        help=(
+            "Путь к архиву. По умолчанию — frontier_doc_open_enterprise_v<X_Y_Z>_russian_ui.zip, "
+            "где версия берётся из VERSION (раньше здесь был литерал v53_3_2: архив "
+            "собирался с чужим номером, если флаг не передавали — Oma №588)"
+        ),
     )
     ap.add_argument(
         "--write-sha256",
@@ -77,7 +81,11 @@ def main() -> int:
     )
     args = ap.parse_args()
 
-    destination = Path(args.output)
+    output = args.output
+    if output is None:
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip().replace(".", "_")
+        output = f"frontier_doc_open_enterprise_v{version}_russian_ui.zip"
+    destination = Path(output)
     if not destination.is_absolute():
         destination = ROOT / destination
     count, digest = build(destination)
