@@ -20,9 +20,26 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+# Все данные карты и витрины, у которых есть sidecar. Список шире карты
+# намеренно: рассинхрон возможен у любого файла, а не только у HTML.
 TARGETS = (
     "priv/ui/map/imperial-map.html",
     "deploy/mobile/public/app/static/map/imperial-map.html",
+    "priv/ui/map/decree_links.json",
+    "priv/ui/map/gubernias_light.json",
+    "priv/ui/map/railways_compact.json",
+    "deploy/mobile/public/app/static/map/decree_links.json",
+    "deploy/mobile/public/app/static/map/gubernias_light.json",
+    "deploy/mobile/public/app/static/map/railways_compact.json",
+    "priv/ui/imperial_showcase_texts_v64.json",
+)
+
+# Пары «источник ↔ зеркало для APK»: обязаны совпадать побайтово.
+MIRROR_PAIRS = (
+    ("priv/ui/map/imperial-map.html", "deploy/mobile/public/app/static/map/imperial-map.html"),
+    ("priv/ui/map/decree_links.json", "deploy/mobile/public/app/static/map/decree_links.json"),
+    ("priv/ui/map/gubernias_light.json", "deploy/mobile/public/app/static/map/gubernias_light.json"),
+    ("priv/ui/map/railways_compact.json", "deploy/mobile/public/app/static/map/railways_compact.json"),
 )
 
 
@@ -52,11 +69,12 @@ def check_tree(root: Path) -> list[str]:
     problems: list[str] = []
     for rel in TARGETS:
         problems += check_pair(root, rel)
-    # Обе копии обязаны быть побайтово равны: APK собирается из зеркала.
-    a = root / TARGETS[0]
-    b = root / TARGETS[1]
-    if a.is_file() and b.is_file() and a.read_bytes() != b.read_bytes():
-        problems.append("priv/ui/map и deploy-зеркало расходятся побайтово")
+    # Копии обязаны быть побайтово равны: APK собирается из зеркала.
+    for a_rel, b_rel in MIRROR_PAIRS:
+        a = root / a_rel
+        b = root / b_rel
+        if a.is_file() and b.is_file() and a.read_bytes() != b.read_bytes():
+            problems.append(f"{a_rel} и зеркало {b_rel} расходятся побайтово")
     return problems
 
 
@@ -83,7 +101,7 @@ def main() -> int:
         for p in problems:
             print("  -", p)
         return 1
-    print(f"SIDECARS_OK: {len(TARGETS)} файла, обе копии совпадают, sidecar сходится с байтами")
+    print(f"SIDECARS_OK: {len(TARGETS)} файлов, {len(MIRROR_PAIRS)} пар зеркал совпадают побайтово, все sidecar сходятся с байтами")
     return 0
 
 
