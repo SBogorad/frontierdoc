@@ -34,6 +34,12 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ATTESTATION = ROOT / "build_attestation.json"
 DEFAULT_KEYS = ROOT / "config" / "agent_keys.json"
 BUNDLE_PATH = ROOT / "priv" / "ui" / "app.js"
+# Функциональные маркеры актуального UI (Oma №544): размер и mtime подделываются
+# одним `touch`/обрезкой, а содержимое — нет. Каждый маркер — конкретная
+# возможность, которая была потеряна в регрессии v66.0.4.
+BUNDLE_MARKERS = ("Журнал Меркла", "merkle_journal", "imperial_map")
+# Источник Gleam-JS, из которого bun собирает priv/ui/app.js.
+BUNDLE_SOURCE = ROOT / "ui" / "build" / "dev" / "javascript" / "frontier_ui" / "frontier_ui.mjs"
 DEFAULT_SIGNING_KEY = Path.home() / ".config" / "frontier_doc" / "zed_ed25519.key"
 
 SIGNER_ID = "zed"
@@ -376,8 +382,17 @@ def verify_bundle(attestation: dict) -> None:
             "нарушен паритет «принятый артефакт == отгружаемый файл» (Orca №541)"
         )
 
+    # Маркеры возможностей: mtime подделывается, содержимое — нет (Oma №544).
+    text = data.decode("utf-8", errors="replace")
+    missing = [m for m in BUNDLE_MARKERS if m not in text]
+    if missing:
+        raise AttestationError(
+            "в бандле нет маркеров: " + ", ".join(missing) +
+            " — бандл собран не из текущего источника (Oma №544)"
+        )
+
     # Свежесть в рабочем дереве: dev-сборка ui/build не должна быть новее бандла.
-    dev_bundle = ROOT / "ui" / "build" / "dev" / "javascript" / "frontier_ui" / "frontier_ui.mjs"
+    dev_bundle = BUNDLE_SOURCE
     if dev_bundle.is_file():
         if dev_bundle.stat().st_mtime > BUNDLE_PATH.stat().st_mtime + 2:
             raise AttestationError(

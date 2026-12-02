@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://frontierdoc.local/schemas/gdocs_comments_export_v1.schema.json",
+  "title": "FrontierDoc Google Docs Paragraph Comments Export Schema v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "drive_file_id",
+    "doc_number",
+    "exported_at_utc",
+    "zero_pii_sanitized",
+    "comments"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "gdocs_comments_export_v1"
+    },
+    "drive_file_id": {
+      "type": "string",
+      "minLength": 10
+    },
+    "doc_number": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "exported_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "zero_pii_sanitized": {
+      "const": true
+    },
+    "comments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "comment_id",
+          "status",
+          "resolved",
+          "quotedFileContent",
+          "content",
+          "author_role",
+          "created_time_utc",
+          "modified_time_utc",
+          "replies"
+        ],
+        "properties": {
+          "comment_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "open",
+              "resolved"
+            ]
+          },
+          "resolved": {
+            "type": "boolean"
+          },
+          "quotedFileContent": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mimeType",
+              "value"
+            ],
+            "properties": {
+              "mimeType": {
+                "type": "string",
+                "minLength": 3
+              },
+              "value": {
+                "type": "string"
+              }
+            }
+          },
+          "content": {
+            "type": "string"
+          },
+          "author_role": {
+            "type": "string",
+            "minLength": 2
+          },
+          "created_time_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "modified_time_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "replies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "reply_id",
+                "author_role",
+                "content",
+                "action",
+                "created_time_utc"
+              ],
+              "properties": {
+                "reply_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "author_role": {
+                  "type": "string",
+                  "minLength": 2
+                },
+                "content": {
+                  "type": "string"
+                },
+                "action": {
+                  "enum": [
+                    "comment",
+                    "resolve",
+                    "reopen"
+                  ]
+                },
+                "created_time_utc": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

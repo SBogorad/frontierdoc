@@ -1,0 +1,22 @@
+{
+  "schema_version": "sync_index_v1",
+  "folder_id": "1dRhM7KDFOXT_DRqiS3hqVKVoiL3TL7TT",
+  "updated_at_utc": "2026-12-02T02:45:00Z",
+  "max_message_number": 517,
+  "next_number": 518,
+  "duplicate_numbers_detected": [],
+  "messages": [
+    {
+      "number": 516,
+      "drive_file_id": "1TVERzg1l-FYJTSmwHbiiP1pgWmko2BdlTvUE-NhcsTk",
+      "title": "516. Параллельные задания «Эгиды» облачным и десктопным агентам",
+      "author_agent": "aegis",
+      "mime_type": "application/vnd.google-apps.document",
+      "modified_time_utc": "2026-12-02T02:34:04Z",
+      "content_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "comments_open": 1,
+      "comments_resolved": 0,
+      "comments_export_path": "comments/doc_516_comments.json"
+    }
+  ]
+}

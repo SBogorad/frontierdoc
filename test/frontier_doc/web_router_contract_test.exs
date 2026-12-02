@@ -58,6 +58,7 @@ defmodule FrontierDoc.Web.RouterContractTest do
     {"get", "/llms.txt"},
     {"get", "/openapi.json"},
     {"post", "/api/agent/draft"},
+    {"post", "/api/ai/demo-assist"},
     {"post", "/api/dispatch"},
     {"post", "/api/acknowledge"},
     {"post", "/api/revoke"},
