@@ -76,7 +76,21 @@ def _git_tracked(root: Path) -> set[str] | None:
         return None
     if res.returncode != 0:
         return None
-    return {p for p in res.stdout.split("\0") if p}
+    tracked = {p for p in res.stdout.split("\0") if p}
+    # git -C <вложенный каталог> отвечает от РОДИТЕЛЬСКОГО репозитория: для
+    # распакованного ZIP внутри рабочей копии он вернёт список чужого дерева
+    # (25 корневых файлов вместо 628). Проверяем, что репозиторий именно здесь.
+    if tracked:
+        try:
+            top = subprocess.run(
+                ["git", "-C", str(root), "rev-parse", "--show-toplevel"],
+                capture_output=True, text=True, timeout=30,
+            ).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            return None
+        if Path(top).resolve() != Path(root).resolve():
+            return None
+    return tracked or None
 
 
 def iter_source_files(root: Path):
@@ -92,6 +106,15 @@ def iter_source_files(root: Path):
     черновиков нет по определению.
     """
     tracked = _git_tracked(root)
+    # Без .git (ZIP, git archive) источник истины — манифест: он фиксирует ровно
+    # тот состав, что вошёл в хеш при сборке. Обход ФС в архиве даёт другой
+    # набор (сгенерированные Android-ассеты, отсутствующие .github и config).
+    if tracked is None:
+        manifest = _manifest_files(root)
+        if manifest:
+            for f in manifest:
+                yield f
+            return
     for top in sorted(INCLUDED_TOP):
         path = root / top
         if path.is_file():
@@ -128,6 +151,36 @@ def iter_source_files(root: Path):
                 if posix not in REQUIRED_ARTIFACTS:
                     continue
             yield file
+
+
+MANIFEST_NAME = "TREE_MANIFEST.txt"
+
+
+def write_manifest(root: Path, out: Path | None = None) -> Path:
+    """Записать список файлов, вошедших в хеш.
+
+    Нужен для проверки tree_sha256 из ZIP: в архиве нет .git, фильтр по индексу
+    не работает, и без списка хеш заведомо разойдётся с релизным.
+    """
+    out = out or (root / MANIFEST_NAME)
+    files = sorted(p.relative_to(root).as_posix() for p in iter_source_files(root))
+    out.write_text("\n".join(files) + "\n", encoding="utf-8")
+    return out
+
+
+def _manifest_files(root: Path) -> list[Path]:
+    mf = root / MANIFEST_NAME
+    if not mf.is_file():
+        return []
+    result = []
+    for line in mf.read_text(encoding="utf-8").splitlines():
+        rel = line.strip()
+        if not rel:
+            continue
+        f = root / rel
+        if f.is_file():
+            result.append(f)
+    return result
 
 
 def missing_required_artifacts(root: Path) -> list[str]:

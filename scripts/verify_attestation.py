@@ -348,7 +348,7 @@ def ensure_registry_signer(public_key: bytes, keys_path: Path | None = None) -> 
 # Проверка attestation
 # ---------------------------------------------------------------------------
 
-def verify_bundle(attestation: dict) -> None:
+def verify_bundle(attestation: dict, root: Path | None = None) -> None:
     """Гейт свежести и паритета Lustre-бандла (Oma №539, Orca №541).
 
     `BUNDLE_PATH` был объявлен и ни разу не использован — из-за этого зелёный акт
@@ -356,10 +356,12 @@ def verify_bundle(attestation: dict) -> None:
     сверяется с реально отгружаемым файлом, а сам файл — с отслеживаемым
     зеркалом, из которого он попадает в ZIP и APK.
     """
-    if not BUNDLE_PATH.is_file():
-        raise AttestationError(f"бандл не найден: {BUNDLE_PATH} (гейт свежести Oma №539)")
+    base = root or ROOT
+    bundle = base / "priv" / "ui" / "app.js"
+    if not bundle.is_file():
+        raise AttestationError(f"бандл не найден: {bundle} (гейт свежести Oma №539)")
 
-    data = BUNDLE_PATH.read_bytes()
+    data = bundle.read_bytes()
     actual_size = len(data)
     declared_size = attestation.get("lustre_bundle_bytes")
     if isinstance(declared_size, int) and declared_size > 0 and actual_size != declared_size:
@@ -375,7 +377,7 @@ def verify_bundle(attestation: dict) -> None:
         )
 
     # Побайтовый паритет с зеркалом, из которого бандл уходит в ZIP и APK.
-    mirror = ROOT / "deploy" / "mobile" / "public" / "app" / "static" / "app.js"
+    mirror = base / "deploy" / "mobile" / "public" / "app" / "static" / "app.js"
     if mirror.is_file() and mirror.read_bytes() != data:
         raise AttestationError(
             "priv/ui/app.js и deploy/mobile/public/app/static/app.js расходятся — "
@@ -392,9 +394,9 @@ def verify_bundle(attestation: dict) -> None:
         )
 
     # Свежесть в рабочем дереве: dev-сборка ui/build не должна быть новее бандла.
-    dev_bundle = BUNDLE_SOURCE
+    dev_bundle = base / "ui" / "build" / "dev" / "javascript" / "frontier_ui" / "frontier_ui.mjs"
     if dev_bundle.is_file():
-        if dev_bundle.stat().st_mtime > BUNDLE_PATH.stat().st_mtime + 2:
+        if dev_bundle.stat().st_mtime > bundle.stat().st_mtime + 2:
             raise AttestationError(
                 "ui/build/.../frontier_ui.mjs новее priv/ui/app.js — бандл устарел, "
                 "пересоберите: gleam build --target javascript && bun build --minify"
@@ -405,6 +407,7 @@ def verify_attestation(
     file_path: Path = DEFAULT_ATTESTATION,
     keys_path: Path = DEFAULT_KEYS,
     expected_parent: str | None = None,
+    root: Path | None = None,
 ) -> dict:
     try:
         attestation = json.loads(Path(file_path).read_text(encoding="utf-8"))
@@ -444,14 +447,14 @@ def verify_attestation(
     public_key = _exact_b64(entry.get("public_key_b64"), PUBLIC_KEY_BYTES, "public_key_b64")
     signature = _exact_b64(attestation.get("signature_b64"), SIGNATURE_BYTES, "signature_b64")
 
-    actual_tree = source_tree_sha256(ROOT)
+    actual_tree = source_tree_sha256(root or ROOT)
     if attestation.get("tree_sha256") != actual_tree:
         raise AttestationError(
             f"tree_sha256 не совпадает с исходным деревом: "
             f"в attestation {attestation.get('tree_sha256')!r}, фактический {actual_tree}"
         )
 
-    verify_bundle(attestation)
+    verify_bundle(attestation, root)
 
     parent = attestation.get("parent_artifact_sha256")
     if not isinstance(parent, str) or not HEX64.match(parent):
@@ -483,6 +486,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--file", type=Path, default=DEFAULT_ATTESTATION, help="путь к build_attestation.json")
     parser.add_argument("--keys", type=Path, default=DEFAULT_KEYS, help="путь к config/agent_keys.json")
     parser.add_argument("--expected-parent-sha256", default=None, help="ожидаемый SHA-256 родительского архива")
+    parser.add_argument(
+        "--zip", type=Path, default=None,
+        help="проверить распакованный ZIP: аттестация и дерево берутся из архива, "
+             "а не из рабочей папки (Oma №595)",
+    )
     args = parser.parse_args(argv)
     expected = args.expected_parent_sha256
     if expected is not None:
@@ -490,8 +498,33 @@ def main(argv: list[str] | None = None) -> int:
         if not HEX64.match(expected):
             print("ATTESTATION_FAIL: --expected-parent-sha256 должен быть SHA-256 (64 hex)", file=sys.stderr)
             return 2
+    root = None
+    file_path = args.file
+    if args.zip is not None:
+        import tempfile, zipfile
+        tmp = tempfile.mkdtemp(prefix="att-")
+        with zipfile.ZipFile(args.zip) as z:
+            tops = {n.split("/")[0] for n in z.namelist() if "/" in n}
+            if len(tops) != 1:
+                print(f"ATTESTATION_FAIL: ожидался один корневой каталог в {args.zip.name}", file=sys.stderr)
+                return 2
+            z.extractall(tmp)
+        root = Path(tmp) / next(iter(tops))
+        file_path = root / "build_attestation.json"
+        # Без .git фильтр по индексу не работает, и в хеш попадают
+        # сгенерированные Android-ассеты — старый архив даёт 629 файлов вместо
+        # 628 и tree_sha256 не сходится. Для ZIP источник истины — манифест,
+        # который кладёт упаковщик; без него честно отказываем, а не сравниваем
+        # заведомо разные множества (Oma №595).
+        if not (root / "TREE_MANIFEST.txt").is_file():
+            print(
+                f"ATTESTATION_FAIL: в {args.zip.name} нет TREE_MANIFEST.txt — "
+                f"без него tree_sha256 из архива невоспроизводим (в архиве нет .git)",
+                file=sys.stderr,
+            )
+            return 2
     try:
-        result = verify_attestation(args.file, args.keys, expected)
+        result = verify_attestation(file_path, args.keys, expected, root)
     except AttestationError as exc:
         print(f"ATTESTATION_FAIL: {exc}", file=sys.stderr)
         return 2

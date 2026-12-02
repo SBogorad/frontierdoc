@@ -34,6 +34,12 @@ def collect_files() -> list[tuple[Path, str]]:
     entries: dict[str, Path] = {}
     for path in iter_source_files(ROOT):
         entries[path.relative_to(ROOT).as_posix()] = path
+    # Манифест состава: без .git tree_sha256 из архива невоспроизводим, потому
+    # что фильтр по индексу не работает и в хеш лезут сгенерированные файлы.
+    # Список фиксирует ровно то, что вошло в хеш при сборке (Oma №595).
+    manifest = ROOT / "TREE_MANIFEST.txt"
+    if manifest.is_file():
+        entries["TREE_MANIFEST.txt"] = manifest
     for name in EXTRA_TOP_FILES:
         path = ROOT / name
         if path.is_file():
