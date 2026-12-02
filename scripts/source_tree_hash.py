@@ -24,6 +24,15 @@ EXCLUDED_FILES = frozenset(
     {"build_attestation.json", ".DS_Store", ".gitignore", "local.properties", "manifest.toml"}
 )
 EXCLUDED_SUFFIXES = (".zip", ".pyc", ".png", ".jpg", ".jpeg", ".webp")
+# Исключение из исключения: эти .png — часть поставки. manifest.webmanifest
+# ссылается на оба, а без них PWA не устанавливается. Правило по суффиксу
+# выкидывало их с v53.3.0 (Oma №593).
+PNG_ALLOWED = frozenset(
+    {
+        "priv/ui/icons/icon-192.png",
+        "priv/ui/icons/icon-512.png",
+    }
+)
 CAP_SYNCED_ASSETS = "deploy/mobile/android/app/src/main/assets/public"
 # v64.1.0: PLT-кэш dialyzer (Quality Gates #322) — бинарный артефакт сборки, не исходник.
 # .gitignore держит его вне git, но упаковщик ходит по ФС и занёс 4.2 МБ в релизный ZIP.
@@ -99,7 +108,7 @@ def iter_source_files(root: Path):
                 continue
             if any(posix == ex or posix.startswith(ex + "/") for ex in EXCLUDED_DIRS if "/" in ex):
                 continue
-            if rel.name in EXCLUDED_FILES or posix.endswith(EXCLUDED_SUFFIXES):
+            if (rel.name in EXCLUDED_FILES or posix.endswith(EXCLUDED_SUFFIXES)) and posix not in PNG_ALLOWED:
                 continue
             # v63.0.0: копия интерфейса, которую `cap sync` кладёт в Android-проект,
             # в git не отслеживается (.gitignore) и в APK попадает сборкой gradle.
