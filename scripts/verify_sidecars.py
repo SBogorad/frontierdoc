@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Проверка всех sidecar-файлов карты: байты должны совпадать с записанным хешем.
+
+Почему отдельный гейт: релиз v66.1.1 уехал с `imperial-map.html` = 59e46a78, а
+рядом `imperial-map.html.sha256` = 7d068daf от прежней копии. Ни `check_architecture_gates.py`,
+ни распаковка ZIP этого не ловили — приёмка проверяла подпись и tree_sha256, но не
+внутреннюю согласованность карты. Здесь проверяется ровно она.
+
+Работает и по дереву, и по ZIP:
+
+    python3 scripts/verify_sidecars.py                    # дерево
+    python3 scripts/verify_sidecars.py --zip release.zip  # архив
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+TARGETS = (
+    "priv/ui/map/imperial-map.html",
+    "deploy/mobile/public/app/static/map/imperial-map.html",
+)
+
+
+def check_pair(root: Path, rel: str) -> list[str]:
+    """Сверить файл и его .sha256. Возвращает список проблем."""
+    problems: list[str] = []
+    page = root / rel
+    side = root / (rel + ".sha256")
+    if not page.is_file():
+        return [f"{rel}: файла нет"]
+    if not side.is_file():
+        return [f"{rel}.sha256: файла нет"]
+    recorded = side.read_text(encoding="utf-8").split()
+    if not recorded:
+        return [f"{rel}.sha256: пустой"]
+    want = recorded[0].lower()
+    got = hashlib.sha256(page.read_bytes()).hexdigest()
+    if want != got:
+        problems.append(
+            f"{rel}: sidecar {want[:16]}… != фактических {got[:16]}… "
+            f"(размер {page.stat().st_size} Б)"
+        )
+    return problems
+
+
+def check_tree(root: Path) -> list[str]:
+    problems: list[str] = []
+    for rel in TARGETS:
+        problems += check_pair(root, rel)
+    # Обе копии обязаны быть побайтово равны: APK собирается из зеркала.
+    a = root / TARGETS[0]
+    b = root / TARGETS[1]
+    if a.is_file() and b.is_file() and a.read_bytes() != b.read_bytes():
+        problems.append("priv/ui/map и deploy-зеркало расходятся побайтово")
+    return problems
+
+
+def check_zip(path: Path) -> list[str]:
+    with tempfile.TemporaryDirectory() as tmp:
+        with zipfile.ZipFile(path) as z:
+            names = z.namelist()
+            tops = {n.split("/")[0] for n in names if "/" in n}
+            if len(tops) != 1:
+                return [f"{path.name}: ожидался один корневой каталог, найдено {sorted(tops)[:3]}"]
+            z.extractall(tmp)
+        return check_tree(Path(tmp) / next(iter(tops)))
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--zip", type=Path, default=None, help="проверить распакованный ZIP")
+    ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
+    args = ap.parse_args()
+
+    problems = check_zip(args.zip) if args.zip else check_tree(args.root)
+    if problems:
+        print("SIDECARS_FAIL")
+        for p in problems:
+            print("  -", p)
+        return 1
+    print(f"SIDECARS_OK: {len(TARGETS)} файла, обе копии совпадают, sidecar сходится с байтами")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
