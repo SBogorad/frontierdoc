@@ -75,6 +75,11 @@ def main() -> int:
         ),
     )
     ap.add_argument(
+        "--force",
+        action="store_true",
+        help="Перезаписать существующий архив (по умолчанию отказ: он может быть подписан)",
+    )
+    ap.add_argument(
         "--write-sha256",
         action="store_true",
         help="Записать рядом файл <архив>.sha256",
@@ -88,6 +93,20 @@ def main() -> int:
     destination = Path(output)
     if not destination.is_absolute():
         destination = ROOT / destination
+
+    # Не перезаписывать существующий подписанный артефакт молча. Проверено на
+    # себе: прогон финализатора на ветке v66.1.2 с VERSION=66.1.1 собрал файл
+    # с именем ОПУБЛИКОВАННОГО v66.1.1 и затёр подписанный архив (Oma №590).
+    # Ночной контроль восстановил его из копии, но корень был здесь.
+    if destination.exists() and not args.force:
+        print(
+            f"REFUSE_OVERWRITE: {destination.name} уже существует "
+            f"({destination.stat().st_size} Б). Это может быть подписанный артефакт. "
+            f"Пересоберите с --force, если уверены.",
+            file=sys.stderr,
+        )
+        return 2
+
     count, digest = build(destination)
     size = destination.stat().st_size
     print(f"✅ {destination.name}: {count} файлов, {size} байт, sha256={digest}")

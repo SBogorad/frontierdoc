@@ -257,4 +257,12 @@ ATT_ARGS="$ATT_ARGS --mutation-killed $MUTATION_KILLED --mutation-total $MUTATIO
 python3 scripts/build_attestation.py $ATT_ARGS
 
 RELEASE_VERSION="$(cat VERSION)"
+
+# Финальный шаг: собрать ZIP из ЭТОГО дерева, проверить sidecar на собранном
+# архиве, подписать двумя ключами и проверить подпись. Без него
+# BUILD_AND_VERIFICATION_GREEN печатается без артефакта, и ZIP собирается
+# потом руками — так v66.1.1 уехал с рассинхроном карты (Oma №588/№589).
+echo "[STEP 8/8] RELEASE_ARTIFACT (zip + sidecar gate + dual signature)"
+bash scripts/release_artifact_finalize.sh
+
 echo "{\"agent\":\"Aegis-Formal-Auditor\",\"release\":\"v${RELEASE_VERSION}\",\"frontiers\":32,\"normative_codes\":109,\"mutations_killed\":${MUTATION_KILLED},\"lean4_theorems\":33,\"http_contracts\":47,\"status\":\"BUILD_AND_VERIFICATION_GREEN\"}"
