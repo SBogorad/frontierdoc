@@ -29,6 +29,14 @@ CAP_SYNCED_ASSETS = "deploy/mobile/android/app/src/main/assets/public"
 # .gitignore держит его вне git, но упаковщик ходит по ФС и занёс 4.2 МБ в релизный ZIP.
 BUILD_ARTIFACT_DIRS = ("priv/plts",)
 
+# Артефакты вне git, обязательные в поставке. Список намеренно короткий и
+# явный: каждый вход должен быть либо отслеживаемым, либо здесь с причиной.
+REQUIRED_ARTIFACTS = frozenset(
+    {
+        "priv/ui/app.js",  # собранный Lustre-бандл, отдаётся из priv/ui (SPA)
+    }
+)
+
 INCLUDED_TOP = frozenset(
     {
         "src", "lib", "test", "priv", "config", "scripts", "formal", "ui",
@@ -102,7 +110,14 @@ def iter_source_files(root: Path):
             if any(posix == d or posix.startswith(d + "/") for d in BUILD_ARTIFACT_DIRS):
                 continue
             if tracked is not None and posix not in tracked:
-                continue
+                # Исключение: артефакты, которых нет в git, но без которых
+                # поставка не работает. `priv/ui/app.js` в .gitignore:25 —
+                # это собранный Lustre-бандл, который SPA отдаёт из priv/ui
+                # (router.ex, app.html:53). Убрав его фильтром по git, я
+                # сломал UI в ZIP: 404 на /app/static/app.js (Oma №592).
+                # Берём только явный список, а не возврат обхода ФС.
+                if posix not in REQUIRED_ARTIFACTS:
+                    continue
             yield file
 
 
