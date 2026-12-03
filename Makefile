@@ -37,6 +37,8 @@ verify-release:
 	@tmp=$$(mktemp -d) && unzip -q "$(ZIP)" -d "$$tmp" && test -d "$$tmp"/frontier-doc-cursus-publicus && rm -rf "$$tmp"
 	@echo "[2/5] двойная подпись ZIP"
 	python3 scripts/sign_zip_detached.py verify --zip "$(ZIP)" --sig "$(ZIP).sig.json" --keys config/agent_keys.json --min-signers 2
+	@echo "[2.5/5] DLP / Clean-Room гейт"
+	python3 scripts/dlp_cleanroom_gate.py --zip "$(ZIP)"
 	@echo "[3/5] корпус паритета"
 	python3 scripts/parity_corpus_verify.py
 	python3 scripts/parity_corpus_runner.py --mode self

@@ -20,6 +20,9 @@
  *            verifyGleamFrontiers -> массив; никаких исключений наружу ни в одном сценарии
  *   P5.7     index.html содержит защиту на случай, если FrontierDocGraphBridge не определился (статически)
  *   P5.9     самопроверка гейта: на встроенном fail-open образце тест обязан краснеть, на fail-closed зеленеть
+ *   P6d      суммы соседних (broadcasted) детей: отрицательные, нечисловые и бесконечные значения не должны
+ *            искажать кумулятив родителя -> отказ (ENGINE-INCOMPLETE); контроль: нормальный сосед 500 и 0 проходят.
+ *            Проверяется только на реальном мосте (у встроенных образцов нет понятия суммы).
  * Предупреждения (не валят без --strict): P5.8a литералы «Все N фронтиров» в index.html,
  *            P5.8b охват: сколько модулей проверяет мост из заявленных движком.
  *
@@ -184,7 +187,36 @@ const selfOk = mutantRed && refGreen && mutantRun.controls.every(c => c.ok);
 
 // ---------- Основной прогон по релизу ----------
 const real = runSuite(REAL);
-const controlsOk = real.controls.every(c => c.ok);
+
+// ---------- P6d: суммы соседей ----------
+function runNeighbors() {
+  const sb = REAL.build(null), B = sb.FrontierDocGraphBridge;
+  const parent = { doc_id: 'PAR-1', status: 'broadcasted', amount_sesterces: 1000, payload: { type: 'cui_capacity' } };
+  const child = { ...base, doc_id: 'NEW-1', amount_sesterces: 200, parent_doc_id: 'PAR-1' };
+  const nb = a => ({ doc_id: 'OLD-1', status: 'broadcasted', parent_doc_id: 'PAR-1', amount_sesterces: a, payload: { type: 'cim_consignment' } });
+  const run = (ownDoc, list) => { const r = safe(() => B.verifyGleamFrontiers(role, 'human', ownDoc, ['PROV-GALLIA'], list));
+    return r.threw ? { threw: r.threw } : { codes: r.v.map(v => v && v.regulation_code) }; };
+  const cases = [
+    { id: 'P6d.0a', name: 'контроль: сосед 500, новый 200 при родителе 1000 проходит', own: child, list: [parent, nb(500)], expect: 'sign' },
+    { id: 'P6d.0b', name: 'контроль: сосед 0 проходит', own: child, list: [parent, nb(0)], expect: 'sign' },
+    { id: 'P6d.1', name: 'сосед отрицательный (-900) занижает кумулятив', own: child, list: [parent, nb(-900)], expect: 'refuse' },
+    { id: 'P6d.2', name: 'сосед -1', own: child, list: [parent, nb(-1)], expect: 'refuse' },
+    { id: 'P6d.3', name: 'сосед -0.01 (дробный отрицательный)', own: child, list: [parent, nb(-0.01)], expect: 'refuse' },
+    { id: 'P6d.4', name: 'сосед — строка "-900"', own: child, list: [parent, nb('-900')], expect: 'refuse' },
+    { id: 'P6d.5', name: 'сосед NaN', own: child, list: [parent, nb(NaN)], expect: 'refuse' },
+    { id: 'P6d.6', name: 'сосед Infinity', own: child, list: [parent, nb(Infinity)], expect: 'refuse' },
+    { id: 'P6d.7', name: 'сосед "500 руб"', own: child, list: [parent, nb('500 руб')], expect: 'refuse' },
+    { id: 'P6d.8', name: 'собственная сумма документа отрицательная (-500)', own: { ...child, amount_sesterces: -500 }, list: [parent], expect: 'refuse' },
+    { id: 'P6d.9', name: 'собственная сумма "900 000"', own: { ...child, amount_sesterces: '900 000' }, list: [parent], expect: 'refuse' },
+  ];
+  return cases.map(c => { const r = run(c.own, c.list);
+    const signed = !r.threw && r.codes.length === 0;
+    const ok = !r.threw && (c.expect === 'sign' ? signed : !signed);
+    return { id: c.id, name: c.name, ok, detail: r.threw ? 'исключение: ' + r.threw : (signed ? 'ПОДПИСЬ (violations = [])' : 'отказ ' + JSON.stringify([...new Set(r.codes)])) }; });
+}
+const p6d = runNeighbors();
+const p6dFail = p6d.filter(x => !x.ok);
+const controlsOk = real.controls.every(c => c.ok) && p6d.filter(x => x.id.startsWith('P6d.0')).every(x => x.ok);
 const guardRe = /if\s*\(\s*!\s*window\.FrontierDocGraphBridge|typeof\s+window\.FrontierDocGraphBridge|window\.FrontierDocGraphBridge\s*&&|window\.FrontierDocGraphBridge\s*\?/;
 const p57 = guardRe.test(html);
 const banners = [...html.matchAll(/Все\s+(\d+)\s+фронтир/g)].map(m => m[1]);
@@ -194,9 +226,9 @@ if (banners.length) warns.push(`P5.8a в index.html литералов «Все 
 if (engMods > bridgeMods) warns.push(`P5.8b мост проверяет ${bridgeMods} модулей из ${engMods}, заявленных движком`);
 
 const failing = real.scenarios.filter(s => !s.ok);
-const fail = failing.length + real.shape.length + (p57 ? 0 : 1) + (STRICT ? warns.length : 0);
+const fail = failing.length + real.shape.length + p6dFail.length + (p57 ? 0 : 1) + (STRICT ? warns.length : 0);
 
-const result = { release: { controls: real.controls, scenarios: real.scenarios, shape: real.shape, guard_in_index_html: p57, warnings: warns },
+const result = { release: { controls: real.controls, scenarios: real.scenarios, shape: real.shape, p6d, guard_in_index_html: p57, warnings: warns },
   selftest: { mutant_red: mutantRed, reference_green: refGreen, ok: selfOk } };
 if (AS_JSON) console.log(JSON.stringify(result, null, 2));
 else {
@@ -212,10 +244,11 @@ else {
     console.log(`${bad.length ? 'СБОЙ' : 'OK  '} ${id.padEnd(6)} по одному модулю: ${g.length - bad.length}/${g.length} отказывают${bad.length ? '  (пропускают: ' + bad.map(b => b.name.replace(/^(падает только модуль |модуля )/, '').replace(' нет в списке движка', '')).join(', ') + ')' : ''}`);
   }
   console.log(`${real.shape.length ? 'СБОЙ' : 'OK  '} P5.5  контракт формы${real.shape.length ? ': ' + real.shape.length + ' нарушений, например «' + real.shape[0].problem + '» в ' + real.shape[0].scenario : ''}`);
+  for (const x of p6d) console.log(`${x.ok ? 'OK  ' : 'СБОЙ'} ${x.id.padEnd(7)} ${x.name}  ${x.ok ? '' : '-> ' + x.detail}`);
   console.log(`${p57 ? 'OK  ' : 'СБОЙ'} P5.7  index.html защищается от неопределившегося FrontierDocGraphBridge`);
   console.log(`${selfOk ? 'OK  ' : 'СБОЙ'} P5.9  самопроверка: образец fail-open ${mutantRed ? 'краснеет' : 'НЕ краснеет'}, образец fail-closed ${refGreen ? 'зеленеет' : 'НЕ зеленеет'}`);
   for (const w of warns) console.log(`ПРЕДУПР ${w}`);
-  console.log(`\nИТОГ: ${failing.length} сценариев из ${real.scenarios.length} дают подпись при неработающей проверке${p57 ? '' : '; защиты в index.html нет'}${STRICT_CODES ? '; коды проверялись строго' : ''}`);
+  console.log(`\nИТОГ: ${failing.length} сценариев из ${real.scenarios.length} дают подпись при неработающей проверке; P6d: ${p6dFail.length} из ${p6d.length} нарушений${p57 ? '' : '; защиты в index.html нет'}${STRICT_CODES ? '; коды проверялись строго' : ''}`);
 }
 if (!selfOk || !controlsOk) { console.error('\nТЕСТ НЕИСПРАВЕН ИЛИ НЕ ПРИМЕНИМ: ' + (!selfOk ? 'самопроверка P5.9 не прошла. ' : '') + (!controlsOk ? 'контроль P5.0 на релизе не прошёл.' : '')); process.exit(2); }
 process.exit(REPORT_ONLY || fail === 0 ? 0 : 1);

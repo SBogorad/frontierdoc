@@ -216,8 +216,8 @@
         if (!dn || typeof dn !== "object") continue;
         if (String(dn.status || "") !== "broadcasted") continue;
         if (String(dn.doc_id) === String(doc && doc.doc_id)) continue;
-        if (hasAmountKey(dn) && !finiteAmount(dn.amount_sesterces)) {
-          numericFailure = "сумма соседнего документа " + dn.doc_id + " не является конечным числом";
+        if (hasAmountKey(dn) && (!finiteAmount(dn.amount_sesterces) || Number(dn.amount_sesterces) < 0)) {
+          numericFailure = "сумма соседнего документа " + dn.doc_id + " не является конечным неотрицательным числом";
           break;
         }
       }

@@ -5,6 +5,7 @@
 идемпотентность, журнал попыток и сохранение операции при отказе сервера.
 """
 from __future__ import annotations
+import os
 
 import json
 from pathlib import Path
@@ -12,7 +13,9 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 BASE = "http://localhost:4000"
-CHROME = "/home/d88u525/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome"
+CHROME = os.environ.get("FRONTIER_CHROME") or os.path.expanduser(
+    "~/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome"
+)
 REMOTE = "http://localhost:59999/remote"
 OUT = Path(__file__).resolve().parents[1] / "reports" / "v54_2_sync_e2e.json"
 

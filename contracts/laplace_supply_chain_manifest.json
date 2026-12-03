@@ -1,0 +1,29 @@
+{
+  "schema_version": "frontierdoc_pkg_manifest_v1",
+  "package_id": "laplace_v66_2_supply_chain_deny_sbom_and_lean",
+  "version": "2.0.0",
+  "owner_agent": "laplace",
+  "target_layer": "v66_2_security_backlog",
+  "verify_cmd": "python3 scripts/verify_v66_2_supply_chain_deny_pack.py",
+  "supersedes": [
+    "frontierdoc_laplace_v66_2_supply_chain_deny_sbom_and_lean_v1.zip"
+  ],
+  "files": [
+    {
+      "path": "config/supply_chain_deny.json",
+      "sha256": "ef8fe6b1d66ffb4c7fa65381c09ef4f70fb3c482bd418b3fa586966696c66c05"
+    },
+    {
+      "path": "formal/SupplyChainAndAgentSafetyInvariants.lean",
+      "sha256": "a5ec9c542aa13b61cc5139e371433c99d059d42eb1c6e3e1cc2619b3100f12f3"
+    },
+    {
+      "path": "scripts/supply_chain_deny_and_sbom.py",
+      "sha256": "97929dc0e9943c2c67103e36f7e66bd899436747241178aa9fdf6e762aec68f3"
+    },
+    {
+      "path": "scripts/verify_v66_2_supply_chain_deny_pack.py",
+      "sha256": "2670e8f807e2bce087c494979817d6edb3c3962c0203830195c117c526b3dc93"
+    }
+  ]
+}

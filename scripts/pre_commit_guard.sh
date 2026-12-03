@@ -51,6 +51,11 @@ if grep -rnE ":erlang\.binary_to_term\([^,]+\)" lib/ --include="*.ex" | grep -v 
   exit 1
 fi
 
+# DLP / Clean-Room (№602): ПДн, ключи, локальные пути, служебные термины.
+# Быстрый шаг — первым, чтобы не гонять тесты ради утечки в тексте.
+echo "=== [GUARD 0/5] DLP / Clean-Room гейт ==="
+python3 scripts/dlp_cleanroom_gate.py
+
 if command -v gleam >/dev/null 2>&1; then
   echo "=== [GUARD 2/5] Проверка форматирования Gleam ==="
   gleam format --check src test

@@ -7,7 +7,7 @@
 **Перед началом:** сервер уже запущен (PID 3012312), открой `http://localhost:4000/app`. Если нужно перезапустить — **из каталога проекта**:
 
 ```sh
-cd /home/d88u525/Projects/frontierdoc
+cd "$REPO_ROOT"   # корень репозитория FrontierDoc
 sh scripts/start_demo.sh
 ```
 

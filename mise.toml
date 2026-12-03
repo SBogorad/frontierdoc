@@ -10,10 +10,24 @@ gleam = "1.19.2"
 bun = "1.4.2"
 # node нужен Node-тестам (scripts/test_*.mjs) и Playwright; в Docker-образ не входит.
 node = "26.13.1"
+# heavy — машинный семафор для тяжёлых команд (mokevnin/heavy). Держится в
+# проекте, а не только глобально: на чистом чекауте задача иначе падает
+# «command not found». В Docker-образ не входит (#615).
+"github:mokevnin/heavy" = "0.1.2"
+
+[env]
+# Одна очередь на машину для всех чекаутов и агентов: тяжёлые команды ждут
+# слот, а не дерутся за CPU и Cargo/BEAM-кэши. 4 ядра, 13 ГБ (проверено #615).
+HEAVY_POOL = "frontierdoc"
+HEAVY_SLOTS = "1"
+HEAVY_TIMEOUT = "1800"
+# HEAVY_DIR задан явно: systemd-run --user даёт пустой TMPDIR, и пул,
+# созданный внутри юнита, не виден из шелла — семафор становится фиктивным.
+HEAVY_DIR = "{{config_root}}/.cache/heavy"
 
 [tasks.gleam-test]
 description = "Запуск модульных тестов ядра верификации на Gleam"
-run = "gleam test"
+run = "heavy -- gleam test"
 
 [tasks.gleam-build]
 description = "Компиляция модулей Gleam в байт-код BEAM для Elixir"
@@ -23,8 +37,8 @@ run = "gleam build --target erlang"
 description = "Полная проверка проекта (Gleam + Elixir + тесты рассылки)"
 run = [
   "gleam format --check src test",
-  "gleam test",
+  "heavy -- gleam test",
   "gleam build --target erlang",
   "mix compile --warnings-as-errors",
-  "mix test"
+  "heavy -- mix test"
 ]
