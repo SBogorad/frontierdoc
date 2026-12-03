@@ -134,7 +134,7 @@
           relations: {
             preceding: [
               { uuid: "doc-v651-base-010", number: "ПР-2026/010", title: "Приказ о регламенте сменного планирования", accessible: true },
-              { uuid: "doc-v651-restricted-001", number: "ДСП-2026/001", title: "Закрытая служебная записка (родительский контур)", accessible: false, access_mode: "ISOLATE_CURRENT" }
+              { uuid: "doc-v651-restricted-001", number: "СЛУЖ-2026/001", title: "Закрытая служебная записка (родительский контур)", accessible: false, access_mode: "ISOLATE_CURRENT" }
             ],
             related: [
               { uuid: "doc-v651-tech-019", number: "ТЗ-2026/019", title: "Техническое задание на диагностику узла Б", accessible: true }
