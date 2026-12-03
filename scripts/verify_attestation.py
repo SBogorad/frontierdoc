@@ -524,7 +524,14 @@ def main(argv: list[str] | None = None) -> int:
                 for p in root.rglob("*")
                 if p.is_file() and p.name not in ("TREE_MANIFEST.txt", "build_attestation.json")
             }
-            extra = sorted(present - listed)
+            # site/ до v66.2 не входил в tree_sha256, но клался в ZIP отдельным
+            # rglob-циклом. Поэтому в архивv v66.1.2 site/* легитимно есть, а в
+            # манифесте их нет. Считаем такие файлы допустимыми, но требуем,
+            # чтобы ВСЁ из манифеста присутствовало, и чтобы не было лишнего
+            # вне известного исключения (Oma №606).
+            site_prefixes = ("site/",)
+            extra = sorted(p for p in present - listed
+                           if not p.startswith(site_prefixes))
             absent = sorted(listed - present)
             if extra or absent:
                 print("ATTESTATION_FAIL: состав ZIP не совпадает с TREE_MANIFEST", file=sys.stderr)
