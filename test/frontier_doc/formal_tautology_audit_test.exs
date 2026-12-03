@@ -53,4 +53,60 @@ defmodule FrontierDoc.Security.FormalTautologyAuditTest do
     assert "mailbox_backpressure_soundness" in names
     assert "unbriefed_crew_yavka_prohibition_soundness" in names
   end
+
+  # v66.2.3 (акт Эгиды №665): две полноценные двусторонние теоремы Шага B
+  # ложно помечались эвристикой :def_conjunct_projection.
+  @version_transition """
+  theorem version_transition_strict_and_rejects_stale
+      (d : VersionedDoc) (proposed : Nat) :
+      (∀ d', publishRevision d proposed = some d' → d.version < d'.version) ∧
+      (proposed ≤ d.version → publishRevision d proposed = none) := by
+    constructor
+    · intro d' h
+      unfold publishRevision at h
+      split at h
+      · rename_i hgt
+        injection h with heq
+        subst heq
+        exact hgt
+      · contradiction
+    · intro hle
+      unfold publishRevision
+      split
+      · rename_i hgt
+        omega
+      · rfl
+  """
+
+  @mailbox_admit """
+  theorem mailbox_admit_preserves_bound_and_rejects_full
+      (st : MailboxState) :
+      (∀ st', admitMessage st = some st' → st'.depth ≤ st'.maxWatermark) ∧
+      (st.depth ≥ st.maxWatermark → admitMessage st = none) := by
+    constructor
+    · intro st' h
+      unfold admitMessage at h
+      split at h
+      · rename_i hcond
+        injection h with heq
+        subst heq
+        omega
+      · contradiction
+    · intro h_full
+      unfold admitMessage
+      split
+      · rename_i hcond
+        omega
+      · rfl
+  """
+
+  test "v66.2.3: двусторонние теоремы перехода НЕ помечаются (ложное срабатывание №665)" do
+    assert A.audit(@version_transition) == []
+    assert A.audit(@mailbox_admit) == []
+  end
+
+  test "v66.2.3: настоящая проекция def по-прежнему помечается" do
+    [f] = A.audit(@projection)
+    assert f.reason == :def_conjunct_projection
+  end
 end
