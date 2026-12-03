@@ -33,8 +33,17 @@ services:
       - FRONTIER_STORAGE=postgres
       - FRONTIER_STORAGE_DIR=/app/data
       - DATABASE_URL=postgres://postgres:postgres@postgres:5432/frontier_doc
+      # Реестр ключей шины (AuthBusVerifier / InteropBusReferee). Без него контейнер
+      # отдаёт fail-closed 503 KeyRegistryUnavailable на POST /api/bus/events и
+      # GET /api/bus/ws-ticket — это ожидаемое поведение, а не сбой. Пока ключи не
+      # смонтированы, сквозной HTTP-цикл шины остаётся Waiting (№668/№669).
+      # Путь можно переопределить, положив файл в другой каталог и задав переменную.
+      - FRONTIERDOC_AGENT_KEYS=${FRONTIERDOC_AGENT_KEYS:-/opt/frontierdoc/keys/agent_keys.json}
     volumes:
       - frontier_wal_data:/app/data
+      # Ключи только для чтения: контейнер не должен уметь их менять.
+      # Родительский каталог на VPS создаётся вручную (0600), репозиторий их не содержит.
+      - ${FRONTIERDOC_KEYS_DIR:-/opt/frontierdoc/keys}:/opt/frontierdoc/keys:ro
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:4000/healthz"]
       interval: 15s
