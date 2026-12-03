@@ -384,7 +384,20 @@ defmodule FrontierDoc.WebRouterTest do
     assert numeric.status == 200
     assert alias_conn.status == 200
     assert binary_part(numeric.resp_body, 0, 2) == "PK"
-    assert numeric.resp_body == alias_conn.resp_body
+
+    # Сравниваем СОДЕРЖИМОЕ архива, а не сырые байты. :zip.create/3 штампует
+    # в локальный заголовок текущее время DOS с шагом 2 секунды, поэтому два
+    # содержательно идентичных DOCX, собранных в разные секунды, побайтово
+    # различаются (был флак: 396/1 на постороннем для ветки основании).
+    # Зафиксировать время нельзя — опция :time возвращает :error.
+    entries = fn body ->
+      {:ok, files} = :zip.extract(body, [:memory])
+      files |> Enum.map(fn {name, content} -> {name, content} end) |> Enum.sort()
+    end
+
+    assert entries.(numeric.resp_body) == entries.(alias_conn.resp_body)
+    # Состав частей тоже должен совпадать — иначе архивы разные по существу.
+    assert length(entries.(numeric.resp_body)) == length(entries.(alias_conn.resp_body))
   end
 
   test "GET /api/state exposes passive v53 telemetry" do
