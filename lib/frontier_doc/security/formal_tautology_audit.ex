@@ -66,7 +66,16 @@ defmodule FrontierDoc.Security.FormalTautologyAudit do
     Regex.match?(~r/unfold\s+\w+\s+at\s+\w+/, body) and Regex.match?(~r/omega/, body)
   end
 
+  # v66.2.3 (акт Эгиды №665): старый список тактик ложно помечал полноценные
+  # двусторонние theorem с constructor/split/injection/subst/contradiction/rfl.
   defp projection_only?(body) do
-    not Regex.match?(~r/(apply |exact [A-Z]|have |induction |cases |rw )/, body)
+    # `exact ⟨...⟩` — проекция конъюнктов (настоящая тавтология из жалобы
+    # Першина), поэтому не входит в белый список. `exact hgt` — нормальный шаг.
+    structural = Regex.replace(~r/exact\s*⟨[^⟩]*⟩/, body, "")
+
+    not Regex.match?(
+      ~r/\b(apply|exact|have|induction|cases|rw|constructor|split|injection|subst|contradiction|rfl|intro|rename_i)\b/,
+      structural
+    )
   end
 end
