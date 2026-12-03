@@ -26,13 +26,27 @@ if python3 scripts/build_attestation.py --help >/dev/null 2>&1; then
   python3 scripts/verify_attestation.py
 fi
 
-OUT="${1:-}"
+# Разбор аргументов: --force пробрасывается в сборщик, а не трактуется как имя
+# файла. Прежняя версия брала "$1" как имя, поэтому `--force` уходил в --output
+# и сборка падала на "expected one argument" (найдено при пересборке v66.2.1).
+FORCE=""
+OUT=""
+for arg in "$@"; do
+  case "$arg" in
+    --force) FORCE="--force" ;;
+    -*) echo "RELEASE_FINALIZE_FAIL: неизвестный флаг $arg"; exit 2 ;;
+    *) if [ -z "$OUT" ]; then OUT="$arg"; fi ;;
+  esac
+done
+
 if [ -z "$OUT" ]; then
   V="$(tr -d '[:space:]' < VERSION | tr '.' '_')"
   OUT="frontier_doc_open_enterprise_v${V}_russian_ui.zip"
-  ARGS=(--output "$OUT" --write-sha256)
-else
-  ARGS=(--output "$OUT" --write-sha256)
+fi
+ARGS=(--output "$OUT" --write-sha256)
+if [ -n "$FORCE" ]; then
+  ARGS+=("$FORCE")
+  echo "[!] --force: существующий артефакт будет перезаписан"
 fi
 
 echo "[1/4] сборка ZIP: $OUT"
