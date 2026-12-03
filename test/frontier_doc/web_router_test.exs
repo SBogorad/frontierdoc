@@ -247,6 +247,22 @@ defmodule FrontierDoc.WebRouterTest do
     body1 = Jason.decode!(conn1.resp_body)
     assert body1["meetings_module_m1_m5"]["frontier_18_meeting_gate"] == "ok"
     assert body1["meetings_module_m1_m5"]["docx_export_m5"]["size_bytes"] > 200
+
+    # sha256_fixity обязан зависеть только от содержимого. До фикса :zip.create/3
+    # штамповал текущее время DOS (шаг 2 с), и повторная сборка того же документа
+    # давала другой хеш — «фиксация неизменности», которая менялась от секунды
+    # к секунде (поймано прямым вызовом: два экспорта с паузой 2.6 с -> разные).
+    #
+    # Два HTTP-запроса подряд покрывали бы это ЛОЖНО ЗЕЛЁНЫМ: оба попадают в одно
+    # двухсекундное окно DOS. Проверено — тест без фикса проходил. Поэтому шагаем
+    # через границу окна: 2.2 с гарантируют смену штампа при старом поведении.
+    fixity_one = body1["meetings_module_m1_m5"]["docx_export_m5"]["sha256_fixity"]
+    assert String.length(fixity_one) == 64
+    Process.sleep(2200)
+    conn_again = conn(:get, "/api/easd/core_services") |> FrontierDoc.Web.Router.call(@opts)
+    fixity_two = Jason.decode!(conn_again.resp_body)["meetings_module_m1_m5"]["docx_export_m5"]["sha256_fixity"]
+    assert fixity_one == fixity_two,
+           "sha256_fixity нестабилен: #{fixity_one} != #{fixity_two} (документ один и тот же)"
     assert body1["vacations_module_v1_v5"]["frontier_25_vacation_gate"] == "ok"
     assert body1["database_architecture_3tier"]["safe_binary_to_term_enforced"] == true
 

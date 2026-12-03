@@ -215,10 +215,18 @@ defmodule FrontierDoc.Easd.EdmsCoreServices do
     </w:document>
     """
 
+    # Фиксированный mtime для всех частей ZIP. :zip.create/3 без него штампует
+    # текущее время DOS с шагом 2 секунды, из-за чего один и тот же документ
+    # давал РАЗНЫЙ sha256_fixity при повторной сборке (проверено: два вызова с
+    # паузой 2.6 с -> разные хеши). Для «фиксации неизменности» это дефект:
+    # контрольная сумма обязана зависеть только от содержимого.
+    fixed_mtime = {{2020, 1, 1}, {0, 0, 0}}
+    fi = {:file_info, 0, :regular, :read_write, fixed_mtime, fixed_mtime, fixed_mtime, 0, 1, 0, 0, 0, 0, 0}
+
     files = [
-      {~c"[Content_Types].xml", content_types_xml},
-      {~c"_rels/.rels", rels_xml},
-      {~c"word/document.xml", document_xml}
+      {~c"[Content_Types].xml", content_types_xml, fi},
+      {~c"_rels/.rels", rels_xml, fi},
+      {~c"word/document.xml", document_xml, fi}
     ]
 
     case :zip.create(~c"meeting_participants.docx", files, [:memory]) do
