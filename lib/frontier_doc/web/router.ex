@@ -16,6 +16,11 @@ defmodule FrontierDoc.Web.Router do
 
   plug(Plug.Logger)
 
+  # v66.2.3 (№668): подпись шины считается по сырому HTTP-телу DO Plug.Parsers —
+  # Body parser consuming the stream would make raw_body empty, so read it first
+  # for /api/bus/* only; attachments keep their existing read_raw_body path.
+  plug(:read_bus_raw_body)
+
   # multipart нужен для загрузки вложений; сырое тело читаем отдельным plug.
   plug(Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json],
@@ -42,6 +47,19 @@ defmodule FrontierDoc.Web.Router do
   plug(FrontierDoc.Web.IdempotencyPlug)
   plug(:match)
   plug(:dispatch)
+
+  defp read_bus_raw_body(conn, _opts) do
+    case conn.path_info do
+      ["api", "bus", _ | _] ->
+        case read_body(conn, length: 12_000_000, read_length: 1_000_000) do
+          {:ok, body, conn} -> assign(conn, :raw_body, body)
+          {:more, _partial, conn} -> assign(conn, :payload_too_large, true)
+        end
+
+      _ ->
+        conn
+    end
+  end
 
   # Сохраняем сырое тело для загрузки вложений через curl --data-binary.
   defp read_raw_body(conn, _opts) do

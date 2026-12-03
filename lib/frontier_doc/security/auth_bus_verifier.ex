@@ -87,7 +87,9 @@ defmodule FrontierDoc.Security.AuthBusVerifier do
 
   # 1. Timestamp — ДО чтения ключа (нет oracle «неверный ключ vs старое время»).
   defp check_timestamp(req, now) do
-    case Integer.parse(fetch(req, :timestamp)) do
+    # v66.2.3 (№668/№669): числовой timestamp из JSON ронял Integer.parse/2
+    # ((FunctionClauseError) → 500). Приводим к строке — Fail-closed 401.
+    case Integer.parse(to_string(fetch(req, :timestamp))) do
       {ts, ""} when abs(now - ts) <= @timestamp_window -> :ok
       _ -> {:error, :stale_timestamp, 401, "STALE_TIMESTAMP"}
     end

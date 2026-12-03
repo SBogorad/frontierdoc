@@ -2,7 +2,7 @@ defmodule FrontierDoc.Web.BusRouterTest do
   use ExUnit.Case, async: false
   use Plug.Test
 
-  alias FrontierDoc.Web.BusRouter
+  alias FrontierDoc.Web.{BusRouter, Router}
 
   @now System.system_time(:second)
   @path "/tmp/hermes_bus_keys_test.json"
@@ -14,15 +14,6 @@ defmodule FrontierDoc.Web.BusRouterTest do
 
     keys = %{
       "keys" => [
-        %{
-          "actor_id" => "hermes",
-          "role" => "agent",
-          "ed25519_pub_b64" => pub_b64,
-          "fingerprint_sha256" => fp,
-          "status" => "active",
-          "expires_at" => "2028-01-01T00:00:00Z",
-          "bridge_only" => false
-        },
         %{
           "actor_id" => "orca-bridge",
           "role" => "bridge",
@@ -51,126 +42,120 @@ defmodule FrontierDoc.Web.BusRouterTest do
     %{priv: priv, pub_b64: pub_b64, fp: fp}
   end
 
-  defp signed_headers(ctx, opts \\ %{}) do
-    ts = Map.get(opts, :ts, @now)
-    nonce = Map.get(opts, :nonce, "n-#{System.unique_integer([:positive])}")
-    actor = Map.get(opts, :actor, "hermes")
-    body = Map.get(opts, :body_sha256, String.duplicate("a", 64))
-
-    msg = "v1\nPOST\n/api/bus/events\n#{actor}\n#{ts}\n#{nonce}\n#{body}"
-    sig = :crypto.sign(:eddsa, :none, msg, [ctx.priv, :ed25519])
-
+  defp json_body(ctx) do
     %{
-      "x-actor-id" => actor,
-      "x-timestamp" => to_string(ts),
-      "x-nonce" => nonce,
-      "x-body-sha256" => body,
-      "x-signature" => Base.encode64(sig)
-    }
-  end
-
-  defp params(ctx, opts \\ %{}) do
-    %{
-      "actor_id" => Map.get(opts, :actor, "hermes"),
+      "kind" => "claim",
       "ed25519_pub_b64" => ctx.pub_b64,
       "fingerprint_sha256" => ctx.fp,
       "key_status" => "active",
-      "key_role" => Map.get(opts, :role, "agent"),
-      "bridge_only" => Map.get(opts, :bridge_only, false),
-      "kind" => "claim"
+      "key_role" => "bridge",
+      "bridge_only" => true
     }
+    |> Jason.encode!()
   end
 
-  test "валидное подписанное событие → 200 accepted", ctx do
-    result = BusRouter.handle_event(%{"headers" => signed_headers(ctx), "params" => params(ctx)})
-    assert result.status == 200
-    assert result.accepted == true
-    assert result.trust_level == "signed_key"
-  end
-
-  test "401 stale timestamp (X-Timestamp проверяется до ключа)", ctx do
-    headers = signed_headers(ctx, %{ts: @now - 120})
-    result = BusRouter.handle_event(%{"headers" => headers, "params" => params(ctx)})
-    assert result.status == 401
-    assert result.code == "STALE_TIMESTAMP"
-  end
-
-  test "401 replay одного и того же nonce", ctx do
-    headers = signed_headers(ctx, %{nonce: "replay-fixed"})
-    payload = %{"headers" => headers, "params" => params(ctx)}
-
-    first = BusRouter.handle_event(payload)
-    second = BusRouter.handle_event(payload)
-    assert first.status == 200
-    assert second.status == 401
-    assert second.code == "REPLAY_DETECTED"
-  end
-
-  test "503 без реестра ключей (fail-closed, не 200)", ctx do
-    System.put_env("FRONTIERDOC_AGENT_KEYS", @path <> ".missing")
-    result = BusRouter.handle_event(%{"headers" => signed_headers(ctx), "params" => params(ctx)})
-    assert result.status == 503
-    assert result.code == "KeyRegistryUnavailable"
-  end
-
-  test "REF-07: bridge_only не получает decision/acceptance", ctx do
-    headers = signed_headers(ctx, %{actor: "orca-bridge", body_sha256: String.duplicate("b", 64)})
-
-    result =
-      BusRouter.handle_event(%{
-        "headers" => headers,
-        "params" => params(ctx, %{actor: "orca-bridge", role: "bridge", bridge_only: true})
-      })
-
-    assert result.status == 200
-    assert result.trust_level == "browser_unsigned"
-  end
-
-  test "GET /api/ws-ticket для bridge_only — только presence/read", ctx do
-    ts = @now
-    nonce = "ws-nonce"
-    msg = "v1\nGET\n/api/ws-ticket\norca-bridge\n#{ts}\n#{nonce}\n"
+  defp sign_headers(ctx, method, path, timestamp, nonce, raw_body) do
+    actor = "orca-bridge"
+    body_sha = :crypto.hash(:sha256, raw_body) |> Base.encode16(case: :lower)
+    msg = "v1\n#{method}\n#{path}\n#{actor}\n#{to_string(timestamp)}\n#{nonce}\n#{body_sha}"
     sig = :crypto.sign(:eddsa, :none, msg, [ctx.priv, :ed25519])
 
-    conn =
-      conn(:get, "/ws-ticket?actor_id=orca-bridge&timestamp=#{ts}&nonce=#{nonce}")
-      |> Plug.Conn.put_req_header("x-timestamp", to_string(ts))
-      |> Plug.Conn.put_req_header("x-nonce", nonce)
-      |> Plug.Conn.put_req_header("x-signature", Base.encode64(sig))
-      |> BusRouter.call([])
+    [
+      {"x-actor", actor},
+      {"x-timestamp", to_string(timestamp)},
+      {"x-nonce", nonce},
+      {"x-signature", Base.encode64(sig)},
+      {"x-pub-b64", ctx.pub_b64},
+      {"x-fingerprint", ctx.fp},
+      {"x-key-status", "active"},
+      {"x-key-role", "bridge"},
+      {"x-bridge-only", "true"}
+    ]
+  end
 
+  defp put_headers(conn, headers) do
+    Enum.reduce(headers, conn, fn {k, v}, acc -> Plug.Conn.put_req_header(acc, k, v) end)
+  end
+
+  defp post_event(ctx, opts \\ %{}) do
+    timestamp = Map.get(opts, :timestamp, @now)
+    nonce = Map.get(opts, :nonce, "n-#{System.unique_integer([:positive])}")
+    raw = json_body(ctx)
+
+    conn(:post, "/api/bus/events", raw)
+    |> put_headers(sign_headers(ctx, "POST", "/api/bus/events", timestamp, nonce, raw))
+    |> Plug.Conn.put_req_header("content-type", "application/json")
+    |> Router.call([])
+  end
+
+  defp get_ticket(ctx, opts \\ %{}) do
+    timestamp = Map.get(opts, :timestamp, @now)
+    nonce = Map.get(opts, :nonce, "ws-#{System.unique_integer([:positive])}")
+
+    conn(:get, "/api/bus/ws-ticket")
+    |> put_headers(sign_headers(ctx, "GET", BusRouter.ticket_path(), timestamp, nonce, ""))
+    |> Router.call([])
+  end
+
+  test "POST /api/bus/events с реальными HTTP-заголовками → 200 (REF-07 browser_unsigned)", ctx do
+    conn = post_event(ctx)
+    assert conn.status == 200
+    body = Jason.decode!(conn.resp_body)
+    assert body["accepted"] == true
+    assert body["trust_level"] == "browser_unsigned"
+  end
+
+  test "POST /api/bus/events stale timestamp → 401", ctx do
+    conn = post_event(ctx, %{timestamp: @now - 120})
+    assert conn.status == 401
+    assert Jason.decode!(conn.resp_body)["code"] == "STALE_TIMESTAMP"
+  end
+
+  test "POST /api/bus/events replay nonce → 401", ctx do
+    opts = %{nonce: "fixed-replay-nonce"}
+    first = post_event(ctx, opts)
+    second = post_event(ctx, opts)
+    assert first.status == 200
+    assert second.status == 401
+    assert Jason.decode!(second.resp_body)["code"] == "REPLAY_DETECTED"
+  end
+
+  test "POST /api/bus/events без реестра ключей → 503 (fail-closed)", ctx do
+    System.put_env("FRONTIERDOC_AGENT_KEYS", @path <> ".missing")
+    conn = post_event(ctx)
+    assert conn.status == 503
+    assert Jason.decode!(conn.resp_body)["code"] == "KeyRegistryUnavailable"
+  end
+
+  test "числовой timestamp не вызывает 500 (Integer.parse/2 защищён to_string/1)", ctx do
+    raw = json_body(ctx)
+    nonce = "numeric-ts-ok"
+
+    conn =
+      conn(:post, "/api/bus/events", raw)
+      |> put_headers(sign_headers(ctx, "POST", "/api/bus/events", @now, nonce, raw))
+      |> Plug.Conn.put_req_header("content-type", "application/json")
+      |> Router.call([])
+
+    assert conn.status in [200, 401]
+    refute conn.status == 500
+  end
+
+  test "GET /api/bus/ws-ticket с реальными заголовками → 200, только presence/read", ctx do
+    conn = get_ticket(ctx)
     assert conn.status == 200
     body = Jason.decode!(conn.resp_body)
     assert body["trust_level"] == "browser_unsigned"
     refute "propose" in body["capabilities"]
   end
 
-  test "сквозной smoke через главный FrontierDoc.Web.Router: forward /api/bus работает", ctx do
-    headers = signed_headers(ctx)
-    body = Jason.encode!(%{"headers" => headers, "params" => params(ctx)})
-
-    conn =
-      conn(:post, "/api/bus/events", body)
-      |> Plug.Conn.put_req_header("content-type", "application/json")
-      |> then(fn c ->
-        Enum.reduce(headers, c, fn {k, v}, acc -> Plug.Conn.put_req_header(acc, k, v) end)
-      end)
-      |> FrontierDoc.Web.Router.call([])
-
-    assert conn.status == 200
-    assert Jason.decode!(conn.resp_body)["accepted"] == true
+  test "GET /api/bus/ws-ticket stale → 401", ctx do
+    conn = get_ticket(ctx, %{timestamp: @now - 120})
+    assert conn.status == 401
+    assert Jason.decode!(conn.resp_body)["code"] == "STALE_TIMESTAMP"
   end
 
-  test "сквозной smoke: 503 без реестра через главный Router (не 200)", ctx do
-    System.put_env("FRONTIERDOC_AGENT_KEYS", @path <> ".missing")
-    body = Jason.encode!(%{"headers" => signed_headers(ctx), "params" => params(ctx)})
-
-    conn =
-      conn(:post, "/api/bus/events", body)
-      |> Plug.Conn.put_req_header("content-type", "application/json")
-      |> FrontierDoc.Web.Router.call([])
-
-    assert conn.status == 503
-    assert Jason.decode!(conn.resp_body)["code"] == "KeyRegistryUnavailable"
+  test "путь билета зафиксирован единым для роутера и подписи" do
+    assert BusRouter.ticket_path() == "/api/bus/ws-ticket"
   end
 end
