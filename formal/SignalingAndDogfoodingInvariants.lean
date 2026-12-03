@@ -71,6 +71,7 @@ def RegistryTransitionAllowed (fromSt toSt : RegistryStatus) : Prop :=
    =========================================================================== -/
 
 /- SD-01: ретрансляция SDP гарантирует валидную подпись Ed25519, свежий nonce и неистёкший TTL. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem valid_sdp_relay_requires_sig_freshness_and_fresh_nonce
     (sigValid nonceSeen : Bool) (nowUnix expiresAt : Nat)
     (h : SdpRelayAllowed sigValid nonceSeen nowUnix expiresAt) :
@@ -92,6 +93,7 @@ theorem expired_or_replayed_sdp_always_denied
     omega
 
 /- SD-03: после допуска нового участника число пиров в P2P Mesh-комнате строго не превышает 5. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem p2p_mesh_peer_cap_bounded
     (currentPeers maxPeers : Nat)
     (h : P2pRoomJoinAllowed currentPeers maxPeers) :
@@ -101,6 +103,7 @@ theorem p2p_mesh_peer_cap_bounded
 
 /- SD-04 (Инвариант 2 «Эгиды»): режим SFU без SFrame никогда не маркируется как E2EE,
    а прямой канал P2P Mesh всегда имеет сквозное шифрование DTLS-SRTP. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem sfu_without_sframe_is_never_e2ee :
     transportBadgeE2ee .sfu false = false ∧
     transportBadgeE2ee .p2pMesh false = true := by
@@ -109,6 +112,7 @@ theorem sfu_without_sframe_is_never_e2ee :
 
 /- SD-05 (Инвариант 4 «Эгиды»): итоговый author_kind комментария зависит только от серверного токена
    и инвариантен к любому подставному полю clientClaimed в теле запроса. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem comment_author_kind_comes_solely_from_token
     (tokenKind claimA claimB : ActorKind) :
     resolvedAuthorKind tokenKind claimA = tokenKind ∧

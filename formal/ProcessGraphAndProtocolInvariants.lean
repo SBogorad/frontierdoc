@@ -165,6 +165,7 @@ theorem cycle_reentry_no_confidence_gain (visited : Bool) (cur edge : Nat) :
     omega
 
 /-- PG-05: Raw PII is strictly rejected with PR-F02. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem pii_raw_data_strictly_forbidden :
     checkPiiPolicy true = GraphError.prF02 := by
   rfl
@@ -207,6 +208,7 @@ theorem atk05_09_self_review_forbidden (sameMandate sameKey sameFamily : Bool) :
     · simp_all
 
 /-- PG-10: Revoked mandate immediately triggers KILL_SWITCH (PRT-F03). -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem mandate_revoked_triggers_kill_switch :
     checkMandateActive false = ProtocolError.prtF03 := by
   rfl

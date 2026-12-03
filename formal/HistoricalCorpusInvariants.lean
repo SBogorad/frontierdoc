@@ -49,6 +49,7 @@ theorem causal_reference_time_order (targetYear sourceYear : Nat)
   · omega
 
 /-- HC-03: Any reference to an already repealed act is strictly rejected as danglingRepealRef. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem repealed_act_cannot_authorize_order (targetYear sourceYear : Nat) :
     checkReference true targetYear sourceYear = ActDecision.danglingRepealRef := by
   rfl

@@ -9,6 +9,24 @@ description: "Артефакты FrontierDoc: версии, размеры, SHA-
 
 ## Текущий релиз
 
+**v66.2.1** — ADR-008 Шаг A: пометка тавтологий без удаления теорем, вынос прикладных спецификаций и первый дифференциальный тест Lean ↔ Gleam. Слой I `src/` не изменён (32 / 109 / 33 / 93).
+
+- **63 тавтологии помечены `@[deprecated]`** (манифест `contracts/adr008_deprecated_63_tautologies.json`, идемпотентный `scripts/apply_adr008_step_a_deprecations.py`: `marked=63`, `missing=[]`). Удаления нет — только аннотация, поэтому Слой I остаётся доказуемым.
+- **Блокирующий аудит T1–T4:** `audit_lean_nontriviality_v66.py` → `LEAN_NONTRIVIALITY_PASS` (20 файлов, 94 активные содержательные теоремы, 63 в `@[deprecated]`, 0 нарушений, 0 `sorry`); новые пустые теоремы блокируются.
+- **Прикладные спецификации вынесены из ядра:** `formal/applied/CrewBriefingSpec.lean` и `formal/applied/BeamMailboxBackpressureSpec.lean`.
+- **Первый дифференциальный тест Lean ↔ Gleam:** `formal/ExecutableDocGraphModel.lean` + `scripts/diff_test_lean_vs_gleam_parity_v66.mjs` — **181/181** случаев `DG-E-001..DG-E-181`, 0 расхождений, все 3 контрольные RED-мутации пойманы (`M1_drop_moreq` 90, `M2_drop_cumulative` 114, `M3_drop_link` 60).
+- **SBOM без `UNKNOWN_LICENSE`:** 13 gleam-зависимостей закрыты по полю `licences` их собственных `gleam.toml` (`splitter` Apache-2.0, `lustre`/`rsvp` MIT, остальные Apache-2.0).
+- **Правило «один агент — один git worktree»** (`CONTRIBUTING.md` §4.0) и сверка Слоя I в `pre_commit_guard.sh` до и после мутационного прогона (F-12).
+
+| Артефакт | Размер | SHA-256 |
+| --- | --- | --- |
+| ZIP-архив исходников | см. `.sha256` рядом с архивом | контрольная сумма в sidecar |
+| APK для Android | — | см. `deploy_manifest_v66.2.1.json` |
+
+Версия приложения: `versionCode` 66201, `versionName` 66.2.1 (уровень API 36). Слой I заморожен (32 / 109 / 33 / 93); манифест заморозки обновлён только для `formal/FrontierDocInvariants.lean` (32 добавленные аннотации, 0 удалений, санкция №637).
+
+### v66.2.0 — предыдущий релиз
+
 **v66.2.0** — гигиена и защита входа: DLP/Clean-Room гейт, типизированный P6d, аудит тавтологий formal и supply-chain. Слой I `src/` не изменён (32 / 109 / 33 / 93).
 
 - **DLP / Clean-Room гейт (№602).** `scripts/dlp_cleanroom_gate.py` проверяет реальные ПДн (СНИЛС с контрольным числом, карты по Луну с IIN), ключи и токены, локальные пути `/home/<user>/` и `C:\\Users\\<user>\\`, служебные термины вне белого списка. Подключён как git pre-commit хук, шаг `make verify-release` и шаг `pre_commit_guard.sh`; fail-closed. Шесть файлов очищены от локальных путей, `*.pyc`/`__pycache__` исключены из ZIP и проверяются в архиве.

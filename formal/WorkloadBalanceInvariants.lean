@@ -44,6 +44,7 @@ def loadGap (assignedA assignedB : Nat) : Nat :=
    =========================================================================== -/
 
 /- WB-01: безопасная квота safeCapMin строго не превышает 85% и 100% длительности смены. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem safe_cap_respects_85pct_ceiling (dailyCapMin : Nat) :
     safeCapMin dailyCapMin * 100 ≤ dailyCapMin * 85 ∧
     safeCapMin dailyCapMin ≤ dailyCapMin := by
@@ -51,6 +52,7 @@ theorem safe_cap_respects_85pct_ceiling (dailyCapMin : Nat) :
   omega
 
 /- WB-02: при прохождении шлюза AssignmentSafe итоговая загрузка сотрудника не превышает безопасный потолок. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem rebalance_never_exceeds_safe_cap
     (assignedMin durMin dailyCapMin : Nat)
     (h_safe : AssignmentSafe assignedMin durMin (safeCapMin dailyCapMin)) :
@@ -61,6 +63,7 @@ theorem rebalance_never_exceeds_safe_cap
 
 /- WB-03: строгий закон сохранения суммарной нагрузки при переносе задачи от A к B
    (ни одна минута работы не теряется и не дублируется). -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem transfer_conserves_total_workload
     (assignedA assignedB deltaMin : Nat)
     (h_has : deltaMin ≤ assignedA) :
@@ -68,6 +71,7 @@ theorem transfer_conserves_total_workload
   omega
 
 /- WB-04: сохранение суммарной остаточной пропускной способности подразделения при переносе задачи. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem transfer_preserves_team_capacity
     (assignedA assignedB capA capB deltaMin : Nat)
     (h_has : deltaMin ≤ assignedA)
@@ -79,6 +83,7 @@ theorem transfer_preserves_team_capacity
 
 /- WB-05: при выполнении TeamFairnessBounded перекос не превышает 1.35x медианы,
    а при медиане <= 85% (8500 в сотых долях процента) максимум ограничен сверху. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem fairness_skew_bound_135pct
     (maxLoadX100 medianLoadX100 : Nat)
     (h_fair : TeamFairnessBounded maxLoadX100 medianLoadX100)
@@ -90,6 +95,7 @@ theorem fairness_skew_bound_135pct
 
 /- WB-06: отсутствие «вечных очередей» (Starvation-Freedom) — любая ожидающая задача
    с baseImpact >= 1 за конечное число тактов (maxImpact * 2 + 1) строго обгоняет любую новую задачу. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem aging_priority_eliminates_starvation
     (baseImpact maxImpact : Nat)
     (h_pos : baseImpact ≥ 1) :
@@ -99,6 +105,7 @@ theorem aging_priority_eliminates_starvation
 
 /- WB-07: конечность ребалансировки (Termination) — перенос задачи deltaMin > 0 от более загруженного A
    к менее загруженному B (без перехлёста assignedB + deltaMin <= assignedA - deltaMin) строго уменьшает разрыв. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem rebalance_gap_strictly_decreases
     (assignedA assignedB deltaMin : Nat)
     (h_pos : deltaMin > 0)

@@ -43,6 +43,7 @@ def CumulativeBudgetValid (parentLimit : Nat) (existingSpent : Nat) (newChildAmo
   existingSpent + newChildAmount ≤ parentLimit
 
 /-- Теорема 1: Если кумулятивный шлюз Gleam одобрил дочерний документ, то ни сумма старых, ни сумма с новым документом не превышает лимит родителя -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem cumulative_budget_soundness
     (parentLimit existingSpent newChildAmount : Nat)
     (h_gate : CumulativeBudgetValid parentLimit existingSpent newChildAmount) :
@@ -59,6 +60,7 @@ def tryRevoke (rec : FormalRecord) : FormalRecord :=
 
 /-- Теорема 2 (Неотказуемость Legal Hold): Если на документ наложен `legalHold = true` и он находился в статусе `broadcasted`,
     то вызов `tryRevoke` гарантированно сохраняет статус `broadcasted` и никогда не переводит его в `revoked`. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem legal_hold_immutability
     (rec : FormalRecord)
     (h_hold : rec.legalHold = true)
@@ -77,6 +79,7 @@ def effectiveClearance (baseRank : Nat) (isAiAgent : Bool) : Nat :=
 /-- Теорема 3 (Инвариант ИИ-безопасности `NIST-MAC-CLEARANCE`):
     Для любого базового ранга куратора `baseRank`, эффективный ранг допуска ИИ-агента (`isAiAgent = true`)
     строго меньше ранга `ImperialSecret` (4). -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem ai_agent_never_reaches_imperial_secret
     (baseRank : Nat) :
     effectiveClearance baseRank true < 4 := by
@@ -87,6 +90,7 @@ theorem ai_agent_never_reaches_imperial_secret
 
 /-- Теорема 4 (Монотонность версий `MOREQ-VERSION-MONOTONIC`):
     При переходе к следующей редакции `nextVersion = prevVersion + 1` версия строго возрастает. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem monotonic_version_strict
     (prevVersion : Nat) :
     prevVersion < prevVersion + 1 := by
@@ -99,6 +103,7 @@ def TransferredEffectShielded (transferredEffect : Nat) (fallbackReserve : Nat) 
 /-- Теорема 5 (Сохранность перенесённого экономического эффекта):
     Если фронтир `ECON-TRANSFERRED-EFFECT-SHIELD` пройден, то резерв непрерывности гарантированно
     покрывает перенесённый эффект и строго положителен. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem transferred_effect_shield_soundness
     (transferredEffect fallbackReserve : Nat)
     (h_shield : TransferredEffectShielded transferredEffect fallbackReserve) :
@@ -116,6 +121,7 @@ def TailJoinSafe (convoySpeed joiningSpeed gap minSafeGap : Nat) : Prop :=
 /-- Теорема 6 (Безопасность динамического примыкания `tail_join_safety`):
     Если шлюз Gleam одобрил примыкание `TailJoinSafe`, то дистанция между вагонами строго не меньше 2 метров
     и не меньше минимального безопасного тормозного зазора `minSafeGap`. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem tail_join_safety_soundness
     (convoySpeed joiningSpeed gap minSafeGap : Nat)
     (h_join : TailJoinSafe convoySpeed joiningSpeed gap minSafeGap) :
@@ -130,6 +136,7 @@ def TailPeelOffPermitted (clearSec safetyMarginSec followingHeadwaySec : Nat) : 
 /-- Теорема 7 (Гарантия освобождения стрелочной горловины `tail_peel_off_clearance`):
     Если шлюз Gleam выдал разрешение `TailPeelOffPermitted`, то время освобождения стрелки строго меньше
     интервала подхода следующего конвоя минимум на 5 секунд запаса безопасности. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem tail_peel_off_clearance_soundness
     (clearSec safetyMarginSec followingHeadwaySec : Nat)
     (h_peel : TailPeelOffPermitted clearSec safetyMarginSec followingHeadwaySec) :
@@ -143,6 +150,7 @@ def MailboxBackpressureValid (depth : Nat) (maxWatermark : Nat) : Prop :=
 
 /-- Теорема 8 (Ограниченность очереди сообщений актора BEAM):
     Если фронтир `BEAM-MAILBOX-BACKPRESSURE` пройден, глубина очереди не превышает верхний порог `maxWatermark`. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem mailbox_backpressure_soundness
     (depth maxWatermark : Nat)
     (h_mbx : MailboxBackpressureValid depth maxWatermark) :
@@ -156,6 +164,7 @@ def HotUpgradeValid (fromVsn : Nat) (toVsn : Nat) (schemaCompatible : Bool) : Pr
 
 /-- Теорема 9 (Строгое возрастание версии и сохранность схемы при Hot Code Upgrade):
     Если фронтир `OTP-HOT-UPGRADE-MIGRATION` пройден, новая версия строго больше старой и схема совместима. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem hot_upgrade_strict_version_step
     (fromVsn toVsn : Nat)
     (schemaCompatible : Bool)
@@ -171,6 +180,7 @@ def FfiAndAtomVmBoundaryValid (payloadBytes maxFrameBytes heapUsed maxAtomVmHeap
 
 /-- Теорема 10 (Безопасность FFI-границы и соблюдение 64 КБ бюджета памяти AtomVM/ESP32):
     Если фронтир 16 пройден, размер внешнего кадра не превышает `maxFrameBytes`, а потребление памяти бортового контроллера ESP32 гарантированно укладывается в аппаратный лимит 65536 байт (64 КБ). -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem ffi_and_atomvm_boundary_soundness
     (payloadBytes maxFrameBytes heapUsed maxAtomVmHeap : Nat)
     (verifiedDecoder crcValid : Bool)
@@ -189,6 +199,7 @@ def SapStranglerAndSandboxValid (shellTtfbMs maxShellTtfbMs sandboxTier coldStar
 
 /-- Теорема 11 (Гарантия отклика оболочки Deferred Props <= 50 мс и изоляции 3-уровневой песочницы ИИ <= 150 мс без общего ядра Docker):
     Если фронтир 17 пройден, то TTFB каркаса не превышает 50 мс, старт песочницы не превышает 150 мс, а использование небезопасного Docker с общим ядром хоста исключено. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem sap_strangler_and_sandbox_isolation_soundness
     (shellTtfbMs maxShellTtfbMs sandboxTier coldStartMs maxColdStartMs : Nat)
     (typespecWrapped sharedDocker egressDenied : Bool)
@@ -222,6 +233,7 @@ def EasdApprovalSheetValid (collectedVisas requiredVisas unresolvedRemarks : Nat
 
 /-- Теорема 13 (Полнота Листа согласования Открытая СЭД перед подписью руководителя в РМР):
     Если шлюз `EASD-APPROVAL-SHEET-GATE` пройден, то в листе согласования собрано не менее 1 визы, все обязательные визы получены, а число неснятых замечаний равно нулю. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem easd_approval_sheet_gate_soundness
     (collectedVisas requiredVisas unresolvedRemarks : Nat)
     (h_app : EasdApprovalSheetValid collectedVisas requiredVisas unresolvedRemarks) :
@@ -235,6 +247,7 @@ def EasdResolutionClosureValid (deadlineHours reportChars : Nat) (hasExecutor : 
 
 /-- Теорема 14 (Защита контроля исполнения поручений в Открытая СЭД Корпорация «Синтез»):
     Если шлюз `EASD-RESOLUTION-CONTROL-CLOSURE` разрешил снятие поручения с контроля, то ответственный исполнитель назначен, а длина отчёта об исполнении не менее 10 символов. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem easd_resolution_control_closure_soundness
     (deadlineHours reportChars : Nat)
     (hasExecutor : Bool)
@@ -250,6 +263,7 @@ def EasdExemplarDispatchValid (visaDigest signedDigest postVisaEdits recipientsC
 
 /-- Теорема 15 (Неизменность визового экземпляра при отправке распоряжения в Открытая СЭД по пп. 2.61–2.63 Типового регламента СЭД):
     Если шлюз `EASD-SIGNED-VISA-EXEMPLAR-MATCH` разрешил каскадную рассылку, то число правок после визирования равно нулю, дайджест подписанного экземпляра строго равен дайджесту визового экземпляра, а список рассылки не пуст. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem exemplar_hash_match_before_dispatch
     (visaDigest signedDigest postVisaEdits recipientsCount : Nat)
     (h_disp : EasdExemplarDispatchValid visaDigest signedDigest postVisaEdits recipientsCount) :
@@ -263,6 +277,7 @@ def CrewBriefingAndTraValid (ackedDepots totalDepots offlineHours : Nat) (crewBr
 
 /-- Теорема 16 (Запрет явки непроинструктированной бригады и полнота квитирования ТРА по Распоряжению ISO 45001):
     Если шлюз Фронтира #20 пройден, то бригада прошла инструктаж (`crewBriefed = true`), все прикреплённые депо подтвердили изменения ТРА (`ackedDepots >= totalDepots >= 1`), а задержка резервного ввода не превышает 72 часов. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem unbriefed_crew_yavka_prohibition_soundness
     (ackedDepots totalDepots offlineHours : Nat)
     (crewBriefed : Bool)
@@ -278,6 +293,7 @@ def SmartDocSupersedeAndParamValid (textParam jsonParam totalRefs revokedRefs : 
 
 /-- Теорема 17 (Отсутствие коллизии двух версий распоряжения и тождественность SMART-параметров):
     Если шлюз Фронтира #21 пройден, старый документ деактивирован (`oldActive = false`), а числовой параметр текста строго равен JSON-параметру. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem smart_doc_supersede_no_active_conflict
     (textParam jsonParam totalRefs revokedRefs : Nat)
     (oldActive supersededArchived : Bool)
@@ -293,6 +309,7 @@ def ConcurrentWorkloadFeasible (totalReqMinutes availWindowMinutes wipTasks maxS
 
 /-- Теорема 18 (Математическая выполнимость пула задач в работе без перегрузки и когнитивного трэшинга):
     Если шлюз `WORKLOAD-CAPACITY-FEASIBILITY` пройден, то суммарная трудоёмкость задач в работе не превышает доступного окна времени, а активный WIP не превышает 15 задач. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem concurrent_workload_feasibility_soundness
     (totalReqMinutes availWindowMinutes wipTasks maxSafeWip ctxLossPct : Nat)
     (h_work : ConcurrentWorkloadFeasible totalReqMinutes availWindowMinutes wipTasks maxSafeWip ctxLossPct) :
@@ -306,6 +323,7 @@ def AntiRubberStampingValid (closedTasks minCogMinutes shiftWindowMinutes : Nat)
 
 /-- Теорема 19 (Невозможность фиктивного штампования сотен задач сверх когнитивного бюджета смены):
     Если шлюз `WORKLOAD-RUBBER-STAMP-ANOMALY` пройден, то суммарное минимальное время осмысленной проверки всех закрытых задач укладывается в длительность рабочей смены. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem anti_rubber_stamping_impossibility_bound
     (closedTasks minCogMinutes shiftWindowMinutes : Nat)
     (h_stamp : AntiRubberStampingValid closedTasks minCogMinutes shiftWindowMinutes) :
@@ -319,6 +337,7 @@ def GoalSeekRebalanceValid (initMin aiOffMin peerShiftMin calmCeil initTasks ret
 
 /-- Теорема 20 (Гарантия вхождения в коридор «Спокойной кабины» ≤ 384 мин и сохранения 100% поручений при Goal-Seek ребалансировке):
     Если шлюз Фронтира #23 пройден, то остаточная нагрузка сотрудника не превышает 384 минут (80% смены), ни одно поручение не потеряно (`initTasks = retTasks + shiftTasks + aiTasks`), а директивные акты не переданы ИИ. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem goal_seek_rebalance_conservation_and_calm_bound
     (initMin aiOffMin peerShiftMin calmCeil initTasks retTasks shiftTasks aiTasks directivesInBatch : Nat)
     (h_gs : GoalSeekRebalanceValid initMin aiOffMin peerShiftMin calmCeil initTasks retTasks shiftTasks aiTasks directivesInBatch) :
@@ -332,6 +351,7 @@ def MedoEtranMchdClearingValid (updFmtX100 updRub mchdLimitRub elsBalanceRub etr
 
 /-- Теорема 21 (Безопасность внешнего контура ЮЗЭДО ФНС 970@, резервирования ЕЛС в АС B2B-Клиринг по Регламенту клиринга ЕЛС и МЭДО № 754):
     Если шлюз Фронтира #24 пройден, то формат УПД не ниже 5.02 (`updFmtX100 >= 502`), сумма УПД не превышает лимит активной МЧД 003 в ЦПРР, остаток на ЕЛС (субсчёт № 4.1) покрывает тарифный сбор АС B2B-Клиринг (`elsBalanceRub - etranChargeRub >= 0`), а срок ответа по МЭДО не просрочен. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem medo_etran_els_and_mchd_clearing_soundness
     (updFmtX100 updRub mchdLimitRub elsBalanceRub etranChargeRub elapsedDays deadlineDays : Nat)
     (mchdActive ukepOk medoValid : Bool)
@@ -348,6 +368,7 @@ def AdminFeatureGovernanceValid (coreDisabled reasonChars principalRank deputyRa
 
 /-- Теорема 22 (Фронтир №25: Неотключаемость конституционного ядра СЭД, двухфакторная авторизация Feature Flags и непрерывность МЧД при замещении руководителей):
     Если шлюз Фронтира #25 пройден, то ни один базовый фронтир не отключён (`coreDisabled = 0`), переключение выполнено человеком-администратором с основанием ≥ 8 символов, а замещающий И.О. имеет действующую МЧД 003 и ранг допуска не ниже основного подписанта. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem admin_core_nonbypass_and_substitution_soundness
     (coreDisabled reasonChars principalRank deputyRank : Nat)
     (toggledByAi hasAdminSig hasDelegationMchd samePerson : Bool)
@@ -363,6 +384,7 @@ def ArchivalEpkDestructionValid (elapsedYears normativeYears openResolutions inv
 
 /-- Теорема 23 (Фронтир №26: Защита архивного фонда от досрочного уничтожения, блокировка при открытых поручениях/Legal Hold и полнота сдачи описей дел по Разделу 6 Типового регламента СЭД (ГОСТ Р 7.0.97-2016)):
     Если шлюз Фронтира #26 пройден, то фактический срок хранения дела не меньше нормативного (`elapsedYears ≥ normativeYears`), дело не является делом постоянного хранения (`isPermanent = false`), открытых поручений нет (`openResolutions = 0`), запрет Legal Hold отсутствует, а число единиц хранения в описи совпадает с числом прошедших SHA-256 проверку. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem archival_epk_and_destruction_act_soundness
     (elapsedYears normativeYears openResolutions inventoryUnits verifiedUnits : Nat)
     (isPermanent epkSigned legalHold archivistUkep : Bool)
@@ -379,6 +401,7 @@ def EdmsUxRedlineMatryoshkaValid (unackSmartDeltas parentDeadlineHours childDead
 
 /-- Теорема 24 (Фронтир №27: Инвариант выверки Redline-Diff SMART-дельт, непревышения сроков в дереве «Матрёшка резолюций» и ацикличности маршрутов SoD):
     Если шлюз Фронтира #27 пройден, то неподтверждённых дельт SMART-параметров нет (`unackSmartDeltas = 0`), срок дочернего поручения не превышает срок родительской резолюции (`childDeadlineHours <= parentDeadlineHours`), загрузка исполнителя не превышает 100%, а маршрут согласования содержит минимум 2 шага без циклов и самосогласования. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem edms_redline_matryoshka_and_route_sod_soundness
     (unackSmartDeltas parentDeadlineHours childDeadlineHours headExecutors executorLoadPct routeSteps duplicateCycles : Nat)
     (redlineInspected hasLegalStage selfSign : Bool)
@@ -394,6 +417,7 @@ def StructuredAuthoringValid (rawStyleTags manualHeaderOverrides agentRefs unver
 
 /-- Теорема 25 (Гарантия отсутствия ручного форматирования и 100% верификации справочных блоков ИИ в Фронтире #28):
     Если шлюз Фронтира #28 пройден, то в AST документа 0 ручных тегов стилей, шапка заполнена автошаблоном, а все справочные блоки ИИ подтверждены дайджестом реестра. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem structured_authoring_zero_style_and_grounded_refs_soundness
     (rawStyleTags manualHeaderOverrides agentRefs unverifiedRefs thesisChars decisionBlocks : Nat)
     (autoTemplate : Bool)
@@ -409,6 +433,7 @@ def MonteCarloProcessTwinValid (unresolvedQuestions unscannedProcs slaConflicts 
 
 /-- Теорема 26 (Безопасность модели процесса «ДО / ПОСЛЕ» и соблюдение SLA в 99-м перцентиле Монте-Карло до подписания документа):
     Если шлюз Фронтира #29 пройден, то все вопросы процессного ИИ-агента разрешены (`unresolvedQuestions = 0`), смежные процессы просканированы без конфликтов, а квантиль P99 на ≥ 1000 прогонах Монте-Карло не превышает SLA. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem monte_carlo_p99_and_blast_radius_soundness
     (unresolvedQuestions unscannedProcs slaConflicts mcRuns p99PostMin slaLimitMin tailProbPermille maxProbPermille : Nat)
     (modelsBuilt : Bool)
@@ -424,6 +449,7 @@ def MillionAgentSwarmStable (concurrentProcs activeAgents swarmAmpX100 deadlocks
 
 /-- Теорема 27 (Отсутствие лавинообразного шторма сообщений и дедлоков в рое из миллионов процессов и ИИ-агентов):
     Если шлюз `SWARM-MILLION-AGENT-STABILITY-GATE` пройден, то коэффициент размножения вызовов строго меньше критического порога 100 (`R_0 < 1.00`), а число циклов взаимной блокировки равно нулю. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem million_agent_swarm_subcritical_stability
     (concurrentProcs activeAgents swarmAmpX100 deadlocks : Nat)
     (h_sw : MillionAgentSwarmStable concurrentProcs activeAgents swarmAmpX100 deadlocks) :
@@ -437,6 +463,7 @@ def CounterfactualPatchSynthesizerValid (patchesCnt p99Raw p99Patched slaLimit r
 
 /-- Теорема 28 (Фронтир №30: Сходимость обратного стохастического контр-патча P99 <= SLA, демпфирование шторма роя R_0 <= 0.85, неприкосновенность автошаблона и затухание каскадных волн на горизонте 30 суток):
     Если шлюз Фронтира #30 пройден, то синтезированное контрпредложение строго снижает 99-й перцентиль в пределы SLA (`p99Patched <= slaLimit`), гасит размножение вызовов роя до `patchedR0X100 <= 85 < 100`, не затрагивает шапку автошаблона (`headerTouched = 0`) и гарантирует отсутствие остаточного затора к 30-му дню (`day30Backlog = 0`). -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem counterfactual_patch_synthesis_p99_and_r0_convergence_soundness
     (patchesCnt p99Raw p99Patched slaLimit rawR0X100 patchedR0X100 mutatedBlocks maxBlocks headerTouched styleInjected horizonDays peakRhoPct day30Backlog : Nat)
     (dedupEnabled : Bool)
@@ -452,6 +479,7 @@ def AgentThreatVectorsFinBecTaintValid (opAmt ag24h ag24hLim cp30d cp30dLim ops1
 
 /-- Теорема 29 (Фронтир №31 — Свойство математической модели защиты от салями-атак, BEC-подмены реквизитов, Taint-инъекций, расхождения с первичным реестром и совпадения агентов):
     Если предикат модели Фронтира #31 выполнен, то кумулятивные расходы по агенту (24 ч) и контрагенту (30 сут) не превышают лимитов, помеченные Tainted вложения не меняют защищённые поля (`taintTouchesSink = false`), сумма совпадает с первичным реестром (`llmAmt = regAmt`), а готовящий и проверяющий агенты используют разные ключи и разные модели. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem agent_threat_vectors_fin_bec_taint_soundness
     (opAmt ag24h ag24hLim cp30d cp30dLim ops1h maxOps1h daysSinceChg coolDays llmAmt regAmt drafterId verifierId drafterKey verifierKey drafterModel verifierModel : Nat)
     (human2fa taintTouchesSink regVerified : Bool)
@@ -467,6 +495,7 @@ def AgentThreatVectorsOps152FzFailClosedValid (rejPerm maxRej zscoreX10 opUnix e
 
 /-- Теорема 30 (Фронтир №32 — Свойство математической модели Kill-Switch, темпоральной валидности правил, контура 152-ФЗ без ПДн в Меркле, защиты от ритуальной подписи и режима Fail-Closed):
     Если предикат модели Фронтира #32 выполнен, то доверенность не отозвана, операция попадает в окно действия версии правил (`effFrom <= opUnix <= effUntil` и `evalVsn = actVsn`), открытые ПДн отсутствуют в неизменяемой цепи Меркла (`rawPiiInMerkle = false`), время ознакомления человека не ниже минимума (`dwellSec >= minDwell`), а повторное использование Nonce исключено (`nonceSeen = false`). -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem agent_threat_vectors_ops_152fz_failclosed_soundness
     (rejPerm maxRej zscoreX10 opUnix effFrom effUntil evalVsn actVsn sensLvl modelTier batchCnt maxBatch dwellSec minDwell reqAge maxTtl : Nat)
     (mchdRevoked cbOpen rawPiiInMerkle offchainErasable spotAuditOk healthOk syncedOk nonceSeen : Bool)
@@ -482,6 +511,7 @@ def MeetingQuorumAndVacationNoOverlapValid (confirmedParticipants requiredQuorum
 
 /-- Теорема 31 (Релиз v41.0.0 — Инвариант кворума/идемпотентности совещаний M1-M4 и отсутствия наложения интервалов отпусков V1-V3):
     Если предикат модели совещаний и отпусков выполнен, то число подтверждённых участников не ниже кворума (`confirmedParticipants >= requiredQuorum`), дубликаты подтверждений отсутствуют (`duplicateRsvp = 0`), интервал нового отпуска корректен (`reqStart <= reqEnd`) и строго не пересекается с существующим (`reqEnd < existStart ∨ existEnd < reqStart`), а назначенный И.О. не находится в отпуске (`deputyOnVacation = false`). -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem meeting_quorum_and_vacation_no_overlap_soundness
     (confirmedParticipants requiredQuorum duplicateRsvp reqStart reqEnd existStart existEnd : Nat)
     (hasAgendaLink deputyOnVacation hasDeputy : Bool)
@@ -497,6 +527,7 @@ def CognitiveAttentionBudgetUiValid (visibleChunks maxChunks auUsed maxAu primar
 
 /-- Теорема 32 (Релиз v42.0.0 — Свойство математической модели спокойного интерфейса с бюджетом внимания по Коуэну, Хику, Уикенсу SEEV и Вейзеру-Брауну):
     Если предикат модели бюджета внимания выполнен, то число визуальных групп первого экрана не превышает 4±1 чанка Коуэна (`visibleChunks <= maxChunks <= 5`), расход внимания в пределах бюджета (`auUsed <= maxAu`), число кнопок тулбара не выше 4 (`toolbarBtns <= 4`), декоративные радужные плашки отсутствуют (`rainbowCards = 0`), а документ занимает не менее 70% первого экрана при вынесенных в периферию инженерных контурах (`contoursInPeriphery = true`). -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem cognitive_attention_budget_ui_soundness
     (visibleChunks maxChunks auUsed maxAu primaryChoices maxChoices toolbarBtns salienceBadges activeViolations rainbowCards docPct minDocPct : Nat)
     (contoursInPeriphery : Bool)
@@ -512,6 +543,7 @@ def Longevity20YrBitemporalOaisValid (validFrom validTo queryValid txRecorded tx
 
 /-- Теорема 33 (Релиз v44.0.0 — Свойство математической модели 20-летней сохранности смыслов: двухтемпоральный срез SQL:2011, изоляция сменных векторных индексов ИИ и самоописываемая капсула OAIS):
     Если предикат 20-летней базы выполнен, то запрашиваемый момент попадает одновременно в окно реального действия (`validFrom <= queryValid <= validTo`) и в окно системного знания (`txRecorded <= queryTx`), деструктивная перезапись исключена (`inPlaceUpdate = false`), эпоха векторного индекса совпадает с моделью (`queryEpoch = indexEpoch`) без загрязнения цепи Меркла (`vectorInMerkle = false`), а архивная капсула OAIS содержит канонический AST, схему и 0 закрытых блобов (`proprietaryBlobs = 0`). -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem longevity_20yr_bitemporal_vector_oais_soundness
     (validFrom validTo queryValid txRecorded txSuperseded queryTx queryEpoch indexEpoch proprietaryBlobs : Nat)
     (inPlaceUpdate vectorInMerkle astShaLinked hasAstBlocks hasSchema hasProvenance : Bool)

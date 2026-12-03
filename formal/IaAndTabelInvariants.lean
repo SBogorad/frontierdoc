@@ -95,6 +95,7 @@ theorem ia_nav01_03_forecast_requires_human_sanction :
   exact ⟨rfl, rfl⟩
 
 /-- IT-06: AI assistant (canSignLegal = false, class 99) is always blocked on legal acts. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem ai_assistant_cannot_sign_legal_act (reqClass : Nat) :
     validateSignatory false 99 true reqClass = SignDecision.signatoryNotHuman := by
   rfl
@@ -118,6 +119,7 @@ theorem senior_human_signatory_approved (signerClass reqClass : Nat)
   · rfl
 
 /-- IT-09: Non-legal technical steps may be offloaded to an assistant without rank block. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem non_legal_act_offloadable_to_assistant (canSign : Bool) (signerClass reqClass : Nat) :
     validateSignatory canSign signerClass false reqClass = SignDecision.ok := by
   rfl

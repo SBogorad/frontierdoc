@@ -56,6 +56,7 @@ def AcyclicSelfDep (taskId depId : Nat) : Prop :=
    =========================================================================== -/
 
 /- PM-01: режим «Нулевое совещание» выполняется тогда и только тогда, когда все 4 счётчика конфликтов равны 0. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem zero_meeting_triggers_only_when_no_conflicts :
     ZeroMeetingAllowed 0 0 0 0 := by
   unfold ZeroMeetingAllowed
@@ -83,6 +84,7 @@ theorem agenda_compression_conserves_all_items
   exact Nat.mul_le_mul_right minPerItem (Nat.sub_le totalItems agendaItems)
 
 /- PM-04: любое поручение с числом переносов >= 3 гарантированно помечается как хронический блокер. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem chronic_deferral_threshold_sound
     (deferralCount : Nat)
     (h_ge : deferralCount ≥ 3) :
@@ -91,6 +93,7 @@ theorem chronic_deferral_threshold_sound
   exact decide_eq_true h_ge
 
 /- PM-05: строгая монотонность просрочки — при nowTs > dueTs просрочка строго положительна. -/
+@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
 theorem deadline_overdue_strict_positive
     (nowTs dueTs : Nat)
     (h_late : nowTs > dueTs) :

@@ -36,6 +36,6 @@
     "src/frontier_rules/frontiers/semantic_clause_frontier.gleam": "094ce2d2f4a8b25bf441ad571b925b3d8139d9cddd90f20df9a8bb9202c47510",
     "src/frontier_rules/frontiers/smart_normative_dag_frontier.gleam": "e801bfe16e742746e9f58f73b57f6946b8c7eb902e9637f8fcb376a20900e8ec",
     "src/frontier_rules/frontiers/structured_authoring_frontier.gleam": "72ec1cdd0a41071ac42d6314c323ac3f968609c9e48d4e8644ee857a50791001",
-    "formal/FrontierDocInvariants.lean": "1f3e39b3a1db16b88596361134e7165df4ca5f80b8c7600e72db8eb652b2fc12"
+    "formal/FrontierDocInvariants.lean": "5d448c3d3daa5024d9cef506a752d3b2cc0c4782d6ee8aa805937ac83b9886df"
   }
 }

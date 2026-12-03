@@ -1,0 +1,49 @@
+{
+  "schema_version": "frontierdoc_pkg_manifest_v1",
+  "package_id": "laplace_v66_2_1_adr008_formal_step_a",
+  "version": "1.0.0",
+  "owner_agent": "laplace",
+  "target_layer": "v66_2_1_adr008_step_a",
+  "verify_cmd": "python3 scripts/verify_v66_2_1_adr008_step_a_pack.py",
+  "supersedes": [
+    "frontierdoc_laplace_v66_2_formal_cleanup_pack_v2.zip"
+  ],
+  "files": [
+    {
+      "path": "contracts/adr008_deprecated_63_tautologies.json",
+      "sha256": "4b4262b145397410093ed8cea12effe64351b7025a7c16f4496808aeabedc787"
+    },
+    {
+      "path": "formal/CoreTransitionInvariants.lean",
+      "sha256": "cc65414b16ca8d14c6a94f2ad740e387722fef972275412108c179bd004ae012"
+    },
+    {
+      "path": "formal/ExecutableDocGraphModel.lean",
+      "sha256": "21aca24e0db61245968a39b97ce7c6f158e432f4efcee4b9e167ce586cfe6507"
+    },
+    {
+      "path": "formal/applied/BeamMailboxBackpressureSpec.lean",
+      "sha256": "1209dbdcde6659ceed578b25705fa70da2de3294c1267ce59a6647a7acc276af"
+    },
+    {
+      "path": "formal/applied/CrewBriefingSpec.lean",
+      "sha256": "a46e1a551cd7423b4c89ac0a2d1f2b1a9c976540203d057eff77b23ef06fe3d6"
+    },
+    {
+      "path": "scripts/apply_adr008_step_a_deprecations.py",
+      "sha256": "cbeec887d8582857d749b5d690a46e2ec7f45e03bccc554ae6f2f584eee51a98"
+    },
+    {
+      "path": "scripts/audit_lean_nontriviality_v66.py",
+      "sha256": "4c52e1912eac975f74e57ccd0e3a6a5d777263d2e123211fd5f3853beafce55c"
+    },
+    {
+      "path": "scripts/diff_test_lean_vs_gleam_parity_v66.mjs",
+      "sha256": "5652862be6ba1f5e1ef44c1d1a76d1ce16b2e52a078a7049d0e86c558a5e5a2c"
+    },
+    {
+      "path": "scripts/verify_v66_2_1_adr008_step_a_pack.py",
+      "sha256": "ef6b1ea50ec2798b0702a6daa45dd2921477140b68c5d9dac818d790ddac56bd"
+    }
+  ]
+}
