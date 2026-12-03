@@ -14,7 +14,7 @@ android {
         applicationId "org.frontierdoc.cursuspublicus.offline"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 66103
+        versionCode 66200
         versionName "66.2.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

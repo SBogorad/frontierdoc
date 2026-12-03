@@ -223,6 +223,31 @@ defmodule FrontierDoc.Security.InteropBusReferee do
 
   defp check_claim_exclusivity(errors, _, _, _), do: errors
 
+  @doc """
+  MaybeSent (Синхрон v1.4, №601/#609): отправка с неопределённым исходом.
+
+  Ключевой инвариант: при неизвестном результате доставки повтор запрещён,
+  пока не выполнена сверка по идемпотентному ключу. Иначе агент создаёт
+  дубль решения — ровно тот класс, что ловит ATK-05.
+  """
+  @spec maybe_sent(String.t()) :: map()
+  def maybe_sent(idempotency_key) when is_binary(idempotency_key) do
+    %{
+      idempotency_key: idempotency_key,
+      status: :uncertain,
+      retry_allowed: false,
+      code: "MAYBE_SENT_AWAIT_IDEMPOTENCY_RECONCILIATION"
+    }
+  end
+
+  @doc "Сверка MaybeSent: подтверждённая отправка либо безопасный повтор."
+  @spec reconcile_maybe_sent(map(), :confirmed_sent | :confirmed_not_sent) :: map()
+  def reconcile_maybe_sent(%{status: :uncertain} = record, :confirmed_sent),
+    do: %{record | status: :committed, retry_allowed: false}
+
+  def reconcile_maybe_sent(%{status: :uncertain} = record, :confirmed_not_sent),
+    do: %{record | status: :reconciled_safe_to_retry, retry_allowed: true}
+
   defp check_acceptance(errors, %{kind: :acceptance, payload: payload}, %VerifiedActor{
          actor_id: approver,
          trust_level: trust
@@ -237,6 +262,15 @@ defmodule FrontierDoc.Security.InteropBusReferee do
       if trust in [:signed_key, :human_verified],
         do: errors,
         else: ["REF-08:UNTRUSTED_ACCEPTANCE_ACTOR" | errors]
+
+    # REF-10 (№599/№609): приёмка, затрагивающая formal/, требует пройденного
+    # аудита тавтологий. Иначе «зелёная» теорема-тавтология протаскивает приёмку.
+    errors =
+      if Map.get(payload, :touches_formal) == true and Map.get(payload, :tautology_audit_passed) != true do
+        ["REF-10:FORMAL_TAUTOLOGY_AUDIT_REQUIRED" | errors]
+      else
+        errors
+      end
 
     hash = Map.get(payload, :gate_output_sha256, "")
     checked = Map.get(payload, :checked, 0)

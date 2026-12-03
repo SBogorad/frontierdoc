@@ -1,7 +1,7 @@
 {
   "schema_version": "interop_event_v1",
   "extends": "siem_event_v1",
-  "version": "1.1.0",
+  "version": "1.4.0",
   "stream": "project_governance",
   "isolated_from_business_wal": true,
   "isolated_from_evidence_bundle": true,
@@ -66,7 +66,8 @@
     "REF-08": "acceptance_gate_bound: acceptance requires verified_trust_level in [signed_key, human_verified], 64-hex gate_output_sha256, checked == total > 0",
     "REF-09": "governance_stream_isolation: stream == project_governance (never business WAL/EvidenceBundle)",
     "BUS-04": "stale_state_conflict: base_state_hash must match current head hash (else 409 STALE_STATE_CONFLICT)",
-    "BUS-06": "key_fingerprint_match: sha256(ed25519_pub_b64) == fingerprint_sha256 in agent_keys.json"
+    "BUS-06": "key_fingerprint_match: sha256(Base.decode64!(ed25519_pub_b64)) == fingerprint_sha256 (decoded raw pubkey bytes, Orca #607 / Hermes #609)",
+    "REF-10": "formal_acceptance_tautology_gate: acceptance touching formal/ requires tautology_audit_passed == true (Pershin / #597 / #599)"
   },
   "anti_stamping_policy": {
     "blind_owner_choice_first": true,
@@ -74,5 +75,16 @@
     "require_independent_objection_author": true,
     "default_safe_action": "reject",
     "track_override_rate": true
+  },
+  "maybe_sent_policy": {
+    "status": "uncertain",
+    "retry_allowed": false,
+    "code": "MAYBE_SENT_AWAIT_IDEMPOTENCY_RECONCILIATION",
+    "aligned_with": "hermes_599_and_laplace_596_ag01"
+  },
+  "bus06_rfc8032_tv1_golden": {
+    "ed25519_pub_b64": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=",
+    "expected_decoded_sha256": "21fe31dfa154a261626bf854046fd2271b7bed4b6abe45aa58877ef47f9721b9",
+    "forbidden_b64_string_sha256": "c9fc2f15f22401655f9b2622a8a37651c9e20b74dc305cc8df95ba005e1d64f9"
   }
 }
