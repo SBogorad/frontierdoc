@@ -24,10 +24,12 @@ HEAVY_TIMEOUT = "1800"
 # HEAVY_DIR задан явно: systemd-run --user даёт пустой TMPDIR, и пул,
 # созданный внутри юнита, не виден из шелла — семафор становится фиктивным.
 HEAVY_DIR = "{{config_root}}/.cache/heavy"
+# HEAVY_LOG — диагностика очереди: кто держит слот и сколько ждал (№617).
+HEAVY_LOG = "{{config_root}}/.cache/heavy/heavy.log"
 
 [tasks.gleam-test]
 description = "Запуск модульных тестов ядра верификации на Gleam"
-run = "heavy -- gleam test"
+run = "scripts/heavy_or_run.sh gleam test"
 
 [tasks.gleam-build]
 description = "Компиляция модулей Gleam в байт-код BEAM для Elixir"
@@ -37,14 +39,14 @@ run = "gleam build --target erlang"
 description = "Полная проверка проекта (Gleam + Elixir + тесты рассылки)"
 run = [
   "gleam format --check src test",
-  "heavy -- gleam test",
+  "scripts/heavy_or_run.sh gleam test",
   "gleam build --target erlang",
-  "heavy -- mix compile --warnings-as-errors",
-  "heavy -- mix test"
+  "scripts/heavy_or_run.sh mix compile --warnings-as-errors",
+  "scripts/heavy_or_run.sh mix test"
 ]
 
 # Тяжёлые проверки тоже в очередь: на 4 ядрах два dialyzer/credo
 # одновременно — это тот же обмен «вешания» ноутбука, что и с тестами.
 [tasks.mix-compile]
 description = "Компиляция Elixir с warnings-as-errors"
-run = "heavy -- mix compile --warnings-as-errors"
+run = "scripts/heavy_or_run.sh mix compile --warnings-as-errors"
