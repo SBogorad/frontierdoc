@@ -102,7 +102,7 @@
     card.className = "";
     card.innerHTML = [
       '<div class="fd-ob-head">',
-      '  <div><span class="fd-ob-title">Первый раз здесь? FrontierDoc за 30 секунд</span><span class="fd-ob-sub">Открытая система документооборота и моделирования процессов · v66.2.0</span></div>',
+      '  <div><span class="fd-ob-title">Первый раз здесь? FrontierDoc за 30 секунд</span><span class="fd-ob-sub">Открытая система документооборота и моделирования процессов · v66.2.1</span></div>',
       '  <button type="button" id="fd-ob-hide" class="fd-ob-btn fd-ob-btn-primary">Понятно, скрыть</button>',
       '</div>',
       '<div class="fd-ob-grid">',
