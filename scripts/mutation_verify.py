@@ -434,7 +434,35 @@ def validate_corpus(originals: dict) -> int:
     return problems
 
 
+def _git_dirty_src() -> list[str]:
+    """Файлы Слоя I с незакоммиченными правками, если git доступен."""
+    try:
+        out = subprocess.run(
+            ["git", "status", "--porcelain", "--", "src/"],
+            capture_output=True, text=True, timeout=30, cwd=Path(__file__).resolve().parent.parent)
+        if out.returncode != 0:
+            return []
+        return [ln.strip() for ln in out.stdout.splitlines() if ln.strip()]
+    except Exception:
+        return []
+
+
 def main() -> int:
+    # Снимок «оригиналов» берётся из рабочего дерева. Если предыдущий прогон
+    # упал и оставил мутацию в файле, следующий примет ЭТУ МУТАЦИЮ за оригинал
+    # и в finally восстановит уже испорченный файл. Так утечка в замороженный
+    # Слой I закрепляется навсегда. Проверено: после падения в
+    # admin_feature_governance_frontier.gleam осталось `|| False` вместо
+    # `deputy_clearance_rank < principal_clearance_rank`.
+    dirty = _git_dirty_src()
+    if dirty:
+        print("[СТОП] В src/ есть незакоммиченные правки — мутационный прогон")
+        print("       возьмёт их за оригинал и закрепит в файлах. Сначала откатите:")
+        for line in dirty[:5]:
+            print(f"         {line}")
+        print("       git checkout -- src/")
+        return 1
+
     all_targets = {t for t, _, _, _ in MUTATIONS}
     originals = {t: t.read_text(encoding="utf-8") for t in all_targets}
 
@@ -460,6 +488,14 @@ def main() -> int:
     finally:
         for p, text in originals.items():
             p.write_text(text, encoding="utf-8")
+
+    # Финальная проверка: Слой I обязан остаться чистым после прогона.
+    residue = _git_dirty_src()
+    if residue:
+        print(f"[ОШИБКА] После прогона src/ грязен ({len(residue)}): прогон не откатил")
+        for line in residue[:5]:
+            print(f"         {line}")
+        return 1
 
     print(f"\nИТОГ МУТАЦИОННОГО КОНТРОЛЯ: убито {killed}/{len(MUTATIONS)} мутаций.")
 
