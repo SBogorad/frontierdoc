@@ -12,9 +12,45 @@ export ERL_FLAGS="${ERL_FLAGS:+$ERL_FLAGS }+S ${_FRONTIER_SCHED}:1"
 export ERL_AFLAGS="${ERL_AFLAGS:+$ERL_AFLAGS }+S ${_FRONTIER_SCHED}:1"
 echo "[RESOURCE] BEAM schedulers limited to ${_FRONTIER_SCHED} (FRONTIER_SCHEDULERS; cap 4)"
 
+# F-12: Слой I обязан совпадать с манифестом заморозки. Проверка стоит ДО любых
+# тяжёлых шагов и ПОСЛЕ мутационного прогона: mutation_verify.py мутирует src/ на
+# время теста, и при параллельной работе другого агента в том же checkout
+# коммит может захватить мутанта (так вышло в v66.0.2).
+layer1_ok() {
+  python3 scripts/check_architecture_gates.py --root . 2>/dev/null | grep -q '"layer1_frozen": {\s*$' || return 1
+  python3 - <<'PYEOF'
+import json, hashlib, pathlib, sys
+man = json.loads(pathlib.Path("config/layer1_freeze_manifest.json").read_text(encoding="utf-8"))
+files = man.get("files") or man
+bad = []
+for rel, expected in files.items():
+    p = pathlib.Path(rel)
+    if not p.is_file():
+        bad.append(rel + ": missing"); continue
+    actual = hashlib.sha256(p.read_bytes()).hexdigest()
+    if actual != expected:
+        bad.append(f"{rel}: {actual[:12]} != {expected[:12]}")
+if bad:
+    print("MUTATION_LEAK_IN_LAYER1:", "; ".join(bad[:3]), file=sys.stderr)
+    sys.exit(1)
+PYEOF
+}
+
+if ! layer1_ok; then
+  echo "GUARD_FAIL: Слой I не совпадает с манифестом заморозки — вероятна мутация из чужого прогона (F-12)." >&2
+  echo "GUARD_FAIL: восстановите src/ (git checkout -- src/) и работайте в отдельном git worktree." >&2
+  exit 1
+fi
+echo "[GUARD] Слой I чист (F-12: работайте в отдельном git worktree)"
+
 echo "=== [GUARD 0/5] Проверка связности «Документация как код» (SPEC.md <-> Gleam <-> Tests) и корпуса мутаций ==="
 python3 scripts/docs_as_code_sync.py
 python3 scripts/mutation_verify.py
+if ! layer1_ok; then
+  echo "GUARD_FAIL: мутационный прогон оставил мутанта в src/ (F-12). Коммит заблокирован." >&2
+  echo "GUARD_FAIL: git checkout -- src/ && повторите." >&2
+  exit 1
+fi
 python3 scripts/contract_fuzzer.py
 
 echo "=== [GUARD 0.2/5] Ed25519 BuildAttestation (Fail-Closed, задача 53.1) ==="

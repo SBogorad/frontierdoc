@@ -62,7 +62,19 @@
     "sobelow": "Apache-2.0",
     "telemetry": "Apache-2.0",
     "thousand_island": "MIT",
-    "websock": "MIT"
+    "websock": "MIT",
+    "splitter": "Apache-2.0",
+    "rsvp": "MIT",
+    "exception": "Apache-2.0",
+    "gleam_erlang": "Apache-2.0",
+    "gleam_fetch": "Apache-2.0",
+    "gleam_http": "Apache-2.0",
+    "gleam_httpc": "Apache-2.0",
+    "gleam_javascript": "Apache-2.0",
+    "gleam_json": "Apache-2.0",
+    "gleam_otp": "Apache-2.0",
+    "houdini": "Apache-2.0",
+    "lustre": "MIT"
   },
   "required_lockfiles": [
     "mix.lock",
