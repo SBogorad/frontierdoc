@@ -1,6 +1,6 @@
 {
   "version": "v66.2.0",
-  "tree_sha256": "1824613edcb7e4d0f75ef142b5731508a47f492535a42e4e306548f14d4fc741",
+  "tree_sha256": "4d47ff8890cb1290c0148dd7f742d130e11b70527171f221942eb3fdd1f0b9fc",
   "artifact_sha256": "902a939c26728ae819fde2347d8424d5f54aa80bab71aa0fa4e63745af07c929",
   "apk_sha256": "045a32475b85fd109618e197fa0d574195a4babde225daa56bc832902fec6a6d",
   "apk_bytes": 4621521,
@@ -16,10 +16,10 @@
   "mutation_total": 93,
   "mutation_score": "93/93",
   "lustre_bundle_bytes": 228995,
-  "built_at_utc": "2026-12-03T04:27:00Z",
+  "built_at_utc": "2026-12-03T04:40:02Z",
   "hash_algorithm": "sha256",
   "signer_id": "zed",
   "signature_alg": "ed25519",
   "accepted_by_human_owner": null,
-  "signature_b64": "D+wWC3OCQrmC0OqgUVTOyCaEdXQJ2028FeZkA7ia89H6FOd7ZxDkR6kTa3E2IitDpcgCvwGav3YO95/t7+veBg=="
+  "signature_b64": "cE8Of1PAv/qfJPNYXbBXIDWdmECDqwJYVQiD6KHiHzpQYiePz+10v+uaCDgbmRw4vAzpe4zZce6P9RVIxr15AQ=="
 }
