@@ -421,6 +421,8 @@ defmodule FrontierDoc.Web.Router do
     end
   end
 
+  # Шина решений v66.2.2 (shadow-week №641): подписанные события и ws-ticket.
+  forward("/api/bus", to: FrontierDoc.Web.BusRouter)
   forward("/api/v1/potential", to: FrontierDoc.Web.PotentialGuardRouter)
   forward("/api/v1/pre_meeting", to: FrontierDoc.Web.PreMeetingRouter)
 

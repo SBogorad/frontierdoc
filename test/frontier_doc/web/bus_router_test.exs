@@ -144,4 +144,33 @@ defmodule FrontierDoc.Web.BusRouterTest do
     assert body["trust_level"] == "browser_unsigned"
     refute "propose" in body["capabilities"]
   end
+
+  test "сквозной smoke через главный FrontierDoc.Web.Router: forward /api/bus работает", ctx do
+    headers = signed_headers(ctx)
+    body = Jason.encode!(%{"headers" => headers, "params" => params(ctx)})
+
+    conn =
+      conn(:post, "/api/bus/events", body)
+      |> Plug.Conn.put_req_header("content-type", "application/json")
+      |> then(fn c ->
+        Enum.reduce(headers, c, fn {k, v}, acc -> Plug.Conn.put_req_header(acc, k, v) end)
+      end)
+      |> FrontierDoc.Web.Router.call([])
+
+    assert conn.status == 200
+    assert Jason.decode!(conn.resp_body)["accepted"] == true
+  end
+
+  test "сквозной smoke: 503 без реестра через главный Router (не 200)", ctx do
+    System.put_env("FRONTIERDOC_AGENT_KEYS", @path <> ".missing")
+    body = Jason.encode!(%{"headers" => signed_headers(ctx), "params" => params(ctx)})
+
+    conn =
+      conn(:post, "/api/bus/events", body)
+      |> Plug.Conn.put_req_header("content-type", "application/json")
+      |> FrontierDoc.Web.Router.call([])
+
+    assert conn.status == 503
+    assert Jason.decode!(conn.resp_body)["code"] == "KeyRegistryUnavailable"
+  end
 end
