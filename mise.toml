@@ -39,6 +39,12 @@ run = [
   "gleam format --check src test",
   "heavy -- gleam test",
   "gleam build --target erlang",
-  "mix compile --warnings-as-errors",
+  "heavy -- mix compile --warnings-as-errors",
   "heavy -- mix test"
 ]
+
+# Тяжёлые проверки тоже в очередь: на 4 ядрах два dialyzer/credo
+# одновременно — это тот же обмен «вешания» ноутбука, что и с тестами.
+[tasks.mix-compile]
+description = "Компиляция Elixir с warnings-as-errors"
+run = "heavy -- mix compile --warnings-as-errors"
