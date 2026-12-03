@@ -17,7 +17,7 @@ EXCLUDED_DIRS = frozenset(
     {
         ".git", ".gradle", "_build", "build", "deps", "reports",
         "priv/data", "_tmp", ".venv-e2e", "node_modules", "dist",
-        "__pycache__", "99. Архив", "docs/ui", "target",
+        "__pycache__", "99. Архив", "docs/ui", "target", ".cache",
     }
 )
 EXCLUDED_FILES = frozenset(
