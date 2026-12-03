@@ -165,12 +165,6 @@ theorem cycle_reentry_no_confidence_gain (visited : Bool) (cur edge : Nat) :
     omega
 
 /-- PG-05: Raw PII is strictly rejected with PR-F02. -/
-@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
-theorem pii_raw_data_strictly_forbidden :
-    checkPiiPolicy true = GraphError.prF02 := by
-  rfl
-
-/-- PG-06: Graph confirmation without Mandate Registry is rejected with PR-F03. -/
 theorem graph_cannot_grant_mandate (graphConfirmed : Bool) :
     authorizeExecution graphConfirmed false = GraphError.prF03 := by
   cases graphConfirmed <;> rfl
@@ -208,12 +202,6 @@ theorem atk05_09_self_review_forbidden (sameMandate sameKey sameFamily : Bool) :
     · simp_all
 
 /-- PG-10: Revoked mandate immediately triggers KILL_SWITCH (PRT-F03). -/
-@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
-theorem mandate_revoked_triggers_kill_switch :
-    checkMandateActive false = ProtocolError.prtF03 := by
-  rfl
-
-/-- PG-11: Effective scope in agent exchange never exceeds mandate scope (PRT-12). -/
 theorem prt12_no_privilege_escalation (req mandate : Nat) :
     effectiveScope req mandate ≤ mandate := by
   dsimp only [effectiveScope]

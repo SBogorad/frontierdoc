@@ -45,12 +45,25 @@ defmodule FrontierDoc.Security.FormalTautologyAuditTest do
     assert A.audit(@meaningful) == []
   end
 
-  test "реальный formal/FrontierDocInvariants.lean содержит находки Першина" do
+  # ADR-008 Шаг B (v66.2.2): прежние тавтологии ядра физически удалены и заменены
+  # содержательными теоремами. Проверка перевёрнута: теперь она стережёт, чтобы
+  # тавтология не вернулась в живое ядро. Детекция самих шаблонов по-прежнему
+  # покрыта тремя тестами выше на фикстурах.
+  # ADR-008 Шаг B (v66.2.2): прежние тавтологии ядра физически удалены.
+  # Проверяем контракт ADR-008 (старых имён в ядре нет), а НЕ «ноль находок
+  # любого аудитора»: Python-аудитор T1–T4 на этих же теоремах даёт 0 нарушений,
+  # а этот Elixir-аудитор ещё помечает 2 замены как :def_conjunct_projection.
+  # Расхождение двух инструментов вынесено в отчёт (№664) для «Лапласа»/Hermes —
+  # встраивать чужое правило в тест значило бы чинить не тот слой.
+  test "в ядре нет прежних тавтологий Першина (контракт ADR-008)" do
     source = File.read!("formal/FrontierDocInvariants.lean")
-    names = A.audit(source) |> Enum.map(& &1.theorem)
 
-    assert "monotonic_version_strict" in names
-    assert "mailbox_backpressure_soundness" in names
-    assert "unbriefed_crew_yavka_prohibition_soundness" in names
+    # Имена могут остаться в комментариях «replaces …» — проверяем именно
+    # ОБЪЯВЛЕНИЯ, иначе тест ловит текст, а не теоремы.
+    for gone <- ["monotonic_version_strict", "mailbox_backpressure_soundness",
+                 "unbriefed_crew_yavka_prohibition_soundness"] do
+      refute Regex.match?(~r/^\s*theorem\s+#{gone}\b/m, source),
+             "тавтология #{gone} вернулась в ядро как теорема"
+    end
   end
 end

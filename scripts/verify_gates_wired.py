@@ -36,6 +36,7 @@ ALLOW_UNWIRED = {
     "verify_v66_2_formal_cleanup_pack.py": "проверяет изолированный пакет (запуск — verify_v66_2_packs_in_tree.sh)",
     "verify_v66_2_supply_chain_deny_pack.py": "проверяет изолированный пакет (запуск — verify_v66_2_packs_in_tree.sh)",
     "verify_v66_2_1_adr008_step_a_pack.py": "проверяет изолированный пакет ADR-008 (manifest в contracts/, запуск на копии пакета)",
+    "verify_v66_2_2_adr008_step_b_core_pack.py": "проверяет изолированный пакет замен ядра ADR-008 Шаг B",
     "verify_release_version.py": "требует релизную ветку; вызывается финализатором",
     "verify_gates_wired.py": "этот скрипт",
 }

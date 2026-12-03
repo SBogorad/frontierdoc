@@ -1,0 +1,12 @@
+{
+  "schema_version": "laplace_pack_manifest_v1",
+  "pack_name": "frontierdoc_laplace_v66_2_2_adr008_core_32_replacements_v1",
+  "decision_ref": "#662",
+  "adr001_src_touched": false,
+  "files": {
+    "contracts/adr008_step_b_core_32_replacement_map.json": "64a1616d3e327ad234b39a7f6c73739ffbda514ec20bd3cd4b08604860aaaee6",
+    "docs/ADR008_STEP_B_CORE_32_REPLACEMENT_TABLE.md": "1d105a9f7bb1de640b5b781bd188f26f902c43a4c95a692ffb6e91857612d4cb",
+    "formal/FrontierDocInvariants.lean": "d98e908f863e53fbf32e9a8682b75699136ed62f414c5dd4cea4815245c179fc",
+    "scripts/verify_v66_2_2_adr008_step_b_core_pack.py": "a7d41babed963ab0d4da860a6289c77d25df9503906d5ce5d6398b190503022c"
+  }
+}

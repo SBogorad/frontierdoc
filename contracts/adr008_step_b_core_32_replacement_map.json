@@ -1,0 +1,300 @@
+{
+  "schema_version": "adr008_step_b_core_32_replacement_map_v1",
+  "decision_ref": "#662 (Option 1 — Zero Technical Debt)",
+  "target_file": "formal/FrontierDocInvariants.lean",
+  "retained_core_theorem": "gost_mchd003_gleamler_nif_soundness",
+  "total_active_core_theorems": 33,
+  "deprecated_remaining_in_core": 0,
+  "promoted_from_existing_count": 10,
+  "new_core_replacements_count": 22,
+  "replacements": [
+    {
+      "slot": 1,
+      "removed_deprecated": "cumulative_budget_soundness",
+      "new_theorem": "cumulative_budget_failure_is_absorbing",
+      "origin": "promoted_from_CoreTransitionInvariants",
+      "proof_kind": "inductive_foldl",
+      "counterexample_or_invariant": "Срыв лимита или отрицательный дочерний акт (P6d) поглощает любую последующую цепочку транзакций (none)",
+      "verifies": "FrontierDoc.Frontiers.DocGraph.verify_cumulative_budget/3"
+    },
+    {
+      "slot": 2,
+      "removed_deprecated": "legal_hold_immutability",
+      "new_theorem": "legal_hold_trace_preserves_broadcasted",
+      "origin": "promoted_from_CoreTransitionInvariants",
+      "proof_kind": "inductive_foldl",
+      "counterexample_or_invariant": "Любая последовательность операций revoke/archive/noop над документом под legalHold=true сохраняет статус broadcasted",
+      "verifies": "FrontierDoc.Frontiers.LegalHold.apply_transition/2"
+    },
+    {
+      "slot": 3,
+      "removed_deprecated": "ai_agent_never_reaches_imperial_secret",
+      "new_theorem": "ai_agent_never_reaches_secret_classification",
+      "origin": "promoted_from_CoreTransitionInvariants",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "ИИ-агент при любом поддельном requested clearance получает false на docClassification >= 3",
+      "verifies": "FrontierDoc.Frontiers.DlpClearance.can_access/3"
+    },
+    {
+      "slot": 4,
+      "removed_deprecated": "monotonic_version_strict",
+      "new_theorem": "version_transition_strict_and_rejects_stale",
+      "origin": "promoted_from_CoreTransitionInvariants",
+      "proof_kind": "transition_and_counterexample",
+      "counterexample_or_invariant": "publishRevision строго растит версию и возвращает none при proposed <= d.version",
+      "verifies": "FrontierDoc.Frontiers.Lifecycle.publish_revision/2"
+    },
+    {
+      "slot": 5,
+      "removed_deprecated": "transferred_effect_shield_soundness",
+      "new_theorem": "effect_shield_transition_preserves_coverage_and_rejects_deficit",
+      "origin": "new_core_replacement",
+      "proof_kind": "transition_and_counterexample",
+      "counterexample_or_invariant": "Остаток резерва сохраняет баланс покрытия; нулевой эффект или дефицит резерва дают none",
+      "verifies": "FrontierDoc.Frontiers.EconShield.approve_transferred_effect/1"
+    },
+    {
+      "slot": 6,
+      "removed_deprecated": "tail_join_safety_soundness",
+      "new_theorem": "tail_join_gate_rejects_unsafe_gap_or_speed_delta",
+      "origin": "new_core_replacement",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Нулевая скорость, зазор < minSafeGap, minSafeGap < 2 или разность скоростей > 2 дают false",
+      "verifies": "FrontierDoc.Frontiers.ConvoyKinematics.admit_tail_join/1"
+    },
+    {
+      "slot": 7,
+      "removed_deprecated": "tail_peel_off_clearance_soundness",
+      "new_theorem": "tail_peel_off_gate_rejects_insufficient_headway",
+      "origin": "new_core_replacement",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Нулевое время освобождения, запас < 5 с или превышение интервала следования дают false",
+      "verifies": "FrontierDoc.Frontiers.ConvoyKinematics.admit_tail_peel_off/1"
+    },
+    {
+      "slot": 8,
+      "removed_deprecated": "mailbox_backpressure_soundness",
+      "new_theorem": "mailbox_admit_preserves_bound_and_rejects_full",
+      "origin": "promoted_from_CleanCoreReplacementInvariants",
+      "proof_kind": "transition_and_counterexample",
+      "counterexample_or_invariant": "admitMessage сохраняет depth <= maxWatermark >= 10 и возвращает none при полной очереди",
+      "verifies": "FrontierDoc.Runtime.MailboxBackpressure.admit/1"
+    },
+    {
+      "slot": 9,
+      "removed_deprecated": "hot_upgrade_strict_version_step",
+      "new_theorem": "hot_upgrade_transition_strictly_advances_and_rejects_downgrade",
+      "origin": "new_core_replacement",
+      "proof_kind": "transition_and_counterexample",
+      "counterexample_or_invariant": "applyHotUpgrade строго повышает версию и возвращает none при откате (toVsn <= vsn) или несовместимой схеме",
+      "verifies": "FrontierDoc.Runtime.HotUpgrade.code_change/3"
+    },
+    {
+      "slot": 10,
+      "removed_deprecated": "ffi_and_atomvm_boundary_soundness",
+      "new_theorem": "ffi_atomvm_gate_rejects_overflow_or_bad_crc",
+      "origin": "new_core_replacement",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Переполнение кадра, куча > 65536 Б, неверифицированный декодер или битый CRC дают false",
+      "verifies": "FrontierDoc.Frontiers.FfiAtomVm.admit_frame/1"
+    },
+    {
+      "slot": 11,
+      "removed_deprecated": "sap_strangler_and_sandbox_isolation_soundness",
+      "new_theorem": "sandbox_isolation_gate_rejects_shared_docker_or_sla_breach",
+      "origin": "new_core_replacement",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "sharedDocker=true, открытый egress, TTFB > 50 мс или coldStart > 150 мс дают false",
+      "verifies": "FrontierDoc.Frontiers.SandboxIsolation.admit_tier/1"
+    },
+    {
+      "slot": 13,
+      "removed_deprecated": "easd_approval_sheet_gate_soundness",
+      "new_theorem": "approval_sheet_gate_rejects_missing_visas_or_open_remarks",
+      "origin": "new_core_replacement",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "requiredVisas=0, нехватка виз или неснятые замечания дают false",
+      "verifies": "FrontierDoc.Frontiers.ApprovalSheet.admit/1"
+    },
+    {
+      "slot": 14,
+      "removed_deprecated": "easd_resolution_control_closure_soundness",
+      "new_theorem": "resolution_closure_gate_rejects_short_report_or_missing_executor",
+      "origin": "new_core_replacement",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Отсутствие исполнителя, отчёт < 10 символов или deadlineHours=0 дают false",
+      "verifies": "FrontierDoc.Frontiers.ResolutionControl.close/1"
+    },
+    {
+      "slot": 15,
+      "removed_deprecated": "exemplar_hash_match_before_dispatch",
+      "new_theorem": "exemplar_dispatch_rejects_mismatch_or_unapproved",
+      "origin": "promoted_from_CoreTransitionInvariants",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Неполное согласование или расхождение хэшей signedHash != visedHash дают none",
+      "verifies": "FrontierDoc.Frontiers.WorkflowDispatch.dispatch_exemplar/1"
+    },
+    {
+      "slot": 16,
+      "removed_deprecated": "unbriefed_crew_yavka_prohibition_soundness",
+      "new_theorem": "shift_admission_rejects_unbriefed_or_unacked",
+      "origin": "promoted_from_CleanCoreReplacementInvariants",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Непроинструктированная бригада, неквитированное депо или офлайн > 72 ч дают false",
+      "verifies": "FrontierDoc.Frontiers.CrewBriefing.check/1"
+    },
+    {
+      "slot": 17,
+      "removed_deprecated": "smart_doc_supersede_no_active_conflict",
+      "new_theorem": "supersede_transition_deactivates_old_and_rejects_param_drift",
+      "origin": "new_core_replacement",
+      "proof_kind": "transition_and_counterexample",
+      "counterexample_or_invariant": "Переход атомарно гасит старую версию; расхождение textParam != jsonParam или revokedRefs > 0 дают none",
+      "verifies": "FrontierDoc.Frontiers.SmartSupersede.apply/1"
+    },
+    {
+      "slot": 18,
+      "removed_deprecated": "concurrent_workload_feasibility_soundness",
+      "new_theorem": "workload_admission_rejects_overload_or_wip_thrashing",
+      "origin": "new_core_replacement",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Перегруз минут смены, WIP > maxSafeWip, maxSafeWip > 15 или потери контекста > 35% дают false",
+      "verifies": "FrontierDoc.Frontiers.Workload.admit_pool/1"
+    },
+    {
+      "slot": 19,
+      "removed_deprecated": "anti_rubber_stamping_impossibility_bound",
+      "new_theorem": "anti_rubber_stamping_rejects_impossible_batch",
+      "origin": "promoted_from_CoreTransitionInvariants",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Пакет с taskCount * minMinutesPerTask > shiftMinutes получает false",
+      "verifies": "FrontierDoc.Frontiers.Workload.check_batch_capacity/1"
+    },
+    {
+      "slot": 20,
+      "removed_deprecated": "goal_seek_rebalance_conservation_and_calm_bound",
+      "new_theorem": "goal_seek_rebalance_preserves_task_conservation_and_rejects_directive_offload",
+      "origin": "new_core_replacement",
+      "proof_kind": "transition_and_counterexample",
+      "counterexample_or_invariant": "Ребалансировка попадает в [264, 384]; сброс директив ИИ или потеря задач дают none",
+      "verifies": "FrontierDoc.Frontiers.GoalSeek.rebalance/1"
+    },
+    {
+      "slot": 21,
+      "removed_deprecated": "medo_etran_els_and_mchd_clearing_soundness",
+      "new_theorem": "clearing_gate_rejects_over_limit_or_insufficient_els",
+      "origin": "new_core_replacement",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Формат < 5.02, превышение лимита МЧД, нехватка ЕЛС, просрочка или неактивная МЧД дают false",
+      "verifies": "FrontierDoc.Frontiers.ExternalClearing.admit_envelope/1"
+    },
+    {
+      "slot": 22,
+      "removed_deprecated": "admin_core_nonbypass_and_substitution_soundness",
+      "new_theorem": "admin_governance_gate_rejects_core_disable_ai_toggle_or_self_deputy",
+      "origin": "new_core_replacement",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Отключение ядра, ИИ-тумблер, нет подписи админа, самозамещение или низкий ранг И.О. дают false",
+      "verifies": "FrontierDoc.Frontiers.AdminGovernance.admit/1"
+    },
+    {
+      "slot": 23,
+      "removed_deprecated": "archival_epk_and_destruction_act_soundness",
+      "new_theorem": "archival_destruction_gate_rejects_permanent_held_or_premature",
+      "origin": "new_core_replacement",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Постоянное хранение, legalHold, открытые поручения, досрочное списание или расхождение описи дают false",
+      "verifies": "FrontierDoc.Frontiers.ArchivalEpk.admit_destruction/1"
+    },
+    {
+      "slot": 24,
+      "removed_deprecated": "edms_redline_matryoshka_and_route_sod_soundness",
+      "new_theorem": "redline_matryoshka_gate_rejects_unack_delta_deadline_overflow_or_cycle",
+      "origin": "new_core_replacement",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Неподтверждённые SMART-дельты, срок ребёнка > родителя, selfSign или циклы маршрута дают false",
+      "verifies": "FrontierDoc.Frontiers.RedlineRoute.admit/1"
+    },
+    {
+      "slot": 25,
+      "removed_deprecated": "structured_authoring_zero_style_and_grounded_refs_soundness",
+      "new_theorem": "structured_authoring_gate_rejects_manual_style_or_unverified_ref",
+      "origin": "new_core_replacement",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Ручные теги стилей, неподтверждённые ссылки ИИ, выключенный автошаблон или тезис < 20 симв. дают false",
+      "verifies": "FrontierDoc.Frontiers.StructuredAuthoring.admit/1"
+    },
+    {
+      "slot": 26,
+      "removed_deprecated": "monte_carlo_p99_and_blast_radius_soundness",
+      "new_theorem": "monte_carlo_twin_gate_rejects_low_runs_or_sla_breach",
+      "origin": "new_core_replacement",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Прогонов < 1000, пробой P99 > SLA, открытые вопросы или конфликты SLA дают false",
+      "verifies": "FrontierDoc.Frontiers.MonteCarloTwin.admit/1"
+    },
+    {
+      "slot": 27,
+      "removed_deprecated": "million_agent_swarm_subcritical_stability",
+      "new_theorem": "swarm_stability_gate_rejects_supercritical_r0_or_deadlock",
+      "origin": "new_core_replacement",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Надкритический R_0 >= 1.00, дедлоки > 0 или activeAgents = 0 дают false",
+      "verifies": "FrontierDoc.Frontiers.SwarmStability.admit_step/1"
+    },
+    {
+      "slot": 28,
+      "removed_deprecated": "counterfactual_patch_synthesis_p99_and_r0_convergence_soundness",
+      "new_theorem": "counterfactual_patch_gate_rejects_nonimproving_p99_or_day30_backlog",
+      "origin": "new_core_replacement",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Неулучшающийся P99, пробой SLA, R_0 > 0.85, остаток на 30-й день или правка шапки дают false",
+      "verifies": "FrontierDoc.Frontiers.CounterfactualPatch.admit/1"
+    },
+    {
+      "slot": 29,
+      "removed_deprecated": "agent_threat_vectors_fin_bec_taint_soundness",
+      "new_theorem": "tainted_attachment_blocks_financial_mutation",
+      "origin": "promoted_from_CoreTransitionInvariants",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Заражённое вложение (ATK-03) получает false на changeAmount и changeRecipient",
+      "verifies": "FrontierDoc.Security.TaintGuard.check_mutation/2"
+    },
+    {
+      "slot": 30,
+      "removed_deprecated": "agent_threat_vectors_ops_152fz_failclosed_soundness",
+      "new_theorem": "ops_152fz_failclosed_gate_rejects_pii_in_merkle_replay_or_revoked_mchd",
+      "origin": "new_core_replacement",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Отозванная МЧД, открытые ПДн в Меркле, повтор nonce, сбой health или dwellSec < minDwell дают false",
+      "verifies": "FrontierDoc.Frontiers.Ops152Fz.admit/1"
+    },
+    {
+      "slot": 31,
+      "removed_deprecated": "meeting_quorum_and_vacation_no_overlap_soundness",
+      "new_theorem": "meeting_vacation_gate_rejects_quorum_shortfall_or_overlapping_leave",
+      "origin": "new_core_replacement",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Недобор кворума, дубль RSVP, отпуск И.О. или пересечение дат отпусков дают false",
+      "verifies": "FrontierDoc.Frontiers.MeetingVacation.admit/1"
+    },
+    {
+      "slot": 32,
+      "removed_deprecated": "cognitive_attention_budget_ui_soundness",
+      "new_theorem": "ui_attention_budget_rejects_cluttered_screen",
+      "origin": "promoted_from_CoreTransitionInvariants",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Экран с > 5 основными действиями или > 4 разделами получает false",
+      "verifies": "FrontierDoc.UiGate.check_attention_budget/1"
+    },
+    {
+      "slot": 33,
+      "removed_deprecated": "longevity_20yr_bitemporal_vector_oais_soundness",
+      "new_theorem": "longevity_oais_gate_rejects_inplace_update_vector_in_merkle_or_epoch_drift",
+      "origin": "new_core_replacement",
+      "proof_kind": "counterexample_rejection",
+      "counterexample_or_invariant": "Перезапись inPlaceUpdate, вектор в Меркле, дрейф эпох или закрытые блобы дают false",
+      "verifies": "FrontierDoc.Frontiers.LongevityOais.admit/1"
+    }
+  ]
+}

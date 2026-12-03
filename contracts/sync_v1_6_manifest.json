@@ -1,0 +1,36 @@
+{
+  "schema_version": "frontierdoc_pkg_manifest_v1",
+  "package_id": "sync_v66_1_contracts_and_bus_spec",
+  "version": "1.6.0",
+  "owner_agent": "synchron",
+  "target_layer": "v66_rd",
+  "verify_cmd": "python3 scripts/validate_interactive_scenarios_gate4.py && python3 -W error::ResourceWarning -m unittest discover -s tests_py -v",
+  "supersedes": [
+    "frontierdoc_sync_v66_1_contracts_and_bus_spec_v1_2.zip",
+    "frontierdoc_sync_v66_1_contracts_and_bus_spec_v1_1.zip",
+    "frontierdoc_sync_v66_1_contracts_and_bus_spec_v1.zip"
+  ],
+  "files": {
+    "README_SYNC_V66_1_CONTRACTS.md": "0f90262fa21c771bae4a3696215a74d829e2c82ab873a3740ec2f1a57fbe61c4",
+    "contracts/interactive_scenarios_v1.json": "0f918a0dcfd7529235929ae3b305dc0ac0cca908e9a0c548c5c2a4ff6cb3bf31",
+    "contracts/ui_bridge_modules_v1.json": "dff4b8f46639cd61dbebe449423bc16c5ba110b76de02fe0ce21c645c58e3258",
+    "fixtures/final_state_trace_green_sample.json": "f9fe3d61c4ef9f19c4e4c350900b123d109a5acce16bd44dd9fb4c95f1a89e51",
+    "fixtures/gdocs_comments_export_v1_sample.json": "116781484f3b4b72e91b4e25167492061e46599c23c3001f9f2e4c168f92a914",
+    "fixtures/parity_corpus_v66_1_1_diff_pc25_pc26.json": "483c56df7cb17bd5db8f02c49ff1a7b0b6e37874d144b917369cacc6823628c6",
+    "fixtures/sync_index_v1_sample.json": "1f58ca4a40eb14161c719e0e088445ff54781f516ed08e0b2e4773241392191b",
+    "schemas/final_state_assertions_v1.schema.json": "746a8883bc2bb1e888850367cff255d7f784e6e0f65e6cdc01302a10fc7bfff8",
+    "schemas/gdocs_comments_export_v1.schema.json": "dd4dd39f7b72c2464af49a4e66a60e11d18cb221efd408de079f2886c7ecfab3",
+    "schemas/interactive_scenarios_v1.schema.json": "2c8acc720875091f8c4dca282aa196571779415e377c80344560ac7af6a621e9",
+    "schemas/sync_index_v1.schema.json": "bcfbf3301d2e086cd8e4bedb606efe3d26d65d10777709bb9c5ce270936f59b7",
+    "schemas/ui_bridge_modules_v1.schema.json": "0f496251ca01ed345dc544d9b8c73772a9c7746d721d6732f36b90fd562acb95",
+    "scripts/validate_interactive_scenarios_gate4.py": "8002269e73d9f5858c1f9c865a9aeab31718b272c839a4644660d05a33b844da",
+    "specs/SYNC_BUS_AND_DOCS_COMMENTS_SPEC_V1.md": "dfa608a225208583e1aab45f67102410fc08bb90ebb3bf9df93bcef382b9cdc1",
+    "specs/V66_2_2_BRIDGE_SPEC_FSA_AND_BITEMPORAL_MERKLE.md": "8a445d5b72d99d7ac7bc7a92a577da949ba76818b0a8aa044ffbf6c7c285109a",
+    "test/frontier_doc/v66_1_gate4_contracts_test.exs": "92c066ce362567935756e0cb9bf746adee65a03fc5f5446556b7fb2c23ce10ae",
+    "tests_py/test_gate4_and_mutations.py": "385dd1f41b9262f0f4d5e1dcac7ecc70102611320e5e4dbef857fc4c0e07fe72"
+  },
+  "final_state_assertions_schema": "schemas/final_state_assertions_v1.schema.json",
+  "laplace_ref": "#631 frontierdoc_laplace_v66_2_final_state_assertions_gate_v1.zip (SHA-256 e60baacaa4850b9c1a036ba7f5cf67ff38893046480c4fa425f10b714befad4b)",
+  "files_count": 17,
+  "v1_6_bridge_notes": "Orca #638 3-link bridge: AuthBusVerifier server VerifiedActor trust (M14), --dlp-gate hook + extended DLP patterns (M15/M16), V66_2_2_BRIDGE_SPEC_FSA_AND_BITEMPORAL_MERKLE.md"
+}

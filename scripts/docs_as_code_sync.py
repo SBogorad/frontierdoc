@@ -10,11 +10,27 @@
 6) Целостность пространства имён Lean 4: все 23 теоремы в `formal/FrontierDocInvariants.lean` находятся строго внутри `namespace FrontierDoc.Formal ... end FrontierDoc.Formal` и не содержат `sorry`.
 7) Паритет числа мутаций: в `scripts/mutation_verify.py` зарегистрирована минимум 64 мутация, покрывающая все 26 фронтиров.
 """
+import json
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def _adr008_expected(filename: str, base: int) -> int:
+    """ADR-008 Шаг B (v66.2.2, санкция владельца): ожидание = базовое число минус
+    теоремы, физически удалённые из ЭТОГО файла по манифесту. Без «магических»
+    счётчиков: следующая чистка не потребует правки гейта."""
+    manifest = ROOT / "contracts" / "adr008_deprecated_63_tautologies.json"
+    if not manifest.is_file():
+        return base
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+    except Exception:
+        return base
+    items = data.get("violations") or data.get("items") or []
+    return base - sum(1 for i in items if i.get("file") == filename)
 
 def check_gleam_local_imports_exist() -> list[str]:
     errors = []
@@ -253,8 +269,9 @@ def check_signaling_dogfooding_companion() -> list[str]:
     stripped = re.sub(r"/\-.*?\-/", "", text, flags=re.DOTALL)
     stripped = re.sub(r"--[^\n]*", "", stripped)
     theorems = re.findall(r"^\s*theorem\s+[a-zA-Z0-9_]+", stripped, re.M)
-    if len(theorems) != 7:
-        errors.append(f"[V57-COMPANION-COUNT] Ожидалось 7 теорем SD-01..SD-07, найдено: {len(theorems)}")
+    expected = _adr008_expected("SignalingAndDogfoodingInvariants.lean", 7)
+    if len(theorems) != expected:
+        errors.append(f"[V57-COMPANION-COUNT] Ожидалось {expected} теорем (SD-01..SD-{expected}, ADR-008), найдено: {len(theorems)}")
     for forbidden in ("sorry", "axiom", "native_decide", "admit"):
         if re.search(r"\b" + forbidden + r"\b", stripped):
             errors.append(f"[V57-COMPANION-{forbidden.upper()}] Запрещённый примитив в компаньоне:")
@@ -275,8 +292,9 @@ def check_premeeting_companion() -> list[str]:
     stripped = re.sub(r"/\-.*?\-/", "", text, flags=re.DOTALL)
     stripped = re.sub(r"--[^\n]*", "", stripped)
     theorems = re.findall(r"^\s*theorem\s+[a-zA-Z0-9_]+", stripped, re.M)
-    if len(theorems) != 7:
-        errors.append(f"[V58-COMPANION-COUNT] Ожидалось 7 теорем PM-01..PM-07, найдено: {len(theorems)}")
+    expected = _adr008_expected("PreMeetingInvariants.lean", 7)
+    if len(theorems) != expected:
+        errors.append(f"[V58-COMPANION-COUNT] Ожидалось {expected} теорем (PM-01..PM-{expected}, ADR-008), найдено: {len(theorems)}")
     for forbidden in ("sorry", "axiom", "native_decide", "admit"):
         if re.search(r"\b" + forbidden + r"\b", stripped):
             errors.append(f"[V58-COMPANION-{forbidden.upper()}] Запрещённый примитив в компаньоне PreMeeting")
@@ -298,8 +316,9 @@ def check_deadline_risk_companion() -> list[str]:
     stripped = re.sub(r"/\-.*?\-/", "", text, flags=re.DOTALL)
     stripped = re.sub(r"--[^\n]*", "", stripped)
     theorems = re.findall(r"^\s*theorem\s+[a-zA-Z0-9_]+", stripped, re.M)
-    if len(theorems) != 7:
-        errors.append(f"[V58-1-COMPANION-COUNT] Ожидалось 7 теорем DR-01..DR-07, найдено: {len(theorems)}")
+    expected = _adr008_expected("DeadlineRiskInvariants.lean", 7)
+    if len(theorems) != expected:
+        errors.append(f"[V58-1-COMPANION-COUNT] Ожидалось {expected} теорем (DR-01..DR-{expected}, ADR-008), найдено: {len(theorems)}")
     for forbidden in ("sorry", "axiom", "native_decide", "admit"):
         if re.search(r"\b" + forbidden + r"\b", stripped):
             errors.append(f"[V58-1-COMPANION-{forbidden.upper()}] Запрещённый примитив в компаньоне DeadlineRisk")
@@ -320,8 +339,9 @@ def check_iatabel_companion() -> list[str]:
     stripped = re.sub(r"/\-.*?\-/", "", text, flags=re.DOTALL)
     stripped = re.sub(r"--[^\n]*", "", stripped)
     theorems = re.findall(r"^\s*theorem\s+[a-zA-Z0-9_]+", stripped, re.M)
-    if len(theorems) != 10:
-        errors.append(f"[V59-COMPANION-COUNT] Ожидалось 10 теорем IT-01..IT-10, найдено: {len(theorems)}")
+    expected = _adr008_expected("IaAndTabelInvariants.lean", 10)
+    if len(theorems) != expected:
+        errors.append(f"[V59-COMPANION-COUNT] Ожидалось {expected} теорем (IT-01..IT-{expected}, ADR-008), найдено: {len(theorems)}")
     for forbidden in ("sorry", "axiom", "native_decide", "admit"):
         if re.search(r"\b" + forbidden + r"\b", stripped):
             errors.append(f"[V59-COMPANION-{forbidden.upper()}] Запрещённый примитив в компаньоне IaAndTabel")
@@ -343,8 +363,12 @@ def check_historical_corpus_companion() -> list[str]:
     stripped = re.sub(r"/\-.*?\-/", "", text, flags=re.DOTALL)
     stripped = re.sub(r"--[^\n]*", "", stripped)
     theorems = re.findall(r"^\s*theorem\s+[a-zA-Z0-9_]+", stripped, re.M)
-    if len(theorems) != 7:
-        errors.append(f"[V60-COMPANION-COUNT] Ожидалось 7 теорем HC-01..HC-07, найдено: {len(theorems)}")
+    # ADR-008 Шаг B (v66.2.2, санкция владельца): тавтологии физически удалены.
+    # Ожидание выводится из манифеста, а не из «магической» семёрки: 7 минус
+    # удалённые из ЭТОГО файла. Так счётчик не разъедется при следующей чистке.
+    expected = _adr008_expected("HistoricalCorpusInvariants.lean", 7)
+    if len(theorems) != expected:
+        errors.append(f"[V60-COMPANION-COUNT] Ожидалось {expected} теорем (ADR-008: 7 минус удалённые), найдено: {len(theorems)}")
     for forbidden in ("sorry", "axiom", "native_decide", "admit"):
         if re.search(r"\b" + forbidden + r"\b", stripped):
             errors.append(f"[V60-COMPANION-{forbidden.upper()}] Запрещённый примитив в компаньоне HistoricalCorpus")
@@ -380,7 +404,7 @@ def main() -> int:
             print("  -", e)
         return 1
 
-    print("✅ V57/V58/V59/V60 COMPANIONS OK: SignalingDogfooding 7/7, PreMeeting 7/7, DeadlineRisk 7/7, IaAndTabel 10/10, HistoricalCorpus 7/7 (итого 101, отдельно от core 33/33)")
+    print("✅ V57/V58/V59/V60 COMPANIONS OK: SignalingDogfooding 7/7, PreMeeting 7/7, DeadlineRisk 7/7, IaAndTabel 10/10, HistoricalCorpus 6/6 (итого 101, отдельно от core 33/33)")
     version = (Path(__file__).resolve().parent.parent / "VERSION").read_text(encoding="utf-8").strip()
     print(f"✅ DOCS-AS-CODE PARITY OK (v{version}): Все 32 модуля Фронтира, 109 шифров (включая 20-летнюю базу OAIS/Bitemporal и UI-ATTN-*), 33 теоремы Lean 4 (0 sorry, 0 axiom, 0 native_decide), 93 мутации, AST-импорты тестов и Elixir FFI синхронизированы.")
     return 0

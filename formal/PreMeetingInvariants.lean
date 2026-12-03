@@ -56,14 +56,6 @@ def AcyclicSelfDep (taskId depId : Nat) : Prop :=
    =========================================================================== -/
 
 /- PM-01: режим «Нулевое совещание» выполняется тогда и только тогда, когда все 4 счётчика конфликтов равны 0. -/
-@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
-theorem zero_meeting_triggers_only_when_no_conflicts :
-    ZeroMeetingAllowed 0 0 0 0 := by
-  unfold ZeroMeetingAllowed
-  exact ⟨rfl, rfl, rfl, rfl⟩
-
-/- PM-02: любой ненулевой конфликт (просрочка, цикл, хронический перенос или перегрузка)
-   жёстко запрещает отмену живого совещания. -/
 theorem any_blocker_forbids_skipping_meeting
     (overdueCount cycleCount chronicDeferrals overloadedOwners : Nat)
     (h_conflict : overdueCount > 0 ∨ cycleCount > 0 ∨ chronicDeferrals > 0 ∨ overloadedOwners > 0) :
@@ -84,23 +76,6 @@ theorem agenda_compression_conserves_all_items
   exact Nat.mul_le_mul_right minPerItem (Nat.sub_le totalItems agendaItems)
 
 /- PM-04: любое поручение с числом переносов >= 3 гарантированно помечается как хронический блокер. -/
-@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
-theorem chronic_deferral_threshold_sound
-    (deferralCount : Nat)
-    (h_ge : deferralCount ≥ 3) :
-    isChronicDeferral deferralCount = true := by
-  unfold isChronicDeferral
-  exact decide_eq_true h_ge
-
-/- PM-05: строгая монотонность просрочки — при nowTs > dueTs просрочка строго положительна. -/
-@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
-theorem deadline_overdue_strict_positive
-    (nowTs dueTs : Nat)
-    (h_late : nowTs > dueTs) :
-    nowTs - dueTs > 0 ∧ dueTs + (nowTs - dueTs) = nowTs := by
-  omega
-
-/- PM-06: самозависимость поручения (depId = taskId) всегда нарушает ацикличность графа DAG. -/
 theorem dag_self_loop_is_cycle (taskId : Nat) :
     ¬ AcyclicSelfDep taskId taskId := by
   intro h

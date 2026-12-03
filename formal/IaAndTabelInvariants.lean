@@ -95,12 +95,6 @@ theorem ia_nav01_03_forecast_requires_human_sanction :
   exact ⟨rfl, rfl⟩
 
 /-- IT-06: AI assistant (canSignLegal = false, class 99) is always blocked on legal acts. -/
-@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
-theorem ai_assistant_cannot_sign_legal_act (reqClass : Nat) :
-    validateSignatory false 99 true reqClass = SignDecision.signatoryNotHuman := by
-  rfl
-
-/-- IT-07: A junior Table of Ranks class (signerClass > reqClass) cannot sign a senior legal act. -/
 theorem junior_tabel_class_cannot_sign_senior_act (signerClass reqClass : Nat)
     (hgt : signerClass > reqClass) :
     validateSignatory true signerClass true reqClass = SignDecision.insufficientTabelRank := by
@@ -119,12 +113,6 @@ theorem senior_human_signatory_approved (signerClass reqClass : Nat)
   · rfl
 
 /-- IT-09: Non-legal technical steps may be offloaded to an assistant without rank block. -/
-@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
-theorem non_legal_act_offloadable_to_assistant (canSign : Bool) (signerClass reqClass : Nat) :
-    validateSignatory canSign signerClass false reqClass = SignDecision.ok := by
-  rfl
-
-/-- IT-10: Combined soundness theorem bundling static IA and Table of Ranks invariants. -/
 theorem ia_and_tabel_full_soundness (s r : Nat) (hgt : s > r) :
     rootCount + childCount = 11 ∧
     archiveInNav04 = false ∧

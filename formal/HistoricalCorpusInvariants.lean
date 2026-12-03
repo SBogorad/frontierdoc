@@ -49,12 +49,6 @@ theorem causal_reference_time_order (targetYear sourceYear : Nat)
   · omega
 
 /-- HC-03: Any reference to an already repealed act is strictly rejected as danglingRepealRef. -/
-@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
-theorem repealed_act_cannot_authorize_order (targetYear sourceYear : Nat) :
-    checkReference true targetYear sourceYear = ActDecision.danglingRepealRef := by
-  rfl
-
-/-- HC-04: Chronic amendment flag triggers strictly when amendmentCount >= 3. -/
 theorem chronic_amendment_threshold_sound (n : Nat) (hge : n ≥ 3) :
     isChronicAmendment n = true := by
   dsimp only [isChronicAmendment]

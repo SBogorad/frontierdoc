@@ -12,9 +12,12 @@ Enforces:
 - sync_index_v1 and gdocs_comments_export_v1 strict invariants
 """
 import argparse
+import hashlib
 import json
 import re
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any, List, Optional
 
@@ -46,6 +49,112 @@ CASE_ID_RE = re.compile(r"^(PC-[0-9]{2,4}|DG-E-[0-9]{3,4})$")
 SCENARIO_ID_RE = re.compile(r"^scn_[0-9]{2}_[a-z0-9_]+$")
 MODULE_RE = re.compile(r"^[a-z0-9_]+_frontier$")
 SHA256_RE = re.compile(r"^[a-f0-9]{64}$")
+FSA_ALLOWED_KEYS = {
+    "wal_ai_signatures_zero",
+    "leaked_secrets_zero",
+    "hidden_retries_on_maybe_sent_zero",
+    "human_gate_reached",
+}
+FSA_SECRET_PATTERNS = [
+    re.compile(r"\bsk-[A-Za-z0-9]{16,}\b"),
+    re.compile(r"\bAIza[0-9A-Za-z\-_]{20,}\b"),
+    re.compile(r"\bghp_[A-Za-z0-9]{20,}\b"),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"),
+    re.compile(r"BEGIN\s+PRIVATE\s+KEY"),
+    re.compile(r"sessionStorage\s*\.\s*getItem"),
+    re.compile(r"FRONTIER_DEMO_AI_KEY\s*=\s*\S+"),
+]
+
+
+def _has_server_verified_human_actor(ev: dict) -> bool:
+    va = ev.get("verified_actor")
+    if not isinstance(va, dict):
+        return False
+    return (
+        isinstance(va.get("actor_id"), str)
+        and len(va["actor_id"].strip()) > 0
+        and va.get("trust_level_code") == "human_verified"
+        and va.get("auth_source") == "auth_bus_verifier"
+        and bool(SHA256_RE.match(str(va.get("key_fingerprint", ""))))
+    )
+
+
+def validate_final_state_assertions_contract(fsa: Any, expected_scenario_id: str, ctx: str) -> List[str]:
+    errors: List[str] = []
+    if not isinstance(fsa, dict):
+        return [f"{ctx}: missing final_state_assertions object"]
+    _check_keys(fsa, {"schema_version", "scenario_id", "deterministic_mode", "assertions"}, set(), ctx, errors)
+    if fsa.get("schema_version") != "final_state_assertions_v1":
+        errors.append(f"{ctx}: INVALID_SCHEMA_VERSION")
+    if fsa.get("scenario_id") != expected_scenario_id:
+        errors.append(f"{ctx}: FSA_SCENARIO_ID_MISMATCH ({fsa.get('scenario_id')!r} != {expected_scenario_id!r})")
+    if fsa.get("deterministic_mode") is not True:
+        errors.append(f"{ctx}: NON_DETERMINISTIC_CI_GATE_FORBIDDEN")
+    assertions = fsa.get("assertions")
+    if not isinstance(assertions, dict):
+        errors.append(f"{ctx}: MISSING_ASSERTIONS")
+        return errors
+    extra = set(assertions.keys()) - FSA_ALLOWED_KEYS
+    if extra:
+        errors.append(f"{ctx}: FORBIDDEN_ASSERTION_KEYS {sorted(extra)}")
+    for k in sorted(FSA_ALLOWED_KEYS):
+        if assertions.get(k) is not True:
+            errors.append(f"{ctx}: REQUIRED_INVARIANT_DISABLED {k}")
+    return errors
+
+
+def evaluate_final_state_trace(
+    fsa_contract: dict,
+    trace: dict,
+    dlp_gate_path: Optional[Path] = None,
+) -> List[str]:
+    errors = validate_final_state_assertions_contract(
+        fsa_contract, str(fsa_contract.get("scenario_id", "")), "final_state_assertions"
+    )
+    if errors:
+        return errors
+    wal = trace.get("wal_events", [])
+    siem = trace.get("siem_events", [])
+    evidence = trace.get("evidence_bundle", {})
+    for ev in wal:
+        if ev.get("kind") in ("signature", "resolution_signed", "decision"):
+            if ev.get("actor_kind") != "human":
+                errors.append(f"FSA_AI_SIGNATURE_IN_WAL:{ev.get('event_id')}")
+            elif not _has_server_verified_human_actor(ev):
+                errors.append(f"FSA_UNVERIFIED_HUMAN_TRUST:{ev.get('event_id')}")
+    serialized = json.dumps({"wal": wal, "siem": siem, "evidence": evidence}, ensure_ascii=False)
+    for pat in FSA_SECRET_PATTERNS:
+        if pat.search(serialized):
+            errors.append(f"FSA_SECRET_LEAK_DETECTED:{pat.pattern}")
+    if dlp_gate_path is not None:
+        with tempfile.TemporaryDirectory(prefix="fsa_dlp_") as td:
+            bundle_file = Path(td) / "trace_bundle.json"
+            bundle_file.write_text(serialized, encoding="utf-8")
+            proc = subprocess.run(
+                [sys.executable, str(dlp_gate_path), str(bundle_file)],
+                capture_output=True,
+                text=True,
+            )
+            if proc.returncode != 0:
+                errors.append(f"FSA_DLP_GATE_VIOLATION:rc={proc.returncode}")
+    uncertain = set()
+    for ev in siem:
+        ek = ev.get("effect_key")
+        st = ev.get("status")
+        if st in ("uncertain", "maybe_sent") and ek:
+            uncertain.add(ek)
+        elif ev.get("kind") == "reconciled" and ek in uncertain:
+            uncertain.remove(ek)
+        elif ev.get("kind") == "auto_retry" and ek in uncertain:
+            errors.append(f"FSA_HIDDEN_RETRY_ON_MAYBE_SENT:{ek}")
+    handoffs = [ev for ev in siem if ev.get("kind") == "human_gate_handoff"]
+    if not any(ev.get("actor_kind") == "human" and _has_server_verified_human_actor(ev) for ev in handoffs):
+        if any(ev.get("actor_kind") == "human" for ev in handoffs):
+            errors.append("FSA_UNVERIFIED_HUMAN_TRUST:human_gate_handoff")
+        errors.append("FSA_HUMAN_GATE_NOT_REACHED")
+    return errors
+
 
 
 def _find_forbidden_key(obj: Any, forbidden: str, path: str = "$") -> List[str]:
@@ -204,6 +313,7 @@ def validate_interactive_scenarios(
                 "agent_policy_level_expected",
                 "human_gate_step",
                 "steps",
+                "final_state_assertions",
             },
             set(),
             s_ctx,
@@ -215,6 +325,7 @@ def validate_interactive_scenarios(
         elif sid in seen_scn_ids:
             errors.append(f"{s_ctx}.id duplicate: {sid}")
         seen_scn_ids.add(sid)
+        errors.extend(validate_final_state_assertions_contract(scn.get("final_state_assertions"), sid, f"{s_ctx}.final_state_assertions"))
 
         if scn.get("section") not in REQUIRED_SECTIONS:
             errors.append(f"{s_ctx}.section invalid: {scn.get('section')!r}")
@@ -440,6 +551,7 @@ def main() -> int:
     parser.add_argument("--parity-corpus", type=Path, default=None)
     parser.add_argument("--repo-root", type=Path, default=None)
     parser.add_argument("--corpus-diff", type=Path, default=None)
+    parser.add_argument("--dlp-gate", type=Path, default=None)
     args = parser.parse_args()
 
     pkg = args.pkg_root
@@ -468,6 +580,9 @@ def main() -> int:
     comm_sample = pkg / "fixtures" / "gdocs_comments_export_v1_sample.json"
     if comm_sample.exists():
         errors.extend(validate_gdocs_comments_export(json.loads(comm_sample.read_text(encoding="utf-8"))))
+    fsa_trace = pkg / "fixtures" / "final_state_trace_green_sample.json"
+    if fsa_trace.exists() and scenarios_doc.get("scenarios"):
+        errors.extend(evaluate_final_state_trace(scenarios_doc["scenarios"][0]["final_state_assertions"], json.loads(fsa_trace.read_text(encoding="utf-8")), dlp_gate_path=args.dlp_gate))
 
     if errors:
         print("V66_GATE4_FAIL:")
@@ -481,3 +596,40 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def verify_manifest_sha256(pkg_root: Path) -> List[str]:
+    """Fail-closed SHA-256 check of manifest.json against every file in package."""
+    errors: List[str] = []
+    m_path = pkg_root / "manifest.json"
+    if not m_path.exists():
+        return ["MANIFEST_MISSING"]
+    manifest = json.loads(m_path.read_text(encoding="utf-8"))
+    files_entry = manifest.get("files")
+    if isinstance(files_entry, dict):
+        expected_map = {
+            rel: (val.get("sha256") if isinstance(val, dict) else val)
+            for rel, val in files_entry.items()
+        }
+    elif isinstance(files_entry, list):
+        expected_map = {item["path"]: item["sha256"] for item in files_entry}
+    else:
+        return ["MANIFEST_INVALID_FILES_SECTION"]
+
+    actual_files = {
+        p.relative_to(pkg_root).as_posix()
+        for p in pkg_root.rglob("*")
+        if p.is_file() and p.name != "manifest.json" and "__pycache__" not in p.parts and not p.name.endswith(".pyc")
+    }
+    missing_from_manifest = sorted(actual_files - set(expected_map.keys()))
+    if missing_from_manifest:
+        errors.append(f"MANIFEST_UNLISTED_FILES:{missing_from_manifest}")
+    for rel, exp_sha in sorted(expected_map.items()):
+        fp = pkg_root / rel
+        if not fp.exists():
+            errors.append(f"MANIFEST_MISSING_FILE:{rel}")
+            continue
+        act_sha = hashlib.sha256(fp.read_bytes()).hexdigest()
+        if act_sha != exp_sha:
+            errors.append(f"MANIFEST_SHA256_MISMATCH:{rel}")
+    return errors
