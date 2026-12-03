@@ -5,12 +5,15 @@ defmodule FrontierDoc.Security.InteropBusRefereeTest do
 
   @head String.duplicate("b", 64)
   @gate_hash String.duplicate("a", 64)
-  @owner_pub "owner_ed25519_pub_b64_fixture"
-  @owner_fp :crypto.hash(:sha256, @owner_pub) |> Base.encode16(case: :lower)
-  @aegis_pub "aegis_ed25519_pub_b64_fixture"
-  @aegis_fp :crypto.hash(:sha256, @aegis_pub) |> Base.encode16(case: :lower)
-  @bridge_pub "bridge_ed25519_pub_b64_fixture"
-  @bridge_fp :crypto.hash(:sha256, @bridge_pub) |> Base.encode16(case: :lower)
+  @owner_pub_raw "owner_ed25519_pub_fixture"
+  @owner_pub Base.encode64(@owner_pub_raw)
+  @owner_fp :crypto.hash(:sha256, @owner_pub_raw) |> Base.encode16(case: :lower)
+  @aegis_pub_raw "aegis_ed25519_pub_fixture"
+  @aegis_pub Base.encode64(@aegis_pub_raw)
+  @aegis_fp :crypto.hash(:sha256, @aegis_pub_raw) |> Base.encode16(case: :lower)
+  @bridge_pub_raw "bridge_ed25519_pub_fixture"
+  @bridge_pub Base.encode64(@bridge_pub_raw)
+  @bridge_fp :crypto.hash(:sha256, @bridge_pub_raw) |> Base.encode16(case: :lower)
 
   test "GREEN: verified owner decision, signed acceptance, and independent objection card pass" do
     {:ok, owner} =
