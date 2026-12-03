@@ -35,9 +35,10 @@ python3 scripts/check_architecture_gates.py --root . | tail -1
 if command -v gleam >/dev/null 2>&1; then
   echo "[STEP 2/6] GLEAM_FORMAT_AND_UNIT_TESTS (unit tests across 32 frontiers)"
   gleam format --check src test
-  GLEAM_OUT="$(scripts/heavy_or_run.sh --pool gleam gleam test 2>&1)"
+  GLEAM_OUT="$(scripts/heavy_or_run.sh --pool cpu gleam test 2>&1)"
   printf "%s\n" "$GLEAM_OUT"
-  GLEAM_TEST_COUNT="$(printf "%s" "$GLEAM_OUT" | sed -nE 's/.*([0-9]+) passed.*/\1/p' | tail -n 1 || true)"
+  # Жадный .* съедал цифры: из "91 passed" давал 1. Берём токен целиком.
+  GLEAM_TEST_COUNT="$(printf "%s" "$GLEAM_OUT" | grep -oE '[0-9]+ passed' | tail -n 1 | cut -d' ' -f1 || true)"
 
   echo "[STEP 3/6] GLEAM_BEAM_TARGET_BUILD"
   gleam build --target erlang
@@ -51,9 +52,9 @@ if command -v mix >/dev/null 2>&1; then
   echo "[STEP 4/6] ELIXIR_OTP_COMPILE_AND_INTEGRATION_TESTS"
   mix deps.get
   mix compile --warnings-as-errors
-  MIX_OUT="$(scripts/heavy_or_run.sh --pool beam mix test 2>&1)"
+  MIX_OUT="$(scripts/heavy_or_run.sh --pool cpu mix test 2>&1)"
   printf "%s\n" "$MIX_OUT"
-  ELIXIR_TEST_COUNT="$(printf "%s" "$MIX_OUT" | sed -nE 's/.*([0-9]+) tests?, 0 failures.*/\1/p' | tail -n 1 || true)"
+  ELIXIR_TEST_COUNT="$(printf "%s" "$MIX_OUT" | grep -oE '[0-9]+ tests?, 0 failures' | tail -n 1 | cut -d' ' -f1 || true)"
 
   echo "[STEP 5/6] NON_BLOCKING_API_SMOKE_CHECK (Self-terminating probe across Frontiers #18..#30)"
   mix run -e '
@@ -84,7 +85,7 @@ fi
 echo "[STEP 5.5/6] LUSTRE_UI_BUILD (ui/ -> priv/ui/dist) И ЖИВОЙ SMOKE-ТЕСТ"
 if command -v gleam >/dev/null 2>&1 && [ -f "ui/gleam.toml" ]; then
   echo "  [UI] gleam format + unit-тесты декодеров"
-  (cd ui && gleam format --check src test && ../scripts/heavy_or_run.sh --pool gleam gleam test && ../scripts/heavy_or_run.sh --pool gleam gleam build --target javascript)
+  (cd ui && gleam format --check src test && ../scripts/heavy_or_run.sh --pool cpu gleam test && ../scripts/heavy_or_run.sh --pool cpu gleam build --target javascript)
 
   # Сборка одного минифицированного бандла (~82 КБ вместо ~4 МБ дерева модулей).
   if command -v bun >/dev/null 2>&1; then
@@ -216,20 +217,20 @@ node scripts/test_v64_living_history_pack.mjs
 if command -v lake >/dev/null 2>&1; then
   echo "[STEP 6.2.3/6] LEAN4_ALL_TARGETS_113_THEOREMS (10 целей: ядро + 9 компаньонов)"
   # v63.0.0: собираются все цели lakefile.lean, чтобы счётчик 113 подтверждался конвейером.
-  scripts/heavy_or_run.sh --pool lean lake build FrontierDocInvariants
-  scripts/heavy_or_run.sh --pool lean lake build LegalBaselineInvariants
-  scripts/heavy_or_run.sh --pool lean lake build TwinMeshInvariants
-  scripts/heavy_or_run.sh --pool lean lake build WorkloadBalanceInvariants
-  scripts/heavy_or_run.sh --pool lean lake build SignalingAndDogfoodingInvariants
-  scripts/heavy_or_run.sh --pool lean lake build PreMeetingInvariants
-  scripts/heavy_or_run.sh --pool lean lake build DeadlineRiskInvariants
-  scripts/heavy_or_run.sh --pool lean lake build IaAndTabelInvariants
-  scripts/heavy_or_run.sh --pool lean lake build HistoricalCorpusInvariants
-  scripts/heavy_or_run.sh --pool lean lake build ProcessGraphAndProtocolInvariants
-  scripts/heavy_or_run.sh --pool lean lake build OlapBalanceInvariants
-  scripts/heavy_or_run.sh --pool lean lake build AgentSafetyAndFallbackInvariants
-  scripts/heavy_or_run.sh --pool lean lake build VerifierAndInboundPolicyInvariants
-  scripts/heavy_or_run.sh --pool lean lake build DocumentGraphAndMandateInvariants
+  scripts/heavy_or_run.sh --pool cpu lake build FrontierDocInvariants
+  scripts/heavy_or_run.sh --pool cpu lake build LegalBaselineInvariants
+  scripts/heavy_or_run.sh --pool cpu lake build TwinMeshInvariants
+  scripts/heavy_or_run.sh --pool cpu lake build WorkloadBalanceInvariants
+  scripts/heavy_or_run.sh --pool cpu lake build SignalingAndDogfoodingInvariants
+  scripts/heavy_or_run.sh --pool cpu lake build PreMeetingInvariants
+  scripts/heavy_or_run.sh --pool cpu lake build DeadlineRiskInvariants
+  scripts/heavy_or_run.sh --pool cpu lake build IaAndTabelInvariants
+  scripts/heavy_or_run.sh --pool cpu lake build HistoricalCorpusInvariants
+  scripts/heavy_or_run.sh --pool cpu lake build ProcessGraphAndProtocolInvariants
+  scripts/heavy_or_run.sh --pool cpu lake build OlapBalanceInvariants
+  scripts/heavy_or_run.sh --pool cpu lake build AgentSafetyAndFallbackInvariants
+  scripts/heavy_or_run.sh --pool cpu lake build VerifierAndInboundPolicyInvariants
+  scripts/heavy_or_run.sh --pool cpu lake build DocumentGraphAndMandateInvariants
 fi
 python3 scripts/check_privacy_whitelist.py --self-test
 python3 scripts/orca_vps_smoke_v56.py --self-test
@@ -256,8 +257,13 @@ fi
 
 echo "[STEP 7/7] BUILD_ATTESTATION (SHA-256 вместо MD5, Том 44)"
 # Счётчики берём из уже выполненных шагов, а не повторным прогоном тестов.
-GLEAM_TEST_COUNT=$(gleam test 2>&1 | sed -n 's/^\([0-9][0-9]*\) passed.*/\1/p' | tail -1)
-ELIXIR_TEST_COUNT=$(mix test 2>&1 | sed -n 's/^\([0-9][0-9]*\) tests\?, 0 failures.*/\1/p' | tail -1)
+# Прежний код вопреки этому комментарию гонял gleam test и mix test заново —
+# мимо семафора и на ~3 минуты дольше (находка ночного контроля 3.12).
+: "${GLEAM_TEST_COUNT:=}"
+: "${ELIXIR_TEST_COUNT:=}"
+if [ -z "$GLEAM_TEST_COUNT" ] || [ -z "$ELIXIR_TEST_COUNT" ]; then
+  echo "[STEP 7/7] ВНИМАНИЕ: счётчики тестов не получены на шагах 2/4 — в аттестацию не попадут"
+fi
 ATT_ARGS="--parent ${FRONTIERDOC_PARENT_SHA256:?задайте SHA-256 родительского архива в FRONTIERDOC_PARENT_SHA256}"
 [ -n "$GLEAM_TEST_COUNT" ] && ATT_ARGS="$ATT_ARGS --gleam-tests $GLEAM_TEST_COUNT"
 [ -n "$ELIXIR_TEST_COUNT" ] && ATT_ARGS="$ATT_ARGS --elixir-tests $ELIXIR_TEST_COUNT"
