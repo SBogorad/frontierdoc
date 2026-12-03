@@ -45,6 +45,8 @@ echo "[GUARD] Слой I чист (F-12: работайте в отдельно�
 
 echo "=== [GUARD 0/5] Проверка связности «Документация как код» (SPEC.md <-> Gleam <-> Tests) и корпуса мутаций ==="
 python3 scripts/docs_as_code_sync.py
+# Sidecar'ы карты: байты == записанный хеш (v66.2.1, SIDECARS_FAIL).
+python3 scripts/verify_sidecars.py
 python3 scripts/mutation_verify.py
 if ! layer1_ok; then
   echo "GUARD_FAIL: мутационный прогон оставил мутанта в src/ (F-12). Коммит заблокирован." >&2

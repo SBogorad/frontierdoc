@@ -24,6 +24,10 @@ GLEAM_TEST_COUNT=""
 ELIXIR_TEST_COUNT=""
 
 python3 scripts/sync_ui_version.py
+# Sidecar'ы карты обязан пересчитать тот, кто меняет HTML (v66.2.1: 17c76ed
+# поднял версию карты, но .sha256 остались от v66.2.0 — SIDECARS_FAIL на приёмке).
+# Проверка строго ПОСЛЕ обновления версии и ДО аттестации с упаковкой.
+python3 scripts/verify_sidecars.py
 
 echo "[STEP 1/6] DOCS_AS_CODE_PARITY_CHECK"
 python3 scripts/docs_as_code_sync.py
@@ -269,6 +273,9 @@ ATT_ARGS="--parent ${FRONTIERDOC_PARENT_SHA256:?задайте SHA-256 роди�
 [ -n "$ELIXIR_TEST_COUNT" ] && ATT_ARGS="$ATT_ARGS --elixir-tests $ELIXIR_TEST_COUNT"
 ATT_ARGS="$ATT_ARGS --mutation-killed $MUTATION_KILLED --mutation-total $MUTATION_TOTAL"
 # shellcheck disable=SC2086
+# Вторая проверка непосредственно перед аттестацией: если карту правили после
+# верификации, sidecar снова разойдётся, а аттестация зафиксирует неверные байты.
+python3 scripts/verify_sidecars.py
 python3 scripts/build_attestation.py $ATT_ARGS
 
 RELEASE_VERSION="$(cat VERSION)"
