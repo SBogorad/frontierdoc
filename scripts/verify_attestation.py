@@ -511,6 +511,40 @@ def main(argv: list[str] | None = None) -> int:
             z.extractall(tmp)
         root = Path(tmp) / next(iter(tops))
         file_path = root / "build_attestation.json"
+
+        # Сверка СОСТАВА архива с манифестом в обе стороны. Раньше отсутствующие
+        # строки молча пропускались, лишние файлы не обходились: подмена
+        # site/index.md и два посторонних файла внутри ZIP давали
+        # ATTESTATION_OK (Oma №606).
+        manifest_path = root / "TREE_MANIFEST.txt"
+        if manifest_path.is_file():
+            listed = {ln.strip() for ln in manifest_path.read_text(encoding="utf-8").splitlines() if ln.strip()}
+            present = {
+                str(p.relative_to(root))
+                for p in root.rglob("*")
+                if p.is_file() and p.name not in ("TREE_MANIFEST.txt", "build_attestation.json")
+            }
+            # site/ до v66.2 не входил в tree_sha256, но клался в ZIP отдельным
+            # rglob-циклом. Поэтому в архивv v66.1.2 site/* легитимно есть, а в
+            # манифесте их нет. Считаем такие файлы допустимыми, но требуем,
+            # чтобы ВСЁ из манифеста присутствовало, и чтобы не было лишнего
+            # вне известного исключения (Oma №606).
+            # site/* освобождается от сверки ТОЛЬКО если его нет в манифесте.
+            # С 10832b5 site входит в tree_sha256 и, значит, в манифесте есть —
+            # тогда лишний файл там обязан ловиться. Безусловное исключение
+            # делало дыру в новых архивах (Oma №608).
+            site_in_manifest = any(x.startswith("site/") for x in listed)
+            site_prefixes = () if site_in_manifest else ("site/",)
+            extra = sorted(p for p in present - listed
+                           if not p.startswith(site_prefixes))
+            absent = sorted(listed - present)
+            if extra or absent:
+                print("ATTESTATION_FAIL: состав ZIP не совпадает с TREE_MANIFEST", file=sys.stderr)
+                for x in extra[:5]:
+                    print(f"  лишний в архиве: {x}", file=sys.stderr)
+                for x in absent[:5]:
+                    print(f"  отсутствует в архиве: {x}", file=sys.stderr)
+                return 2
         # Без .git фильтр по индексу не работает, и в хеш попадают
         # сгенерированные Android-ассеты — старый архив даёт 629 файлов вместо
         # 628 и tree_sha256 не сходится. Для ZIP источник истины — манифест,

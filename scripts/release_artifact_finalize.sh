@@ -41,6 +41,13 @@ python3 scripts/build_release_zip.py "${ARGS[@]}"
 echo "[2/4] гейт sidecar на собранном архиве"
 python3 scripts/verify_sidecars.py --zip "$OUT"
 
+# Вторая линия: аттестация внутри САМОГО архива, а не только по дереву.
+# ALLOW_UNWIRED утверждал «вызывается финализатором», но без --zip гейт
+# проверял рабочее дерево — подмена site/index.md внутри архива проходила
+# зелёной (Oma №606).
+echo "[2.1/4] аттестация внутри архива"
+python3 scripts/verify_attestation.py --zip "$OUT"
+
 VERSION_TAG="v$(tr -d '[:space:]' < VERSION)"
 KEY_DIR="${FRONTIERDOC_KEY_DIR:-$HOME/.config/frontier_doc}"
 SIG="${OUT}.sig.json"

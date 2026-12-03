@@ -1,0 +1,76 @@
+{
+  "schema_version": "frontierdoc_supply_chain_deny_v1",
+  "policy_name": "Clean-Room MIT (ADR-007) + CVE-2026 Hygiene",
+  "licenses": {
+    "allow": [
+      "MIT",
+      "Apache-2.0",
+      "BSD-2-Clause",
+      "BSD-3-Clause",
+      "ISC",
+      "CC0-1.0",
+      "MPL-2.0",
+      "0BSD",
+      "Unlicense",
+      "BlueOak-1.0.0"
+    ],
+    "deny_prefixes": [
+      "GPL",
+      "LGPL",
+      "AGPL",
+      "SSPL",
+      "EUPL"
+    ],
+    "reject_unknown": true
+  },
+  "bans": [
+    {
+      "ecosystem": "hex",
+      "name": "anubis_mcp",
+      "reason": "LGPL-v3 incompatible with Clean-Room MIT (ADR-007)"
+    },
+    {
+      "ecosystem": "hex",
+      "name": "ash_ai",
+      "version_lt": "1.0.0",
+      "reason": "6-CVE cluster (CVE-2026-77956 RCE EEx, CVE-2026-82564)"
+    },
+    {
+      "ecosystem": "hex",
+      "name": "db_connection",
+      "version_lt": "2.10.3",
+      "reason": "EEF-CVE-2026-133555"
+    }
+  ],
+  "known_hex_licenses": {
+    "bandit": "MIT",
+    "bunt": "MIT",
+    "credo": "MIT",
+    "db_connection": "Apache-2.0",
+    "decimal": "Apache-2.0",
+    "dialyxir": "Apache-2.0",
+    "erlex": "Apache-2.0",
+    "file_system": "MIT",
+    "gleam_stdlib": "Apache-2.0",
+    "gleeunit": "Apache-2.0",
+    "hpax": "Apache-2.0",
+    "jason": "Apache-2.0",
+    "mime": "Apache-2.0",
+    "plug": "Apache-2.0",
+    "plug_crypto": "Apache-2.0",
+    "postgrex": "Apache-2.0",
+    "sobelow": "Apache-2.0",
+    "telemetry": "Apache-2.0",
+    "thousand_island": "MIT",
+    "websock": "MIT"
+  },
+  "required_lockfiles": [
+    "mix.lock",
+    "manifest.toml",
+    "wasm/board-core/Cargo.lock",
+    "deploy/mobile/package-lock.json"
+  ],
+  "recommended_lockfiles": [
+    "ui/manifest.toml"
+  ]
+}

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """V54-05/V54-06: browser regression of the six historical routes and offline isolation."""
 from __future__ import annotations
+import os
 
 import json
 import sys
@@ -10,7 +11,9 @@ from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 
 BASE = "http://localhost:4000"
-CHROME = "/home/d88u525/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome"
+CHROME = os.environ.get("FRONTIER_CHROME") or os.path.expanduser(
+    "~/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome"
+)
 EXAMPLES = Path(__file__).resolve().parents[1] / "docs" / "route_examples"
 NAMES = ["basic-fixed", "parallel-queue", "batch-workload", "priority-queue", "fifo-vs-priority", "sla-calendar"]
 OUT = Path(__file__).resolve().parents[1] / "reports" / "v54_route_e2e.json"

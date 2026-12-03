@@ -33,3 +33,6 @@ ui/manifest.toml
 
 /deploy_manifest.json
 /deploy_manifest_v*.json
+
+# ─── heavy: пул слотов и лог очереди (генерируется, не коммитится) ───
+/.cache/

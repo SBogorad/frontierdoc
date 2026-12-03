@@ -1,4 +1,4 @@
-/* FrontierDoc v66.1.2 — компактный UI-пакет карточки документа («Архимед»).
+/* FrontierDoc v66.2.0 — компактный UI-пакет карточки документа («Архимед»).
  *
  * Содержит:
  * 1. Рабочее гипертекст-представление карточки документа и панель файловых действий
@@ -21,7 +21,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "66.1.2";
+  var VERSION = "66.2.0";
   var DESKTOP_DND_MIN_WIDTH = 521;
 
   /* ---------- Встроенные демо-документы (офлайн-режим APK и стартовый граф связей) ---------- */
@@ -134,7 +134,7 @@
           relations: {
             preceding: [
               { uuid: "doc-v651-base-010", number: "ПР-2026/010", title: "Приказ о регламенте сменного планирования", accessible: true },
-              { uuid: "doc-v651-restricted-001", number: "ДСП-2026/001", title: "Закрытая служебная записка (родительский контур)", accessible: false, access_mode: "ISOLATE_CURRENT" }
+              { uuid: "doc-v651-restricted-001", number: "СЛУЖ-2026/001", title: "Закрытая служебная записка (родительский контур)", accessible: false, access_mode: "ISOLATE_CURRENT" }
             ],
             related: [
               { uuid: "doc-v651-tech-019", number: "ТЗ-2026/019", title: "Техническое задание на диагностику узла Б", accessible: true }
@@ -919,7 +919,7 @@
     var desktopDnd = isDesktopDragEnabled();
 
     var shell = el("section", "fd-v651-shell");
-    shell.setAttribute("aria-label", "Карточка документа v66.1.2");
+    shell.setAttribute("aria-label", "Карточка документа v66.2.0");
     shell.setAttribute("data-doc-uuid", doc.uuid);
     shell.setAttribute("data-dnd-mode", desktopDnd ? "desktop" : "mobile");
 

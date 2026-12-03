@@ -63,7 +63,13 @@ defmodule FrontierDoc.Security.InteropBusReferee do
         {:error, :invalid_actor_id}
 
       not sig_valid ->
-        {:ok, %VerifiedActor{actor_id: actor_id, trust_level: :browser_unsigned, key_fingerprint: nil, bridge_only: bridge_only}}
+        {:ok,
+         %VerifiedActor{
+           actor_id: actor_id,
+           trust_level: :browser_unsigned,
+           key_fingerprint: nil,
+           bridge_only: bridge_only
+         }}
 
       status != "active" ->
         {:error, :key_revoked_or_inactive}
@@ -72,22 +78,47 @@ defmodule FrontierDoc.Security.InteropBusReferee do
         {:error, :bus06_fingerprint_mismatch}
 
       bridge_only ->
-        {:ok, %VerifiedActor{actor_id: actor_id, trust_level: :browser_unsigned, key_fingerprint: declared_fp, bridge_only: true}}
+        {:ok,
+         %VerifiedActor{
+           actor_id: actor_id,
+           trust_level: :browser_unsigned,
+           key_fingerprint: declared_fp,
+           bridge_only: true
+         }}
 
       role == "owner" ->
-        {:ok, %VerifiedActor{actor_id: actor_id, trust_level: :human_verified, key_fingerprint: declared_fp, bridge_only: false}}
+        {:ok,
+         %VerifiedActor{
+           actor_id: actor_id,
+           trust_level: :human_verified,
+           key_fingerprint: declared_fp,
+           bridge_only: false
+         }}
 
       true ->
-        {:ok, %VerifiedActor{actor_id: actor_id, trust_level: :signed_key, key_fingerprint: declared_fp, bridge_only: false}}
+        {:ok,
+         %VerifiedActor{actor_id: actor_id, trust_level: :signed_key, key_fingerprint: declared_fp, bridge_only: false}}
     end
   end
 
-  defp valid_bus06_fingerprint?(pub_b64, declared_fp) when is_binary(pub_b64) and is_binary(declared_fp) do
-    computed = :crypto.hash(:sha256, pub_b64) |> Base.encode16(case: :lower)
-    computed == String.downcase(declared_fp)
+  @doc """
+  BUS-06: единый канон с `AuthBusVerifier.check_fingerprint/1` — SHA-256 от
+  ДЕКОДИРОВАННЫХ байт ed25519 pubkey, а не от base64-строки (замечание Orca №607).
+  """
+  @spec valid_bus06_fingerprint?(String.t(), String.t()) :: boolean()
+  def valid_bus06_fingerprint?(pub_b64, declared_fp)
+      when is_binary(pub_b64) and is_binary(declared_fp) do
+    case Base.decode64(pub_b64) do
+      {:ok, pub} ->
+        computed = :crypto.hash(:sha256, pub) |> Base.encode16(case: :lower)
+        computed == String.downcase(declared_fp)
+
+      :error ->
+        false
+    end
   end
 
-  defp valid_bus06_fingerprint?(_, _), do: false
+  def valid_bus06_fingerprint?(_, _), do: false
 
   @spec validate_event(map(), VerifiedActor.t(), map(), String.t()) :: verdict()
   def validate_event(event, %VerifiedActor{} = verified, active_claims, current_head_hash)
@@ -173,7 +204,12 @@ defmodule FrontierDoc.Security.InteropBusReferee do
 
   defp check_decision_human_only(errors, _, _), do: errors
 
-  defp check_claim_exclusivity(errors, %{kind: :claim, payload: %{path: path}}, %VerifiedActor{actor_id: actor}, active_claims)
+  defp check_claim_exclusivity(
+         errors,
+         %{kind: :claim, payload: %{path: path}},
+         %VerifiedActor{actor_id: actor},
+         active_claims
+       )
        when is_binary(path) and byte_size(path) > 0 do
     case Map.get(active_claims, path) do
       nil -> errors
@@ -187,7 +223,35 @@ defmodule FrontierDoc.Security.InteropBusReferee do
 
   defp check_claim_exclusivity(errors, _, _, _), do: errors
 
-  defp check_acceptance(errors, %{kind: :acceptance, payload: payload}, %VerifiedActor{actor_id: approver, trust_level: trust})
+  @doc """
+  MaybeSent (Синхрон v1.4, №601/#609): отправка с неопределённым исходом.
+
+  Ключевой инвариант: при неизвестном результате доставки повтор запрещён,
+  пока не выполнена сверка по идемпотентному ключу. Иначе агент создаёт
+  дубль решения — ровно тот класс, что ловит ATK-05.
+  """
+  @spec maybe_sent(String.t()) :: map()
+  def maybe_sent(idempotency_key) when is_binary(idempotency_key) do
+    %{
+      idempotency_key: idempotency_key,
+      status: :uncertain,
+      retry_allowed: false,
+      code: "MAYBE_SENT_AWAIT_IDEMPOTENCY_RECONCILIATION"
+    }
+  end
+
+  @doc "Сверка MaybeSent: подтверждённая отправка либо безопасный повтор."
+  @spec reconcile_maybe_sent(map(), :confirmed_sent | :confirmed_not_sent) :: map()
+  def reconcile_maybe_sent(%{status: :uncertain} = record, :confirmed_sent),
+    do: %{record | status: :committed, retry_allowed: false}
+
+  def reconcile_maybe_sent(%{status: :uncertain} = record, :confirmed_not_sent),
+    do: %{record | status: :reconciled_safe_to_retry, retry_allowed: true}
+
+  defp check_acceptance(errors, %{kind: :acceptance, payload: payload}, %VerifiedActor{
+         actor_id: approver,
+         trust_level: trust
+       })
        when is_map(payload) do
     errors =
       if Map.get(payload, :author_id) == approver,
@@ -198,6 +262,15 @@ defmodule FrontierDoc.Security.InteropBusReferee do
       if trust in [:signed_key, :human_verified],
         do: errors,
         else: ["REF-08:UNTRUSTED_ACCEPTANCE_ACTOR" | errors]
+
+    # REF-10 (№599/№609): приёмка, затрагивающая formal/, требует пройденного
+    # аудита тавтологий. Иначе «зелёная» теорема-тавтология протаскивает приёмку.
+    errors =
+      if Map.get(payload, :touches_formal) == true and Map.get(payload, :tautology_audit_passed) != true do
+        ["REF-10:FORMAL_TAUTOLOGY_AUDIT_REQUIRED" | errors]
+      else
+        errors
+      end
 
     hash = Map.get(payload, :gate_output_sha256, "")
     checked = Map.get(payload, :checked, 0)

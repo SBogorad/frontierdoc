@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """v55.0.0 product smoke: visual routes studio + zero-meeting preflight in browser."""
 from __future__ import annotations
+import os
 
 import json
 import sys
@@ -10,7 +11,9 @@ from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 
 BASE = "http://localhost:4000"
-CHROME = "/home/d88u525/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome"
+CHROME = os.environ.get("FRONTIER_CHROME") or os.path.expanduser(
+    "~/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome"
+)
 OUT = Path(__file__).resolve().parents[1] / "reports" / "v55_product_ui.json"
 
 

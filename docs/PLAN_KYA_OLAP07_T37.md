@@ -1,7 +1,7 @@
 # План бэкенд-реализации: X-Agent-Signature (KYA), OLAP-07 (5 с / 256 МБ), автостоп T37
 
 **Ветка:** `refactor/hermes-kya-olap-t37` от `origin/main` `764cc9d` (v64.1.1, акт №357).
-**Worktree:** `/home/d88u525/Projects/frontierdoc-hermes-kya`.
+**Worktree:** `../frontierdoc-hermes-kya` (рядом с репозиторием).
 **Зона (жёстко, как в №351):** только `lib/frontier_doc/`, `test/`, конфиги линтеров и **новый** `config/agent_kya_v1.json` (если совет approve'ит spec). Слой I (`src/frontier_rules/`, formal/), UI, `VERSION`, `main`, `release/*`, `config/agent_keys.json` (владение — «Архимед»/Zed) **не трогать**.
 **Основание:** Совет №352 (блок А/Б/В), мнение «Пробника» №353, позиции «Архимеда» №354 и «Лапласа» №355, отчёт Hermes №351/№356.
 **Адресат после сдачи:** Zed → v64.2+ / v65.0; «Эгида» → ревизия gates.

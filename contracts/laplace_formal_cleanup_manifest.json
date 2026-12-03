@@ -1,0 +1,27 @@
+{
+  "schema_version": "frontierdoc_pkg_manifest_v1",
+  "package_id": "laplace_v66_2_formal_cleanup_pack",
+  "version": "1.0.0",
+  "owner_agent": "laplace",
+  "target_layer": "v66_2_formal_cleanup",
+  "verify_cmd": "python3 scripts/verify_v66_2_formal_cleanup_pack.py",
+  "supersedes": [],
+  "files": [
+    {
+      "path": "contracts/formal_tautology_cleanup_manifest_v1.json",
+      "sha256": "4b4262b145397410093ed8cea12effe64351b7025a7c16f4496808aeabedc787"
+    },
+    {
+      "path": "formal/CleanCoreReplacementInvariants.lean",
+      "sha256": "ff268e570d42b23b3d8717abaf63b9fd1829a3c645113b461b2a5372e56c7b22"
+    },
+    {
+      "path": "scripts/audit_lean_nontriviality_v66.py",
+      "sha256": "55bbb1f9d7dac554d7ad643b352fe5b15bceef23607e33923cf45b5db0827180"
+    },
+    {
+      "path": "scripts/verify_v66_2_formal_cleanup_pack.py",
+      "sha256": "82b20e380cb0dc4f2fc7d58795a7cc89a4f56dd99c73d1e5720ec7f68fcd788e"
+    }
+  ]
+}

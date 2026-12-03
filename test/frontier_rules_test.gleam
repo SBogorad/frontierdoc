@@ -1087,16 +1087,26 @@ pub fn corp_1346r_crew_briefing_yavka_lock_test() {
 
 /// Эталонный тест 42: Контроль 72-часового срока ввода бумажных ведомостей инструктажа в АРМ (CORP-BRIEFING-OFFLINE-72H-SYNC)
 pub fn corp_1346r_offline_72h_sync_test() {
-  should.be_none(verify_offline_briefing_72h_sync("СТ-УЖУР", False, 48, False))
-  should.be_some(verify_offline_briefing_72h_sync("СТ-УЖУР", False, 80, False))
-  should.be_none(verify_offline_briefing_72h_sync("СТ-УЖУР", False, 96, True))
+  should.be_none(verify_offline_briefing_72h_sync(
+    "СТ-ДЕПО-01",
+    False,
+    48,
+    False,
+  ))
+  should.be_some(verify_offline_briefing_72h_sync(
+    "СТ-ДЕПО-01",
+    False,
+    80,
+    False,
+  ))
+  should.be_none(verify_offline_briefing_72h_sync("СТ-ДЕПО-01", False, 96, True))
 }
 
 /// Эталонный тест 43: Контроль 100% квитирования изменений ТРА станции депо приписки в АСОУ / АС-График (CORP-TECH-ACT-FACILITY-ACK)
 pub fn corp_1346r_tra_station_ack_test() {
-  should.be_none(verify_tra_station_amendment_ack("СТ-УЖУР", 4, 4, True))
-  should.be_some(verify_tra_station_amendment_ack("СТ-УЖУР", 4, 2, True))
-  should.be_some(verify_tra_station_amendment_ack("СТ-УЖУР", 0, 0, False))
+  should.be_none(verify_tra_station_amendment_ack("СТ-ДЕПО-01", 4, 4, True))
+  should.be_some(verify_tra_station_amendment_ack("СТ-ДЕПО-01", 4, 2, True))
+  should.be_some(verify_tra_station_amendment_ack("СТ-ДЕПО-01", 0, 0, False))
 }
 
 /// Эталонный тест 44: Каскадная отмена утратившего силу распоряжения (SMART-DOC-SUPERSEDE-CASCADE)
@@ -1109,13 +1119,13 @@ pub fn smart_doc_supersede_cascade_test() {
 pub fn smart_doc_param_extract_verify_test() {
   should.be_none(verify_smart_param_extract_match(
     "РАСП-805",
-    "СТ-УЖУР",
+    "СТ-ДЕПО-01",
     805,
     805,
   ))
   should.be_some(verify_smart_param_extract_match(
     "РАСП-805",
-    "СТ-УЖУР",
+    "СТ-ДЕПО-01",
     805,
     750,
   ))

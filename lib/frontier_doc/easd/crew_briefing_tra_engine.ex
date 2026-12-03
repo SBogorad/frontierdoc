@@ -15,7 +15,7 @@ defmodule FrontierDoc.EASD.CrewBriefingTraEngine do
     crew_briefed = Map.get(params, :crew_briefed_ack, true)
     deadline_expired = Map.get(params, :deadline_expired, false)
 
-    station_code = Map.get(params, :station_code, "СТ-УЖУР-ОЦ-2")
+    station_code = Map.get(params, :station_code, "СТ-ДЕПО-01")
     etso_online = Map.get(params, :etso_online, true)
     hours_since_log = Map.get(params, :hours_since_paper_log, 12)
     entered_in_arm = Map.get(params, :entered_in_arm, true)

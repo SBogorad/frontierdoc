@@ -1,0 +1,480 @@
+{
+  "schema_version": "lean_nontriviality_audit_v2_1",
+  "status": "LEAN_TAUTOLOGY_FAIL",
+  "files_checked": 14,
+  "total_theorems": 140,
+  "clean_theorems": 77,
+  "sorry_count": 0,
+  "violations_count": 63,
+  "by_rule": {
+    "T3_ONE_STEP_RFL": 10,
+    "T1_UNFOLD_PROJECTION": 49,
+    "T2_DOMAIN_DETACHED_ARITH": 4
+  },
+  "per_file_summary": [
+    {
+      "file": "AgentSafetyAndFallbackInvariants.lean",
+      "theorems": 8,
+      "clean": 5,
+      "flagged": 3
+    },
+    {
+      "file": "DeadlineRiskInvariants.lean",
+      "theorems": 7,
+      "clean": 6,
+      "flagged": 1
+    },
+    {
+      "file": "DocumentGraphAndMandateInvariants.lean",
+      "theorems": 2,
+      "clean": 2,
+      "flagged": 0
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorems": 33,
+      "clean": 1,
+      "flagged": 32
+    },
+    {
+      "file": "HistoricalCorpusInvariants.lean",
+      "theorems": 7,
+      "clean": 6,
+      "flagged": 1
+    },
+    {
+      "file": "IaAndTabelInvariants.lean",
+      "theorems": 10,
+      "clean": 8,
+      "flagged": 2
+    },
+    {
+      "file": "LegalBaselineInvariants.lean",
+      "theorems": 16,
+      "clean": 11,
+      "flagged": 5
+    },
+    {
+      "file": "OlapBalanceInvariants.lean",
+      "theorems": 15,
+      "clean": 12,
+      "flagged": 3
+    },
+    {
+      "file": "PreMeetingInvariants.lean",
+      "theorems": 7,
+      "clean": 4,
+      "flagged": 3
+    },
+    {
+      "file": "ProcessGraphAndProtocolInvariants.lean",
+      "theorems": 12,
+      "clean": 10,
+      "flagged": 2
+    },
+    {
+      "file": "SignalingAndDogfoodingInvariants.lean",
+      "theorems": 7,
+      "clean": 3,
+      "flagged": 4
+    },
+    {
+      "file": "TwinMeshInvariants.lean",
+      "theorems": 6,
+      "clean": 6,
+      "flagged": 0
+    },
+    {
+      "file": "VerifierAndInboundPolicyInvariants.lean",
+      "theorems": 2,
+      "clean": 2,
+      "flagged": 0
+    },
+    {
+      "file": "WorkloadBalanceInvariants.lean",
+      "theorems": 8,
+      "clean": 1,
+      "flagged": 7
+    }
+  ],
+  "violations": [
+    {
+      "file": "AgentSafetyAndFallbackInvariants.lean",
+      "theorem": "kya03_agent_delegation_cannot_sign_or_reset_kill_switch",
+      "rule": "T3_ONE_STEP_RFL",
+      "detail": "simp [canSignLegal, canResetKillSwitch]"
+    },
+    {
+      "file": "AgentSafetyAndFallbackInvariants.lean",
+      "theorem": "tbl02_for_signature_folder_sound_and_complete",
+      "rule": "T3_ONE_STEP_RFL",
+      "detail": "simp [inForSignatureFolder]"
+    },
+    {
+      "file": "AgentSafetyAndFallbackInvariants.lean",
+      "theorem": "mc01_p95_monotone_under_no_norm_growth",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold riskAdjustedP95 exact Nat.add_le_add_left (Nat.mul_le_mul_right penaltyPerBp hgrow) p95Base"
+    },
+    {
+      "file": "DeadlineRiskInvariants.lean",
+      "theorem": "cascade_delay_non_decreasing",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold cascadeDelay omega"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "cumulative_budget_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold CumulativeBudgetValid at h_gate omega"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "legal_hold_immutability",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold tryRevoke simp [h_hold, h_active]"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "ai_agent_never_reaches_imperial_secret",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold effectiveClearance Nat.min simp omega"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "monotonic_version_strict",
+      "rule": "T2_DOMAIN_DETACHED_ARITH",
+      "detail": "no project type/def in signature"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "transferred_effect_shield_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold TransferredEffectShielded at h_shield omega"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "tail_join_safety_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold TailJoinSafe at h_join omega"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "tail_peel_off_clearance_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold TailPeelOffPermitted at h_peel omega"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "mailbox_backpressure_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold MailboxBackpressureValid at h_mbx omega"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "hot_upgrade_strict_version_step",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold HotUpgradeValid at h_upg let ⟨_, h2, h3⟩ := h_upg exact ⟨by omega, h3⟩"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "ffi_and_atomvm_boundary_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold FfiAndAtomVmBoundaryValid at h_ffi let ⟨_, h2, _, h4, h5, h6, _⟩ := h_ffi exact ⟨h2, by omega"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "sap_strangler_and_sandbox_isolation_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold SapStranglerAndSandboxValid at h_sap let ⟨_, h2, h3, _, _, _, h7, h8, _, h10, h11⟩ := h_sap e"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "easd_approval_sheet_gate_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold EasdApprovalSheetValid at h_app omega"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "easd_resolution_control_closure_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold EasdResolutionClosureValid at h_res let ⟨h1, h2, h3⟩ := h_res exact ⟨h1, h3, by omega⟩"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "exemplar_hash_match_before_dispatch",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold EasdExemplarDispatchValid at h_disp omega"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "unbriefed_crew_yavka_prohibition_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold CrewBriefingAndTraValid at h_brief let ⟨h1, h2, h3, h4⟩ := h_brief exact ⟨h1, by omega, h4⟩"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "smart_doc_supersede_no_active_conflict",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold SmartDocSupersedeAndParamValid at h_smart let ⟨h1, _, _, h4, _, h6⟩ := h_smart exact ⟨h1, h4,"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "concurrent_workload_feasibility_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold ConcurrentWorkloadFeasible at h_work omega"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "anti_rubber_stamping_impossibility_bound",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold AntiRubberStampingValid at h_stamp omega"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "goal_seek_rebalance_conservation_and_calm_bound",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold GoalSeekRebalanceValid at h_gs omega"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "medo_etran_els_and_mchd_clearing_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold MedoEtranMchdClearingValid at h_edo let ⟨h1, h2, _, h4, _, _, h7, _, h9⟩ := h_edo exact ⟨h1, "
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "admin_core_nonbypass_and_substitution_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold AdminFeatureGovernanceValid at h_adm let ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h_adm exact ⟨h1, h4,"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "archival_epk_and_destruction_act_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold ArchivalEpkDestructionValid at h_arch let ⟨_, h2, h3, h4, h5, h6, _, h8, _⟩ := h_arch exact ⟨"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "edms_redline_matryoshka_and_route_sod_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold EdmsUxRedlineMatryoshkaValid at h_ux let ⟨h1, h2, _, h4, h5, h6, h7, h8, h9, h10⟩ := h_ux exa"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "structured_authoring_zero_style_and_grounded_refs_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold StructuredAuthoringValid at h_sca let ⟨h1, _, h3, _, h5, h6, _⟩ := h_sca exact ⟨h1, h5, h6, h"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "monte_carlo_p99_and_blast_radius_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold MonteCarloProcessTwinValid at h_mc let ⟨_, h2, _, h4, h5, h6, _⟩ := h_mc exact ⟨h2, h4, h5, h"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "million_agent_swarm_subcritical_stability",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold MillionAgentSwarmStable at h_sw omega"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "counterfactual_patch_synthesis_p99_and_r0_convergence_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold CounterfactualPatchSynthesizerValid at h_cps let ⟨_, _, h3, h4, _, _, h7, h8, _, _, h11, h12,"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "agent_threat_vectors_fin_bec_taint_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold AgentThreatVectorsFinBecTaintValid at h_atk1 let ⟨_, h2, h3, h4, _, h6, _, h8, h9, h10, h11⟩ "
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "agent_threat_vectors_ops_152fz_failclosed_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold AgentThreatVectorsOps152FzFailClosedValid at h_atk2 let ⟨h1, h2, _, _, h5, h6, h7, _, h9, _, "
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "meeting_quorum_and_vacation_no_overlap_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold MeetingQuorumAndVacationNoOverlapValid at h_mv let ⟨_, h2, h3, h4, h5, h6, h7, h8⟩ := h_mv ex"
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "cognitive_attention_budget_ui_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold CognitiveAttentionBudgetUiValid at h_ui let ⟨_, h2, h3, h4, _, _, h7, h8, h9, h10, h11, h12⟩ "
+    },
+    {
+      "file": "FrontierDocInvariants.lean",
+      "theorem": "longevity_20yr_bitemporal_vector_oais_soundness",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold Longevity20YrBitemporalOaisValid at h_l20 let ⟨_, h2, h3, _, h5, _, h7, _, h9, h10, h11, h12,"
+    },
+    {
+      "file": "HistoricalCorpusInvariants.lean",
+      "theorem": "repealed_act_cannot_authorize_order",
+      "rule": "T3_ONE_STEP_RFL",
+      "detail": "rfl"
+    },
+    {
+      "file": "IaAndTabelInvariants.lean",
+      "theorem": "ai_assistant_cannot_sign_legal_act",
+      "rule": "T3_ONE_STEP_RFL",
+      "detail": "rfl"
+    },
+    {
+      "file": "IaAndTabelInvariants.lean",
+      "theorem": "non_legal_act_offloadable_to_assistant",
+      "rule": "T3_ONE_STEP_RFL",
+      "detail": "rfl"
+    },
+    {
+      "file": "LegalBaselineInvariants.lean",
+      "theorem": "human_owner_of_mchd003_may_sign",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold SignatureAllowed MchdEvidenceValid exact ⟨rfl, ⟨h_ttl, rfl⟩, rfl⟩"
+    },
+    {
+      "file": "LegalBaselineInvariants.lean",
+      "theorem": "only_human_may_produce_legal_effect",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold LegalEffectAllowed SignatureAllowed at h exact h.1.1"
+    },
+    {
+      "file": "LegalBaselineInvariants.lean",
+      "theorem": "closure_requires_human_owner_acceptance",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold ClosureAllowed SignatureAllowed at h exact ⟨h.1.1, h.2.1, h.2.2⟩"
+    },
+    {
+      "file": "LegalBaselineInvariants.lean",
+      "theorem": "raw_pii_never_enters_immutable_ledger",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold mkSanitizedLedgerEntry PiiContourValid exact ⟨⟨rfl, rfl⟩, rfl, rfl⟩"
+    },
+    {
+      "file": "LegalBaselineInvariants.lean",
+      "theorem": "crypto_shredding_preserves_merkle_root",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold shredPiiVault exact ⟨rfl, rfl, rfl, h_sanitized⟩"
+    },
+    {
+      "file": "OlapBalanceInvariants.lean",
+      "theorem": "ob05_olap_f01_schema_and_catalog_gate",
+      "rule": "T3_ONE_STEP_RFL",
+      "detail": "simp [validateSlice, h]"
+    },
+    {
+      "file": "OlapBalanceInvariants.lean",
+      "theorem": "ob06_olap_f02_balance_violation",
+      "rule": "T3_ONE_STEP_RFL",
+      "detail": "simp [validateSlice, h1, olapF02Valid, hbal]"
+    },
+    {
+      "file": "OlapBalanceInvariants.lean",
+      "theorem": "ob09_inj_f01_zero_raw_pii",
+      "rule": "T3_ONE_STEP_RFL",
+      "detail": "simp [validateSlice, h1, h2, h3, h4, h5, h6, injF01Valid, hpii]"
+    },
+    {
+      "file": "PreMeetingInvariants.lean",
+      "theorem": "zero_meeting_triggers_only_when_no_conflicts",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold ZeroMeetingAllowed exact ⟨rfl, rfl, rfl, rfl⟩"
+    },
+    {
+      "file": "PreMeetingInvariants.lean",
+      "theorem": "chronic_deferral_threshold_sound",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold isChronicDeferral exact decide_eq_true h_ge"
+    },
+    {
+      "file": "PreMeetingInvariants.lean",
+      "theorem": "deadline_overdue_strict_positive",
+      "rule": "T2_DOMAIN_DETACHED_ARITH",
+      "detail": "no project type/def in signature"
+    },
+    {
+      "file": "ProcessGraphAndProtocolInvariants.lean",
+      "theorem": "pii_raw_data_strictly_forbidden",
+      "rule": "T3_ONE_STEP_RFL",
+      "detail": "rfl"
+    },
+    {
+      "file": "ProcessGraphAndProtocolInvariants.lean",
+      "theorem": "mandate_revoked_triggers_kill_switch",
+      "rule": "T3_ONE_STEP_RFL",
+      "detail": "rfl"
+    },
+    {
+      "file": "SignalingAndDogfoodingInvariants.lean",
+      "theorem": "valid_sdp_relay_requires_sig_freshness_and_fresh_nonce",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold SdpRelayAllowed at h exact h"
+    },
+    {
+      "file": "SignalingAndDogfoodingInvariants.lean",
+      "theorem": "p2p_mesh_peer_cap_bounded",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold P2pRoomJoinAllowed at h omega"
+    },
+    {
+      "file": "SignalingAndDogfoodingInvariants.lean",
+      "theorem": "sfu_without_sframe_is_never_e2ee",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold transportBadgeE2ee exact ⟨rfl, rfl⟩"
+    },
+    {
+      "file": "SignalingAndDogfoodingInvariants.lean",
+      "theorem": "comment_author_kind_comes_solely_from_token",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold resolvedAuthorKind exact ⟨rfl, rfl⟩"
+    },
+    {
+      "file": "WorkloadBalanceInvariants.lean",
+      "theorem": "safe_cap_respects_85pct_ceiling",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold safeCapMin omega"
+    },
+    {
+      "file": "WorkloadBalanceInvariants.lean",
+      "theorem": "rebalance_never_exceeds_safe_cap",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold AssignmentSafe safeCapMin at * omega"
+    },
+    {
+      "file": "WorkloadBalanceInvariants.lean",
+      "theorem": "transfer_conserves_total_workload",
+      "rule": "T2_DOMAIN_DETACHED_ARITH",
+      "detail": "no project type/def in signature"
+    },
+    {
+      "file": "WorkloadBalanceInvariants.lean",
+      "theorem": "transfer_preserves_team_capacity",
+      "rule": "T2_DOMAIN_DETACHED_ARITH",
+      "detail": "no project type/def in signature"
+    },
+    {
+      "file": "WorkloadBalanceInvariants.lean",
+      "theorem": "fairness_skew_bound_135pct",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold TeamFairnessBounded at h_fair omega"
+    },
+    {
+      "file": "WorkloadBalanceInvariants.lean",
+      "theorem": "aging_priority_eliminates_starvation",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold effectivePriority omega"
+    },
+    {
+      "file": "WorkloadBalanceInvariants.lean",
+      "theorem": "rebalance_gap_strictly_decreases",
+      "rule": "T1_UNFOLD_PROJECTION",
+      "detail": "unfold loadGap omega"
+    }
+  ]
+}

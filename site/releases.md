@@ -9,6 +9,24 @@ description: "Артефакты FrontierDoc: версии, размеры, SHA-
 
 ## Текущий релиз
 
+**v66.2.0** — гигиена и защита входа: DLP/Clean-Room гейт, типизированный P6d, аудит тавтологий formal и supply-chain. Слой I `src/` не изменён (32 / 109 / 33 / 93).
+
+- **DLP / Clean-Room гейт (№602).** `scripts/dlp_cleanroom_gate.py` проверяет реальные ПДн (СНИЛС с контрольным числом, карты по Луну с IIN), ключи и токены, локальные пути `/home/<user>/` и `C:\\Users\\<user>\\`, служебные термины вне белого списка. Подключён как git pre-commit хук, шаг `make verify-release` и шаг `pre_commit_guard.sh`; fail-closed. Шесть файлов очищены от локальных путей, `*.pyc`/`__pycache__` исключены из ZIP и проверяются в архиве.
+- **P6d: отрицательные суммы соседей.** Патч Claude применён к обоим мостам (`priv/ui/docgraph_bridge.js` и зеркало APK): `broadcasted`-сосед с отрицательной суммой даёт `ENGINE-INCOMPLETE`, а не проходит как «чисто». Тест `p5_fail_closed_v66.mjs --strict-codes`: **0/37 по P5 и 0/11 по P6d**.
+- **Аудит тавтологий formal.** Пакет «Лапласа»: 63 из 140 теорем помечены, замены с контрпримерами (`CleanCoreReplacementInvariants.lean`), строгий аудит T1–T4 — 2/2 чисто.
+- **Supply chain и безопасность агентов.** `config/supply_chain_deny.json`, deny+SBOM (**GREEN 5/5 + 6/6 мутаций**), 4 Lean-теоремы без `sorry`.
+- **Hermes:** `LlmInputGuard` (EEx/predicates/MaybeSent), `FormalTautologyAudit` и единый канон BUS-06 в `InteropBusReferee` (X-Timestamp до ключа, `VerifiedActor`, `bridge_only`).
+- **`tree_sha256` учитывает `site/`** — витрина теперь часть провенанса (санкция №598/№605).
+
+| Артефакт | Размер | SHA-256 |
+| --- | --- | --- |
+| ZIP-архив исходников | 656 файлов | см. `.sha256` рядом с архивом |
+| APK для Android | — | см. `deploy_manifest_v66.2.0.json` |
+
+Версия приложения: `versionCode` 66103, `versionName` 66.2.0 (уровень API 36). Слой I заморожен (32 / 109 / 33 / 93).
+
+### v66.1.2 — предыдущий релиз
+
 **v66.1.2** — защищённая шина решений (BUS-01..06) и две точечные правки после живой приёмки. Слой I `src/` не изменён (32 / 109 / 33 / 93).
 
 - **Шина решений:** `contracts/interop_event_v1.json` + `FrontierDoc.Security.InteropBusReferee` (поток `:project_governance`, физически вне юридического Merkle WAL и EvidenceBundle), пакет «Лапласа» `bus_invariants_v1` (BUS-01..06, REF-09) и `ReleaseArtifactVerifier` + `AuthBusVerifier` от Hermes (Ed25519, `X-Timestamp` ±60 с до чтения ключа, BUS-06, fail-closed 503).
