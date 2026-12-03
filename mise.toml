@@ -18,7 +18,13 @@ node = "26.13.1"
 [env]
 # Одна очередь на машину для всех чекаутов и агентов: тяжёлые команды ждут
 # слот, а не дерутся за CPU и Cargo/BEAM-кэши. 4 ядра, 13 ГБ (проверено #615).
-HEAVY_POOL = "frontierdoc"
+# Раздельные пулы (№620 Hermes): один долгий dialyzer не должен блокировать
+# gleam-тесты, а сетевые задачи (rclone) — ждать BEAM-компиляцию.
+#   beam  — mix test / mix compile / dialyzer (общий PLT и _build)
+#   gleam — gleam test / gleam build (свой build/, слабее по CPU)
+#   net   — rclone, загрузки (лимиты API, а не CPU)
+# Пулы не делят слоты между собой — это и нужно.
+HEAVY_POOL = "beam"
 HEAVY_SLOTS = "1"
 HEAVY_TIMEOUT = "1800"
 # HEAVY_DIR задан явно: systemd-run --user даёт пустой TMPDIR, и пул,
@@ -29,7 +35,7 @@ HEAVY_LOG = "{{config_root}}/.cache/heavy/heavy.log"
 
 [tasks.gleam-test]
 description = "Запуск модульных тестов ядра верификации на Gleam"
-run = "scripts/heavy_or_run.sh gleam test"
+run = "scripts/heavy_or_run.sh --pool gleam gleam test"
 
 [tasks.gleam-build]
 description = "Компиляция модулей Gleam в байт-код BEAM для Elixir"
@@ -39,14 +45,14 @@ run = "gleam build --target erlang"
 description = "Полная проверка проекта (Gleam + Elixir + тесты рассылки)"
 run = [
   "gleam format --check src test",
-  "scripts/heavy_or_run.sh gleam test",
+  "scripts/heavy_or_run.sh --pool gleam gleam test",
   "gleam build --target erlang",
-  "scripts/heavy_or_run.sh mix compile --warnings-as-errors",
-  "scripts/heavy_or_run.sh mix test"
+  "scripts/heavy_or_run.sh --pool beam mix compile --warnings-as-errors",
+  "scripts/heavy_or_run.sh --pool beam mix test"
 ]
 
 # Тяжёлые проверки тоже в очередь: на 4 ядрах два dialyzer/credo
 # одновременно — это тот же обмен «вешания» ноутбука, что и с тестами.
 [tasks.mix-compile]
 description = "Компиляция Elixir с warnings-as-errors"
-run = "scripts/heavy_or_run.sh mix compile --warnings-as-errors"
+run = "scripts/heavy_or_run.sh --pool beam mix compile --warnings-as-errors"
