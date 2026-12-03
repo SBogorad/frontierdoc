@@ -71,15 +71,6 @@ def RegistryTransitionAllowed (fromSt toSt : RegistryStatus) : Prop :=
    =========================================================================== -/
 
 /- SD-01: ретрансляция SDP гарантирует валидную подпись Ed25519, свежий nonce и неистёкший TTL. -/
-@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
-theorem valid_sdp_relay_requires_sig_freshness_and_fresh_nonce
-    (sigValid nonceSeen : Bool) (nowUnix expiresAt : Nat)
-    (h : SdpRelayAllowed sigValid nonceSeen nowUnix expiresAt) :
-    sigValid = true ∧ nonceSeen = false ∧ nowUnix ≤ expiresAt := by
-  unfold SdpRelayAllowed at h
-  exact h
-
-/- SD-02: просроченный (nowUnix > expiresAt) или повторный (nonceSeen = true) SDP всегда отклоняется. -/
 theorem expired_or_replayed_sdp_always_denied
     (sigValid : Bool) (nowUnix expiresAt : Nat) :
     (¬ SdpRelayAllowed sigValid true nowUnix expiresAt) ∧
@@ -93,34 +84,6 @@ theorem expired_or_replayed_sdp_always_denied
     omega
 
 /- SD-03: после допуска нового участника число пиров в P2P Mesh-комнате строго не превышает 5. -/
-@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
-theorem p2p_mesh_peer_cap_bounded
-    (currentPeers maxPeers : Nat)
-    (h : P2pRoomJoinAllowed currentPeers maxPeers) :
-    currentPeers + 1 ≤ 5 := by
-  unfold P2pRoomJoinAllowed at h
-  omega
-
-/- SD-04 (Инвариант 2 «Эгиды»): режим SFU без SFrame никогда не маркируется как E2EE,
-   а прямой канал P2P Mesh всегда имеет сквозное шифрование DTLS-SRTP. -/
-@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
-theorem sfu_without_sframe_is_never_e2ee :
-    transportBadgeE2ee .sfu false = false ∧
-    transportBadgeE2ee .p2pMesh false = true := by
-  unfold transportBadgeE2ee
-  exact ⟨rfl, rfl⟩
-
-/- SD-05 (Инвариант 4 «Эгиды»): итоговый author_kind комментария зависит только от серверного токена
-   и инвариантен к любому подставному полю clientClaimed в теле запроса. -/
-@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
-theorem comment_author_kind_comes_solely_from_token
-    (tokenKind claimA claimB : ActorKind) :
-    resolvedAuthorKind tokenKind claimA = tokenKind ∧
-    resolvedAuthorKind tokenKind claimA = resolvedAuthorKind tokenKind claimB := by
-  unfold resolvedAuthorKind
-  exact ⟨rfl, rfl⟩
-
-/- SD-06: архивная версия документа (.archived) не может вернуться в статус «Действует» (.active) на месте. -/
 theorem archived_document_cannot_return_to_active_in_place :
     ¬ RegistryTransitionAllowed .archived .active := by
   intro h

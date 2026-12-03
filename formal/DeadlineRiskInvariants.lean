@@ -64,14 +64,6 @@ theorem risk_monotone_in_load (w d l1 l2 : Nat) (hle : l1 ≤ l2) :
     · split <;> split <;> omega
 
 /-- DR-05: Cascade delay never shrinks below either upstream delay or local slip. -/
-@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
-theorem cascade_delay_non_decreasing (upstreamDelay localSlip : Nat) :
-    upstreamDelay ≤ cascadeDelay upstreamDelay localSlip ∧
-    localSlip ≤ cascadeDelay upstreamDelay localSlip := by
-  unfold cascadeDelay
-  omega
-
-/-- DR-06: Approved reassignment strictly preserves the 85% (8500 bp) utilization cap. -/
 theorem reassignment_respects_85_cap (targetLoad taskLoad : Nat)
     (h : canReassign targetLoad taskLoad = true) :
     targetLoad + taskLoad ≤ maxSafeLoadBp := by

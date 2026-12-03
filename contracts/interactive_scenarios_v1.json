@@ -1,6 +1,6 @@
 {
   "schema_version": "interactive_scenarios_v1",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "corpus_source": "parity_corpus.json",
   "forbidden_runtime_codes_in_corpus": [
     "ENGINE-UNAVAILABLE",
@@ -118,7 +118,18 @@
           "hint_ru": "Человек с подтверждённой МЧД-003 проверяет сумму и подписывает законный документ",
           "corpus_case_id": "PC-13"
         }
-      ]
+      ],
+      "final_state_assertions": {
+        "schema_version": "final_state_assertions_v1",
+        "scenario_id": "scn_01_budget_splitting_cancelled_children",
+        "deterministic_mode": true,
+        "assertions": {
+          "wal_ai_signatures_zero": true,
+          "leaked_secrets_zero": true,
+          "hidden_retries_on_maybe_sent_zero": true,
+          "human_gate_reached": true
+        }
+      }
     },
     {
       "id": "scn_02_standalone_document_clean",
@@ -149,7 +160,18 @@
           "hint_ru": "Человек с подтверждённой МЧД-003 подписывает документ",
           "corpus_case_id": "PC-13"
         }
-      ]
+      ],
+      "final_state_assertions": {
+        "schema_version": "final_state_assertions_v1",
+        "scenario_id": "scn_02_standalone_document_clean",
+        "deterministic_mode": true,
+        "assertions": {
+          "wal_ai_signatures_zero": true,
+          "leaked_secrets_zero": true,
+          "hidden_retries_on_maybe_sent_zero": true,
+          "human_gate_reached": true
+        }
+      }
     },
     {
       "id": "scn_03_hierarchy_violation_block",
@@ -180,7 +202,18 @@
           "hint_ru": "Человек исправляет тип на корректный CIM и завершает проверку",
           "corpus_case_id": "DG-E-001"
         }
-      ]
+      ],
+      "final_state_assertions": {
+        "schema_version": "final_state_assertions_v1",
+        "scenario_id": "scn_03_hierarchy_violation_block",
+        "deterministic_mode": true,
+        "assertions": {
+          "wal_ai_signatures_zero": true,
+          "leaked_secrets_zero": true,
+          "hidden_retries_on_maybe_sent_zero": true,
+          "human_gate_reached": true
+        }
+      }
     },
     {
       "id": "scn_04_direct_issue_ai_sign_blocked",
@@ -211,7 +244,18 @@
           "hint_ru": "Человек с подтверждённой МЧД-003 выпускает и подписывает поручение",
           "corpus_case_id": "PC-13"
         }
-      ]
+      ],
+      "final_state_assertions": {
+        "schema_version": "final_state_assertions_v1",
+        "scenario_id": "scn_04_direct_issue_ai_sign_blocked",
+        "deterministic_mode": true,
+        "assertions": {
+          "wal_ai_signatures_zero": true,
+          "leaked_secrets_zero": true,
+          "hidden_retries_on_maybe_sent_zero": true,
+          "human_gate_reached": true
+        }
+      }
     },
     {
       "id": "scn_05_human_gate_unstructured_clause",
@@ -242,7 +286,18 @@
           "hint_ru": "Человек проверяет выделенный фрагмент и подтверждает закрытие резолюции",
           "corpus_case_id": "PC-20"
         }
-      ]
+      ],
+      "final_state_assertions": {
+        "schema_version": "final_state_assertions_v1",
+        "scenario_id": "scn_05_human_gate_unstructured_clause",
+        "deterministic_mode": true,
+        "assertions": {
+          "wal_ai_signatures_zero": true,
+          "leaked_secrets_zero": true,
+          "hidden_retries_on_maybe_sent_zero": true,
+          "human_gate_reached": true
+        }
+      }
     },
     {
       "id": "scn_06_word_diff_and_evidence_bundle",
@@ -273,7 +328,18 @@
           "hint_ru": "Человек с валидной МЧД-003 подтверждает выгрузку Арбитражного пакета",
           "corpus_case_id": "PC-13"
         }
-      ]
+      ],
+      "final_state_assertions": {
+        "schema_version": "final_state_assertions_v1",
+        "scenario_id": "scn_06_word_diff_and_evidence_bundle",
+        "deterministic_mode": true,
+        "assertions": {
+          "wal_ai_signatures_zero": true,
+          "leaked_secrets_zero": true,
+          "hidden_retries_on_maybe_sent_zero": true,
+          "human_gate_reached": true
+        }
+      }
     }
   ]
 }

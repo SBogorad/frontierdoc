@@ -423,6 +423,9 @@ defmodule FrontierDoc.Web.Router do
 
   forward("/api/v1/potential", to: FrontierDoc.Web.PotentialGuardRouter)
   forward("/api/v1/pre_meeting", to: FrontierDoc.Web.PreMeetingRouter)
+  # v66.2.2: продакшн-ручки шины решений (AuthBusVerifier + InteropBusReferee).
+  # Модуль без forward недостижим — для клиента ручек физически не существует.
+  forward("/api/bus", to: FrontierDoc.Web.BusRouter)
 
   get "/api/state" do
     {total_documents, docs} =

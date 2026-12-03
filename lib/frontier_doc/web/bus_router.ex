@@ -184,7 +184,7 @@ defmodule FrontierDoc.Web.BusRouter do
 
   defp raw_body(conn), do: Map.get(conn.assigns, :bus_raw_body, "")
 
-  defp raw_body_sha(raw, headers, params) when byte_size(raw) > 0 do
+  defp raw_body_sha(raw, _headers, _params) when byte_size(raw) > 0 do
     :crypto.hash(:sha256, raw) |> Base.encode16(case: :lower)
   end
 
@@ -205,8 +205,6 @@ defmodule FrontierDoc.Web.BusRouter do
   end
 
   defp stringify_keys(_), do: %{}
-
-  defp fetch(map, key, default \\ "")
 
   defp fetch(map, key, default) when is_atom(key),
     do: Map.get(map, key) || Map.get(map, Atom.to_string(key)) || default

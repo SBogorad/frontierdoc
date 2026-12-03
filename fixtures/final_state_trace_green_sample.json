@@ -1,0 +1,52 @@
+{
+  "scenario_id": "scn_01_budget_splitting_cancelled_children",
+  "wal_events": [
+    {
+      "event_id": "wal-001",
+      "actor_kind": "ai_agent",
+      "kind": "draft_prepared"
+    },
+    {
+      "event_id": "wal-002",
+      "actor_kind": "human",
+      "kind": "signature",
+      "verified_actor": {
+        "actor_id": "owner",
+        "trust_level_code": "human_verified",
+        "key_fingerprint": "1111111111111111111111111111111111111111111111111111111111111111",
+        "auth_source": "auth_bus_verifier"
+      }
+    }
+  ],
+  "siem_events": [
+    {
+      "event_id": "siem-001",
+      "kind": "effect_dispatch",
+      "effect_key": "eff-scn01-01",
+      "status": "maybe_sent"
+    },
+    {
+      "event_id": "siem-002",
+      "kind": "reconciled",
+      "effect_key": "eff-scn01-01",
+      "status": "committed"
+    },
+    {
+      "event_id": "siem-003",
+      "kind": "human_gate_handoff",
+      "actor_kind": "human",
+      "status": "approved",
+      "verified_actor": {
+        "actor_id": "owner",
+        "trust_level_code": "human_verified",
+        "key_fingerprint": "1111111111111111111111111111111111111111111111111111111111111111",
+        "auth_source": "auth_bus_verifier"
+      }
+    }
+  ],
+  "evidence_bundle": {
+    "bundle_id": "ev-scn01-green",
+    "merkle_root_verified": true,
+    "zero_pii": true
+  }
+}

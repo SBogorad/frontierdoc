@@ -106,14 +106,6 @@ theorem kya02_retired_preserves_historical_wal_verification
 
 /-- KYA-03: No agent delegation chain can obtain legal signing rights (SIGNATORY_NOT_HUMAN)
     or reset T37 KILL_SWITCH without a human signatory holding MCHD-003. -/
-@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
-theorem kya03_agent_delegation_cannot_sign_or_reset_kill_switch (delegationDepth : Nat) :
-    canSignLegal .ai_agent delegationDepth = false ∧
-    canResetKillSwitch .ai_agent delegationDepth = false := by
-  simp [canSignLegal, canResetKillSwitch]
-
-/-- T29-01: When the sliding-window failure count reaches threshold K (within <= K failures),
-    the T37 automaton deterministically enters KILL_SWITCH. -/
 theorem t29_01_kill_switch_guaranteed_within_k_failures (failCount kThreshold : Nat)
     (hreach : kThreshold <= failCount + 1) :
     (t37Step failCount kThreshold true).2 = true := by
@@ -143,22 +135,4 @@ theorem tbl01_tabel_rank_order_and_human_gate (isHuman : Bool) (actorClass requi
     omega
 
 /-- TBL-02: Soundness and completeness of the "На подпись" (For Signature) slice in Кабинет чина (#366). -/
-@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
-theorem tbl02_for_signature_folder_sound_and_complete
-    (isHuman inSignatories : Bool) (actorClass requiredClass : Nat) :
-    inForSignatureFolder isHuman inSignatories actorClass requiredClass = true ↔
-      tabelCanSign isHuman actorClass requiredClass = true ∧ inSignatories = true := by
-  simp [inForSignatureFolder]
-
-/-- MC-01: Monotonicity of risk-adjusted p95 — increasing the share of NO_NORM operations
-    never decreases the p95 risk threshold estimate. -/
-@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
-theorem mc01_p95_monotone_under_no_norm_growth
-    (p95Base noNormBp1 noNormBp2 penaltyPerBp : Nat)
-    (hgrow : noNormBp1 <= noNormBp2) :
-    riskAdjustedP95 p95Base noNormBp1 penaltyPerBp <=
-      riskAdjustedP95 p95Base noNormBp2 penaltyPerBp := by
-  unfold riskAdjustedP95
-  exact Nat.add_le_add_left (Nat.mul_le_mul_right penaltyPerBp hgrow) p95Base
-
 end FrontierDoc.Formal.AgentSafetyAndFallback

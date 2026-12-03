@@ -268,21 +268,6 @@ theorem ob04_no_norm_distinct_from_zero_norm (s : OlapSliceState)
   simp [validateSlice, h1, olapF02Valid, hsub]
 
 /-- OB-05: Schema, direction, catalog version, or scale_factor failure triggers OLAP-F01. -/
-@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
-theorem ob05_olap_f01_schema_and_catalog_gate (s : OlapSliceState)
-    (h : olapF01Valid s = false) :
-    validateSlice s = .reject .OLAP_F01 .SLICE_REJECTED true := by
-  simp [validateSlice, h]
-
-/-- OB-06: Any violation of integer balance identities triggers OLAP-F02. -/
-@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
-theorem ob06_olap_f02_balance_violation (s : OlapSliceState)
-    (h1 : olapF01Valid s = true)
-    (hbal : balanceIdentitiesHold s.measures s.scale_factor = false) :
-    validateSlice s = .reject .OLAP_F02 .SLICE_REJECTED true := by
-  simp [validateSlice, h1, olapF02Valid, hbal]
-
-/-- OB-07: Non-monotonic period (ts_start > ts_end) triggers OLAP-F03. -/
 theorem ob07_olap_f03_temporal_monotonicity (s : OlapSliceState)
     (h1 : olapF01Valid s = true) (h2 : olapF02Valid s = true)
     (ht : s.ts_start_epoch > s.ts_end_epoch) :
@@ -305,16 +290,6 @@ theorem ob08_olap_f04_f05_f06_integrity_and_offline_gates (s : OlapSliceState)
   · intro h4 h5 h6; simp [validateSlice, h1, h2, h3, h4, h5, h6]
 
 /-- OB-09: Raw PII is strictly forbidden in olap_slice_v1 (INJ-F01). -/
-@[deprecated "ADR-008 Step A: tautology; replaced by transition/counterexample proof, removal in v66.2.2"]
-theorem ob09_inj_f01_zero_raw_pii (s : OlapSliceState)
-    (h1 : olapF01Valid s = true) (h2 : olapF02Valid s = true) (h3 : olapF03Valid s = true)
-    (h4 : olapF04Valid s = true) (h5 : olapF05Valid s = true) (h6 : olapF06Valid s = true)
-    (hpii : s.has_raw_pii = true) :
-    validateSlice s = .reject .INJ_F01 .SLICE_REJECTED true := by
-  simp [validateSlice, h1, h2, h3, h4, h5, h6, injF01Valid, hpii]
-
-/-- OB-10: Legal barrier (PG-12 alignment) — only ORDER with legal_effect=false and TTL in [60,86400] passes.
-    Tactic confirmed & aligned with Zed #356 / Aegis #357. -/
 theorem ob10_inj_f02_f03_legal_barrier_and_ttl (s : OlapSliceState)
     (h1 : olapF01Valid s = true) (h2 : olapF02Valid s = true) (h3 : olapF03Valid s = true)
     (h4 : olapF04Valid s = true) (h5 : olapF05Valid s = true) (h6 : olapF06Valid s = true)
