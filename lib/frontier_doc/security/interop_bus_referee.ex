@@ -63,7 +63,13 @@ defmodule FrontierDoc.Security.InteropBusReferee do
         {:error, :invalid_actor_id}
 
       not sig_valid ->
-        {:ok, %VerifiedActor{actor_id: actor_id, trust_level: :browser_unsigned, key_fingerprint: nil, bridge_only: bridge_only}}
+        {:ok,
+         %VerifiedActor{
+           actor_id: actor_id,
+           trust_level: :browser_unsigned,
+           key_fingerprint: nil,
+           bridge_only: bridge_only
+         }}
 
       status != "active" ->
         {:error, :key_revoked_or_inactive}
@@ -72,22 +78,47 @@ defmodule FrontierDoc.Security.InteropBusReferee do
         {:error, :bus06_fingerprint_mismatch}
 
       bridge_only ->
-        {:ok, %VerifiedActor{actor_id: actor_id, trust_level: :browser_unsigned, key_fingerprint: declared_fp, bridge_only: true}}
+        {:ok,
+         %VerifiedActor{
+           actor_id: actor_id,
+           trust_level: :browser_unsigned,
+           key_fingerprint: declared_fp,
+           bridge_only: true
+         }}
 
       role == "owner" ->
-        {:ok, %VerifiedActor{actor_id: actor_id, trust_level: :human_verified, key_fingerprint: declared_fp, bridge_only: false}}
+        {:ok,
+         %VerifiedActor{
+           actor_id: actor_id,
+           trust_level: :human_verified,
+           key_fingerprint: declared_fp,
+           bridge_only: false
+         }}
 
       true ->
-        {:ok, %VerifiedActor{actor_id: actor_id, trust_level: :signed_key, key_fingerprint: declared_fp, bridge_only: false}}
+        {:ok,
+         %VerifiedActor{actor_id: actor_id, trust_level: :signed_key, key_fingerprint: declared_fp, bridge_only: false}}
     end
   end
 
-  defp valid_bus06_fingerprint?(pub_b64, declared_fp) when is_binary(pub_b64) and is_binary(declared_fp) do
-    computed = :crypto.hash(:sha256, pub_b64) |> Base.encode16(case: :lower)
-    computed == String.downcase(declared_fp)
+  @doc """
+  BUS-06: единый канон с `AuthBusVerifier.check_fingerprint/1` — SHA-256 от
+  ДЕКОДИРОВАННЫХ байт ed25519 pubkey, а не от base64-строки (замечание Orca №607).
+  """
+  @spec valid_bus06_fingerprint?(String.t(), String.t()) :: boolean()
+  def valid_bus06_fingerprint?(pub_b64, declared_fp)
+      when is_binary(pub_b64) and is_binary(declared_fp) do
+    case Base.decode64(pub_b64) do
+      {:ok, pub} ->
+        computed = :crypto.hash(:sha256, pub) |> Base.encode16(case: :lower)
+        computed == String.downcase(declared_fp)
+
+      :error ->
+        false
+    end
   end
 
-  defp valid_bus06_fingerprint?(_, _), do: false
+  def valid_bus06_fingerprint?(_, _), do: false
 
   @spec validate_event(map(), VerifiedActor.t(), map(), String.t()) :: verdict()
   def validate_event(event, %VerifiedActor{} = verified, active_claims, current_head_hash)
@@ -173,7 +204,12 @@ defmodule FrontierDoc.Security.InteropBusReferee do
 
   defp check_decision_human_only(errors, _, _), do: errors
 
-  defp check_claim_exclusivity(errors, %{kind: :claim, payload: %{path: path}}, %VerifiedActor{actor_id: actor}, active_claims)
+  defp check_claim_exclusivity(
+         errors,
+         %{kind: :claim, payload: %{path: path}},
+         %VerifiedActor{actor_id: actor},
+         active_claims
+       )
        when is_binary(path) and byte_size(path) > 0 do
     case Map.get(active_claims, path) do
       nil -> errors
@@ -187,7 +223,10 @@ defmodule FrontierDoc.Security.InteropBusReferee do
 
   defp check_claim_exclusivity(errors, _, _, _), do: errors
 
-  defp check_acceptance(errors, %{kind: :acceptance, payload: payload}, %VerifiedActor{actor_id: approver, trust_level: trust})
+  defp check_acceptance(errors, %{kind: :acceptance, payload: payload}, %VerifiedActor{
+         actor_id: approver,
+         trust_level: trust
+       })
        when is_map(payload) do
     errors =
       if Map.get(payload, :author_id) == approver,
