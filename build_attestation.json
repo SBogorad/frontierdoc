@@ -1,8 +1,8 @@
 {
   "version": "v66.2.0",
-  "tree_sha256": "4d47ff8890cb1290c0148dd7f742d130e11b70527171f221942eb3fdd1f0b9fc",
+  "tree_sha256": "6d5baed5bd8c40f76886ff5bd0fd15e80223def5728f3a1cc2b11a9d428be0fd",
   "artifact_sha256": "902a939c26728ae819fde2347d8424d5f54aa80bab71aa0fa4e63745af07c929",
-  "apk_sha256": "045a32475b85fd109618e197fa0d574195a4babde225daa56bc832902fec6a6d",
+  "apk_sha256": "db57079a58be4b53d0aaff53a62f29cbfe3dff4a481b2176d46ad6152f85d3ac",
   "apk_bytes": 4621521,
   "apk_name": "app-release.apk",
   "parent_artifact_sha256": "17ddf8db0a6079dd736698b1194f4454d9ba32dfe07ac32044eb8ed6725c1768",
@@ -16,10 +16,10 @@
   "mutation_total": 93,
   "mutation_score": "93/93",
   "lustre_bundle_bytes": 228995,
-  "built_at_utc": "2026-12-03T04:40:02Z",
+  "built_at_utc": "2026-12-03T05:48:44Z",
   "hash_algorithm": "sha256",
   "signer_id": "zed",
   "signature_alg": "ed25519",
   "accepted_by_human_owner": null,
-  "signature_b64": "cE8Of1PAv/qfJPNYXbBXIDWdmECDqwJYVQiD6KHiHzpQYiePz+10v+uaCDgbmRw4vAzpe4zZce6P9RVIxr15AQ=="
+  "signature_b64": "Okr4CFO/RjJbLf/47j7b5SemS//zP5+Hhol5JiUwKuCZnkaDL7VjFf6KMnv+fHQUJqtCxevbfmJczRF0dtzjDw=="
 }
