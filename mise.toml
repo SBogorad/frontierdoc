@@ -22,6 +22,7 @@ node = "26.13.1"
 # gleam-тесты, а сетевые задачи (rclone) — ждать BEAM-компиляцию.
 #   beam  — mix test / mix compile / dialyzer (общий PLT и _build)
 #   gleam — gleam test / gleam build (свой build/, слабее по CPU)
+#   lean  — lake build (свой .lake и C-тулчейн, тяжёлая память)
 #   net   — rclone, загрузки (лимиты API, а не CPU)
 # Пулы не делят слоты между собой — это и нужно.
 HEAVY_POOL = "beam"
@@ -56,3 +57,20 @@ run = [
 [tasks.mix-compile]
 description = "Компиляция Elixir с warnings-as-errors"
 run = "scripts/heavy_or_run.sh --pool beam mix compile --warnings-as-errors"
+
+# Все четыре тяжёлые команды из №615 идут через семафор.
+# mix test и gleam test уже обёрнуты выше (tasks.verify / tasks.gleam-test).
+[tasks.mix-test]
+description = "Тесты Elixir в общей очереди (пул beam)"
+run = "scripts/heavy_or_run.sh --pool beam mix test"
+
+# dialyzer перестраивает PLT и надолго занимает одно ядро — отдельный слот
+# нужен, чтобы он не блокировал mix test и не съедал память параллельно.
+[tasks.dialyzer]
+description = "Статический анализ (PLT) в общей очереди (пул beam)"
+run = "scripts/heavy_or_run.sh --pool beam mix dialyzer"
+
+# lake build тянет C-тулчейн и память — свой пул, чтобы не душить BEAM-задачи.
+[tasks.lake-build]
+description = "Сборка Lean-инвариант в отдельном пуле (lean)"
+run = "scripts/heavy_or_run.sh --pool lean lake build"

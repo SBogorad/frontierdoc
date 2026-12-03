@@ -35,7 +35,7 @@ python3 scripts/check_architecture_gates.py --root . | tail -1
 if command -v gleam >/dev/null 2>&1; then
   echo "[STEP 2/6] GLEAM_FORMAT_AND_UNIT_TESTS (unit tests across 32 frontiers)"
   gleam format --check src test
-  GLEAM_OUT="$(gleam test 2>&1)"
+  GLEAM_OUT="$(scripts/heavy_or_run.sh --pool gleam gleam test 2>&1)"
   printf "%s\n" "$GLEAM_OUT"
   GLEAM_TEST_COUNT="$(printf "%s" "$GLEAM_OUT" | sed -nE 's/.*([0-9]+) passed.*/\1/p' | tail -n 1 || true)"
 
@@ -51,7 +51,7 @@ if command -v mix >/dev/null 2>&1; then
   echo "[STEP 4/6] ELIXIR_OTP_COMPILE_AND_INTEGRATION_TESTS"
   mix deps.get
   mix compile --warnings-as-errors
-  MIX_OUT="$(mix test 2>&1)"
+  MIX_OUT="$(scripts/heavy_or_run.sh --pool beam mix test 2>&1)"
   printf "%s\n" "$MIX_OUT"
   ELIXIR_TEST_COUNT="$(printf "%s" "$MIX_OUT" | sed -nE 's/.*([0-9]+) tests?, 0 failures.*/\1/p' | tail -n 1 || true)"
 
@@ -84,7 +84,7 @@ fi
 echo "[STEP 5.5/6] LUSTRE_UI_BUILD (ui/ -> priv/ui/dist) И ЖИВОЙ SMOKE-ТЕСТ"
 if command -v gleam >/dev/null 2>&1 && [ -f "ui/gleam.toml" ]; then
   echo "  [UI] gleam format + unit-тесты декодеров"
-  (cd ui && gleam format --check src test && gleam test && gleam build --target javascript)
+  (cd ui && gleam format --check src test && ../scripts/heavy_or_run.sh --pool gleam gleam test && ../scripts/heavy_or_run.sh --pool gleam gleam build --target javascript)
 
   # Сборка одного минифицированного бандла (~82 КБ вместо ~4 МБ дерева модулей).
   if command -v bun >/dev/null 2>&1; then
@@ -216,20 +216,20 @@ node scripts/test_v64_living_history_pack.mjs
 if command -v lake >/dev/null 2>&1; then
   echo "[STEP 6.2.3/6] LEAN4_ALL_TARGETS_113_THEOREMS (10 целей: ядро + 9 компаньонов)"
   # v63.0.0: собираются все цели lakefile.lean, чтобы счётчик 113 подтверждался конвейером.
-  lake build FrontierDocInvariants
-  lake build LegalBaselineInvariants
-  lake build TwinMeshInvariants
-  lake build WorkloadBalanceInvariants
-  lake build SignalingAndDogfoodingInvariants
-  lake build PreMeetingInvariants
-  lake build DeadlineRiskInvariants
-  lake build IaAndTabelInvariants
-  lake build HistoricalCorpusInvariants
-  lake build ProcessGraphAndProtocolInvariants
-  lake build OlapBalanceInvariants
-  lake build AgentSafetyAndFallbackInvariants
-  lake build VerifierAndInboundPolicyInvariants
-  lake build DocumentGraphAndMandateInvariants
+  scripts/heavy_or_run.sh --pool lean lake build FrontierDocInvariants
+  scripts/heavy_or_run.sh --pool lean lake build LegalBaselineInvariants
+  scripts/heavy_or_run.sh --pool lean lake build TwinMeshInvariants
+  scripts/heavy_or_run.sh --pool lean lake build WorkloadBalanceInvariants
+  scripts/heavy_or_run.sh --pool lean lake build SignalingAndDogfoodingInvariants
+  scripts/heavy_or_run.sh --pool lean lake build PreMeetingInvariants
+  scripts/heavy_or_run.sh --pool lean lake build DeadlineRiskInvariants
+  scripts/heavy_or_run.sh --pool lean lake build IaAndTabelInvariants
+  scripts/heavy_or_run.sh --pool lean lake build HistoricalCorpusInvariants
+  scripts/heavy_or_run.sh --pool lean lake build ProcessGraphAndProtocolInvariants
+  scripts/heavy_or_run.sh --pool lean lake build OlapBalanceInvariants
+  scripts/heavy_or_run.sh --pool lean lake build AgentSafetyAndFallbackInvariants
+  scripts/heavy_or_run.sh --pool lean lake build VerifierAndInboundPolicyInvariants
+  scripts/heavy_or_run.sh --pool lean lake build DocumentGraphAndMandateInvariants
 fi
 python3 scripts/check_privacy_whitelist.py --self-test
 python3 scripts/orca_vps_smoke_v56.py --self-test
