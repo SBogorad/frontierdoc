@@ -529,7 +529,12 @@ def main(argv: list[str] | None = None) -> int:
             # манифесте их нет. Считаем такие файлы допустимыми, но требуем,
             # чтобы ВСЁ из манифеста присутствовало, и чтобы не было лишнего
             # вне известного исключения (Oma №606).
-            site_prefixes = ("site/",)
+            # site/* освобождается от сверки ТОЛЬКО если его нет в манифесте.
+            # С 10832b5 site входит в tree_sha256 и, значит, в манифесте есть —
+            # тогда лишний файл там обязан ловиться. Безусловное исключение
+            # делало дыру в новых архивах (Oma №608).
+            site_in_manifest = any(x.startswith("site/") for x in listed)
+            site_prefixes = () if site_in_manifest else ("site/",)
             extra = sorted(p for p in present - listed
                            if not p.startswith(site_prefixes))
             absent = sorted(listed - present)
