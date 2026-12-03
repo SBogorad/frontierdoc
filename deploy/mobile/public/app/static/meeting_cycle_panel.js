@@ -143,7 +143,8 @@
     var style = document.createElement("style");
     style.id = "fd-mc-styles";
     style.textContent = css;
-    document.head.appendChild(style);
+    if (document.head) { document.head.appendChild(style); }
+    else { document.addEventListener("DOMContentLoaded", function () { if (document.head) document.head.appendChild(style); }); }
   }
 
   function ensureDom() {

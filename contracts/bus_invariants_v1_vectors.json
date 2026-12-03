@@ -1,0 +1,190 @@
+{
+  "schema_version": "bus_invariants_v1_vectors",
+  "invariants": [
+    "BUS-01",
+    "BUS-02",
+    "BUS-03",
+    "BUS-04",
+    "BUS-05",
+    "BUS-06"
+  ],
+  "cases": [
+    {
+      "id": "BUS-01-PASS",
+      "invariant": "BUS-01",
+      "actor": {
+        "actor_id": "hermes",
+        "trust_level": "signed_key",
+        "bridge_only": false
+      },
+      "event": {
+        "kind": "acceptance",
+        "subject_author_id": "laplace"
+      },
+      "expected": "ok"
+    },
+    {
+      "id": "BUS-01-FAIL",
+      "invariant": "BUS-01",
+      "actor": {
+        "actor_id": "hermes",
+        "trust_level": "signed_key",
+        "bridge_only": false
+      },
+      "event": {
+        "kind": "acceptance",
+        "subject_author_id": "hermes"
+      },
+      "expected": "mcp_sod_conflict"
+    },
+    {
+      "id": "BUS-02-PASS",
+      "invariant": "BUS-02",
+      "actor": {
+        "actor_id": "owner",
+        "trust_level": "human_verified",
+        "bridge_only": false
+      },
+      "event": {
+        "kind": "decision"
+      },
+      "expected": "ok"
+    },
+    {
+      "id": "BUS-02-FAIL",
+      "invariant": "BUS-02",
+      "actor": {
+        "actor_id": "hermes",
+        "trust_level": "signed_key",
+        "bridge_only": false
+      },
+      "event": {
+        "kind": "decision"
+      },
+      "expected": "signatory_not_human"
+    },
+    {
+      "id": "BUS-03-PASS",
+      "invariant": "BUS-03",
+      "head_state_hash": "h1",
+      "now_utc": 1000,
+      "active_claims": [
+        {
+          "actor_id": "hermes",
+          "path": "lib/a.ex",
+          "status": "open",
+          "expires_at_utc": 2000
+        }
+      ],
+      "event": {
+        "kind": "claim",
+        "subject_author_id": "zed",
+        "base_state_hash": "h1",
+        "claim_paths": [
+          "lib/b.ex"
+        ]
+      },
+      "expected": "ok"
+    },
+    {
+      "id": "BUS-03-FAIL",
+      "invariant": "BUS-03",
+      "head_state_hash": "h1",
+      "now_utc": 1000,
+      "active_claims": [
+        {
+          "actor_id": "hermes",
+          "path": "lib/a.ex",
+          "status": "open",
+          "expires_at_utc": 2000
+        }
+      ],
+      "event": {
+        "kind": "claim",
+        "subject_author_id": "zed",
+        "base_state_hash": "h1",
+        "claim_paths": [
+          "lib/a.ex"
+        ]
+      },
+      "expected": "stale_state_conflict"
+    },
+    {
+      "id": "BUS-04-PASS",
+      "invariant": "BUS-04",
+      "event": {
+        "kind": "acceptance",
+        "gate_result": {
+          "modules_checked": 13,
+          "modules_total": 13,
+          "exit_code": 0,
+          "mutation_red_verified": true,
+          "gate_bundle_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expected": "ok"
+    },
+    {
+      "id": "BUS-04-FAIL",
+      "invariant": "BUS-04",
+      "event": {
+        "kind": "acceptance",
+        "gate_result": {
+          "modules_checked": 13,
+          "modules_total": 13,
+          "exit_code": 0,
+          "mutation_red_verified": false,
+          "gate_bundle_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expected": "engine_incomplete"
+    },
+    {
+      "id": "BUS-05-PASS",
+      "invariant": "BUS-05",
+      "app": {
+        "count": 5,
+        "merkle_root": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "applied_delta_ids_canonical": "d1,d2"
+      },
+      "drive": {
+        "count": 5,
+        "merkle_root": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "applied_delta_ids_canonical": "d1,d2"
+      },
+      "expected": "ok"
+    },
+    {
+      "id": "BUS-05-FAIL",
+      "invariant": "BUS-05",
+      "app": {
+        "count": 5,
+        "merkle_root": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "applied_delta_ids_canonical": "d1,d2"
+      },
+      "drive": {
+        "count": 4,
+        "merkle_root": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "applied_delta_ids_canonical": "d1"
+      },
+      "expected": "mirror_drift_incident"
+    },
+    {
+      "id": "BUS-06-TS-BEFORE-REG",
+      "invariant": "BUS-06",
+      "now_utc": 1000,
+      "timestamp_utc": 800,
+      "registry_available": false,
+      "expected": "timestamp_out_of_window"
+    },
+    {
+      "id": "BUS-06-FP-SPOOF",
+      "invariant": "BUS-06",
+      "now_utc": 1000,
+      "timestamp_utc": 1000,
+      "registry_available": true,
+      "computed_fp_matches": false,
+      "expected": "key_fingerprint_mismatch"
+    }
+  ]
+}

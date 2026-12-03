@@ -29,14 +29,16 @@ defmodule FrontierDoc.LegalBaselineGuardTest do
     assert {:ok, :valid} == Guard.pii_contour_valid(entry.raw_pii_in_merkle, entry.pii_token_used)
   end
 
-  test "ADR-007 п. 2: все 12 парных кейсов LegalBaseline (PC-13..PC-24) из parity_corpus.json проходят 1-в-1" do
+  test "ADR-007 п. 2: все парные кейсы LegalBaseline (PC-13..PC-26) из parity_corpus.json проходят 1-в-1" do
     corpus = load_corpus!()
 
     lb_cases =
       corpus["cases"]
       |> Enum.filter(&Map.has_key?(&1, "predicate"))
 
-    assert length(lb_cases) == 12
+    # v66.1.2 (№570, решение №567): корпус расширен PC-25/PC-26 — оба с
+    # predicate, поэтому проверяем все 14 кейсов 1-в-1, а не только 12 базовых.
+    assert length(lb_cases) == 14
 
     for case_item <- lb_cases do
       id = case_item["id"]

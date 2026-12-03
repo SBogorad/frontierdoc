@@ -48,6 +48,20 @@ defmodule FrontierDoc.Ai.DemoAssistProxy do
   end
 
   @doc """
+  Оценка стоимости запроса НА СЕРВЕРЕ (№578/№567).
+
+  Клиентский `estimated_cost_usd` не является доверенным: он приходит из браузера
+  и может быть нулём или отрицательным, чтобы обойти $0.50. Считаем сами по длине
+  запроса и берем максимум из двух — клиент может только завысить, не занизить.
+  """
+  @spec server_cost_estimate(String.t()) :: float()
+  def server_cost_estimate(prompt) when is_binary(prompt) do
+    # Базовая цена запроса + поминутная ставка по длине (≈ $0.00002 на символ,
+    # минимум $0.002 — дешевле одного вызова не бывает).
+    0.002 + byte_size(prompt) * 0.00002
+  end
+
+  @doc """
   Обработать запрос демо-помощника.
 
   `request` — карта с `:ip` и `:prompt` (и, возможно, `:estimated_cost_usd`).
@@ -59,13 +73,22 @@ defmodule FrontierDoc.Ai.DemoAssistProxy do
          {:ok, key} <- demo_key(),
          {:ok, upstream} <- upstream_url(),
          ip when is_binary(ip) and ip != "" <- Map.get(request, :ip),
-         {:ok, quota} <- consume_quota(ip, Map.get(request, :estimated_cost_usd, 0.005)),
+         {:ok, quota} <- consume_quota(ip, cost_for(request)),
          {:ok, text} <- call_upstream(upstream, key, request) do
       {:ok, %{text: text, quota: quota}}
     else
       {:error, status, code} -> {:error, status, code}
       _ -> {:error, 400, "BAD_REQUEST"}
     end
+  end
+
+  @doc "Стоимость для списания: максимум из серверной оценки и клиентской."
+  @spec cost_for(map()) :: float()
+  def cost_for(request) when is_map(request) do
+    server = server_cost_estimate(Map.get(request, :prompt, "") || "")
+    client = Map.get(request, :estimated_cost_usd, 0)
+    client = if is_number(client) and client >= 0, do: client * 1.0, else: 0.0
+    max(server, client)
   end
 
   # Ключ в теле = попытка BYOK через сервер. Канон запрещает: ключ попал бы

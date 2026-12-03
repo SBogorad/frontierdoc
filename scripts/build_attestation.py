@@ -167,6 +167,15 @@ def main() -> int:
     if mutation_killed < mutation_total:
         raise SystemExit(f"MUTATION_GATE_FAILED: убито {mutation_killed} из {mutation_total} мутаций")
 
+    # APK обязателен: аттестация без хеша APK не описывает поставку, а пустое
+    # поле проходило дальше и валило verify_attestation на другом шаге,
+    # маскируя причину. На чистом worktree APK нет — отказываем здесь (Oma №595).
+    if not apk.exists():
+        raise SystemExit(
+            f"APK_MISSING: нет {apk} — соберите APK (gradle assembleRelease) "
+            f"или укажите путь через --apk. Аттестация без APK не описывает поставку."
+        )
+
     tree_hash = source_tree_sha256(ROOT)
     attestation = {
         "version": read_version(),
@@ -175,6 +184,9 @@ def main() -> int:
         "tree_sha256": tree_hash,
         "artifact_sha256": sha256_file(bundle) if bundle.exists() else "",
         # APK из каталога сборки (исключён из tree_sha256 и ZIP) фиксируем хешем.
+        # Отсутствие APK — явный отказ, а не пустое поле: пустой apk_sha256
+        # проходил дальше, и verify_attestation падал уже на другом шаге,
+        # маскируя причину. На чистом worktree APK нет (Oma №595).
         "apk_sha256": sha256_file(apk) if apk.exists() else "",
         "apk_bytes": apk.stat().st_size if apk.exists() else 0,
         "apk_name": apk.name if apk.exists() else "",

@@ -1,0 +1,78 @@
+{
+  "schema_version": "interop_event_v1",
+  "extends": "siem_event_v1",
+  "version": "1.1.0",
+  "stream": "project_governance",
+  "isolated_from_business_wal": true,
+  "isolated_from_evidence_bundle": true,
+  "ui_section_id": "audit_map_and_scenarios",
+  "max_card_actions": 3,
+  "event_kinds": [
+    "claim",
+    "question",
+    "answer",
+    "proposal",
+    "decision",
+    "verdict",
+    "acceptance"
+  ],
+  "trust_levels": [
+    "signed_key",
+    "browser_unsigned",
+    "human_verified"
+  ],
+  "auth_bus_v1": {
+    "key_registry_path": "/opt/frontierdoc/keys/agent_keys.json",
+    "key_registry_mode": "0600",
+    "fail_closed_http_status": 503,
+    "fail_closed_code": "KeyRegistryUnavailable",
+    "timestamp_skew_sec": 60,
+    "timestamp_checked_before_key_read": true,
+    "nonce_ttl_sec": 120,
+    "ws_ticket_ttl_sec": 30,
+    "transport_headers_excluded_from_body": [
+      "X-Actor-Id",
+      "X-Key-Fingerprint",
+      "X-Timestamp",
+      "X-Nonce",
+      "X-Signature-Ed25519"
+    ],
+    "server_stamped_fields": [
+      "verified_actor_id",
+      "verified_trust_level",
+      "key_fingerprint"
+    ],
+    "client_trust_level_forbidden": true,
+    "cloud_agents_browser_unsigned": [
+      "archimedes",
+      "laplace",
+      "synchron",
+      "aegis"
+    ],
+    "orca_bridge_policy": {
+      "actor_id": "orca-bridge",
+      "bridge_only": true,
+      "forced_trust_level": "browser_unsigned",
+      "forbidden_kinds": [
+        "decision",
+        "acceptance"
+      ]
+    }
+  },
+  "rules": {
+    "REF-05": "no_self_approval: author_id != verified_actor_id on acceptance",
+    "REF-06": "exclusive_claim: active claim path required (non-empty) and <= 1 active owner",
+    "REF-07": "decision_human_only: decision requires verified_trust_level == human_verified (SIGNATORY_NOT_HUMAN otherwise)",
+    "REF-08": "acceptance_gate_bound: acceptance requires verified_trust_level in [signed_key, human_verified], 64-hex gate_output_sha256, checked == total > 0",
+    "REF-09": "governance_stream_isolation: stream == project_governance (never business WAL/EvidenceBundle)",
+    "BUS-04": "stale_state_conflict: base_state_hash must match current head hash (else 409 STALE_STATE_CONFLICT)",
+    "BUS-06": "key_fingerprint_match: sha256(ed25519_pub_b64) == fingerprint_sha256 in agent_keys.json"
+  },
+  "anti_stamping_policy": {
+    "blind_owner_choice_first": true,
+    "require_strongest_objection": true,
+    "require_independent_objection_author": true,
+    "default_safe_action": "reject",
+    "track_override_rate": true
+  }
+}

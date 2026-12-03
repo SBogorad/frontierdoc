@@ -1,4 +1,4 @@
-/* FrontierDoc v66.1.1 — UI-часть «Кабинет чина по Табелю о рангах» (Задача №366).
+/* FrontierDoc v66.1.2 — UI-часть «Кабинет чина по Табелю о рангах» (Задача №366).
  *
  * Выполняет требования Документа №366 (раздел 3) и Акта №367 (TBL-01, TBL-02):
  * - 11 ролей: 6 ролей вертикали МПС (II–XIV классы) + 5 межведомственных/региональных ролей
@@ -212,7 +212,8 @@
     var st = document.createElement("style");
     st.id = "fd-v64-3-tabel-styles";
     st.textContent = css;
-    document.head.appendChild(st);
+    if (document.head) { document.head.appendChild(st); }
+    else { document.addEventListener("DOMContentLoaded", function () { if (document.head) document.head.appendChild(st); }); }
   }
 
   function renderCabinetHtml(customState) {
@@ -260,7 +261,7 @@
         '</div>' +
         '<select class="fd-tbc-select" data-tbc-role="1" aria-label="Выбор чина по Табелю о рангах">' + options + '</select>' +
       '</div>' +
-      // v66.1.1: read-only индикатор ключа агента KYA (пакет «Архимеда» №402).
+      // v66.1.2: read-only индикатор ключа агента KYA (пакет «Архимеда» №402).
       '<div class="kya-line" id="fd-kya-line" data-kya-indicator="1"></div>' +
       '<div class="fd-tbc-meta">' +
         rightPill +
@@ -357,7 +358,7 @@
 
   if (typeof window !== "undefined") {
     window.FrontierTabelCabinet = {
-      version: "66.1.1",
+      version: "66.1.2",
       ranks: RANK_CATALOG.slice(),
       getRoleById: getRoleById,
       deriveCorrespondenceFromShowcase: deriveCorrespondenceFromShowcase,

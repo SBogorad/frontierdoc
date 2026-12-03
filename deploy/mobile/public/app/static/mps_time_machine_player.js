@@ -142,7 +142,8 @@
     var s = document.createElement("style");
     s.id = "fd-mps-styles";
     s.textContent = css;
-    document.head.appendChild(s);
+    if (document.head) { document.head.appendChild(s); }
+    else { document.addEventListener("DOMContentLoaded", function () { if (document.head) document.head.appendChild(s); }); }
   }
 
   function ensureDom() {
