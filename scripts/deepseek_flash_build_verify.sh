@@ -41,9 +41,9 @@ if command -v gleam >/dev/null 2>&1; then
   GLEAM_TEST_COUNT="$(printf "%s" "$GLEAM_OUT" | grep -oE '[0-9]+ passed' | tail -n 1 | cut -d' ' -f1 || true)"
 
   echo "[STEP 3/6] GLEAM_BEAM_TARGET_BUILD"
-  gleam build --target erlang
+  scripts/heavy_or_run.sh --pool cpu gleam build --target erlang
   # Инспектор и full-offline мост импортируют скомпилированные JS-модули Слоя I.
-  gleam build --target javascript
+  scripts/heavy_or_run.sh --pool cpu gleam build --target javascript
 else
   echo "[STEP 2-3/6] GLEAM_CLI_NOT_IN_CONTAINER_PATH -> USING_PYTHON_AST_PARITY_VERIFIER"
 fi
@@ -51,7 +51,7 @@ fi
 if command -v mix >/dev/null 2>&1; then
   echo "[STEP 4/6] ELIXIR_OTP_COMPILE_AND_INTEGRATION_TESTS"
   mix deps.get
-  mix compile --warnings-as-errors
+  scripts/heavy_or_run.sh --pool cpu mix compile --warnings-as-errors
   MIX_OUT="$(scripts/heavy_or_run.sh --pool cpu mix test 2>&1)"
   printf "%s\n" "$MIX_OUT"
   ELIXIR_TEST_COUNT="$(printf "%s" "$MIX_OUT" | grep -oE '[0-9]+ tests?, 0 failures' | tail -n 1 | cut -d' ' -f1 || true)"
