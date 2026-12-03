@@ -446,6 +446,8 @@ defmodule FrontierDoc.Web.Router do
   forward("/api/bus", to: FrontierDoc.Web.BusRouter)
   forward("/api/v1/potential", to: FrontierDoc.Web.PotentialGuardRouter)
   forward("/api/v1/pre_meeting", to: FrontierDoc.Web.PreMeetingRouter)
+  # S-01 DocumentRegistry (v66.3.0, ТЗ №673): серверный реестр документов.
+  forward("/api/registry", to: FrontierDoc.Web.RegistryRouter)
 
   get "/api/state" do
     {total_documents, docs} =
