@@ -18,14 +18,15 @@ node = "26.13.1"
 [env]
 # Одна очередь на машину для всех чекаутов и агентов: тяжёлые команды ждут
 # слот, а не дерутся за CPU и Cargo/BEAM-кэши. 4 ядра, 13 ГБ (проверено #615).
-# Раздельные пулы (№620 Hermes): один долгий dialyzer не должен блокировать
-# gleam-тесты, а сетевые задачи (rclone) — ждать BEAM-компиляцию.
-#   beam  — mix test / mix compile / dialyzer (общий PLT и _build)
-#   gleam — gleam test / gleam build (свой build/, слабее по CPU)
-#   lean  — lake build (свой .lake и C-тулчейн, тяжёлая память)
-#   net   — rclone, загрузки (лимиты API, а не CPU)
-# Пулы не делят слоты между собой — это и нужно.
-HEAVY_POOL = "beam"
+# Пулы делят НЕ нагрузку, а её вид — и это важно понимать.
+# Слоты РАЗНЫХ пулов СКЛАДЫВАЮТСЯ: slots(cpu)+slots(net)=2 процесса сразу.
+# Замерено 3.12: 8-секундная задача в beam и 2-секундная в gleam шли
+# ОДНОВРЕМЕННО (gleam старт 02, beam конец 09) — на 4 ядрах при 5 агентах это
+# снова вешает ноутбук. Поэтому ВСЁ CPU-тяжёлое — mix, dialyzer, gleam, lake,
+# Gradle, сборка APK — в ОДНОМ пуле cpu (№627 «Эгида», к №620).
+# Отдельный пул только у сетевых: они ждут лимиты API, а не процессор, и
+# держать их в cpu-очереди значит блокировать компиляцию на минуты впустую.
+HEAVY_POOL = "cpu"
 HEAVY_SLOTS = "1"
 HEAVY_TIMEOUT = "1800"
 # HEAVY_DIR задан явно: systemd-run --user даёт пустой TMPDIR, и пул,
@@ -36,7 +37,7 @@ HEAVY_LOG = "{{config_root}}/.cache/heavy/heavy.log"
 
 [tasks.gleam-test]
 description = "Запуск модульных тестов ядра верификации на Gleam"
-run = "scripts/heavy_or_run.sh --pool gleam gleam test"
+run = "scripts/heavy_or_run.sh --pool cpu gleam test"
 
 [tasks.gleam-build]
 description = "Компиляция модулей Gleam в байт-код BEAM для Elixir"
@@ -46,29 +47,29 @@ run = "gleam build --target erlang"
 description = "Полная проверка проекта (Gleam + Elixir + тесты рассылки)"
 run = [
   "gleam format --check src test",
-  "scripts/heavy_or_run.sh --pool gleam gleam test",
+  "scripts/heavy_or_run.sh --pool cpu gleam test",
   "gleam build --target erlang",
-  "scripts/heavy_or_run.sh --pool beam mix compile --warnings-as-errors",
-  "scripts/heavy_or_run.sh --pool beam mix test"
+  "scripts/heavy_or_run.sh --pool cpu mix compile --warnings-as-errors",
+  "scripts/heavy_or_run.sh --pool cpu mix test"
 ]
 
 # Тяжёлые проверки тоже в очередь: на 4 ядрах два dialyzer/credo
 # одновременно — это тот же обмен «вешания» ноутбука, что и с тестами.
 [tasks.mix-compile]
 description = "Компиляция Elixir с warnings-as-errors"
-run = "scripts/heavy_or_run.sh --pool beam mix compile --warnings-as-errors"
+run = "scripts/heavy_or_run.sh --pool cpu mix compile --warnings-as-errors"
 
 # Все четыре тяжёлые команды из №615 идут через семафор.
 # mix test и gleam test уже обёрнуты выше (tasks.verify / tasks.gleam-test).
 [tasks.mix-test]
 description = "Тесты Elixir в общей очереди (пул beam)"
-run = "scripts/heavy_or_run.sh --pool beam mix test"
+run = "scripts/heavy_or_run.sh --pool cpu mix test"
 
 # dialyzer перестраивает PLT и надолго занимает одно ядро — отдельный слот
 # нужен, чтобы он не блокировал mix test и не съедал память параллельно.
 [tasks.dialyzer]
 description = "Статический анализ (PLT) в общей очереди (пул beam)"
-run = "scripts/heavy_or_run.sh --pool beam mix dialyzer"
+run = "scripts/heavy_or_run.sh --pool cpu mix dialyzer"
 
 # lake build тянет C-тулчейн и память — свой пул, чтобы не душить BEAM-задачи.
 [tasks.lake-build]
