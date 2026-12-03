@@ -22,7 +22,14 @@ from pathlib import Path
 
 # Все данные карты и витрины, у которых есть sidecar. Список шире карты
 # намеренно: рассинхрон возможен у любого файла, а не только у HTML.
-REQUIRED_ARTIFACTS = ("priv/ui/app.js",)
+REQUIRED_ARTIFACTS = (
+    "priv/ui/app.js",
+    # Витрина: 12 файлов site/ уезжали в ZIP без контроля. Проверяем, что
+    # они в поставке — потеря витрины не должна быть тихой (Oma №598).
+    "site/index.md",
+    "site/releases.md",
+    "site/_config.yml",
+)
 
 TARGETS = (
     "priv/ui/map/imperial-map.html",
