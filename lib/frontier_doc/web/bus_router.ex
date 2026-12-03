@@ -42,7 +42,13 @@ defmodule FrontierDoc.Web.BusRouter do
       when is_map(headers) and is_map(payload) and is_binary(raw_body) do
     now = System.system_time(:second)
     h = stringify_keys(headers)
-    p = stringify_keys(payload)
+    # Plug.Parsers may not have populated body_params (raw body was read before it),
+    # so parse the raw JSON ourselves for non-signature metadata such as `kind`.
+    p =
+      case Jason.decode(raw_body) do
+        {:ok, decoded} when is_map(decoded) -> stringify_keys(decoded)
+        _ -> stringify_keys(payload)
+      end
 
     req = %{
       method: "POST",
@@ -57,32 +63,43 @@ defmodule FrontierDoc.Web.BusRouter do
     keys = key_registry()
     auth_result = Auth.authorize(req, keys, now)
 
+    # v66.2.3 (стоп Zed №672): ЕДИНСТВЕННЫЙ источник метаданных ключа —
+    # доверенная запись agent_keys.json, найденная по проверенному X-Actor.
+    # Заголовки X-Key-Role / X-Bridge-Only / X-Key-Status / X-Pub-B64 /
+    # X-Fingerprint НЕ читаются вовсе — иначе клиент эскалирует себе права.
+    trusted = trusted_key(keys, req.actor_id)
+
     ctx = %{
       actor_id: req.actor_id,
       signature_valid: match?({:ok, _}, auth_result),
-      # v66.2.3 (№668): метаданные ключа — из заголовков (тело может быть
-      # прочитано до Plug.Parsers для расчёта body_sha256, и JSON-парс пустой).
-      ed25519_pub_b64: fetch(h, "x-pub-b64", fetch(p, "ed25519_pub_b64", "")),
-      fingerprint_sha256: fetch(h, "x-fingerprint", fetch(p, "fingerprint_sha256", "")),
-      key_status: fetch(h, "x-key-status", fetch(p, "key_status", "revoked")),
-      key_role: fetch(h, "x-key-role", fetch(p, "key_role", "cloud")),
-      bridge_only: fetch(h, "x-bridge-only", to_string(fetch(p, "bridge_only", false))) == "true",
+      ed25519_pub_b64: key_field(trusted, :ed25519_pub_b64),
+      fingerprint_sha256: key_field(trusted, :fingerprint_sha256),
+      key_status: key_field(trusted, :status, "revoked"),
+      key_role: key_field(trusted, :role, "cloud"),
+      bridge_only: key_field(trusted, :bridge_only, false) == true,
       now_unix_sec: now,
       request_unix_sec: parse_int(req.timestamp),
-      key_registry_available: keys != :unavailable,
+      key_registry_available: trusted != nil,
       nonce_replayed: false,
       kind: fetch(p, "kind", "claim")
     }
 
     case {auth_result, Referee.verify_actor(ctx)} do
       {{:ok, auth}, {:ok, verified}} ->
-        %{
-          status: 200,
-          accepted: true,
-          actor_id: verified.actor_id,
-          trust_level: Atom.to_string(verified.trust_level),
-          key_fingerprint: auth.key_fingerprint
-        }
+        # REF-07 (стоп Zed №672): browser_unsigned / bridge_only не может
+        # создавать Decision / Acceptance — только proposals/claims/answers.
+        if verified.trust_level == :browser_unsigned and
+             fetch(p, "kind", "claim") in ["decision", "acceptance"] do
+          %{status: 403, accepted: false, code: "BRIDGE_DECISION_FORBIDDEN"}
+        else
+          %{
+            status: 200,
+            accepted: true,
+            actor_id: verified.actor_id,
+            trust_level: Atom.to_string(verified.trust_level),
+            key_fingerprint: auth.key_fingerprint
+          }
+        end
 
       {{:error, :stale_timestamp, 401, _}, _} ->
         %{status: 401, accepted: false, code: "STALE_TIMESTAMP"}
@@ -194,6 +211,17 @@ defmodule FrontierDoc.Web.BusRouter do
         :unavailable
     end
   end
+
+  defp trusted_key(keys, actor_id) when is_list(keys) and is_binary(actor_id) do
+    Enum.find(keys, &(&1.actor_id == actor_id))
+  end
+
+  defp trusted_key(_, _), do: nil
+
+  defp key_field(key, field), do: key_field(key, field, "")
+
+  defp key_field(nil, _field, default), do: default
+  defp key_field(key, field, default), do: Map.get(key, field) || default
 
   defp headers_map(conn) do
     case conn.req_headers do

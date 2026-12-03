@@ -158,4 +158,82 @@ defmodule FrontierDoc.Web.BusRouterTest do
   test "путь билета зафиксирован единым для роутера и подписи" do
     assert BusRouter.ticket_path() == "/api/bus/ws-ticket"
   end
+
+  test "РЕГРЕССИЯ 672: X-Bridge-Only: false не снимает принудительный browser_unsigned (acceptance → отказ)", ctx do
+    raw = Jason.encode!(%{"kind" => "acceptance"})
+
+    conn =
+      conn(:post, "/api/bus/events", raw)
+      |> put_headers(sign_headers(ctx, "POST", "/api/bus/events", @now, "esc-bridge", raw))
+      |> Plug.Conn.put_req_header("content-type", "application/json")
+      |> Plug.Conn.put_req_header("x-bridge-only", "false")
+      |> Plug.Conn.put_req_header("x-key-role", "owner")
+      |> Plug.Conn.put_req_header("x-key-status", "active")
+      |> Plug.Conn.put_req_header("x-pub-b64", "attacker")
+      |> Plug.Conn.put_req_header("x-fingerprint", "attacker")
+      |> Router.call([])
+
+    assert conn.status in [401, 403]
+  end
+
+  test "РЕГРЕССИЯ 672: X-Key-Role: owner не даёт human_verified ключу cloud" do
+    # Запись в реестре: cloud (не owner). Атакующий шлёт X-Key-Role: owner.
+    {pub, priv} = :crypto.generate_key(:eddsa, :ed25519)
+    fp = :crypto.hash(:sha256, pub) |> Base.encode16(case: :lower)
+
+    File.write!(
+      @path,
+      Jason.encode!(%{
+        "keys" => [
+          %{
+            "actor_id" => "orca-bridge",
+            "role" => "cloud",
+            "ed25519_pub_b64" => Base.encode64(pub),
+            "fingerprint_sha256" => fp,
+            "status" => "active",
+            "expires_at" => "2028-01-01T00:00:00Z",
+            "bridge_only" => false
+          }
+        ]
+      })
+    )
+
+    ctx = %{priv: priv, pub_b64: Base.encode64(pub), fp: fp}
+    raw = Jason.encode!(%{"kind" => "claim"})
+
+    conn =
+      conn(:post, "/api/bus/events", raw)
+      |> put_headers(sign_headers(ctx, "POST", "/api/bus/events", @now, "esc-role", raw))
+      |> Plug.Conn.put_req_header("content-type", "application/json")
+      |> Plug.Conn.put_req_header("x-key-role", "owner")
+      |> Router.call([])
+
+    assert conn.status in [200, 401]
+
+    if conn.status == 200 do
+      assert Jason.decode!(conn.resp_body)["trust_level"] == "signed_key"
+    end
+  end
+
+  test "реальный клиент: только Authorization + 4 подписных заголовка → 200", ctx do
+    raw = Jason.encode!(%{"kind" => "claim"})
+    ts = @now
+    nonce = "minimal-client"
+    body_sha = :crypto.hash(:sha256, raw) |> Base.encode16(case: :lower)
+    msg = "v1\nPOST\n/api/bus/events\norca-bridge\n#{ts}\n#{nonce}\n#{body_sha}"
+    sig = :crypto.sign(:eddsa, :none, msg, [ctx.priv, :ed25519])
+
+    conn =
+      conn(:post, "/api/bus/events", raw)
+      |> Plug.Conn.put_req_header("authorization", "Bearer test-token")
+      |> Plug.Conn.put_req_header("content-type", "application/json")
+      |> Plug.Conn.put_req_header("x-actor", "orca-bridge")
+      |> Plug.Conn.put_req_header("x-timestamp", to_string(ts))
+      |> Plug.Conn.put_req_header("x-nonce", nonce)
+      |> Plug.Conn.put_req_header("x-signature", Base.encode64(sig))
+      |> Router.call([])
+
+    assert conn.status == 200
+    assert Jason.decode!(conn.resp_body)["trust_level"] == "browser_unsigned"
+  end
 end
