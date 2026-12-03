@@ -511,6 +511,28 @@ def main(argv: list[str] | None = None) -> int:
             z.extractall(tmp)
         root = Path(tmp) / next(iter(tops))
         file_path = root / "build_attestation.json"
+
+        # Сверка СОСТАВА архива с манифестом в обе стороны. Раньше отсутствующие
+        # строки молча пропускались, лишние файлы не обходились: подмена
+        # site/index.md и два посторонних файла внутри ZIP давали
+        # ATTESTATION_OK (Oma №606).
+        manifest_path = root / "TREE_MANIFEST.txt"
+        if manifest_path.is_file():
+            listed = {ln.strip() for ln in manifest_path.read_text(encoding="utf-8").splitlines() if ln.strip()}
+            present = {
+                str(p.relative_to(root))
+                for p in root.rglob("*")
+                if p.is_file() and p.name not in ("TREE_MANIFEST.txt", "build_attestation.json")
+            }
+            extra = sorted(present - listed)
+            absent = sorted(listed - present)
+            if extra or absent:
+                print("ATTESTATION_FAIL: состав ZIP не совпадает с TREE_MANIFEST", file=sys.stderr)
+                for x in extra[:5]:
+                    print(f"  лишний в архиве: {x}", file=sys.stderr)
+                for x in absent[:5]:
+                    print(f"  отсутствует в архиве: {x}", file=sys.stderr)
+                return 2
         # Без .git фильтр по индексу не работает, и в хеш попадают
         # сгенерированные Android-ассеты — старый архив даёт 629 файлов вместо
         # 628 и tree_sha256 не сходится. Для ZIP источник истины — манифест,
