@@ -160,6 +160,8 @@ defmodule FrontierDoc.Registry.DocumentRegistry do
   берутся из реестра по `command.actor_id`. Возвращает verdict + reason_code.
   """
   @spec transition(map(), map()) :: result()
+  @statuses ~w(draft broadcasted cancelled superseded legal_hold)
+
   def transition(doc, command) when is_map(doc) and is_map(command) do
     with {:ok, actor} <- get_actor(fetch_str(command, :actor_id)) do
       from = fetch_str(doc, :status)
@@ -169,6 +171,12 @@ defmodule FrontierDoc.Registry.DocumentRegistry do
       expected = fetch_str(command, :expected_context_sha256)
 
       cond do
+        # Fail-closed на неполную команду: без явного статуса «куда» ни одно
+        # правило матрицы не срабатывало, и переход разрешался с next_status "".
+        # Найдено негативным тестом на неполный JSON (блокер приёмки v66.3.0).
+        from not in @statuses or to not in @statuses ->
+          denied(from, "INVALID_TRANSITION", 0)
+
         terminal?(from) ->
           code = if from == "legal_hold", do: "LEGAL_HOLD_IMMUTABLE", else: "TERMINAL_STATUS_IMMUTABLE"
           denied(from, code, 0)

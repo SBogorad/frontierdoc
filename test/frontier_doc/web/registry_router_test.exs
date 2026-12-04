@@ -147,6 +147,50 @@ defmodule FrontierDoc.Web.RegistryRouterTest do
     assert Jason.decode!(conn.resp_body)["reason_code"] == "OK"
   end
 
+  test "неполный JSON без actor: fail-closed 503, не 500 (field/3)" do
+    # Регрессия: `field/3` вызывал Atom.to_string/1 на строковом ключе, если
+    # поля не было в теле, — FunctionClauseError давал HTTP 500. Теперь
+    # отсутствующие поля превращаются в пустые значения, и переход отклоняется
+    # штатным fail-closed ответом, а не падением.
+    body = Jason.encode!(%{"doc_id" => "11111111-1111-4111-8111-111111111111"})
+
+    conn =
+      conn(:post, "/api/registry/documents/11111111-1111-4111-8111-111111111111/transition", body)
+      |> Plug.Conn.put_req_header("content-type", "application/json")
+      |> Router.call([])
+
+    refute conn.status == 500, "неполный JSON не должен давать 500: #{conn.resp_body}"
+    assert conn.status == 503
+    assert Jason.decode!(conn.resp_body)["error"] == "RegistryUnavailable"
+  end
+
+  test "неполный JSON с доверенным actor: 200 и allowed=false" do
+    vector = json_file(@vectors)["vectors"] |> Enum.find(&(&1["id"] == "S01-V02"))
+    Registry.put_actor(%{
+      actor_id: vector["command"]["actor_id"],
+      actor_trust_level: "human_verified",
+      role: "owner",
+      mchd_003_fp: String.duplicate("a", 64)
+    })
+
+    body =
+      Jason.encode!(%{
+        "doc_id" => vector["doc"]["doc_id"],
+        "actor_id" => vector["command"]["actor_id"]
+      })
+
+    conn =
+      conn(:post, "/api/registry/documents/#{vector["doc"]["doc_id"]}/transition", body)
+      |> Plug.Conn.put_req_header("content-type", "application/json")
+      |> Router.call([])
+
+    refute conn.status == 500, "неполный JSON не должен давать 500: #{conn.resp_body}"
+    assert conn.status == 200
+    result = Jason.decode!(conn.resp_body)
+    assert result["allowed"] == false
+    assert is_binary(result["reason_code"]) and result["reason_code"] != ""
+  end
+
   test "503 при отказе PostgreSQL (FRONTIER_STORAGE=postgres)" do
     System.put_env("FRONTIER_STORAGE", "postgres")
     on_exit(fn -> System.delete_env("FRONTIER_STORAGE") end)
