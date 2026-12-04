@@ -42,6 +42,9 @@ WHITELIST_FILES = {
     "scripts/docs_as_code_sync.py",
     "scripts/mutation_verify.py",
     "scripts/contract_fuzzer.py",
+    # Верификатор S-01: содержит Clean-Room шаблон запрещённых терминов
+    # (это его предмет проверки, как и у самого гейта).
+    "scripts/verify_s01_document_registry_pack.py",
     "scripts/selftest.js",
     "priv/ui/selftest.js",
     "scripts/test_v64_3_ai_firewall_and_tco.mjs",  # тест фильтра: фейковый ключ в ассерте
