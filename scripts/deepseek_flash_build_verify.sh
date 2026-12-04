@@ -201,6 +201,11 @@ python3 scripts/verify_document_graph_invariants_v65_0.py
 # Гейты v66+, которые работали, но не вызывались (Oma №596).
 python3 scripts/verify_doc_graph_diff_harness_v66.py
 python3 scripts/verify_interop_bus_contract.py
+# S-01 DocumentRegistry (v66.3.0, DEC-002): пакет Слоя II компилируется и
+# тестируется отдельно (свои src/, замороженный src/ не пересекается).
+(cd packages/v66_document_registry && gleam test)
+python3 scripts/verify_v66_3_s01_document_registry.py
+python3 scripts/verify_s01_document_registry_pack.py
 node scripts/test_v65_0_layer2_and_mandate_invariants.mjs
 node scripts/test_v65_1_doc_card_pack.mjs
 node scripts/test_v66_assistant_gate_panel.mjs

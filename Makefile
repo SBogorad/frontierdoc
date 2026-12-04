@@ -1,4 +1,4 @@
-.PHONY: guard fuzz mutate run docker-up reset-demo verify-release verify-wave2
+.PHONY: guard fuzz mutate run docker-up reset-demo verify-release verify-wave2 verify-s01
 
 guard:
 	bash scripts/pre_commit_guard.sh
@@ -24,6 +24,12 @@ ZIP ?= $(shell ls -1 frontier_doc_open_enterprise_v*_russian_ui.zip 2>/dev/null 
 APK ?= $(shell ls -1 frontierdoc-offline-v*.apk 2>/dev/null | tail -1)
 V66_PACKS_DIR ?=
 
+# S-01 DocumentRegistry (v66.3.0): пакет Слоя II + формальные инварианты.
+verify-s01:
+	cd packages/v66_document_registry && gleam test
+	python3 scripts/verify_v66_3_s01_document_registry.py
+	python3 scripts/verify_s01_document_registry_pack.py
+
 verify-wave2:
 	python3 scripts/verify_v66_wave2.py $(if $(V66_PACKS_DIR),--packs-dir $(V66_PACKS_DIR),)
 
@@ -39,6 +45,8 @@ verify-release:
 	python3 scripts/sign_zip_detached.py verify --zip "$(ZIP)" --sig "$(ZIP).sig.json" --keys config/agent_keys.json --min-signers 2
 	@echo "[2.5/5] DLP / Clean-Room гейт"
 	python3 scripts/dlp_cleanroom_gate.py --zip "$(ZIP)"
+	@echo "[2.7/5] S-01 DocumentRegistry (пакет Слоя II + инварианты)"
+	@$(MAKE) --no-print-directory verify-s01
 	@echo "[3/5] корпус паритета"
 	python3 scripts/parity_corpus_verify.py
 	python3 scripts/parity_corpus_runner.py --mode self
