@@ -229,21 +229,17 @@ theorem broadcast_transition_requires_valid_mchd_and_human_signatory
     (ctxSpent parentCap : Int)
     (h_bad : trust ≠ ActorTrustLevel.humanVerified ∨ mchdValid = false ∨ doc.amount < 0) :
     applyTransition doc (TransitionOp.broadcast trust mchdValid parentLegalHold ctxHashMatch ctxSpent parentCap) = none := by
-  unfold applyTransition
-  cases doc.status with
-  | legalHold => rfl
-  | cancelled => rfl
-  | superseded => rfl
-  | broadcasted => rfl
+  cases hst : doc.status with
+  | legalHold => simp [applyTransition, hst]
+  | cancelled => simp [applyTransition, hst]
+  | superseded => simp [applyTransition, hst]
+  | broadcasted => simp [applyTransition, hst]
   | draft =>
-    split
-    · rename_i hcond
-      rcases h_bad with h_non_human | h_no_mchd | h_neg
-      · exact absurd hcond.1 h_non_human
-      · rw [h_no_mchd] at hcond
-        contradiction
-      · omega
-    · rfl
+    rcases h_bad with h_non_human | h_no_mchd | h_neg
+    · simp [applyTransition, hst, h_non_human]
+    · simp [applyTransition, hst, h_no_mchd]
+    · have h_not_ge : ¬ (doc.amount ≥ 0) := by omega
+      simp [applyTransition, hst, h_not_ge]
 
 /-- Theorem 6 (Counterexample-backed): Transitioning to `broadcasted` fails closed (`none`)
     if the parent is under `legal_hold` (`PARENT_LEGAL_HOLD_BLOCKED`) or if `expected_context_sha256`
@@ -256,21 +252,15 @@ theorem broadcast_transition_blocks_parent_legal_hold_or_context_hash_mismatch
     (ctxSpent parentCap : Int)
     (h_bad : parentLegalHold = true ∨ ctxHashMatch = false) :
     applyTransition doc (TransitionOp.broadcast trust mchdValid parentLegalHold ctxHashMatch ctxSpent parentCap) = none := by
-  unfold applyTransition
-  cases doc.status with
-  | legalHold => rfl
-  | cancelled => rfl
-  | superseded => rfl
-  | broadcasted => rfl
+  cases hst : doc.status with
+  | legalHold => simp [applyTransition, hst]
+  | cancelled => simp [applyTransition, hst]
+  | superseded => simp [applyTransition, hst]
+  | broadcasted => simp [applyTransition, hst]
   | draft =>
-    split
-    · rename_i hcond
-      rcases h_bad with h_plh | h_hash
-      · rw [h_plh] at hcond
-        contradiction
-      · rw [h_hash] at hcond
-        contradiction
-    · rfl
+    rcases h_bad with h_plh | h_hash
+    · simp [applyTransition, hst, h_plh]
+    · simp [applyTransition, hst, h_hash]
 
 /-- Theorem 7 (Transition preservation + Counterexample): Every accepted `broadcast` preserves
     `docId`, sets `status = broadcasted`, enforces `amount >= 0` and cumulative budget bound;
@@ -291,31 +281,39 @@ theorem broadcast_transition_preserves_doc_id_and_budget_bound
       applyTransition doc (TransitionOp.broadcast trust mchdValid parentLegalHold ctxHashMatch ctxSpent parentCap) = none) := by
   constructor
   · intro nextDoc h
-    unfold applyTransition at h
     cases hst : doc.status with
-    | legalHold => rw [hst] at h; contradiction
-    | cancelled => rw [hst] at h; contradiction
-    | superseded => rw [hst] at h; contradiction
-    | broadcasted => rw [hst] at h; contradiction
+    | legalHold => simp [applyTransition, hst] at h
+    | cancelled => simp [applyTransition, hst] at h
+    | superseded => simp [applyTransition, hst] at h
+    | broadcasted => simp [applyTransition, hst] at h
     | draft =>
-      rw [hst] at h
-      split at h
-      · rename_i hcond
-        injection h with heq
-        subst heq
-        exact ⟨rfl, rfl, hcond.2.2.2.2.1, hcond.2.2.2.2.2.2⟩
-      · contradiction
+      by_cases hc : (trust = ActorTrustLevel.humanVerified ∧
+         mchdValid = true ∧
+         parentLegalHold = false ∧
+         ctxHashMatch = true ∧
+         doc.amount ≥ 0 ∧
+         ctxSpent ≥ 0 ∧
+         ctxSpent + doc.amount ≤ parentCap)
+      · simp [applyTransition, hst, hc] at h
+        subst h
+        exact ⟨rfl, rfl, hc.2.2.2.2.1, hc.2.2.2.2.2.2⟩
+      · simp [applyTransition, hst, hc] at h
   · intro h_over
-    unfold applyTransition
-    cases doc.status with
-    | legalHold => rfl
-    | cancelled => rfl
-    | superseded => rfl
-    | broadcasted => rfl
+    cases hst : doc.status with
+    | legalHold => simp [applyTransition, hst]
+    | cancelled => simp [applyTransition, hst]
+    | superseded => simp [applyTransition, hst]
+    | broadcasted => simp [applyTransition, hst]
     | draft =>
-      split
-      · rename_i hcond
+      have hc_false : ¬ (trust = ActorTrustLevel.humanVerified ∧
+         mchdValid = true ∧
+         parentLegalHold = false ∧
+         ctxHashMatch = true ∧
+         doc.amount ≥ 0 ∧
+         ctxSpent ≥ 0 ∧
+         ctxSpent + doc.amount ≤ parentCap) := by
+        intro hc
         omega
-      · rfl
+      simp [applyTransition, hst, hc_false]
 
 end FrontierDoc.DocumentRegistryInvariants

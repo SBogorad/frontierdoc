@@ -74,3 +74,8 @@ lean_lib VerifierAndInboundPolicyInvariants where
 lean_lib DocumentGraphAndMandateInvariants where
   srcDir := "formal"
   roots := #[`DocumentGraphAndMandateInvariants]
+
+-- Companion-пакет реестра документов S-01 v66.3.0 (DEC-002, 7 теорем).
+lean_lib DocumentRegistryInvariants where
+  srcDir := "formal"
+  roots := #[`DocumentRegistryInvariants]

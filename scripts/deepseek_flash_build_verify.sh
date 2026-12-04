@@ -55,7 +55,11 @@ fi
 if command -v mix >/dev/null 2>&1; then
   echo "[STEP 4/6] ELIXIR_OTP_COMPILE_AND_INTEGRATION_TESTS"
   mix deps.get
-  scripts/heavy_or_run.sh --pool cpu mix compile --warnings-as-errors
+  # --force обязателен: при инкрементальной сборке предупреждения для уже
+  # скомпилированных файлов НЕ печатаются, поэтому unused default/дубль
+  # forward доезжали до Docker на VPS, где --warnings-as-errors уже фатален
+  # (Orca №684, Hermes registry_router).
+  scripts/heavy_or_run.sh --pool cpu mix compile --force --warnings-as-errors
   MIX_OUT="$(scripts/heavy_or_run.sh --pool cpu mix test 2>&1)"
   printf "%s\n" "$MIX_OUT"
   ELIXIR_TEST_COUNT="$(printf "%s" "$MIX_OUT" | grep -oE '[0-9]+ tests?, 0 failures' | tail -n 1 | cut -d' ' -f1 || true)"
@@ -224,7 +228,7 @@ node scripts/test_v64_3_tabel_cabinet.mjs
 node scripts/test_v64_3_ai_firewall_and_tco.mjs
 node scripts/test_v64_living_history_pack.mjs
 if command -v lake >/dev/null 2>&1; then
-  echo "[STEP 6.2.3/6] LEAN4_ALL_TARGETS_113_THEOREMS (10 целей: ядро + 9 компаньонов)"
+  echo "[STEP 6.2.3/6] LEAN4_ALL_TARGETS (15 целей: ядро + 14 компаньонов)"
   # v63.0.0: собираются все цели lakefile.lean, чтобы счётчик 113 подтверждался конвейером.
   scripts/heavy_or_run.sh --pool cpu lake build FrontierDocInvariants
   scripts/heavy_or_run.sh --pool cpu lake build LegalBaselineInvariants
@@ -240,6 +244,7 @@ if command -v lake >/dev/null 2>&1; then
   scripts/heavy_or_run.sh --pool cpu lake build AgentSafetyAndFallbackInvariants
   scripts/heavy_or_run.sh --pool cpu lake build VerifierAndInboundPolicyInvariants
   scripts/heavy_or_run.sh --pool cpu lake build DocumentGraphAndMandateInvariants
+  scripts/heavy_or_run.sh --pool cpu lake build DocumentRegistryInvariants
 fi
 python3 scripts/check_privacy_whitelist.py --self-test
 python3 scripts/orca_vps_smoke_v56.py --self-test
