@@ -161,7 +161,14 @@ defmodule FrontierDoc.AuditChainLegacyWalTest do
   # Эпоха 4 (найдена бенчмарком на release/v63.1.0 уже ПОСЛЕ фикса :seq):
   # полный payload (seq/event/doc_id/actor/details), но без prev_hash/entry_hash.
   # Первая запись цепи — до неё reduce_while не доходил в ранних тестах.
-  test "запись с полным payload, но без prev_hash/entry_hash, даёт corrupted, а не KeyError" do
+  #
+  # v66.3.1: статус унифицирован с `Verifier` (§342 разд. 2, №709). Раньше
+  # здесь был дубликат свёртки в акторе, и он отвечал `:corrupted` там, где
+  # `Verifier` отвечал `:degraded_legacy`, — два ответа на одну цепь. Запись
+  # без хешей нельзя проверить, но нельзя и объявить подменённой: честный
+  # статус — `:degraded_legacy`. Настоящая запись всегда пишет оба хеша,
+  # поэтому такой WAL мог появиться только ручной правкой.
+  test "запись с полным payload, но без prev_hash/entry_hash, даёт degraded_legacy, а не KeyError" do
     with_isolated_wal(fn _dir, wal, snap ->
       for i <- 1..3 do
         assert :ok =
@@ -172,7 +179,7 @@ defmodule FrontierDoc.AuditChainLegacyWalTest do
       end
 
       {:ok, pid} = start_actor(snap, wal)
-      assert {:corrupted, 3} = DocumentActor.verify_audit_chain_full(pid)
+      assert {:degraded_legacy, 3} = DocumentActor.verify_audit_chain_full(pid)
       full = DocumentActor.list_full_audit_log(pid)
       assert length(full) == 3
       GenServer.stop(pid)

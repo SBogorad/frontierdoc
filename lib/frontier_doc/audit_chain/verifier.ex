@@ -10,52 +10,130 @@ defmodule FrontierDoc.AuditChain.Verifier do
 
   Ничего не пишет и не меняет состояние: `verify/1` — чистая функция.
   Кэш результата и его инвалидацию по мутации ведёт `DocumentActor`.
+
+  ## Два формата хеша (v66.3.1, отчёт №709)
+
+  Новые записи несут `chain_format: 2` и проверяются строго каноническим
+  хешем (`FrontierDoc.AuditChain.HashFormat.hash/6`): он переносим между VM,
+  потому что не зависит от таблицы атомов.
+
+  Записи без `chain_format` — формат 1: `sha256(term_to_binary/1)` от
+  6-кортежа. Их хеш зависел от порядка ключей `details` в писавшей VM, поэтому
+  сначала пробуется строгий пересчёт (сходится, если порядок атомов совпал), а
+  при расхождении — доказательство перебором порядков ключей. Запись,
+  целостность которой доказана перебором, считается проверенной, а не
+  деградированной: `map` неупорядочен, набор полей тот же, проверка не
+  ослабляется — просто учитывается сериализация.
   """
+
+  alias FrontierDoc.AuditChain.HashFormat
   alias FrontierDoc.AuditChain.Order
   alias FrontierDoc.Storage.StorageEngine
 
   @genesis_hash "0000000000000000000000000000000000000000000000000000000000000000"
 
+  @required_fields [:event, :doc_id, :actor, :details, :prev_hash, :entry_hash]
+
+  @typedoc """
+  Вердикт по одной записи.
+
+  * `:match` — хеш сошёлся по правилу своего формата;
+  * `:match_legacy_keyorder` — формат 1, хеш сошёлся при некотором порядке
+    ключей `details` (данные целы, различалась сериализация);
+  * `:mismatch` — ни одно правило не дало stored-хеш (подмена или другая форма);
+  * `:unsupported` — формат 1 с вложенной map или > 7 ключей: перебор не
+    выполняется, честно «не проверено»;
+  * `:legacy` — запись без полей цепи (историческая).
+  """
+  @type verdict :: :match | :match_legacy_keyorder | :mismatch | :unsupported
+
   @doc """
-  Сворачивает цепь из снимка актора и возвращает `{status, blocks}`.
+  Сворачивает цепь из снимка актора и возвращает `{status, blocks, unverifiable}`.
 
   `status`:
     * `:ok` — все `seq` от 1 до `seq` проверены, разрывов нет;
-    * `:degraded_legacy` — повреждений в новых записях нет, но есть
-      исторические записи без `:seq`/`:prev_hash`, которые нельзя проверить
-      (решение «Эгиды» №342 раздел 2, запланировано на v63.1.2/v64.0.0);
+    * `:degraded_legacy` — цепь не разорвана, но есть записи, которые нельзя
+      проверить: исторические без полей цепи или формат 1, не покрытый
+      перебором ключей (`:unsupported`); решение «Эгиды» №342 раздел 2;
     * `:corrupted` — повреждена запись **с** `:seq`.
+
+  Третий элемент — сколько записей не удалось проверить (исторические без
+  полей цепи плюс `:unsupported`), параметр прозрачности №342 раздел 2.
+  Записи, проверенные перебором порядков ключей, сюда не входят: их
+  целостность доказана, деградацией это не является.
   """
+  @spec verify(map()) :: {:ok | :degraded_legacy | :corrupted, non_neg_integer(), non_neg_integer()}
   def verify(%{seq: seq, ram_log: ram, wal_path: wal_path}) do
     entries = choose_chain(seq, ram, wal_path)
-    {legacy_count, valid?} = fold(entries)
+
+    # Один проход по хешам: classify_entry считает вердикт ровно один раз,
+    # иначе перебор порядков ключей шёл бы повторно на каждом шаге.
+    annotated = Enum.map(entries, &{&1, classify_entry(&1)})
 
     # №375: из длины цепи вычитаются только legacy БЕЗ :seq — они не занимают
     # номер в счётчике актора. Legacy с :seq (№342) номер занял и не вычитается.
     # Иначе 1 legacy + 3521 новых даёт 3522 != 3521 и ложное :corrupted
     # вместо честного :degraded_legacy.
     unsequenced_legacy_count =
-      entries
-      |> Enum.count(fn e ->
-        Map.get(e, :seq) == nil and chain_fields(e, @genesis_hash) == :legacy
+      Enum.count(annotated, fn {entry, class} ->
+        class == :legacy and Map.get(entry, :seq) == nil
       end)
 
+    # Не проверено = исторические записи (любые) + формат 1, не покрытый
+    # перебором порядков ключей. Записи, доказанные перебором, сюда не входят.
+    unverifiable_total =
+      Enum.count(annotated, fn {_entry, class} -> class == :legacy end) +
+        Enum.count(annotated, fn {_entry, class} ->
+          match?({:sequenced, _, _, _, :unsupported}, class)
+        end)
+
+    valid? = fold(annotated)
     sequenced_count = length(entries) - unsequenced_legacy_count
     complete? = sequenced_count == seq
-    legacy? = legacy_count > 0
 
     status =
       cond do
         not valid? or not complete? -> :corrupted
-        legacy? -> :degraded_legacy
+        unverifiable_total > 0 -> :degraded_legacy
         true -> :ok
       end
 
-    # №342 раздел 2: параметр для прозрачности состояния Orca/владельцу.
-    {status, length(entries), legacy_count}
+    {status, length(entries), unverifiable_total}
   end
 
   def verify(_), do: {:corrupted, 0, 0}
+
+  @doc """
+  Классификация одной записи без свёртки — для экспорта, аудита и тестов.
+
+  Возвращает `:legacy`, `:corrupted` или
+  `{:sequenced, seq, prev_hash, entry_hash, verdict}`.
+
+  Отсутствие любого поля хеш-цепочки — это `:legacy`: запись нельзя проверить,
+  но и утверждать подмену нельзя (§342 раздел 2). `:corrupted` означает
+  доказанное расхождение у записи, у которой все поля на месте.
+  """
+  @spec classify_entry(term()) :: :legacy | :corrupted | {:sequenced, integer(), term(), term(), verdict()}
+  def classify_entry(entry) when is_map(entry) do
+    # Историческая запись отличается от повреждённой ОТСУТСТВИЕМ полей, а не
+    # неверным значением. Отсутствие любого поля хеш-цепочки => legacy.
+    if Enum.any?(@required_fields, &(Map.get(entry, &1) == nil)) do
+      :legacy
+    else
+      case Order.numeric_seq(entry) do
+        {:ok, seq} ->
+          prev_hash = Map.get(entry, :prev_hash)
+          entry_hash = Map.get(entry, :entry_hash)
+
+          {:sequenced, seq, prev_hash, entry_hash, entry_verdict(entry, seq, prev_hash, entry_hash)}
+
+        _ ->
+          :corrupted
+      end
+    end
+  end
+
+  def classify_entry(_), do: :corrupted
 
   # RAM полон (length >= seq) — источник RAM, WAL не читаем вообще.
   # Иначе читаем WAL: он источник полной цепи.
@@ -80,79 +158,77 @@ defmodule FrontierDoc.AuditChain.Verifier do
     end
   end
 
-  defp fold(entries) do
+  defp fold(annotated) do
     # №420: legacy внутри цепи не разрывает sequenced-подцепь. Состояние:
-    # {legacy_count, expected_prev, expected_seq, desync?}. expect_sync=true
-    # после legacy — следующая sequenced-запись становится новым якорем цепи.
-    {legacy, result} =
-      case Enum.reduce_while(
-             entries,
-             {0, @genesis_hash, 1, false},
-             fn entry, {n, expected_prev, expected_seq, desync?} ->
-               case chain_fields(entry, if(desync?, do: Map.get(entry, :prev_hash), else: expected_prev)) do
-                 {:ok, seq, prev_hash, entry_hash, recomputed} ->
-                   continuous_seq? = seq == expected_seq
-                   # Обычный путь: prev_hash должен совпадать с ожидаемым.
-                   # После legacy: якорь — prev_hash самой записи; проверяем его
-                   # пересчётом хеша (подмена prev_hash ловится через recompute).
-                   prev_ok? = if desync?, do: true, else: prev_hash == expected_prev
+    # {expected_prev, expected_seq, desync?, valid?}. desync? включается после
+    # legacy — следующая sequenced-запись становится якорем.
+    annotated
+    |> Enum.reduce_while(
+      {@genesis_hash, 1, false},
+      fn {_entry, class}, {expected_prev, expected_seq, desync?} ->
+        case class do
+          {:sequenced, seq, prev_hash, entry_hash, verdict} ->
+            continuous_seq? = seq == expected_seq
+            # Обычный путь: prev_hash должен совпадать с ожидаемым.
+            # После legacy связи нет по определению — якорь не проверяем,
+            # но seq остаётся обязательным (иначе подмена номера пройдёт).
+            prev_ok? = if desync?, do: true, else: prev_hash == expected_prev
 
-                   if continuous_seq? and prev_ok? and entry_hash == recomputed do
-                     {:cont, {n, entry_hash, seq + 1, false}}
-                   else
-                     {:halt, {n, :corrupted}}
-                   end
+            if continuous_seq? and prev_ok? and verdict != :mismatch do
+              {:cont, {entry_hash, seq + 1, false}}
+            else
+              {:halt, false}
+            end
 
-                 :legacy ->
-                   # Историческая запись: хеш пересчитать нельзя. Она не ломает цепь,
-                   # но помечает её как degradation и требует пересинхронизации
-                   # по следующей sequenced-записи (№420).
-                   {:cont, {n + 1, expected_prev, expected_seq, true}}
+          :legacy ->
+            # Историческая запись: хеш пересчитать нельзя. Она не ломает цепь,
+            # но помечает её как degradation и требует пересинхронизации
+            # по следующей sequenced-записи (№420).
+            {:cont, {expected_prev, expected_seq, true}}
 
-                 :corrupted ->
-                   {:halt, {n, :corrupted}}
-               end
-             end
-           ) do
-        {legacy, entry_hash, _next_seq, _desync?} -> {legacy, entry_hash}
-        {legacy, :corrupted} -> {legacy, :corrupted}
+          :corrupted ->
+            {:halt, false}
+        end
       end
-
-    {legacy, result != :corrupted}
+    )
+    |> case do
+      false -> false
+      {_entry_hash, _seq, _desync?} -> true
+    end
   end
 
-  defp chain_fields(entry, expected_prev) do
-    # Историческая запись отличается от повреждённой ОТСУТСТВИЕМ полей, а не
-    # неверным значением. Отсутствие любого поля хеш-цепочки => legacy.
-    required = [:event, :doc_id, :actor, :details, :prev_hash, :entry_hash]
+  defp entry_verdict(entry, seq, prev_hash, stored) do
+    event = Map.get(entry, :event)
+    doc_id = Map.get(entry, :doc_id)
+    actor = Map.get(entry, :actor)
+    details = Map.get(entry, :details)
 
-    if Enum.any?(required, fn k -> Map.get(entry, k) == nil end) do
-      :legacy
+    if entry_format(entry) == 2 do
+      if HashFormat.hash(seq, prev_hash, event, doc_id, actor, details) == stored,
+        do: :match,
+        else: :mismatch
     else
-      with {:ok, seq} <- Order.numeric_seq(entry),
-           {:ok, recomputed} <- recompute(entry, seq, expected_prev),
-           {:ok, prev_hash} <- field(entry, :prev_hash),
-           {:ok, entry_hash} <- field(entry, :entry_hash) do
-        {:ok, seq, prev_hash, entry_hash, recomputed}
-      else
-        _ -> :corrupted
+      legacy_verdict(seq, prev_hash, event, doc_id, actor, details, stored)
+    end
+  end
+
+  defp legacy_verdict(seq, prev_hash, event, doc_id, actor, details, stored) do
+    if HashFormat.legacy_hash(seq, prev_hash, event, doc_id, actor, details) == stored do
+      :match
+    else
+      case HashFormat.legacy_keyorder_match(seq, prev_hash, event, doc_id, actor, details, stored) do
+        {:ok, _order} -> :match_legacy_keyorder
+        :no -> :mismatch
+        :unsupported -> :unsupported
       end
     end
   end
 
-  defp recompute(entry, seq, prev_hash) do
-    {:ok,
-     :erlang.term_to_binary(
-       {seq, prev_hash, Map.get(entry, :event), Map.get(entry, :doc_id), Map.get(entry, :actor),
-        Map.get(entry, :details)}
-     )
-     |> then(&(:crypto.hash(:sha256, &1) |> Base.encode16(case: :lower)))}
-  end
-
-  defp field(entry, key) do
-    case Map.get(entry, key) do
-      nil -> :error
-      value -> {:ok, value}
+  defp entry_format(entry) do
+    case Map.get(entry, :chain_format) do
+      2 -> 2
+      "2" -> 2
+      _ -> 1
     end
   end
 end

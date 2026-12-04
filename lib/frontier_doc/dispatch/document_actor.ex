@@ -10,6 +10,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   - **Каскадный отзыв (`revoke_document/4`)**: отзыв родительского акта автоматически переводит зависимые дочерние документы в статус `:suspended_by_parent`.
   """
   use GenServer
+  alias FrontierDoc.AuditChain.HashFormat
   alias FrontierDoc.AuditChain.Order
   alias FrontierDoc.Pipeline.FrontierGate
   alias FrontierDoc.Storage.StorageEngine
@@ -618,34 +619,24 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
 
   @impl true
   def handle_call(:verify_audit_chain, _from, state) do
-    entries = full_audit_chain(state)
+    # Единая сверка: тот же код, что и вне-акторная (`Verifier.verify/1`).
+    # Раньше здесь был дубликат свёртки — две реализации одного правила
+    # неизбежно расходятся, и это уже приводило к разным ответам на один WAL.
+    {status, len, _legacy} =
+      FrontierDoc.AuditChain.Verifier.verify(%{
+        seq: state.seq,
+        last_hash: state.last_hash,
+        ram_log: full_audit_chain(state),
+        wal_path: Map.get(state, :wal_path)
+      })
 
-    # v63.1.0: исторические записи WAL могут не иметь :seq (и других полей).
-    # Их хеш пересчитать нельзя — такая запись ломает цепь (честно :corrupted),
-    # но не должна ронять актор KeyError'ом.
-    valid? =
-      entries
-      |> Enum.reduce_while(@genesis_hash, fn entry, expected_prev ->
-        with {:ok, seq} <- Order.numeric_seq(entry),
-             {:ok, recomputed} <- legacy_recompute_hash(entry, seq, expected_prev),
-             {:ok, prev_hash} <- legacy_field(entry, :prev_hash),
-             {:ok, entry_hash} <- legacy_field(entry, :entry_hash) do
-          if prev_hash == expected_prev and entry_hash == recomputed do
-            {:cont, entry_hash}
-          else
-            {:halt, :corrupted}
-          end
-        else
-          _ -> {:halt, :corrupted}
-        end
-      end) != :corrupted
-
-    # Цепь полна, только если проверены все блоки до текущего seq.
-    complete? = length(entries) == state.seq
-    result = {if(valid? and complete?, do: :ok, else: :corrupted), length(entries)}
+    result = {status, len}
 
     if Process.whereis(__MODULE__) == self() and :ets.whereis(@meta_ets_table) != :undefined do
-      :ets.insert(@meta_ets_table, {:audit_chain_status, result})
+      # ETS хранит пару {status, blocks}: расширенный счётчик legacy сюда не
+      # кладём, чтобы не менять контракт кэша; он доступен через
+      # verify_audit_chain_detailed/1.
+      :ets.insert(@meta_ets_table, {:audit_chain_status, {status, len}})
     end
 
     {:reply, result, state}
@@ -739,7 +730,10 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
     # реально есть у документа. Для остальных событий карта деталей не меняется,
     # поэтому хеши существующих блоков Меркла остаются совместимыми.
     details = enrich_resolution_details(state, doc_id, details)
-    entry_hash = compute_entry_hash(next_seq, prev_hash, event, doc_id, actor, details)
+    # Формат 2 (v66.3.1): канонический хеш, переносимый между VM. Поле
+    # chain_format пишется в запись, чтобы верификатор не угадывал формат по
+    # версии и чтобы старые записи можно было проверять отдельным правилом.
+    entry_hash = HashFormat.hash(next_seq, prev_hash, event, doc_id, actor, details)
 
     entry = %{
       seq: next_seq,
@@ -749,6 +743,7 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
       details: details,
       prev_hash: prev_hash,
       entry_hash: entry_hash,
+      chain_format: HashFormat.format(),
       timestamp_ms: System.system_time(:millisecond)
     }
 
@@ -783,11 +778,6 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
           details
         end
     end
-  end
-
-  defp compute_entry_hash(seq, prev_hash, event, doc_id, actor, details) do
-    payload = :erlang.term_to_binary({seq, prev_hash, event, doc_id, actor, details})
-    :crypto.hash(:sha256, payload) |> Base.encode16(case: :lower)
   end
 
   # Раньше здесь вызывался Mix.env/0 — в релизе модуля Mix нет, и dialyzer
@@ -853,23 +843,6 @@ defmodule FrontierDoc.Dispatch.DocumentActor do
   end
 
   defp normalize_legacy_entry(other), do: %{details: %{}, legacy_opaque: other}
-
-  # Хеш можно пересчитать только если на месте все поля, входящие в payload.
-  defp legacy_recompute_hash(entry, seq, prev_hash) do
-    with {:ok, event} <- legacy_field(entry, :event),
-         {:ok, doc_id} <- legacy_field(entry, :doc_id),
-         {:ok, actor} <- legacy_field(entry, :actor),
-         {:ok, details} <- legacy_field(entry, :details) do
-      {:ok, compute_entry_hash(seq, prev_hash, event, doc_id, actor, details)}
-    end
-  end
-
-  defp legacy_field(entry, key) do
-    case Map.get(entry, key) do
-      nil -> :error
-      value -> {:ok, value}
-    end
-  end
 
   defp sync_meta_ets(_seq, audit_log) do
     if Process.whereis(__MODULE__) == self() and :ets.whereis(@meta_ets_table) != :undefined do
