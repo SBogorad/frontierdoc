@@ -94,6 +94,8 @@ defmodule FrontierDoc.Web.RouterContractTest do
   # Эталон сгенерирован из 2c9406f той же нормализацией, что и plug_names/1.
   @plugs [
     "Plug.Logger",
+    # v66.2.3 (№668/№669): сырое HTTP-тело шины читается до Plug.Parsers.
+    ":read_bus_raw_body",
     "Plug.Parsers",
     ":read_raw_body",
     ":cors",
