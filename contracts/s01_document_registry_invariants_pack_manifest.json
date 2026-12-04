@@ -1,0 +1,17 @@
+{
+  "schema_version": "frontierdoc_pkg_manifest_v1",
+  "package_id": "laplace_v66_3_0_s01_document_registry_invariants",
+  "version": "1.1.0",
+  "owner_agent": "laplace",
+  "target_layer": "v66_3_0_s01_document_registry",
+  "verify_cmd": "python3 scripts/verify_s01_document_registry_pack.py",
+  "supersedes": [
+    "frontierdoc_laplace_v66_3_0_s01_document_registry_invariants_v1.zip"
+  ],
+  "files": {
+    "docs/S01_DOCUMENT_REGISTRY_INVARIANTS.md": "83eb655b5b381364fd5063d67a50b7d2d922b5dba13b62e0d26054adbb9b3daa",
+    "fixtures/s01_document_registry_diff_vectors_v1_1.json": "519845214ad5b7a0ff3ce043dc1d17a74e58a69cb152a346640f72c288cb6ee4",
+    "formal/DocumentRegistryInvariants.lean": "080dab4bdcbf91f8e90f9ccd5a720aacfa5ab0aa5b2f48b9f08e6cbd4efe23cb",
+    "scripts/verify_s01_document_registry_pack.py": "672800ca3433f037762541b3fc65934401c9d368e3e36279ea9b46d35de486c7"
+  }
+}
