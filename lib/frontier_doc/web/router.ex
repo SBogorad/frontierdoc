@@ -439,13 +439,13 @@ defmodule FrontierDoc.Web.Router do
     end
   end
 
-  # Шина решений v66.2.2 (shadow-week №641): подписанные события и ws-ticket.
+  # Шина решений (v66.2.2, shadow-week №641): подписанные события и ws-ticket.
+  # Модуль без forward недостижим — для клиента ручек физически не существует.
+  # Дубль этого forward (v66.2.3) давал предупреждение компилятора и ронял
+  # чистый docker build с --warnings-as-errors (Orca №684).
   forward("/api/bus", to: FrontierDoc.Web.BusRouter)
   forward("/api/v1/potential", to: FrontierDoc.Web.PotentialGuardRouter)
   forward("/api/v1/pre_meeting", to: FrontierDoc.Web.PreMeetingRouter)
-  # v66.2.2: продакшн-ручки шины решений (AuthBusVerifier + InteropBusReferee).
-  # Модуль без forward недостижим — для клиента ручек физически не существует.
-  forward("/api/bus", to: FrontierDoc.Web.BusRouter)
 
   get "/api/state" do
     {total_documents, docs} =
