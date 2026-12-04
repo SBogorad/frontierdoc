@@ -21,6 +21,7 @@ defmodule FrontierDoc.Registry.DocumentRegistry do
   """
 
   alias FrontierDoc.Security.VerdictV1
+  alias FrontierDoc.Storage.Adapter.PostgresAdapter
 
   @ets_table :frontier_doc_s01_registry
   @storage_env "FRONTIER_STORAGE"
@@ -103,13 +104,30 @@ defmodule FrontierDoc.Registry.DocumentRegistry do
     :ok
   end
 
-  @doc "Положить документ в ETS-хранилище (только тестовый бэкенд)."
-  @spec put_document(map()) :: {:ok, map()}
+  @doc "Положить документ в хранилище (ETS в тестах, Tier 3 PostgreSQL в проде)."
+  @spec put_document(map()) :: {:ok, map()} | {:error, atom(), 503, String.t()}
   def put_document(doc) when is_map(doc) do
-    ensure_table()
     id = fetch_str(doc, :doc_id)
-    :ets.insert(@ets_table, {{:doc, id}, doc})
-    {:ok, doc}
+
+    case backend() do
+      :postgres ->
+        record = %{
+          valid_from: Map.get(doc, :valid_from, Map.get(doc, "valid_from", System.system_time(:second))),
+          valid_to: Map.get(doc, :valid_to, Map.get(doc, "valid_to", System.system_time(:second) + 365 * 86_400)),
+          owner_role: Map.get(doc, :owner_role, "registrar"),
+          payload: doc
+        }
+
+        case PostgresAdapter.put(id, record) do
+          :ok -> {:ok, doc}
+          {:error, _} -> storage_error(:postgres_unavailable)
+        end
+
+      :ets ->
+        ensure_table()
+        :ets.insert(@ets_table, {{:doc, id}, doc})
+        {:ok, doc}
+    end
   end
 
   @doc "Положить доверенную запись актора в реестр (только ETS-бэкенд)."
@@ -149,7 +167,16 @@ defmodule FrontierDoc.Registry.DocumentRegistry do
         end
 
       :postgres ->
-        storage_error(:postgres_unavailable)
+        case PostgresAdapter.get(doc_id) do
+          {:ok, %{payload: payload}} when is_map(payload) ->
+            {:ok, build_context(payload)}
+
+          {:error, :not_found} ->
+            storage_error(:document_not_found)
+
+          {:error, _} ->
+            storage_error(:postgres_unavailable)
+        end
     end
   end
 
