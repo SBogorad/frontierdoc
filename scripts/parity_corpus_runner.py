@@ -74,15 +74,20 @@ def eval_legal_baseline_case(case: dict[str, Any]) -> dict[str, Any]:
         }
 
     if pred == "ClosureAllowed":
+        # Закрытие резолюции всегда проходит через человеческий гейт (E-LB-3):
+        # корпус (PC-26) фиксирует это полем human_gate_required, а раннер его не
+        # отдавал — кейс считался провальным при фактически верном вердикте.
         sig_ok, sig_codes = eval_signature_allowed(inp)
         if not sig_ok:
-            return {"allowed": False, "reason_codes": sig_codes}
+            return {"allowed": False, "human_gate_required": True, "reason_codes": sig_codes}
         if inp.get("event_kind") != "resolutionClosed":
-            return {"allowed": False, "reason_codes": ["INVALID_CLOSURE_EVENT"]}
+            return {"allowed": False, "human_gate_required": True,
+                    "reason_codes": ["INVALID_CLOSURE_EVENT"]}
         acc = inp.get("human_owner_acceptance") or {}
         if acc.get("type") == "signedByHumanOwner" and acc.get("owner_sig_present") is True and acc.get("detached_attestation_ok") is True:
-            return {"allowed": True, "reason_codes": []}
-        return {"allowed": False, "reason_codes": ["HUMAN_OWNER_ACCEPTANCE_MISSING"]}
+            return {"allowed": True, "human_gate_required": True, "reason_codes": []}
+        return {"allowed": False, "human_gate_required": True,
+                "reason_codes": ["HUMAN_OWNER_ACCEPTANCE_MISSING"]}
 
     if pred == "PiiContourValid":
         raw_pii = inp.get("raw_pii_in_merkle", True)
