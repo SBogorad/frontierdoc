@@ -5,8 +5,10 @@ defmodule FrontierDoc.Web.RegistryRouterTest do
   alias FrontierDoc.Registry.DocumentRegistry, as: Registry
   alias FrontierDoc.Web.Router
 
-  @vectors "/tmp/s01_lap/fixtures/s01_document_registry_diff_vectors_v1_1.json"
-  @contract "/tmp/s01_arch/contracts/s01_document_registry_v1.json"
+  # Пути репозитория, а не каталоги распаковки: тесты не должны зависеть от
+  # того, куда именно агент распаковал пакеты (в v66.3.0 было /tmp/s01_*).
+  @vectors "fixtures/s01_document_registry_diff_vectors_v1_1.json"
+  @contract "contracts/s01_document_registry_v1.json"
 
   setup do
     Registry.ensure_table()

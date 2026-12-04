@@ -90,7 +90,6 @@ defmodule FrontierDoc.Web.RegistryRouter do
     end
   end
 
-  defp field(map, key), do: field(map, key, "")
   defp field(map, key, default), do: Map.get(map, key) || Map.get(map, Atom.to_string(key)) || default
 
   defp send_json(conn, status, body) do
