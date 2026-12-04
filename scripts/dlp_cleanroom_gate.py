@@ -55,6 +55,7 @@ SKIP_DIRS = {
     ".git", ".gradle", "_build", "deps", "node_modules", "build", "target",
     "__pycache__", ".venv-e2e", "docs/tasks", "docs/ui", "99. Архив", "reports",
     "_tmp",  # рабочий мусор сборки, в ZIP не попадает
+    ".cache",  # gitignored; содержит распаковки старых релизов с чужими путями
     "src",  # Слой I заморожен (ADR-001) и проверяется отдельным гейтом
 }
 SKIP_SUFFIXES = (
