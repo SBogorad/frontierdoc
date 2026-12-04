@@ -9,6 +9,23 @@ description: "Артефакты FrontierDoc: версии, размеры, SHA-
 
 ## Текущий релиз
 
+**v66.3.0** — реестр документов S-01 (DEC-002): первый срез Слоя II, 7 новых теорем, чистый docker build. Слой I `src/` не изменён (32 / 109 / 33 / 93).
+
+- **S-01 DocumentRegistry — серверная часть (Hermes).** `FrontierDoc.Registry.DocumentRegistry` + `RegistryRouter` на `forward("/api/registry")`: реестр на ETS с fail-closed ответом **503** при отказе PostgreSQL, аудит-безопасный разбор команд (доверенные поля берутся из реестра, а не из тела команды).
+- **Контракт и чистый Gleam-пакет Слоя II («Архимед», №675).** `contracts/s01_document_registry_v1.json` — матрица переходов, 3 предохранителя, явный список исключений, 2 золотых вектора `context_sha256`. `packages/v66_document_registry` — непрозрачные `SafeAmount`/`Guid`/`PiiToken`/`MchdFingerprint`/`BitemporalWindow`/`ParentContext`, чистый Gleam SHA-256 (0 FFI), компилируется в оба таргета (**BEAM + JS**), 4 теста.
+- **Формальные инварианты реестра («Лаплас», №677 v1.1).** `formal/DocumentRegistryInvariants.lean` — **7 теорем**: поглощение `legalHold` и `cancelled` на произвольной трассе, фильтр «только broadcasted» в ParentContext, поглощающий отказ при отрицательной сумме соседа (P6d), fail-closed `broadcast` без `human_verified`/МЧД/неотрицательной суммы, блокировка при `parentLegalHold`/несовпадении хеша контекста и сохранение `docId` с границей бюджета.
+- **Честная запись о дефекте:** модуль из пакета **не собирался** на Lean 4.9.0 (три падавших доказательства). Формулировки 7 теорем не менялись — переписаны только доказательства; `sorry`/`axiom`/`native_decide` — 0. `lake build` (15 целей) и `audit_lean_nontriviality_v66.py` — зелёные: **133 содержательные теоремы** в 21 файле.
+- **Чистый `docker build` на VPS (Orca №684).** Сняты дубль `forward("/api/bus", …)` в `router.ex` и неиспользуемый дефолт `fetch/3` в `bus_router.ex`; конвейер теперь вызывает `mix compile --force --warnings-as-errors` — без `--force` предупреждения уже скомпилированных файлов не печатались, и дефект доезжал до контейнера.
+
+| Артефакт | Размер | SHA-256 |
+| --- | --- | --- |
+| ZIP-архив исходников | см. `.sha256` рядом с архивом | контрольная сумма в sidecar |
+| APK для Android | — | см. `deploy_manifest_v66.3.0.json` |
+
+Версия приложения: `versionCode` 66300, `versionName` 66.3.0 (уровень API 36). Проверки: 417 тестов Elixir, 91 Gleam-тест ядра, 133 теоремы Lean 4 (15 целей), 93/93 мутаций, пакет Слоя II — 4 теста. Слой I заморожен (32 / 109 / 33 / 93).
+
+### v66.2.3 — предыдущий релиз
+
 **v66.2.3** — хотфикс шины решений: сквозной подписанный HTTP-цикл закрыт, эскалация прав устранена. Слой I `src/` не изменён (32 / 109 / 33 / 93).
 
 - **Эскалация прав устранена (стоп Zed №672).** `BusRouter` больше не читает `X-Pub-B64`, `X-Fingerprint`, `X-Key-Status`, `X-Key-Role`, `X-Bridge-Only`. Единственный источник метаданных ключа — запись `agent_keys.json`, найденная по **проверенному** `X-Actor`. До фикса клиент мог прислать `X-Bridge-Only: false` и мост получал право `Acceptance` вместо принудительного `:browser_unsigned`, либо `X-Key-Role: owner` и ложный `:human_verified`.
