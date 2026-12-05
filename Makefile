@@ -39,6 +39,11 @@ verify-wiring:
 	python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --repo-root . $(if $(APK),--apk $(APK),)
 	node scripts/test_v66_3_3_app_runtime_marker.mjs --repo-root .
 
+# SHA-bound verdict (№755 / ревью Zed на MiniMax-M4): гейт обязан быть
+# подключён — самопроверка sign→verify→VERDICT_STALE на каждом прогоне.
+verify-verdict:
+	python3 scripts/verify_verdict_binding.py self-test
+
 verify-wave2:
 	python3 scripts/verify_v66_wave2.py $(if $(V66_PACKS_DIR),--packs-dir $(V66_PACKS_DIR),)
 

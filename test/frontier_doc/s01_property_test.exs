@@ -115,7 +115,7 @@ defmodule FrontierDoc.S01PropertyTest do
       resp =
         transition(id, %{
           "actor_id" => "actor_term",
-          "command_id" => "accept",
+          "command_id" => "accept_#{uniq("cmd")}",
           "doc_id" => id,
           "from_status" => status,
           "to_status" => "broadcasted",
@@ -157,7 +157,7 @@ defmodule FrontierDoc.S01PropertyTest do
 
       resp =
         transition(id, %{
-          "command_id" => "accept",
+          "command_id" => "accept_#{uniq("cmd")}",
           "doc_id" => id,
           "from_status" => "draft",
           "to_status" => "broadcasted",
@@ -192,7 +192,7 @@ defmodule FrontierDoc.S01PropertyTest do
           "actor_trust_level" => "human_verified",
           "mchd_003_fp" => String.duplicate("0", 64),
           "role" => "owner",
-          "command_id" => "accept",
+          "command_id" => "accept_#{uniq("cmd")}",
           "doc_id" => id,
           "from_status" => "draft",
           "to_status" => "broadcasted",

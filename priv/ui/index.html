@@ -68,7 +68,7 @@
       box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
     }
     .ws-tab-title { font-size: 0.81rem; font-weight: 800; color: #fef3c7; display: flex; justify-content: space-between; align-items: center; }
-    /* v66.3.2: четыре целевых раздела + «Сервис» (канон №489). На первом
+    /* v66.3.3: четыре целевых раздела + «Сервис» (канон №489). На первом
        экране ровно 5 первичных действий; 9 рабочих вкладок — второй уровень. */
     .section-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
     .section-btn { padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border, #334155);
@@ -540,7 +540,7 @@
     }
 
   
-  /* === РЕЛИЗ v66.3.2: CALM ATTENTION-BUDGETED WORKSPACE (БЮДЖЕТ ВНИМАНИЯ 4±1 ПО УМОЛЧАНИЮ) === */
+  /* === РЕЛИЗ v66.3.3: CALM ATTENTION-BUDGETED WORKSPACE (БЮДЖЕТ ВНИМАНИЯ 4±1 ПО УМОЛЧАНИЮ) === */
   body.calm-attention-v42 #workspace-nav,
   body.calm-attention-v42 #exec-kpi-strip,
   body.calm-attention-v42 .calm-hide-secondary,
@@ -581,7 +581,7 @@
 <body class="calm-attention-v42 theme-light-corp">
   <header>
     <div>
-      <div class="brand-title">FrontierDoc v66.3.2 — открытая система документооборота и моделирования процессов</div>
+      <div class="brand-title">FrontierDoc v66.3.3 — открытая система документооборота и моделирования процессов</div>
       <div class="brand-sub">СЭД и моделирование процессов • Контроль маршрутов и сроков (Монте-Карло) • Цифровые помощники с подписью строго человеком (МЧД-003)</div>
     </div>
     <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
@@ -619,7 +619,7 @@
   </div>
 
   <div class="container" id="view-demo">
-    <!-- РЕЛИЗ v66.3.2: ПЕРИФЕРИЙНАЯ ПОЛОСА СПОКОЙНОГО ВНИМАНИЯ (CALM TECHNOLOGY WEISER-BROWN & COWAN 4±1) -->
+    <!-- РЕЛИЗ v66.3.3: ПЕРИФЕРИЙНАЯ ПОЛОСА СПОКОЙНОГО ВНИМАНИЯ (CALM TECHNOLOGY WEISER-BROWN & COWAN 4±1) -->
     <div id="calm-attention-bar">
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <span style="display:inline-flex; align-items:center; gap:6px; font-weight:700; color:#065f46; background:#d1fae5; padding:3px 9px; border-radius:999px; font-size:0.74rem;">
@@ -715,7 +715,7 @@
     </div>
 
     <!-- Модальное окно официального бланка документа ГОСТ Р 7.0.97-2016 со штампом УКЭП и МЧД ФНС 003 -->
-        <!-- РЕЛИЗ v66.3.2: ВЫПАДАЮЩАЯ ПАНЕЛЬ КОЛОКОЛЬЧИКА ГОРЯЩИХ SLA (< 2 Ч) И SSE-УВЕДОМЛЕНИЙ -->
+        <!-- РЕЛИЗ v66.3.3: ВЫПАДАЮЩАЯ ПАНЕЛЬ КОЛОКОЛЬЧИКА ГОРЯЩИХ SLA (< 2 Ч) И SSE-УВЕДОМЛЕНИЙ -->
     <div id="sla-notifications-drawer" class="card" style="display:none; margin-bottom:12px; background: var(--raised); border:1px solid #ef4444;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
         <div>
@@ -730,7 +730,7 @@
       <div id="sla-notifications-list" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:8px;"></div>
     </div>
 
-    <!-- РЕЛИЗ v66.3.2: КОМАНДНАЯ ПАЛИТРА CTRL+K И ТРАНЗАКЦИОННЫЕ T-КОДЫ SAP GUI / АС B2B-Клиринг -->
+    <!-- РЕЛИЗ v66.3.3: КОМАНДНАЯ ПАЛИТРА CTRL+K И ТРАНЗАКЦИОННЫЕ T-КОДЫ SAP GUI / АС B2B-Клиринг -->
     <div id="edms-command-palette-modal" class="card" style="display:none; margin-bottom:12px; background:#090d16; border:2px solid #38bdf8; box-shadow:0 10px 30px rgba(0,0,0,0.65);">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
         <div style="display:flex; align-items:center; gap:8px;">
@@ -753,7 +753,7 @@
       <div id="cmd-palette-results" style="max-height:220px; overflow:auto; display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:6px;"></div>
     </div>
 
-    <!-- РЕЛИЗ v66.3.2: РЕЖИМ «МОБИЛЬНЫЙ РМР / В ПУТИ» (ОДНОКОЛОНОЧНАЯ КАРТОЧНАЯ КОЛОДА РУКОВОДИТЕЛЯ ДЛЯ ПЛАНШЕТА И ТЕЛЕФОНА) -->
+    <!-- РЕЛИЗ v66.3.3: РЕЖИМ «МОБИЛЬНЫЙ РМР / В ПУТИ» (ОДНОКОЛОНОЧНАЯ КАРТОЧНАЯ КОЛОДА РУКОВОДИТЕЛЯ ДЛЯ ПЛАНШЕТА И ТЕЛЕФОНА) -->
     <div id="mobile-rmr-focus-overlay" class="card" style="display:none; margin-bottom:14px; max-width:680px; margin-left:auto; margin-right:auto; background: var(--raised); border:2px solid #f59e0b; padding:16px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid #334155; padding-bottom:8px;">
         <div>
@@ -775,7 +775,7 @@
          1. НАВИГАТОР ПАПОК Открытая СЭД | 2. ЖУРНАЛ РК (ВХОДЯЩИЕ/ИСХОДЯЩИЕ/ПРОЕКТЫ) | 3. РЕДАКТОР И КАРТОЧКА ДОКУМЕНТА)
          ========================================================================= -->
     <div id="ws-panel-ops" class="ws-section">
-      <!-- РЕЛИЗ v66.3.2: ВЕРХНЯЯ ПАНЕЛЬ ПРОМЫШЛЕННОЙ СЭД Открытая СЭД (ТАБЛИЧНЫЙ ЖУРНАЛ РК, ГРУППОВЫЕ ОПЕРАЦИИ РМР И 7-ШАГОВЫЙ STEPPER) -->
+      <!-- РЕЛИЗ v66.3.3: ВЕРХНЯЯ ПАНЕЛЬ ПРОМЫШЛЕННОЙ СЭД Открытая СЭД (ТАБЛИЧНЫЙ ЖУРНАЛ РК, ГРУППОВЫЕ ОПЕРАЦИИ РМР И 7-ШАГОВЫЙ STEPPER) -->
       <div class="card" style="margin-bottom:12px;padding:10px 14px;background: var(--raised);border:1px solid #4f46e5;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -798,10 +798,10 @@
           </div>
         </div>
 
-        <!-- РЕЛИЗ v66.3.2: ЧЁТКОЕ РАЗГРАНИЧЕНИЕ «27 КОНСТИТУЦИОННЫХ ФРОНТИРОВ VS ПРИКЛАДНЫЕ ФУНКЦИИ СЭД» + ФАСЕТНЫЙ ПОИСК ПО 12 РЕКВИЗИТАМ РК -->
+        <!-- РЕЛИЗ v66.3.3: ЧЁТКОЕ РАЗГРАНИЧЕНИЕ «27 КОНСТИТУЦИОННЫХ ФРОНТИРОВ VS ПРИКЛАДНЫЕ ФУНКЦИИ СЭД» + ФАСЕТНЫЙ ПОИСК ПО 12 РЕКВИЗИТАМ РК -->
         <div style="margin-top:8px; padding-top:8px; border-top:1px solid #334155; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div style="font-size:0.72rem; color:#fde68a;">
-            <strong>Архитектура v66.3.2:</strong> <code>Слой I — формальный контроль регламентов</code> • <code>Слой II — прикладные функции документооборота</code> (ознакомление, протоколы совещаний, маршруты, поиск РК, экспорт <code>.sig</code>)
+            <strong>Архитектура v66.3.3:</strong> <code>Слой I — формальный контроль регламентов</code> • <code>Слой II — прикладные функции документооборота</code> (ознакомление, протоколы совещаний, маршруты, поиск РК, экспорт <code>.sig</code>)
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button onclick="toggleFacetedSearchPanel()" style="background:#0f172a; color:#38bdf8; border:1px solid #0284c7; padding:3px 9px; border-radius:5px; font-size:0.71rem; font-weight:700; cursor:pointer;" class="calm-hide-secondary">🔎 Фасетный поиск по 12 реквизитам РК &amp; 59-ФЗ</button>
@@ -1032,7 +1032,7 @@
               <button class="preset-btn" style="border-color:#a855f7; color:#e9d5ff;" onclick="aiCoEditDocumentText()">🤖 ИИ-редактор: Проверить стиль ГОСТ и заполнить реквизиты</button>
             </div>
 
-                        <!-- РЕЛИЗ v66.3.2: ПЕРЕКЛЮЧАТЕЛИ REDLINE-DIFF (БЫЛО/СТАЛО), ПОДСВЕТКИ SMART-ПАРАМЕТРОВ И SPLIT-VIEW БЛАНКА А4 ПО ГОСТ Р 7.0.97-2016 -->
+                        <!-- РЕЛИЗ v66.3.3: ПЕРЕКЛЮЧАТЕЛИ REDLINE-DIFF (БЫЛО/СТАЛО), ПОДСВЕТКИ SMART-ПАРАМЕТРОВ И SPLIT-VIEW БЛАНКА А4 ПО ГОСТ Р 7.0.97-2016 -->
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px; padding:7px 10px; background:rgba(30, 58, 138, 0.28); border:1px solid #3b82f6; border-radius:7px;">
               <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
                 <button class="preset-btn" id="btn-toggle-redline" style="border-color:#f43f5e; color:#fecdd3; font-weight:800;" onclick="toggleRedlineDiffMode()">🔍 Сравнить редакции: Было (v1) ↔ Стало (v2) [Redline-Diff]</button>
@@ -1233,7 +1233,7 @@
             </button>
 
             <div id="rk-resolutions-list" style="margin-top:10px;"></div>
-            <!-- РЕЛИЗ v66.3.2: ИЕРАРХИЧЕСКОЕ ДЕРЕВО СОИСПОЛНИТЕЛЕЙ «МАТРЁШКА РЕЗОЛЮЦИЙ» (ДИР -> Д -> ОЦ-2 -> ДС) С ИНДИКАТОРОМ ЗАГРУЗКИ ρ % (ФРОНТИР №27) -->
+            <!-- РЕЛИЗ v66.3.3: ИЕРАРХИЧЕСКОЕ ДЕРЕВО СОИСПОЛНИТЕЛЕЙ «МАТРЁШКА РЕЗОЛЮЦИЙ» (ДИР -> Д -> ОЦ-2 -> ДС) С ИНДИКАТОРОМ ЗАГРУЗКИ ρ % (ФРОНТИР №27) -->
             <div style="margin-top:12px; background:#0b1120; border:1px solid #38bdf8; border-radius:8px; padding:10px;">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
                 <div>
@@ -1256,10 +1256,10 @@
           <div id="rktab-panel-links" style="display:none;">
             <div id="rk-links-and-files-box"></div>
           </div>
-<!-- ВКЛАДКА РК 7 (РЕЛИЗ v66.3.2): ПРИКЛАДНЫЕ ФУНКЦИИ СЭД Открытая СЭД (ЛИСТ ОЗНАКОМЛЕНИЯ ПОД ПОДПИСЬ, ПРОТОКОЛ СОВЕЩАНИЯ -> ПОРУЧЕНИЯ, ПРОТОКОЛ РАЗНОГЛАСИЙ К ДОГОВОРУ, ВЫГРУЗКА .SIG) -->
+<!-- ВКЛАДКА РК 7 (РЕЛИЗ v66.3.3): ПРИКЛАДНЫЕ ФУНКЦИИ СЭД Открытая СЭД (ЛИСТ ОЗНАКОМЛЕНИЯ ПОД ПОДПИСЬ, ПРОТОКОЛ СОВЕЩАНИЯ -> ПОРУЧЕНИЯ, ПРОТОКОЛ РАЗНОГЛАСИЙ К ДОГОВОРУ, ВЫГРУЗКА .SIG) -->
           <div id="rktab-panel-edms_services" style="display:none;">
             <div style="padding:8px 10px; margin-bottom:10px; background:rgba(16,185,129,0.12); border:1px solid #10b981; border-radius:7px; font-size:0.75rem; color:#d1fae5;">
-              🏛️ <strong>Архитектурный принцип Релиза v66.3.2:</strong> Представленные ниже 4 инструмента — это <strong>прикладные делопроизводственные функции СЭД</strong> (<code>FrontierDoc.Easd.EdmsCoreServices</code>). Они автоматизируют рутину секретариата, юристов и исполнителей, не создавая искусственных «фронтиров» на каждый чих, а при переходе к финальному действию передают данные в действующие фронтиры (#18, #22, #26, #27).
+              🏛️ <strong>Архитектурный принцип Релиза v66.3.3:</strong> Представленные ниже 4 инструмента — это <strong>прикладные делопроизводственные функции СЭД</strong> (<code>FrontierDoc.Easd.EdmsCoreServices</code>). Они автоматизируют рутину секретариата, юристов и исполнителей, не создавая искусственных «фронтиров» на каждый чих, а при переходе к финальному действию передают данные в действующие фронтиры (#18, #22, #26, #27).
             </div>
 
             <!-- 1. ПОФАМИЛЬНЫЙ ЛИСТ ОЗНАКОМЛЕНИЯ ПОД ПОДПИСЬ + ШТРИХ-КОД РК ПО ГОСТ Р 7.0.97-2016 (П. 5.29) -->
@@ -1758,7 +1758,7 @@
       <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
         <div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <span class="badge badge-info">КОНТУР 8 • РЕЛИЗ v66.3.2 • КОНТРОЛЬ МАРШРУТОВ И СОГЛАСОВАНИЙ</span>
+            <span class="badge badge-info">КОНТУР 8 • РЕЛИЗ v66.3.3 • КОНТРОЛЬ МАРШРУТОВ И СОГЛАСОВАНИЙ</span>
             <span class="badge badge-ok">Фронтир №28: structured_authoring_frontier.gleam</span>
             <span class="badge badge-warn">Фронтир №29: monte_carlo_process_twin_frontier.gleam</span>
             <span class="badge" style="background:rgba(168,85,247,0.22);color:#e9d5ff;border:1px solid #a855f7;">Фронтир №30: counterfactual_patch_synthesizer_frontier.gleam</span>
@@ -1892,7 +1892,7 @@
       <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
         <div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="badge" style="background:#7e22ce;color:#f3e8ff;padding:4px 10px;border-radius:999px;font-size:0.74rem;font-weight:700;">КОНТУР 7 • АДМИН-ПАНЕЛЬ СЭД Открытая СЭД (РЕЛИЗ v66.3.2 • ФРОНТИРЫ №25–27)</span>
+            <span class="badge" style="background:#7e22ce;color:#f3e8ff;padding:4px 10px;border-radius:999px;font-size:0.74rem;font-weight:700;">КОНТУР 7 • АДМИН-ПАНЕЛЬ СЭД Открытая СЭД (РЕЛИЗ v66.3.3 • ФРОНТИРЫ №25–27)</span>
             <span class="badge" style="background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid #10b981;padding:3px 9px;border-radius:999px;font-size:0.72rem;">Фронтир №25: admin_feature_governance_frontier.gleam</span>
             <span class="badge" style="background:rgba(56,189,248,0.2);color:#7dd3fc;border:1px solid #0284c7;padding:3px 9px;border-radius:999px;font-size:0.72rem;">Теорема Lean 4 №22: admin_core_nonbypass_and_substitution_soundness</span>
           </div>
@@ -2176,7 +2176,7 @@ var FD_CODES = {
 </script>
   <script src="/app/static/offline_rules.js"></script>
   <script src="/app/static/docgraph_bridge.js"></script>
-  <!-- v66.3.2: S-01 UI Context Bridge (Архимед №685). Онлайн — серверный
+  <!-- v66.3.3: S-01 UI Context Bridge (Архимед №685). Онлайн — серверный
        ParentContext + сверка context_sha256 на клиенте; офлайн-APK — честный
        локальный режим с маркером data-context-source="offline_local". -->
   <script src="/app/static/s01_context_bridge.js"></script>
@@ -2248,7 +2248,7 @@ var FD_CODES = {
       closed_control: "снято с контроля"
     };
 
-    /* v66.3.2: разделитель целевых разделов. Первый уровень — 4 раздела +
+    /* v66.3.3: разделитель целевых разделов. Первый уровень — 4 раздела +
      * «Сервис» (5 действий на первом экране); второй — рабочие вкладки
      * выбранного раздела. Технические ленты не удаляются, а складываются.
      * Модель разделов — packages/v66_human_gate_lustre/scenario_player_fsm.gleam. */
@@ -4518,7 +4518,7 @@ var FD_CODES = {
       };
       candidate.body_text = (editorEl && editorEl.value.trim().length > 0) ? editorEl.value.trim() : buildDefaultBodyText(candidate);
 
-      // v66.3.2: 5-й аргумент — список документов, чтобы мост нашёл родителя
+      // v66.3.3: 5-й аргумент — список документов, чтобы мост нашёл родителя
       // (сумма, тип, факт рассылки) и посчитал existing_children_total.
       const flashForGuard = document.getElementById("flash-msg");
       if (!window.FrontierDocGraphBridge) {
@@ -4527,7 +4527,7 @@ var FD_CODES = {
       }
       // Один прогон на клик: мост возвращает массив нарушений с метаданными
       // вердикта (engine, modules_checked), форму вызова парсит ui_path_probe_v66 (2a).
-      // v66.3.2 (Архимед №685): проверка идёт через S-01 UI Context Bridge.
+      // v66.3.3 (Архимед №685): проверка идёт через S-01 UI Context Bridge.
       // Онлайн: серверный ParentContext + сверка context_sha256 на клиенте;
       // офлайн-APK/503: детерминированный локальный режим с пассивным маркером.
       // Мост возвращает объект, а код ниже ждёт массив нарушений — нормализуем,
@@ -5311,7 +5311,7 @@ var FD_CODES = {
       try { saved = localStorage.getItem('frontier-theme') || 'light'; } catch (e) {}
       applyEdmsTheme(saved !== 'dark');
 
-      // v66.3.2: стартуем в разделе «Документы и подпись» — на первом экране
+      // v66.3.3: стартуем в разделе «Документы и подпись» — на первом экране
       // ровно 5 первичных действий (4 раздела + «Сервис»).
       try {
         if (typeof selectSection === 'function') selectSection('documents');
@@ -5728,7 +5728,7 @@ var FD_CODES = {
     setTimeout(() => { renderAdminGovernancePanel(); }, 200);
 
 
-    // === РЕЛИЗ v66.3.2 (АРХИТЕКТОР-ВЕРИФИКАТОР АРХИМЕД): 6 ПРИКЛАДНЫХ UI-МЕХАНИК Открытая СЭД + ФРОНТИР №27 ===
+    // === РЕЛИЗ v66.3.3 (АРХИТЕКТОР-ВЕРИФИКАТОР АРХИМЕД): 6 ПРИКЛАДНЫХ UI-МЕХАНИК Открытая СЭД + ФРОНТИР №27 ===
     window.redlineDiffActive = false;
     window.gostSplitViewActive = false;
     window.redlineSmartDeltasAcked = true;
@@ -6315,7 +6315,7 @@ var FD_CODES = {
       renderLiveGostA4Preview();
     }, 150);
 
-// === РЕЛИЗ v66.3.2: ПРИКЛАДНЫЕ ФУНКЦИИ СЭД Открытая СЭД (БЕЗ РАЗДУВАНИЯ ЧИСЛА ФРОНТИРОВ) ===
+// === РЕЛИЗ v66.3.3: ПРИКЛАДНЫЕ ФУНКЦИИ СЭД Открытая СЭД (БЕЗ РАЗДУВАНИЯ ЧИСЛА ФРОНТИРОВ) ===
     window.dspWatermarkEnabled = true;
 
     window.edmsAcquaintanceList = [

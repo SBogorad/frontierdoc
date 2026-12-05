@@ -26,6 +26,62 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+FULL_SCRIPT_RE = re.compile(
+    r"<script\b(?P<attrs>[^>]*)>(?P<body>[\s\S]*?)</script\s*>", re.IGNORECASE
+)
+BRIDGE_SYMBOL = "FrontierS01ContextBridge"
+DCL = "DOMContentLoaded"
+
+
+def script_tags(html_text: str) -> list[tuple[str, str]]:
+    """Список (attrs, body) для всех <script>."""
+    return [(m.group("attrs") or "", m.group("body") or "") for m in FULL_SCRIPT_RE.finditer(html_text)]
+
+
+def loaded_with_defer(html_text: str, script_name: str) -> bool:
+    for attrs, _body in script_tags(html_text):
+        if "src=" not in attrs.lower():
+            continue
+        m = re.search(r'src\s*=\s*["\']([^"\']+)["\']', attrs, re.IGNORECASE)
+        if not m:
+            continue
+        src = m.group(1).split("?", 1)[0].split("#", 1)[0]
+        if pathlib.PurePosixPath(src).name == script_name:
+            return bool(re.search(r"\bdefer\b", attrs, re.IGNORECASE))
+    return False
+
+
+def check_defer_order(html_text: str, script_name: str) -> list[str]:
+    """Если скрипт подключён с defer, обращение к его глобалу обязано быть
+    внутри DOMContentLoaded (или в type="module"), а не синхронно на верхнем
+    уровне inline-скрипта.
+
+    Дефект item 7 (Orca №757, подтверждён «Эгидой»): s01_context_bridge.js с
+    defer, а inline-IIFE читал window.FrontierS01ContextBridge при разборе
+    документа — раньше defer-скриптов — и делал early-return. Статический
+    контур этого не видел: <script src> есть, символ есть, маркер в коде есть.
+    """
+    if not loaded_with_defer(html_text, script_name):
+        return []
+    errors: list[str] = []
+    for attrs, body in script_tags(html_text):
+        if "src=" in attrs.lower():
+            continue  # внешний скрипт, не inline
+        if re.search(r'type\s*=\s*["\']module["\']', attrs, re.IGNORECASE):
+            continue  # module отложен по спецификации
+        if BRIDGE_SYMBOL not in body:
+            continue
+        dcl_idx = body.find(DCL)
+        for m in re.finditer(BRIDGE_SYMBOL, body):
+            if dcl_idx == -1 or m.start() < dcl_idx:
+                errors.append(
+                    f"DEFER_ORDER_VIOLATION: синхронное обращение к window.{BRIDGE_SYMBOL} "
+                    f"вне DOMContentLoaded при defer-подключении {script_name}"
+                )
+                break
+    return errors
+
+
 def extract_script_basenames(html_text: str) -> list[str]:
     basenames: list[str] = []
     for match in SCRIPT_TAG_RE.finditer(html_text):
@@ -88,6 +144,13 @@ def verify_repo_and_apk(
                 errors.append(
                     f"UNWIRED_SCRIPT[{fid}->{cid}]: '{script_name}' not loaded via <script src=...> in {contours[cid]['entry_html']}"
                 )
+            elif BRIDGE_SYMBOL in (feat.get("required_symbols_any") or []):
+                # Проверка порядка defer относится только к функции, чей глобальный
+                # символ читается в inline-коде (мост S-01). Иначе она давала бы
+                # ложные срабатывания на функциях, которые defer-скриптов не
+                # касаются (docgraph_bridge, doc_card).
+                for e in check_defer_order(html_cache[cid], script_name):
+                    errors.append(f"{e} [{fid}->{cid}] in {contours[cid]['entry_html']}")
 
         # Verify JS asset exists in repo priv/ui/
         js_matches = list((repo_root / "priv/ui").rglob(script_name)) if (repo_root / "priv/ui").exists() else []
@@ -262,7 +325,43 @@ def run_self_test(contract_path: pathlib.Path) -> int:
         ok, errs, _ = verify_repo_and_apk(m5, m5 / "contracts/ui_feature_wiring_v1.json", None)
         assert not ok and any("MISSING_DOM_MARKER" in e for e in errs), f"M5 missed: {errs}"
 
-    print("V66_3_2_UI_APK_WIRING_GATE_SELF_TEST_PASS baseline=GREEN mutations=5/5(RED_OK)")
+        # M6: item 7 (Orca №757) — мост с defer, но обращение синхронное
+        m6 = tmp / "m6_defer_sync_access"
+        build_synthetic_fixture(m6, contract)
+        bad_app = (
+            "<!doctype html><html><head>"
+            '<script src="/app/static/docgraph_bridge.js"></script>'
+            '<script src="/app/static/doc_card_v65_1.js"></script>'
+            '<script src="/app/static/s01_context_bridge.js" defer></script>'
+            "</head><body data-context-source=\"offline_local\">"
+            "<script>window.FrontierDocGraphBridge; window.renderDocCard; "
+            "window.FrontierS01ContextBridge.verifyWithS01Context();</script>"
+            "</body></html>\n"
+        )
+        (m6 / "priv/ui/app.html").write_text(bad_app, encoding="utf-8")
+        ok, errs, _ = verify_repo_and_apk(m6, m6 / "contracts/ui_feature_wiring_v1.json", None)
+        assert not ok and any("DEFER_ORDER_VIOLATION" in e for e in errs), f"M6 missed: {errs}"
+
+        # Позитивный контроль: defer + обращение внутри DOMContentLoaded -> GREEN.
+        # Без него гейт мог бы быть «всегда красным при defer» и не доказывать ничего.
+        m6g = tmp / "m6_defer_domcontentloaded_ok"
+        build_synthetic_fixture(m6g, contract)
+        good_app = (
+            "<!doctype html><html><head>"
+            '<script src="/app/static/docgraph_bridge.js"></script>'
+            '<script src="/app/static/doc_card_v65_1.js"></script>'
+            '<script src="/app/static/s01_context_bridge.js" defer></script>'
+            "</head><body data-context-source=\"offline_local\">"
+            "<script>window.FrontierDocGraphBridge; window.renderDocCard; "
+            "document.addEventListener(\"DOMContentLoaded\", function () {"
+            "window.FrontierS01ContextBridge.verifyWithS01Context();});</script>"
+            "</body></html>\n"
+        )
+        (m6g / "priv/ui/app.html").write_text(good_app, encoding="utf-8")
+        ok, errs, _ = verify_repo_and_apk(m6g, m6g / "contracts/ui_feature_wiring_v1.json", None)
+        assert ok, f"M6 positive control must stay GREEN: {errs}"
+
+    print("V66_3_2_UI_APK_WIRING_GATE_SELF_TEST_PASS baseline=GREEN mutations=6/6(RED_OK) defer_order_positive=GREEN")
     return 0
 
 
