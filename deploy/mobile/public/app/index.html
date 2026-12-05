@@ -14,7 +14,7 @@
 </head>
 <body class="theme-light-corp">
   <div id="app"></div>
-  <!-- v66.3.2 (Д6): панель «Допуск ассистента» монтируется на DOMContentLoaded -->
+  <!-- v66.3.3 (Д6): панель «Допуск ассистента» монтируется на DOMContentLoaded -->
   <div id="fd-v66-gate"
        data-level="2"
        data-gate-fragment="Пункт 3. Согласовать изменение сроков поставки без согласования с контрагентом."
@@ -45,7 +45,7 @@
   <script src="/app/static/layer2_v65_workspace_panel.js" defer></script>
   <script src="/app/static/doc_card_v65_1.js" defer></script>
   <script src="/app/static/docgraph_bridge.js" defer></script>
-  <!-- v66.3.2 (Волна 0, аудит №746 P0, решение №749): S-01 UI Context Bridge
+  <!-- v66.3.3 (Волна 0, аудит №746 P0, решение №749): S-01 UI Context Bridge
        в основном приложении /app и в APK. Раньше файл лежал в ассетах, но не
        подключался — маркер data-context-source в APK отсутствовал. -->
   <script src="/app/static/s01_context_bridge.js" defer></script>
@@ -80,8 +80,8 @@
     window.addEventListener('resize', measureOverflow);
   </script>
   <script>
-    // PWA: регистрация Service Worker с областью /app (релиз v66.3.2).
-    // v66.3.2 (Aegis #342, раздел 5): автоматическое обновление без ручной очистки кэша.
+    // PWA: регистрация Service Worker с областью /app (релиз v66.3.3).
+    // v66.3.3 (Aegis #342, раздел 5): автоматическое обновление без ручной очистки кэша.
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/app/sw.js', { scope: '/app' }).then(function (reg) {
@@ -109,17 +109,39 @@
     }
   </script>
   <script>
-    // v66.3.2 (Волна 0): пассивный маркер источника контекста в /app и APK.
+    // v66.3.3 (Волна 0): пассивный маркер источника контекста в /app и APK.
     // Значение ставит САМ мост (applyContextMarker) из результата
     // resolveParentContext: в онлайне "server_s01", в офлайне/503 "offline_local".
     // Хардкод запрещён спецификацией app_s01_wiring_patch_spec.md.
     (function () {
-      var bridge = window.FrontierS01ContextBridge;
-      if (!bridge || typeof bridge.resolveParentContext !== "function" ||
-          typeof bridge.applyContextMarker !== "function") {
-        return; // мост не загружен — маркер не выставляем вовсе (fail-closed)
-      }
+      // ВНИМАНИЕ (item 7, Orca №757): этот IIFE выполняется при разборе
+      // документа, то есть РАНЬШЕ defer-скриптов. Мост ещё не определён, и
+      // ранний выход оставлял страницу без маркера навсегда. Поэтому мост не
+      // «проверяем один раз», а ждём его ограниченное число попыток.
+      var MAX_WAIT_MS = 8000;
+      var POLL_MS = 100;
+      var waited = 0;
       var rootEl = document.getElementById("app") || document.body;
+
+      function bridgeReady() {
+        var b = window.FrontierS01ContextBridge;
+        return !!(b && typeof b.resolveParentContext === "function" &&
+                  typeof b.applyContextMarker === "function");
+      }
+
+      function whenBridgeReady(fn) {
+        if (bridgeReady()) { fn(); return; }
+        if (waited >= MAX_WAIT_MS) {
+          if (typeof console !== "undefined" && console.warn) {
+            console.warn("[S-01] мост не загрузился за " + MAX_WAIT_MS + " мс — маркер не выставлен");
+          }
+          return;
+        }
+        waited += POLL_MS;
+        setTimeout(function () { whenBridgeReady(fn); }, POLL_MS);
+      }
+
+      var bridge = null;
       var lastDocs = [];
       var lastDocId = null;
 
@@ -131,6 +153,7 @@
       }
 
       function applyFor(doc) {
+        bridge = window.FrontierS01ContextBridge;
         return bridge.resolveParentContext(doc || {}, lastDocs, { baseUrl: "" })
           .then(function (resolved) {
             bridge.applyContextMarker(rootEl, resolved);
@@ -181,15 +204,16 @@
         };
       }
 
-      if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", function () { hookCard(); refresh(); });
-      } else {
+      whenBridgeReady(function () {
         hookCard();
         refresh();
-      }
-      setTimeout(hookCard, 1200);
+        // карточка могла смонтироваться позже моста — повторяем перехват
+        setTimeout(hookCard, 1200);
+        setTimeout(hookCard, 4000);
+      });
       window.addEventListener("online", refresh);
       window.addEventListener("offline", refresh);
+      window.addEventListener("load", function () { hookCard(); refresh(); });
     })();
   </script>
 </body>
