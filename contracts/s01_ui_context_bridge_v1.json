@@ -1,0 +1,30 @@
+{
+  "schema_version": "s01_ui_context_bridge_v1",
+  "target_release": "v66.3.1",
+  "based_on": [
+    "archimedes_675_s01_contract_v1",
+    "hermes_680_server_registry"
+  ],
+  "layer1_frozen_adr": "ADR-001",
+  "calm_ui_4_plus_minus_1": {
+    "target_section": "documents_and_sign",
+    "new_actions_added": 0,
+    "max_actions_per_screen": 5,
+    "new_screens_added": 0,
+    "passive_dom_markers": [
+      "data-context-source",
+      "data-context-fallback-reason",
+      "data-context-sha256"
+    ]
+  },
+  "endpoint": "GET /api/registry/documents/:id/context",
+  "context_sources": {
+    "server_s01": "Online VPS web console; ParentContextV1 fetched from server and context_sha256 verified client-side.",
+    "offline_local": "Offline APK or server unreachable (network error / HTTP 503/404); honest fallback to local deterministic offline mode.",
+    "server_s01_invalid": "Server returned malformed/tampered ParentContextV1 or invalid context_sha256; strict fail-closed (never falls back to offline green)."
+  },
+  "zip_apk_parity_paths": [
+    "priv/ui/s01_context_bridge.js",
+    "deploy/mobile/public/app/static/s01_context_bridge.js"
+  ]
+}

@@ -826,6 +826,418 @@
     while (node.firstChild) node.removeChild(node.firstChild);
   }
 
+
+  /* ---------- v66.3.1: Полнотекстовая читалка документов из /api/state (онлайн + офлайн APK) ---------- */
+  var STATUS_LABELS_RU = {
+    broadcasted: "Разослан",
+    quarantined: "В карантине",
+    acknowledged: "Согласован",
+    disputed: "На доработке",
+    revoked: "Отозван",
+    draft: "Черновик",
+    signed: "Подписан",
+    rework: "На доработке",
+    in_execution: "В исполнении",
+    legal_hold: "Юридическая заморозка"
+  };
+
+  var EVENT_LABELS_RU = {
+    DISPATCH_BROADCASTED: "Документ проверен и разослан",
+    DISPATCH_QUARANTINED: "Документ направлен в карантин",
+    PROVINCE_RECEIPT: "Получено подтверждение адресата",
+    ACK_LOCAL: "Локальное согласование (офлайн)",
+    DOC_REVOKED: "Документ отозван",
+    LEGAL_HOLD_SET: "Установлена юридическая заморозка"
+  };
+
+  /* Канонические полные тексты для 5 базовых документов офлайн-снимка (когда body_text отсутствует в JSON) */
+  var CANONICAL_DOCUMENT_TEXTS = {
+    "DIR-UIC406-709-A": [
+      {
+        id: "sec-basis",
+        heading: "1. Основание и предмет указа",
+        paragraphs: [
+          { text: "По Высочайшему повелению о достройке линейных кораблей Балтийского флота к летней навигации 1721 года предписывается обеспечить своевременный отпуск корабельного леса и парусного полотна на Санкт-Петербургскую Адмиралтейскую верфь." }
+        ]
+      },
+      {
+        id: "sec-order",
+        heading: "2. Распорядительная часть",
+        paragraphs: [
+          { text: "Камер-коллегии и профильным интендантским службам отпустить 1 200 дубовых кряжей первой статьи и 800 трубок парусного полотна вышневолоцких мануфактур на общую сумму 14 500 рублей 50 копеек." },
+          { text: "Отпуск материалов, обмер и приёмку качества осуществлять под непосредственным надзором корабельного мастера с фиксацией расписок в приходно-расходной книге." }
+        ]
+      },
+      {
+        id: "sec-logistics",
+        heading: "3. Маршрут и контрольные сроки",
+        paragraphs: [
+          { text: "Транспортный коридор поставки: Санкт-Петербург — Вышний Волочек — Адмиралтейская верфь (загрузка коридора 70%, расчётный интервал отправок 6 ч). Срок квитирования адресатами — 12 часов; срок архивного хранения — 15 лет." }
+        ]
+      }
+    ],
+    "CIM-RID-709-B": [
+      {
+        id: "sec-basis",
+        heading: "1. Предмет доношения Берг-коллегии",
+        paragraphs: [
+          { text: "Настоящим доношением Берг-коллегия уведомляет о сформированной партии казённого уральского железа и пушечной меди с Невьянских заводов во исполнение базового указа DIR-UIC406-709-A." }
+        ]
+      },
+      {
+        id: "sec-cargo",
+        heading: "2. Номенклатура, объём и расчёт",
+        paragraphs: [
+          { text: "К отправке на Сестрорецкие заводы для отливки орудий подготовлено 5 000 пуд кричного железа и 1 200 пуд чистой меди. Расчётная нагрузка партии соответствует нормативу (индекс 210, опасный груз не заявлен)." },
+          { text: "Финансовый расчёт по приёмным ведомостям составляет 8 900 рублей за вычетом десятинной пошлины. Срок подтверждения приёмки — 8 часов; срок хранения — 10 лет." }
+        ]
+      }
+    ],
+    "IRS-30301-709-C": [
+      {
+        id: "sec-audit",
+        heading: "1. Итоги ревизии Камер-коллегии",
+        paragraphs: [
+          { text: "Сводная ведомость составлена по итогам проверки казённых сборов и расчётов по Сибирской губернии за 1721 год на основании счётных книг Тобольской и Иркутской канцелярий." }
+        ]
+      },
+      {
+        id: "sec-finance",
+        heading: "2. Финансовые показатели и взыскание недоимки",
+        paragraphs: [
+          { text: "Подтверждённая сумма сборов к зачёту составляет 64 300 рублей 20 копеек, что находится в пределах установленного договорного лимита 70 000 рублей." },
+          { text: "Выявленная при сверке недоимка в размере 420 рублей полностью взыскана с ответственных канцеляристов; акт ревизии направлен на квитирование уполномоченным адресатам (SLA 24 часа)." }
+        ]
+      }
+    ],
+    "DIR-UIC406-AI-BLOCKED": [
+      {
+        id: "sec-proto",
+        heading: "1. Содержание проекта протокола",
+        paragraphs: [
+          { text: "Проект протокола присутствия Правительствующего Сената об освидетельствовании ладожских каналов и плотин комиссией инженерных офицеров при полном кворуме сенаторов." },
+          { text: "На проезд и содержание комиссии по маршруту Санкт-Петербург — Ладога — Шлиссельбург предусмотрено 1 500 рублей." }
+        ]
+      },
+      {
+        id: "sec-block",
+        heading: "2. Причина помещения в карантин",
+        paragraphs: [
+          { text: "Документ подготовлен канцелярским помощником (ИИ) и автоматически остановлен до ручного рассмотрения: автономная рассылка без личной визы генерал-прокурора запрещена правилами допуска." }
+        ]
+      }
+    ],
+    "DIR-UIC406-QUARANTINE": [
+      {
+        id: "sec-request",
+        heading: "1. Текст прошения об отпуске",
+        paragraphs: [
+          { text: "Прошение обер-секретаря канцелярии о предоставлении отпуска с отбытием в родовое имение сроком на 30 дней с передачей текущих дел, печатей и производств временному исправляющему должность." },
+          { text: "Перед направлением выполнена проверка пересечений с графиком заседаний Сената по маршруту Санкт-Петербург — родовое имение." }
+        ]
+      },
+      {
+        id: "sec-quarantine",
+        heading: "2. Причина помещения в карантин",
+        paragraphs: [
+          { text: "Финансовая оценка распорядительного документа указана как 0 рублей, что требует подтверждения по правилам стоимостной валидации перед рассылкой." }
+        ]
+      }
+    ]
+  };
+
+  function formatRubles(amount) {
+    var num = Number(amount);
+    if (!isFinite(num)) return "0 ₽";
+    var s = String(Math.round(num));
+    var out = "";
+    var cnt = 0;
+    for (var i = s.length - 1; i >= 0; i--) {
+      if (cnt > 0 && cnt % 3 === 0) out = " " + out;
+      out = s[i] + out;
+      cnt++;
+    }
+    return out + " ₽";
+  }
+
+  function formatTimestampIso(ms) {
+    if (!ms || !isFinite(Number(ms))) return "—";
+    try {
+      return new Date(Number(ms)).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+    } catch (_) {
+      return "—";
+    }
+  }
+
+  function humanStatusLabel(status) {
+    var key = String(status || "draft").toLowerCase();
+    return Object.prototype.hasOwnProperty.call(STATUS_LABELS_RU, key) ? STATUS_LABELS_RU[key] : String(status || "draft");
+  }
+
+  function humanEventLabel(evName) {
+    var key = String(evName || "");
+    return Object.prototype.hasOwnProperty.call(EVENT_LABELS_RU, key) ? EVENT_LABELS_RU[key] : key;
+  }
+
+  function buildSectionsFromRawDoc(rawDoc) {
+    var bodyText = String(rawDoc.body_text || rawDoc.body || rawDoc.content || rawDoc.text || "").trim();
+    if (bodyText) {
+      var userPars = parsePlainText(bodyText);
+      if (userPars.length > 0) {
+        return [{
+          id: "sec-body",
+          heading: "1. Полный текст документа",
+          paragraphs: userPars
+        }];
+      }
+    }
+    if (rawDoc.doc_id && Object.prototype.hasOwnProperty.call(CANONICAL_DOCUMENT_TEXTS, rawDoc.doc_id)) {
+      return JSON.parse(JSON.stringify(CANONICAL_DOCUMENT_TEXTS[rawDoc.doc_id]));
+    }
+    var sections = [];
+    var mainPars = [];
+    if (rawDoc.title) {
+      mainPars.push({ text: String(rawDoc.title) });
+    }
+    var payload = rawDoc.payload && typeof rawDoc.payload === "object" ? rawDoc.payload : null;
+    if (payload) {
+      var details = [];
+      if (payload.corridor) details.push("Маршрут / коридор: " + payload.corridor);
+      if (payload.cargo) details.push("Груз / предмет: " + payload.cargo);
+      if (payload.period) details.push("Период: " + payload.period);
+      if (payload.contract_max !== undefined && payload.contract_max !== null) details.push("Лимит договора: " + formatRubles(payload.contract_max));
+      if (payload.util_pct !== undefined && payload.util_pct !== null) details.push("Загрузка: " + payload.util_pct + "%");
+      if (payload.headway_min !== undefined && payload.headway_min !== null) details.push("Интервал: " + payload.headway_min + " мин");
+      if (details.length > 0) {
+        mainPars.push({ text: details.join(" • ") + "." });
+      }
+    }
+    sections.push({
+      id: "sec-main",
+      heading: "1. Содержание документа",
+      paragraphs: mainPars.length > 0 ? mainPars : [{ text: "Текст документа не содержит дополнительных абзацев." }]
+    });
+    return sections;
+  }
+
+  function appendDeliveryAndViolationSections(sections, rawDoc) {
+    var deliveries = rawDoc.deliveries && typeof rawDoc.deliveries === "object" ? rawDoc.deliveries : null;
+    if (deliveries) {
+      var dKeys = Object.keys(deliveries);
+      var reviewPars = [];
+      for (var i = 0; i < dKeys.length; i++) {
+        var unit = dKeys[i];
+        var d = deliveries[unit] || {};
+        var line = unit + " (" + humanStatusLabel(d.status || "pending_ack") + "): ";
+        if (d.comment) line += d.comment;
+        else if (d.agent_review) line += d.agent_review;
+        else line += "ожидает подтверждения адресата.";
+        reviewPars.push({ text: line });
+      }
+      if (reviewPars.length > 0) {
+        sections.push({
+          id: "sec-deliveries",
+          heading: (sections.length + 1) + ". Резолюции и отметки адресатов",
+          paragraphs: reviewPars
+        });
+      }
+    }
+    var violations = Array.isArray(rawDoc.violations) ? rawDoc.violations : [];
+    if (violations.length > 0) {
+      var vPars = violations.map(function (v) {
+        var code = v.regulation_code ? "[" + v.regulation_code + "] " : "";
+        var clause = v.clause ? " (" + v.clause + ")" : "";
+        return { text: code + String(v.description || v.violation_type || "Нарушение правила") + clause };
+      });
+      sections.push({
+        id: "sec-violations",
+        heading: (sections.length + 1) + ". Замечания автоматической проверки",
+        paragraphs: vPars
+      });
+    }
+    return sections;
+  }
+
+  function convertStateDocumentToCard(rawDoc, allDocs, auditEvents) {
+    var docId = String(rawDoc.doc_id || rawDoc.id || rawDoc.uuid || "");
+    var mandate = rawDoc.mandate && typeof rawDoc.mandate === "object" ? rawDoc.mandate : {};
+    var status = String(rawDoc.status || "draft");
+    var isImmutable = status === "broadcasted" || status === "signed" || status === "revoked" || rawDoc.legal_hold === true;
+    var receipt = rawDoc.frontier_receipt && typeof rawDoc.frontier_receipt === "object" ? rawDoc.frontier_receipt : null;
+    var commitSha = receipt && receipt.signature_sha256
+      ? String(receipt.signature_sha256).slice(0, 12)
+      : sha256Hex(docId + "|" + String(rawDoc.title || "") + "|" + status).slice(0, 12);
+
+    var sections = appendDeliveryAndViolationSections(buildSectionsFromRawDoc(rawDoc), rawDoc);
+
+    var preceding = [];
+    var following = [];
+    var docsList = Array.isArray(allDocs) ? allDocs : [];
+    if (rawDoc.parent_doc_id) {
+      var parentDoc = null;
+      for (var pi = 0; pi < docsList.length; pi++) {
+        if (String(docsList[pi].doc_id || docsList[pi].id) === String(rawDoc.parent_doc_id)) {
+          parentDoc = docsList[pi];
+          break;
+        }
+      }
+      preceding.push({
+        uuid: String(rawDoc.parent_doc_id),
+        number: String(rawDoc.parent_doc_id),
+        title: parentDoc ? String(parentDoc.title || rawDoc.parent_doc_id) : String(rawDoc.parent_doc_id),
+        accessible: Boolean(parentDoc)
+      });
+    }
+    for (var fi = 0; fi < docsList.length; fi++) {
+      var cand = docsList[fi];
+      if (cand && cand.parent_doc_id && String(cand.parent_doc_id) === docId) {
+        var cid = String(cand.doc_id || cand.id);
+        following.push({
+          uuid: cid,
+          number: cid,
+          title: String(cand.title || cid),
+          accessible: true
+        });
+      }
+    }
+
+    var history = [];
+    var events = Array.isArray(auditEvents) ? auditEvents : [];
+    for (var ei = 0; ei < events.length; ei++) {
+      var ev = events[ei];
+      if (ev && String(ev.doc_id || "") === docId) {
+        history.push({
+          seq: ev.seq,
+          event: humanEventLabel(ev.event),
+          raw_event: String(ev.event || ""),
+          actor: String(ev.actor || "Система"),
+          ts_label: formatTimestampIso(ev.ts_ms),
+          hash_short: String(ev.hash_short || "")
+        });
+      }
+    }
+
+    var kindLabel = "Распорядительный документ";
+    if (rawDoc.payload && rawDoc.payload.type === "cim_consignment") kindLabel = "Доношение / Накладная";
+    else if (rawDoc.payload && rawDoc.payload.type === "irs_settlement") kindLabel = "Сводная ведомость";
+    else if (rawDoc.payload && rawDoc.payload.type === "cui_capacity") kindLabel = "Указ / Протокол";
+
+    return {
+      uuid: docId,
+      number: docId,
+      title: String(rawDoc.title || docId),
+      group: "REGISTRY",
+      group_label: "Реестр документов",
+      kind: (rawDoc.payload && rawDoc.payload.type) || "document",
+      kind_label: kindLabel,
+      lifecycle_status: status,
+      status_label: humanStatusLabel(status),
+      mutable: !isImmutable,
+      registrable: true,
+      agent_processing_allowed: mandate.actor_kind !== "ai_agent" && rawDoc.legal_hold !== true,
+      stream: status === "broadcasted" ? "execution" : "initiative",
+      commit_sha: commitSha,
+      updated_at: rawDoc.created_at_ms ? new Date(Number(rawDoc.created_at_ms)).toISOString() : "2026-12-05T00:00:00Z",
+      author: String(mandate.signer_name || rawDoc.signer || "Уполномоченный сотрудник"),
+      author_unit: String(mandate.home_unit || rawDoc.home_unit || ""),
+      mandate_id: String(mandate.mandate_id || ""),
+      amount_rub: typeof rawDoc.amount_sesterces === "number" ? rawDoc.amount_sesterces : (typeof rawDoc.amount === "number" ? rawDoc.amount : null),
+      quorum_met: rawDoc.quorum_met === true,
+      legal_hold: rawDoc.legal_hold === true,
+      divergence_flag: false,
+      divergence_summary: "",
+      sections: sections,
+      audit_history: history,
+      relations: {
+        preceding: preceding,
+        related: [],
+        following: following
+      },
+      source_origin: "app_state"
+    };
+  }
+
+  function syncFromAppState(statePayload) {
+    if (!statePayload || typeof statePayload !== "object") return 0;
+    var stateObj = statePayload.state && typeof statePayload.state === "object" ? statePayload.state : statePayload;
+    var docs = Array.isArray(stateObj.documents) ? stateObj.documents : [];
+    var events = Array.isArray(stateObj.audit_events) ? stateObj.audit_events : [];
+    var count = 0;
+    for (var i = 0; i < docs.length; i++) {
+      var raw = docs[i];
+      var docId = raw && (raw.doc_id || raw.id);
+      if (!docId) continue;
+      var card = convertStateDocumentToCard(raw, docs, events);
+      store.documents[String(docId)] = card;
+      count++;
+    }
+    store.syncedStateCount = count;
+    return count;
+  }
+
+  function openDocumentById(docId, optionalStatePayload) {
+    if (optionalStatePayload) {
+      syncFromAppState(optionalStatePayload);
+    }
+    var key = String(docId || "").trim();
+    if (!key || !store.documents[key]) {
+      return { ok: false, code: "DOCUMENT_NOT_FOUND", doc_id: key };
+    }
+    if (store.activeUuid !== key) {
+      store.history.push(store.activeUuid);
+      store.activeUuid = key;
+      store.pendingImport = null;
+    }
+    return {
+      ok: true,
+      activeUuid: store.activeUuid,
+      doc: store.documents[key],
+      paragraphCount: flattenParagraphs(store.documents[key]).length
+    };
+  }
+
+  function detectSelectedDocIdFromDom() {
+    if (typeof document === "undefined") return null;
+    var decision = document.querySelector("main.main-decision");
+    if (!decision) return null;
+    var fields = decision.querySelectorAll(".doc-card .doc-field");
+    for (var i = 0; i < fields.length; i++) {
+      var text = String(fields[i].textContent || "");
+      if (text.indexOf("Регистрационный номер") !== -1) {
+        var children = fields[i].children;
+        if (children && children.length >= 2) {
+          var val = String(children[children.length - 1].textContent || "").trim();
+          if (val) return val;
+        }
+        var stripped = text.replace("Регистрационный номер", "").trim();
+        if (stripped) return stripped;
+      }
+    }
+    return null;
+  }
+
+  var stateFetchInFlight = false;
+  function ensureAppStateLoaded(onDone) {
+    if (store.syncedStateCount > 0) {
+      if (typeof onDone === "function") onDone();
+      return;
+    }
+    if (stateFetchInFlight || typeof window === "undefined" || typeof window.fetch !== "function") return;
+    stateFetchInFlight = true;
+    window.fetch("/api/state", { cache: "no-store" })
+      .then(function (r) { return r && r.ok ? r.json() : null; })
+      .then(function (data) {
+        stateFetchInFlight = false;
+        if (data) {
+          syncFromAppState(data);
+          if (typeof onDone === "function") onDone();
+        }
+      })
+      .catch(function () {
+        stateFetchInFlight = false;
+      });
+  }
+
   /* ---------- Основной контроллер UI ---------- */
   var store = createInitialStore();
 
@@ -1111,13 +1523,20 @@
       card.setAttribute("draggable", "false");
     }
 
-    var metaGrid = el("div", "fd-v651-meta-grid");
-    [
-      { label: "UUID документа", val: doc.uuid, mono: true },
-      { label: "Хеш коммита", val: doc.commit_sha, mono: true },
+    var metaItems = [
+      { label: "Номер / ID документа", val: doc.uuid, mono: true },
+      { label: "Статус / Хеш коммита", val: (doc.status_label || humanStatusLabel(doc.lifecycle_status)) + " • " + doc.commit_sha, mono: true },
       { label: "Группа / Вид", val: doc.group_label + " — " + doc.kind_label },
-      { label: "Автор / Обновлён", val: doc.author + " • " + doc.updated_at.slice(0, 10) }
-    ].forEach(function (m) {
+      { label: "Автор / Подписант", val: doc.author + (doc.mandate_id ? " (" + doc.mandate_id + ")" : "") + " • " + String(doc.updated_at || "").slice(0, 10) }
+    ];
+    if (typeof doc.amount_rub === "number") {
+      metaItems.push({ label: "Сумма документа", val: formatRubles(doc.amount_rub) });
+    }
+    if (doc.author_unit) {
+      metaItems.push({ label: "Подразделение", val: doc.author_unit });
+    }
+    var metaGrid = el("div", "fd-v651-meta-grid");
+    metaItems.forEach(function (m) {
       var cell = el("div", "");
       cell.appendChild(el("span", "fd-v651-meta-label", m.label));
       cell.appendChild(el("span", "fd-v651-meta-value" + (m.mono ? " fd-v651-mono" : ""), m.val));
@@ -1143,7 +1562,11 @@
       card.appendChild(toc);
     }
 
-    /* Текст разделов и встроенные гиперссылки на связанные документы */
+    /* Полный читаемый текст документа (содержание) */
+    var readerBody = el("div", "fd-v651-reader-body");
+    readerBody.setAttribute("data-role", "doc-reader-body");
+    readerBody.setAttribute("data-doc-id", doc.uuid);
+    readerBody.setAttribute("data-reader-ready", "true");
     doc.sections.forEach(function (sec) {
       var secEl = el("div", "fd-v651-section");
       secEl.setAttribute("data-section-id", sec.id);
@@ -1169,8 +1592,28 @@
         }
         secEl.appendChild(pEl);
       });
-      card.appendChild(secEl);
+      readerBody.appendChild(secEl);
     });
+    card.appendChild(readerBody);
+
+    /* История действий по документу */
+    if (Array.isArray(doc.audit_history) && doc.audit_history.length > 0) {
+      var histBox = el("div", "fd-v651-history");
+      histBox.setAttribute("data-role", "doc-reader-history");
+      histBox.appendChild(el("h3", "fd-v651-section-title", "История документа"));
+      var histUl = el("ul", "fd-v651-history-list");
+      doc.audit_history.forEach(function (ev) {
+        var li = el("li", "fd-v651-history-item");
+        li.appendChild(el("span", "fd-v651-mono", "#" + ev.seq));
+        li.appendChild(document.createTextNode(" " + ev.event + " — " + ev.actor));
+        if (ev.hash_short) {
+          li.appendChild(document.createTextNode(" (" + ev.hash_short + ")"));
+        }
+        histUl.appendChild(li);
+      });
+      histBox.appendChild(histUl);
+      card.appendChild(histBox);
+    }
 
     grid.appendChild(card);
 
@@ -1284,13 +1727,44 @@
     if (typeof document === "undefined") return;
     var main = document.querySelector("main.main:not(.routes-screen)");
     if (!main) return;
+
+    var selectedId = detectSelectedDocIdFromDom();
+    if (selectedId && store.documents[selectedId] && store.activeUuid !== selectedId) {
+      store.activeUuid = selectedId;
+      store.pendingImport = null;
+    }
+
     var host = document.getElementById("fd-doc-card-v651-host");
+    var isDecision = main.classList && main.classList.contains("main-decision");
     if (!host) {
       host = document.createElement("div");
       host.id = "fd-doc-card-v651-host";
-      main.appendChild(host);
+      if (isDecision) {
+        var metaCard = main.querySelector(".doc-card");
+        if (metaCard && metaCard.nextSibling) {
+          main.insertBefore(host, metaCard.nextSibling);
+        } else {
+          main.appendChild(host);
+        }
+      } else {
+        main.appendChild(host);
+      }
       renderWidget(host);
+    } else if (selectedId && store.documents[selectedId]) {
+      var renderedId = host.querySelector("[data-doc-uuid]") && host.querySelector("[data-doc-uuid]").getAttribute("data-doc-uuid");
+      if (renderedId !== selectedId) {
+        renderWidget(host);
+      }
     }
+
+    ensureAppStateLoaded(function () {
+      var sid = detectSelectedDocIdFromDom();
+      if (sid && store.documents[sid]) {
+        store.activeUuid = sid;
+        var h = document.getElementById("fd-doc-card-v651-host");
+        if (h) renderWidget(h);
+      }
+    });
   }
 
   var api = {
@@ -1312,6 +1786,10 @@
     handleImportBuffer: handleImportBuffer,
     applyReconcileChoice: applyReconcileChoice,
     renderWidget: renderWidget,
+    syncFromAppState: syncFromAppState,
+    convertStateDocumentToCard: convertStateDocumentToCard,
+    openDocumentById: openDocumentById,
+    detectSelectedDocIdFromDom: detectSelectedDocIdFromDom,
     mountDocCard: mountDocCard
   };
 
@@ -1339,6 +1817,14 @@
           window.addEventListener("resize", function () {
             var h = document.getElementById("fd-doc-card-v651-host");
             if (h) renderWidget(h);
+          });
+          document.addEventListener("click", function (ev) {
+            var target = ev.target;
+            var taskEl = target && typeof target.closest === "function" ? target.closest("li.task") : null;
+            if (!taskEl) return;
+            ensureAppStateLoaded(function () {
+              mountDocCard();
+            });
           });
         }
       };

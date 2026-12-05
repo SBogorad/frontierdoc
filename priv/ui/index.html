@@ -2176,6 +2176,10 @@ var FD_CODES = {
 </script>
   <script src="/app/static/offline_rules.js"></script>
   <script src="/app/static/docgraph_bridge.js"></script>
+  <!-- v66.3.1: S-01 UI Context Bridge (Архимед №685). Онлайн — серверный
+       ParentContext + сверка context_sha256 на клиенте; офлайн-APK — честный
+       локальный режим с маркером data-context-source="offline_local". -->
+  <script src="/app/static/s01_context_bridge.js"></script>
   <script>
     let syntheticDomain = "ru";
     let activeWorkspace = "ops";
@@ -4460,7 +4464,7 @@ var FD_CODES = {
 
 
 
-    function submitDocument() {
+    async function submitDocument() {
       const roleObj = ROLES[currentRole];
       const actorKind = document.getElementById("actor_kind").value;
       const docType = document.getElementById("doc_type").value;
@@ -4523,7 +4527,24 @@ var FD_CODES = {
       }
       // Один прогон на клик: мост возвращает массив нарушений с метаданными
       // вердикта (engine, modules_checked), форму вызова парсит ui_path_probe_v66 (2a).
-      const violations = window.FrontierDocGraphBridge.verifyGleamFrontiers(roleObj, actorKind, candidate, targetUnits, documents);
+      // v66.3.1 (Архимед №685): проверка идёт через S-01 UI Context Bridge.
+      // Онлайн: серверный ParentContext + сверка context_sha256 на клиенте;
+      // офлайн-APK/503: детерминированный локальный режим с пассивным маркером.
+      // Мост возвращает объект, а код ниже ждёт массив нарушений — нормализуем,
+      // сохраняя engine/modules_checked как свойства массива (контракт легаси).
+      let violations;
+      if (window.FrontierS01ContextBridge && typeof window.FrontierS01ContextBridge.verifyWithS01Context === "function") {
+        const s01 = await window.FrontierS01ContextBridge.verifyWithS01Context(
+          candidate, roleObj, actorKind, targetUnits, documents
+        );
+        violations = Array.isArray(s01) ? s01 : ((s01 && s01.violations) || []);
+        violations.engine = (s01 && s01.engine) || "ok";
+        violations.modules_checked = (s01 && s01.modules_checked) || 0;
+        violations.context_source = (s01 && s01.context_source) || "unknown";
+        violations.context_sha256 = (s01 && s01.context_sha256) || null;
+      } else {
+        violations = window.FrontierDocGraphBridge.verifyGleamFrontiers(roleObj, actorKind, candidate, targetUnits, documents);
+      }
       if (violations.engine === "unavailable" || !violations.modules_checked) {
         if (flashForGuard) flashForGuard.innerHTML = '<span style="color:#f87171;">Проверка не выполнена (ENGINE-INCOMPLETE). Подпись запрещена.</span>';
         return;
