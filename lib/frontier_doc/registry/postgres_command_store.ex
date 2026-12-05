@@ -58,10 +58,12 @@ defmodule FrontierDoc.Registry.PostgresCommandStore do
                 )
 
               case insert do
-                {:ok, %{rows: [[1]]}} ->
+                # ON CONFLICT DO NOTHING: INSERT → num_rows=1, конфликт → 0
+                # (Postgrex отдаёт rows=nil для INSERT без RETURNING).
+                {:ok, %{num_rows: n}} when n > 0 ->
                   fresh_path(tx, doc_id, command_id, expected_version, transition_fun)
 
-                {:ok, %{rows: []}} ->
+                {:ok, %{num_rows: 0}} ->
                   replay_path(tx, doc_id, command_id, payload_sha256)
 
                 {:error, reason} ->
