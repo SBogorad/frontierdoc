@@ -35,6 +35,13 @@ python3 scripts/docs_as_code_sync.py
 # дублей cap sync и закрытых терминов. Падает -> сборка красная (Fail-Closed).
 python3 scripts/check_architecture_gates.py --root . | tail -1
 [ "$(python3 scripts/check_architecture_gates.py --root . | tail -1)" = "ARCHITECTURE_GATES_OK" ] || { echo "ARCHITECTURE_GATES_FAIL"; exit 1; }
+# v66.3.3 (Oma №762): гейт проверяет ПОРЯДОК ИСПОЛНЕНИЯ UI-скриптов.
+# Три версии подряд (v66.3.1/2/3) функция проходила приёмку зелёной,
+# потому что проверялся артефакт, а не исполнение. Ловит: inline читает
+# window.X на верхнем уровне при defer-скрипте, мёртвый модуль в дереве.
+UI_WIRING_OUT="$(python3 scripts/verify_ui_wiring_execution.py 2>&1)"
+echo "$UI_WIRING_OUT" | tail -1
+[ "$(echo "$UI_WIRING_OUT" | tail -1)" = "UI_WIRING_EXECUTION_OK" ] || { echo "UI_WIRING_EXECUTION_FAIL"; exit 1; }
 
 if command -v gleam >/dev/null 2>&1; then
   echo "[STEP 2/6] GLEAM_FORMAT_AND_UNIT_TESTS (unit tests across 32 frontiers)"
