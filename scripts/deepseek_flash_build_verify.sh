@@ -218,6 +218,10 @@ python3 scripts/verify_v66_3_1_s01_ui_context_bridge.py
 # что функция реально подключена в отгружаемом app.html и в APK, а не только
 # существует как модуль. Самотест мутаций обязателен.
 python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --self-test
+# Рантайм-проверка авто-маркера (item 7, Orca №757): статический 14-й контур
+# не видит порядок defer против inline. Этот тест воспроизводит семантику
+# загрузки детерминированно, без браузера.
+node scripts/test_v66_3_3_app_runtime_marker.mjs --repo-root .
 if [ -f deploy/mobile/android/app/build/outputs/apk/release/app-release.apk ]; then
   python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --repo-root . \
     --apk deploy/mobile/android/app/build/outputs/apk/release/app-release.apk

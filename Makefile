@@ -37,6 +37,7 @@ verify-s01:
 verify-wiring:
 	python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --self-test
 	python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --repo-root . $(if $(APK),--apk $(APK),)
+	node scripts/test_v66_3_3_app_runtime_marker.mjs --repo-root .
 
 verify-wave2:
 	python3 scripts/verify_v66_wave2.py $(if $(V66_PACKS_DIR),--packs-dir $(V66_PACKS_DIR),)
@@ -51,6 +52,10 @@ verify-release:
 	@tmp=$$(mktemp -d) && unzip -q "$(ZIP)" -d "$$tmp" && test -d "$$tmp"/frontier-doc-cursus-publicus && rm -rf "$$tmp"
 	@echo "[2/5] двойная подпись ZIP"
 	python3 scripts/sign_zip_detached.py verify --zip "$(ZIP)" --sig "$(ZIP).sig.json" --keys config/agent_keys.json --min-signers 2
+	@echo "[2.4/5] гигиена и Tamper Guard на распакованном ZIP (ADR-007)"
+	@tmp=$$(mktemp -d) && unzip -q "$(ZIP)" -d "$$tmp" && \
+	  python3 scripts/aegis_tamper_and_hygiene_gate.py --root "$$tmp"/frontier-doc-cursus-publicus && \
+	  rm -rf "$$tmp"
 	@echo "[2.5/5] DLP / Clean-Room гейт"
 	python3 scripts/dlp_cleanroom_gate.py --zip "$(ZIP)"
 	@echo "[2.7/5] S-01 DocumentRegistry (пакет Слоя II + инварианты)"
