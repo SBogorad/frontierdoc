@@ -9,6 +9,25 @@ description: "Артефакты FrontierDoc: версии, размеры, SHA-
 
 ## Текущий релиз
 
+**v66.3.3** — дефект порядка исполнения (item 7) закрыт, ветка Hermes (Волна 1 ACID) влита, 14-й контур усилен. Слой I `src/` не изменён (32 / 109 / 33 / 93).
+
+- **Закрыт item 7 (Orca №757, подтверждено «Эгидой»).** Мост S-01 подключался с `defer`, а inline-инициализация читала `window.FrontierS01ContextBridge` синхронно при разборе документа — раньше defer-скриптов — и делала ранний выход: `data-context-source` в живом DOM не появлялся, `__s01Hooked=false`. Теперь вся инициализация моста и перехват `openDocumentById` находятся внутри `DOMContentLoaded`.
+- **14-й контур усилен:** добавлена проверка, что при `defer`-подключении обращение к глобалу моста не выполняется синхронно вне `DOMContentLoaded`/`type="module"`. Самотест — 6/6 мутаций RED->GREEN плюс позитивный контроль (defer + DOMContentLoaded остаётся GREEN).
+- **Рантайм-тест маркера** (`scripts/test_v66_3_3_app_runtime_marker.mjs`): детерминированно воспроизводит семантику загрузки (inline → defer → события → таймеры) без браузера. На прежней версии `app.html` даёт FAIL с пустыми атрибутами — ровно то, что увидел Orca.
+- **Ветка Hermes `feat/hermes-v6631-postgres` влита:** CommandLedger (идемпотентность по `command_id`, `payload_sha256`, `expected_version`), SQL-миграции, `PostgresCommandStore`, живой PostgreSQL (`ON CONFLICT num_rows`), SHA-bound verdict (`verify_verdict_binding.py`).
+- **Герметичность тестов:** `FRONTIER_STORAGE_DIR` задаётся в `config/test.exs` до старта приложения. Три прогона подряд — 460/0 (до правок один прогон давал 26 падений).
+- **Fail-closed на неполный JSON:** `CommandLedger.acquire/4` получил клаузу отказа — пустой `command_id` больше не даёт `FunctionClauseError` и HTTP 500, а возвращает 400 `INVALID_COMMAND`.
+- **Тесты выровнены по контракту S-01:** статусы `draft`/`broadcasted` вместо `active`/`signed`, `expected_context_sha256` берётся из канонического контекста.
+
+| Артефакт | Размер | SHA-256 |
+| --- | --- | --- |
+| ZIP-архив исходников | см. `.sha256` рядом с архивом | контрольная сумма в sidecar |
+| APK для Android | — | см. `deploy_manifest_v66.3.3.json` |
+
+Версия приложения: `versionCode` 66303, `versionName` 66.3.3 (уровень API 36). Проверки: 460 тестов Elixir, 91 Gleam-тест ядра, 137 теорем Lean 4 (15 целей), 93/93 мутаций, корпус паритета 207/207, 14-й контур PASS (3 функции × 2 контура, APK проверен). Слой I заморожен (32 / 109 / 33 / 93).
+
+### v66.3.2 — предыдущий релиз
+
 **v66.3.2** — Волна 0: S-01 UI Context Bridge подключён в `/app` и APK, введён 14-й контур приёмки. Слой I `src/` не изменён (32 / 109 / 33 / 93).
 
 - **Закрыт дефект интеграции (аудит №746, подтверждение Oma №747, решение №749).** В v66.3.1 мост был подключён только в серверной консоли `/`, а в приложении `/app` и в APK файл лежал в ассетах, но не загружался. Теперь `s01_context_bridge.js` подключён в `priv/ui/app.html`, а bootstrap вызывает `FrontierS01ContextBridge.resolveParentContext(...)` при загрузке страницы и при открытии карточки документа; значение `data-context-source` ставит сам мост (`server_s01` в онлайне, `offline_local` в офлайне/503) — хардкод запрещён спецификацией.
