@@ -54,7 +54,8 @@ fi
 
 if command -v mix >/dev/null 2>&1; then
   echo "[STEP 4/6] ELIXIR_OTP_COMPILE_AND_INTEGRATION_TESTS"
-  mix deps.get
+  # Orca №689: загрузка зависимостей — сетевой пул, чтобы не держать CPU-очередь.
+  scripts/heavy_or_run.sh --pool net --slots 2 mix deps.get
   # --force обязателен: при инкрементальной сборке предупреждения для уже
   # скомпилированных файлов НЕ печатаются, поэтому unused default/дубль
   # forward доезжали до Docker на VPS, где --warnings-as-errors уже фатален

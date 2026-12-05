@@ -40,8 +40,21 @@ description = "Запуск модульных тестов ядра вериф�
 run = "scripts/heavy_or_run.sh --pool cpu gleam test"
 
 [tasks.gleam-build]
-description = "Компиляция модулей Gleam в байт-код BEAM для Elixir"
-run = "gleam build --target erlang"
+description = "Компиляция модулей Gleam в байт-код BEAM для Elixir (в общей очереди)"
+# Orca №689: компиляция Gleam не была в семафоре. На 4 ядрах при нескольких
+# агентах это ровно та нагрузка, из-за которой машина «вешается», поэтому
+# запускаем через тот же CPU-пул, что mix/dialyzer/lake.
+run = "scripts/heavy_or_run.sh --pool cpu gleam build --target erlang"
+
+# Сетевые задачи идут отдельным пулом `net`: они ждут лимиты API и канал,
+# а не процессор, и не должны блокировать компиляцию (Orca №689).
+[tasks.deps-get]
+description = "Загрузка зависимостей Hex в сетевой очереди"
+run = "scripts/heavy_or_run.sh --pool net --slots 2 mix deps.get"
+
+[tasks.fetch-packs]
+description = "Выгрузка/загрузка пакетов агентов (rclone) в сетевой очереди"
+run = "scripts/heavy_or_run.sh --pool net --slots 2 rclone"
 
 [tasks.verify]
 description = "Полная проверка проекта (Gleam + Elixir + тесты рассылки)"
