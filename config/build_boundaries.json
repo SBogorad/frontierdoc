@@ -1,0 +1,66 @@
+{
+  "schema_version": "frontierdoc_build_boundaries_v1",
+  "purpose": "Единый реестр границ сборки для обоих Clean-Room гейтов (check_architecture_gates.py и docs_as_code_sync.py). Границы не должны жить в коде гейтов поштучно: именно расхождение между ними дало HOLD №737.",
+  "target_release": "v66.3.2",
+  "clean_room": {
+    "historical_map_files": [
+      "priv/ui/map/imperial-map.html",
+      "deploy/mobile/public/app/static/map/imperial-map.html"
+    ],
+    "historical_toponyms": [
+      "Ачинск"
+    ],
+    "historical_toponyms_justification": "Исторические топонимы Российской империи 1897 г. (город и депо), не закрытые бренды. Карточка docs/adr/ADR-007-cleanroom-historical-map-v66.3.1.md, решение Oma №702, санкция владельца №719 §3.2.",
+    "guard_script_exemptions": [
+      "docs_as_code_sync.py",
+      "aegis_tamper_and_hygiene_gate.py",
+      "check_architecture_gates.py",
+      "build_boundaries.json"
+    ],
+    "guard_script_exemptions_justification": "Скрипты-сканеры и их конфигурация обязаны содержать сами шаблоны проверки: build_boundaries.json перечисляет разрешённые исторические топонимы, поэтому содержит эти слова. Исключение узкое — только по имени файла; файл не является продуктовой поверхностью (config/) и его размер/содержимое видны в диффе."
+  },
+  "generated_paths": {
+    "cap_synced_root": "deploy/mobile/android/app/src/main/assets",
+    "cap_synced_public": "deploy/mobile/android/app/src/main/assets/public",
+    "justification": "Каталог генерируется `cap copy`, в git не отслеживается и в релизный ZIP не входит (его нет в tree_sha256). Сканировать его как исходник нельзя."
+  },
+  "scan": {
+    "architecture_gate_dirs": [
+      "lib",
+      "src",
+      "priv/ui",
+      "ui/src",
+      "scripts"
+    ],
+    "architecture_gate_skip_dirs": [
+      "node_modules",
+      "_build",
+      "deps"
+    ],
+    "architecture_gate_scan_exts": [
+      ".ex",
+      ".exs",
+      ".gleam",
+      ".js",
+      ".mjs",
+      ".html",
+      ".css"
+    ],
+    "docs_as_code_skip_parts": [
+      ".git",
+      "_tmp",
+      ".github",
+      "_build",
+      "deps",
+      "build"
+    ],
+    "docs_as_code_skip_suffixes": [
+      ".zip",
+      ".patch",
+      ".docx",
+      ".png",
+      ".etf",
+      ".dlog"
+    ]
+  }
+}

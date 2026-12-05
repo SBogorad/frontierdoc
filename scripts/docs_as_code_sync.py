@@ -202,26 +202,43 @@ def check_open_product_clean_room() -> list[str]:
     # историческая карта империи 1897 г. содержит реальные топонимы Российской
     # империи, совпадающие со стоп-листом («Ачинск» — город/депо, не бренд).
     # Исключение узкое: только эти файлы и только эти топонимы; всё прочее — FAIL.
-    historical_map_files = {
+    # Границы сборки берём из единого реестра config/build_boundaries.json
+    # (fail-closed на битый JSON; при отсутствии файла — встроенные значения).
+    boundaries_path = ROOT / "config" / "build_boundaries.json"
+    boundaries = {}
+    if boundaries_path.is_file():
+        boundaries = json.loads(boundaries_path.read_text(encoding="utf-8"))
+        if boundaries.get("schema_version") != "frontierdoc_build_boundaries_v1":
+            raise ValueError(f"{boundaries_path}: неизвестный schema_version границ сборки")
+    cr = boundaries.get("clean_room", {})
+    gen = boundaries.get("generated_paths", {})
+    scan = boundaries.get("scan", {})
+    historical_map_files = set(cr.get("historical_map_files") or {
         "priv/ui/map/imperial-map.html",
         "deploy/mobile/public/app/static/map/imperial-map.html",
-    }
-    historical_toponyms = {"Ачинск"}
+    })
+    historical_toponyms = set(cr.get("historical_toponyms") or {"Ачинск"})
+    skip_parts = set(scan.get("docs_as_code_skip_parts") or
+                     (".git", "_tmp", ".github", "_build", "deps", "build"))
+    skip_suffixes = tuple(scan.get("docs_as_code_skip_suffixes") or
+                          (".zip", ".patch", ".docx", ".png", ".etf", ".dlog"))
+    guard_exemptions = set(cr.get("guard_script_exemptions") or {
+        "docs_as_code_sync.py", "aegis_tamper_and_hygiene_gate.py", "check_architecture_gates.py"})
     for p in sorted(ROOT.rglob("*")):
         if not p.is_file():
             continue
         # Сканируем только исходники проекта: рабочие каталоги агента (_tmp),
         # архивы и исторические материалы не являются частью продукта.
-        if any(part in (".git", "_tmp", ".github", "_build", "deps", "build") for part in p.parts):
+        if any(part in skip_parts for part in p.parts):
             continue
-        if p.suffix in (".zip", ".patch", ".docx", ".png", ".etf", ".dlog"):
+        if p.suffix in skip_suffixes:
             continue
         # Сгенерированные `cap copy` ассеты Android-проекта: в git не
         # отслеживаются и в релизный ZIP не входят (их нет в tree_sha256).
         # Архитектурный гейт уже трактует этот каталог как производный
         # (CAP_SYNC_REL) — здесь та же граница, иначе гейт ловит копию карты
         # как «утечку» (находка «Эгиды» в акте №737, фикс Oma №738).
-        cap_synced = "deploy/mobile/android/app/src/main/assets"
+        cap_synced = gen.get("cap_synced_root") or "deploy/mobile/android/app/src/main/assets"
         if p.relative_to(ROOT).as_posix().startswith(cap_synced + "/"):
             continue
         if "docs" in p.parts and p.suffix == ".md":
@@ -229,7 +246,7 @@ def check_open_product_clean_room() -> list[str]:
             continue
         # Guard scripts must contain the forbidden tokens as detection patterns;
         # they are scanners, not product surface. Keep the exemption narrow.
-        if p.name in {"docs_as_code_sync.py", "aegis_tamper_and_hygiene_gate.py", "check_architecture_gates.py"}:
+        if p.name in guard_exemptions:
             continue
         try:
             txt = p.read_text(encoding="utf-8")
