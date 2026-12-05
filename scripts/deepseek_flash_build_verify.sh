@@ -294,6 +294,10 @@ RELEASE_VERSION="$(cat VERSION)"
 # архиве, подписать двумя ключами и проверить подпись. Без него
 # BUILD_AND_VERIFICATION_GREEN печатается без артефакта, и ZIP собирается
 # потом руками — так v66.1.1 уехал с рассинхроном карты (Oma №588/№589).
+# SHA-bound verdict (№755, ревью Zed на MiniMax-M4): гейт обязан быть живым,
+# а не декорацией — self-test sign→verify→VERDICT_STALE на каждом прогоне.
+python3 scripts/verify_verdict_binding.py self-test
+
 python3 scripts/verify_gates_wired.py
 
 echo "[STEP 8/8] RELEASE_ARTIFACT (zip + sidecar gate + dual signature)"

@@ -6,7 +6,7 @@ defmodule FrontierDoc.VerdictBindingTest do
   рецензируемого текста. Изменение текста после SHIP → fail-closed.
   """
 
-  @script Path.expand("../../scripts/verdict_binding.py", __DIR__)
+  @script Path.expand("../../scripts/verify_verdict_binding.py", __DIR__)
 
   defp run(args) do
     {out, rc} = System.cmd("python3", [@script | args], stderr_to_stdout: true)

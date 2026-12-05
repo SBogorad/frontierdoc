@@ -103,6 +103,33 @@ def verify(args: argparse.Namespace) -> int:
     return 0
 
 
+def self_test() -> int:
+    """Детерминированная самопроверка: sign → verify → подмена → VERDICT_STALE."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory(prefix="verdict_selftest_") as d:
+        target = Path(d) / "plan.md"
+        verdict = Path(d) / "verdict.json"
+        target.write_text("plan v1\n", encoding="utf-8")
+        if sign(argparse.Namespace(target=str(target), verdict="SHIP", reviewer="self-test",
+                                   reason="self-test", out=str(verdict))) != 0:
+            return 2
+        if verify(argparse.Namespace(verdict=str(verdict), target=None)) != 0:
+            return 2
+        target.write_text("plan v2 — подмена\n", encoding="utf-8")
+        # verify должен вернуть 2; перехватываем stdout/stderr не мешая конвейеру.
+        import contextlib
+        import io
+
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            rc = verify(argparse.Namespace(verdict=str(verdict), target=None))
+        if rc != 2:
+            print("SELFTEST_FAIL: подмена текста не обнаружена", file=sys.stderr)
+            return 2
+    print("VERDICT_BINDING_SELFTEST_OK")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="SHA-bound verdict (Rex-style review loop)")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -118,8 +145,14 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("--verdict", required=True)
     v.add_argument("--target", default=None)
 
+    sub.add_parser("self-test", help="детерминированная самопроверка гейта")
+
     args = ap.parse_args(argv)
-    return sign(args) if args.cmd == "sign" else verify(args)
+    if args.cmd == "sign":
+        return sign(args)
+    if args.cmd == "verify":
+        return verify(args)
+    return self_test()
 
 
 if __name__ == "__main__":

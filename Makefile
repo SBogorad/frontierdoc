@@ -30,6 +30,11 @@ verify-s01:
 	python3 scripts/verify_v66_3_s01_document_registry.py
 	python3 scripts/verify_s01_document_registry_pack.py
 
+# SHA-bound verdict (№755 / ревью Zed на MiniMax-M4): гейт обязан быть
+# подключён — самопроверка sign→verify→VERDICT_STALE на каждом прогоне.
+verify-verdict:
+	python3 scripts/verify_verdict_binding.py self-test
+
 verify-wave2:
 	python3 scripts/verify_v66_wave2.py $(if $(V66_PACKS_DIR),--packs-dir $(V66_PACKS_DIR),)
 
