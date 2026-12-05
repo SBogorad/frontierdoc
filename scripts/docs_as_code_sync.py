@@ -216,6 +216,14 @@ def check_open_product_clean_room() -> list[str]:
             continue
         if p.suffix in (".zip", ".patch", ".docx", ".png", ".etf", ".dlog"):
             continue
+        # Сгенерированные `cap copy` ассеты Android-проекта: в git не
+        # отслеживаются и в релизный ZIP не входят (их нет в tree_sha256).
+        # Архитектурный гейт уже трактует этот каталог как производный
+        # (CAP_SYNC_REL) — здесь та же граница, иначе гейт ловит копию карты
+        # как «утечку» (находка «Эгиды» в акте №737, фикс Oma №738).
+        cap_synced = "deploy/mobile/android/app/src/main/assets"
+        if p.relative_to(ROOT).as_posix().startswith(cap_synced + "/"):
+            continue
         if "docs" in p.parts and p.suffix == ".md":
             # Исследовательские документы ссылаются на исторические названия.
             continue
