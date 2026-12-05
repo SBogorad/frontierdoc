@@ -123,6 +123,7 @@ jobs:
           python3 scripts/verify_document_graph_invariants_v65_0.py
           python3 scripts/verify_doc_graph_diff_harness_v66.py
           python3 scripts/verify_interop_bus_contract.py
+          python3 scripts/verify_ui_wiring_execution.py
           node scripts/test_v65_0_layer2_and_mandate_invariants.mjs
           node scripts/test_v65_1_doc_card_pack.mjs
           python3 scripts/verify_v66_wave2.py
