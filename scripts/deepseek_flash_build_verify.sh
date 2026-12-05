@@ -214,6 +214,16 @@ python3 scripts/verify_s01_document_registry_pack.py
 node scripts/test_v66_3_1_doc_reader_pack.mjs
 node scripts/test_s01_ui_context_bridge.mjs --repo-root .
 python3 scripts/verify_v66_3_1_s01_ui_context_bridge.py
+# 14-й контур приёмки (решение №749): UI/APK Feature Wiring Gate — проверяет,
+# что функция реально подключена в отгружаемом app.html и в APK, а не только
+# существует как модуль. Самотест мутаций обязателен.
+python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --self-test
+if [ -f deploy/mobile/android/app/build/outputs/apk/release/app-release.apk ]; then
+  python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --repo-root . \
+    --apk deploy/mobile/android/app/build/outputs/apk/release/app-release.apk
+else
+  python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --repo-root .
+fi
 node scripts/test_v65_0_layer2_and_mandate_invariants.mjs
 node scripts/test_v65_1_doc_card_pack.mjs
 node scripts/test_v66_assistant_gate_panel.mjs

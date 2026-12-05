@@ -1,4 +1,4 @@
-.PHONY: guard fuzz mutate run docker-up reset-demo verify-release verify-wave2 verify-s01
+.PHONY: guard fuzz mutate run docker-up reset-demo verify-release verify-wave2 verify-s01 verify-wiring
 
 guard:
 	bash scripts/pre_commit_guard.sh
@@ -33,6 +33,11 @@ verify-s01:
 	node scripts/test_s01_ui_context_bridge.mjs --repo-root .
 	python3 scripts/verify_v66_3_1_s01_ui_context_bridge.py
 
+# 14-й контур: UI/APK Feature Wiring Gate (решение «Эгиды» №749).
+verify-wiring:
+	python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --self-test
+	python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --repo-root . $(if $(APK),--apk $(APK),)
+
 verify-wave2:
 	python3 scripts/verify_v66_wave2.py $(if $(V66_PACKS_DIR),--packs-dir $(V66_PACKS_DIR),)
 
@@ -50,6 +55,8 @@ verify-release:
 	python3 scripts/dlp_cleanroom_gate.py --zip "$(ZIP)"
 	@echo "[2.7/5] S-01 DocumentRegistry (пакет Слоя II + инварианты)"
 	@$(MAKE) --no-print-directory verify-s01
+	@echo "[2.8/5] 14-й контур: UI/APK Feature Wiring Gate"
+	@$(MAKE) --no-print-directory verify-wiring
 	@echo "[3/5] корпус паритета"
 	python3 scripts/parity_corpus_verify.py
 	python3 scripts/parity_corpus_runner.py --mode self
