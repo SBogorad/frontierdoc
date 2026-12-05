@@ -18,7 +18,7 @@ defmodule FrontierDoc.S01CommandLedgerTest do
   defp doc(id) do
     %{
       "doc_id" => id,
-      "status" => "active",
+      "status" => "draft",
       "amount" => 100,
       "pii_token" => "pii_tok_0000000000000001",
       "parent_amount" => 1_000_000,
@@ -26,13 +26,26 @@ defmodule FrontierDoc.S01CommandLedgerTest do
       "context_sha256" =>
         DocumentRegistry.context_sha256(%{
           parent_doc_id: "parent",
-          parent_status: "active",
+          parent_status: "broadcasted",
           parent_amount: 1_000_000,
           parent_legal_hold: false,
           active_mchd_003_fp: "mchd",
           children: []
         })
     }
+  end
+
+  # Тот же канонический контекст, что собирает doc/1: expected_context_sha256
+  # обязан совпадать, иначе переход отклоняется CONTEXT_SHA256_MISMATCH.
+  defp context_sha256_of(_id) do
+    DocumentRegistry.context_sha256(%{
+      parent_doc_id: "parent",
+      parent_status: "broadcasted",
+      parent_amount: 1_000_000,
+      parent_legal_hold: false,
+      active_mchd_003_fp: "mchd",
+      children: []
+    })
   end
 
   defp send_transition(id, command) do
@@ -45,10 +58,10 @@ defmodule FrontierDoc.S01CommandLedgerTest do
     %{
       "command_id" => cid,
       "doc_id" => id,
-      "from_status" => "active",
-      "to_status" => "signed",
+      "from_status" => "draft",
+      "to_status" => "broadcasted",
       "actor_id" => "ledger_actor",
-      "expected_context_sha256" => "x",
+      "expected_context_sha256" => context_sha256_of(id),
       "command" => "sign"
     }
     |> Map.merge(extra)
@@ -90,7 +103,7 @@ defmodule FrontierDoc.S01CommandLedgerTest do
 
     assert send_transition(id, base_command(id, cid)).status == 200
 
-    changed = send_transition(id, base_command(id, cid, %{"to_status" => "broadcasted"}))
+    changed = send_transition(id, base_command(id, cid, %{"to_status" => "cancelled"}))
     assert changed.status == 409
     assert Jason.decode!(changed.resp_body)["error"] == "IDEMPOTENCY_PAYLOAD_MISMATCH"
   end

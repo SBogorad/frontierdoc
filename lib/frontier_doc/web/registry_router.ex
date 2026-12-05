@@ -58,6 +58,9 @@ defmodule FrontierDoc.Web.RegistryRouter do
           {:error, reason, 409, code} ->
             send_json(conn, 409, %{error: code, reason: Atom.to_string(reason)})
 
+          {:error, reason, 400, code} ->
+            send_json(conn, 400, %{error: code, reason: Atom.to_string(reason)})
+
           {:fresh, current_version} ->
             case Registry.transition(doc, command) do
               {:ok, result} ->
