@@ -109,39 +109,23 @@
     }
   </script>
   <script>
-    // v66.3.3 (Волна 0): пассивный маркер источника контекста в /app и APK.
-    // Значение ставит САМ мост (applyContextMarker) из результата
-    // resolveParentContext: в онлайне "server_s01", в офлайне/503 "offline_local".
-    // Хардкод запрещён спецификацией app_s01_wiring_patch_spec.md.
-    (function () {
-      // ВНИМАНИЕ (item 7, Orca №757): этот IIFE выполняется при разборе
-      // документа, то есть РАНЬШЕ defer-скриптов. Мост ещё не определён, и
-      // ранний выход оставлял страницу без маркера навсегда. Поэтому мост не
-      // «проверяем один раз», а ждём его ограниченное число попыток.
-      var MAX_WAIT_MS = 8000;
-      var POLL_MS = 100;
-      var waited = 0;
-      var rootEl = document.getElementById("app") || document.body;
-
-      function bridgeReady() {
-        var b = window.FrontierS01ContextBridge;
-        return !!(b && typeof b.resolveParentContext === "function" &&
-                  typeof b.applyContextMarker === "function");
-      }
-
-      function whenBridgeReady(fn) {
-        if (bridgeReady()) { fn(); return; }
-        if (waited >= MAX_WAIT_MS) {
-          if (typeof console !== "undefined" && console.warn) {
-            console.warn("[S-01] мост не загрузился за " + MAX_WAIT_MS + " мс — маркер не выставлен");
-          }
-          return;
+    // v66.3.3: инициализация моста S-01 целиком внутри DOMContentLoaded.
+    // Причина (item 7, Orca №757, подтверждено «Эгидой»): s01_context_bridge.js
+    // подключён с атрибутом defer, то есть выполняется ПОСЛЕ разбора документа.
+    // Синхронное чтение window.FrontierS01ContextBridge на верхнем уровне
+    // inline-скрипта происходило раньше defer-скриптов и давало ранний выход:
+    // маркер data-context-source не появлялся вовсе, __s01Hooked=false.
+    // DOMContentLoaded срабатывает после всех defer-скриптов.
+    document.addEventListener("DOMContentLoaded", function () {
+      var bridge = window.FrontierS01ContextBridge;
+      if (!bridge || typeof bridge.resolveParentContext !== "function" ||
+          typeof bridge.applyContextMarker !== "function") {
+        if (typeof console !== "undefined" && console.warn) {
+          console.warn("[S-01] мост не загружен — маркер не выставлен (fail-closed)");
         }
-        waited += POLL_MS;
-        setTimeout(function () { whenBridgeReady(fn); }, POLL_MS);
+        return;
       }
-
-      var bridge = null;
+      var rootEl = document.getElementById("app") || document.body;
       var lastDocs = [];
       var lastDocId = null;
 
@@ -153,11 +137,9 @@
       }
 
       function applyFor(doc) {
-        bridge = window.FrontierS01ContextBridge;
         return bridge.resolveParentContext(doc || {}, lastDocs, { baseUrl: "" })
           .then(function (resolved) {
             bridge.applyContextMarker(rootEl, resolved);
-            // Читаем то, что выставил мост: источник контекста и причину отката.
             var source = rootEl.getAttribute("data-context-source");
             var reason = rootEl.getAttribute("data-context-fallback-reason");
             if (typeof console !== "undefined" && console.debug) {
@@ -204,17 +186,13 @@
         };
       }
 
-      whenBridgeReady(function () {
-        hookCard();
-        refresh();
-        // карточка могла смонтироваться позже моста — повторяем перехват
-        setTimeout(hookCard, 1200);
-        setTimeout(hookCard, 4000);
-      });
+      hookCard();
+      refresh();
+      setTimeout(hookCard, 1200);
+      setTimeout(hookCard, 4000);
       window.addEventListener("online", refresh);
       window.addEventListener("offline", refresh);
-      window.addEventListener("load", function () { hookCard(); refresh(); });
-    })();
+    });
   </script>
 </body>
 </html>
