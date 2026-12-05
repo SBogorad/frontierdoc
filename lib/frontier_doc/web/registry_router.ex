@@ -18,6 +18,7 @@ defmodule FrontierDoc.Web.RegistryRouter do
 
   alias FrontierDoc.Registry.CommandLedger
   alias FrontierDoc.Registry.DocumentRegistry, as: Registry
+  alias FrontierDoc.Registry.PostgresCommandStore
 
   plug(:match)
   plug(:dispatch)
@@ -37,22 +38,36 @@ defmodule FrontierDoc.Web.RegistryRouter do
     expected_version = Map.get(command, :expected_version)
     hash = payload_sha256
 
-    case CommandLedger.acquire(id, command_id, hash, expected_version) do
-      {:replay, saved} ->
-        send_json(conn, 200, Map.put(saved, "idempotent_replay", true))
+    case storage_backend() do
+      :postgres ->
+        # ACID Tier 3: захват ключа + домен-переход + версия в ОДНОЙ транзакции.
+        case PostgresCommandStore.run(id, command_id, hash, expected_version, fn _tx, _ctx ->
+               Registry.transition(doc, command)
+             end) do
+          {:ok, result} when is_map(result) -> send_json(conn, 200, result)
+          {:error, reason, 409, code} -> send_json(conn, 409, %{error: code, reason: Atom.to_string(reason)})
+          {:error, reason, 503, msg} -> send_json(conn, 503, %{error: msg, reason: Atom.to_string(reason)})
+          {:error, reason} -> send_json(conn, 503, %{error: "RegistryUnavailable", reason: Atom.to_string(reason)})
+        end
 
-      {:error, reason, 409, code} ->
-        send_json(conn, 409, %{error: code, reason: Atom.to_string(reason)})
+      :ets ->
+        case CommandLedger.acquire(id, command_id, hash, expected_version) do
+          {:replay, saved} ->
+            send_json(conn, 200, Map.put(saved, "idempotent_replay", true))
 
-      {:fresh, current_version} ->
-        case Registry.transition(doc, command) do
-          {:ok, result} ->
-            CommandLedger.commit(id, command_id, result, current_version + 1)
-            send_json(conn, 200, result)
+          {:error, reason, 409, code} ->
+            send_json(conn, 409, %{error: code, reason: Atom.to_string(reason)})
 
-          {:error, reason, 503, msg} ->
-            CommandLedger.release(command_id)
-            send_json(conn, 503, %{error: msg, reason: Atom.to_string(reason)})
+          {:fresh, current_version} ->
+            case Registry.transition(doc, command) do
+              {:ok, result} ->
+                CommandLedger.commit(id, command_id, result, current_version + 1)
+                send_json(conn, 200, result)
+
+              {:error, reason, 503, msg} ->
+                CommandLedger.release(command_id)
+                send_json(conn, 503, %{error: msg, reason: Atom.to_string(reason)})
+            end
         end
     end
   end
@@ -107,6 +122,13 @@ defmodule FrontierDoc.Web.RegistryRouter do
           parent_amount: 0,
           cumulative_children_amount: 0
         }
+    end
+  end
+
+  defp storage_backend do
+    case String.downcase(System.get_env("FRONTIER_STORAGE", "ets")) do
+      "postgres" -> :postgres
+      _ -> :ets
     end
   end
 
