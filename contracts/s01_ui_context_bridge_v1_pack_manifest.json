@@ -1,0 +1,34 @@
+{
+  "package": "frontierdoc_archimedes_v66_3_1_s01_ui_context_bridge_v1_0",
+  "version": "1.0.0",
+  "target_release": "v66.3.1",
+  "license": "MIT",
+  "layer1_frozen": true,
+  "generated_at_utc": "2026-12-04T05:14:00Z",
+  "files": {
+    "contracts/s01_ui_context_bridge_v1.json": {
+      "size_bytes": 1148,
+      "sha256": "b1726c8709c045bbb0d3fa1d7ba3545319a0888438533cd4cd36eea4398f29f5"
+    },
+    "deploy/mobile/public/app/static/s01_context_bridge.js": {
+      "size_bytes": 14609,
+      "sha256": "2796a827c7bc58369a55e5db7ca751f87f24961f4398dce56ccdc8562d9b4ec7"
+    },
+    "docs/S01_UI_CONTEXT_BRIDGE_V1.md": {
+      "size_bytes": 1549,
+      "sha256": "da8ec4928127280ebe2546417b69a2192a86b86560d339a625908ebd6b9a5fb3"
+    },
+    "priv/ui/s01_context_bridge.js": {
+      "size_bytes": 14609,
+      "sha256": "2796a827c7bc58369a55e5db7ca751f87f24961f4398dce56ccdc8562d9b4ec7"
+    },
+    "scripts/test_s01_ui_context_bridge.mjs": {
+      "size_bytes": 7258,
+      "sha256": "c69e9312a6b818c4f00eaf275a9d75566dd019d7a59c12e455195372a865cf90"
+    },
+    "scripts/verify_v66_3_1_s01_ui_context_bridge.py": {
+      "size_bytes": 5543,
+      "sha256": "4741d8f7b6612f61b1f63146dc1225c075f4617c5b5cc673a20e754eb18c1587"
+    }
+  }
+}

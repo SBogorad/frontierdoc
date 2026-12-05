@@ -3,7 +3,7 @@
 FrontierDoc Supply-Chain Deny & CycloneDX 1.5 SBOM Generator (BEAM + Gleam + Rust + npm).
 Zero external dependencies (Python 3 stdlib only). Analog of Rust cargo-deny for hybrid BEAM repos.
 """
-import argparse, hashlib, json, pathlib, re, sys
+import argparse, hashlib, json, pathlib, re, shutil, subprocess, sys
 
 
 def sha256_file(p: pathlib.Path) -> str:
@@ -137,11 +137,39 @@ def run_audit(repo: pathlib.Path, cfg: dict, expected_lock_hashes: dict | None =
                 if "version_lt" not in b or ver_tuple(c["version"]) < ver_tuple(b["version_lt"]):
                     violations.append({"code": "BANNED_COMPONENT", "component": f"{c['ecosystem']}:{c['name']}@{c['version']}", "reason": b["reason"]})
 
+    # Orca №689: в SBOM должен попадать не только состав зависимостей, но и
+    # бинарник семафора heavy, которым управляется сборка. Иначе «чем собирали»
+    # невоспроизводимо: версия в mise.toml есть, а байтов — нет.
+    toolchain = {}
+    heavy_bin = shutil.which("heavy")
+    if heavy_bin:
+        toolchain["heavy"] = {
+            "version": heavy_version(heavy_bin),
+            "path": heavy_bin,
+            "sha256": hashlib.sha256(pathlib.Path(heavy_bin).read_bytes()).hexdigest(),
+        }
+    else:
+        toolchain["heavy"] = {"version": None, "path": None, "sha256": None,
+                              "note": "heavy не найден в PATH при сборке SBOM"}
+
     sbom = {
         "bomFormat": "CycloneDX",
         "specVersion": "1.5",
         "version": 1,
-        "metadata": {"component": {"type": "application", "name": "frontierdoc-open-enterprise"}},
+        "metadata": {
+            "component": {"type": "application", "name": "frontierdoc-open-enterprise"},
+            "tools": {
+                "components": [
+                    {
+                        "type": "application",
+                        "name": "heavy",
+                        "version": toolchain["heavy"]["version"] or "unknown",
+                        "hashes": ([{"alg": "SHA-256", "content": toolchain["heavy"]["sha256"]}]
+                                   if toolchain["heavy"]["sha256"] else []),
+                    }
+                ]
+            },
+        },
         "components": [
             {
                 "type": "library",
@@ -164,11 +192,22 @@ def run_audit(repo: pathlib.Path, cfg: dict, expected_lock_hashes: dict | None =
             for eco in ("hex", "gleam", "cargo", "npm")
         },
         "lockfile_hashes": lock_hashes,
+        "toolchain": toolchain,
         "violations_count": len(violations),
         "violations": violations,
         "warnings": warnings,
     }
     return report, sbom
+
+
+def heavy_version(binary: str) -> str | None:
+    """Версия heavy для SBOM (Orca №689): строка вида `heavy 0.1.2`."""
+    try:
+        out = subprocess.check_output([binary, "--version"], text=True, stderr=subprocess.STDOUT, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    first = out.strip().splitlines()[0].strip() if out.strip() else ""
+    return first or None
 
 
 def main() -> int:

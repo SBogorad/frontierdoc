@@ -41,8 +41,10 @@ defmodule FrontierDoc.AuditChain.EvidenceBundle do
       entries: sanitize_entries(wal_entries),
       count: length(wal_entries),
       genesis: @genesis,
-      # №437/a61df43: хеш по скачанному JSON зависит от порядка atom-таблицы VM.
-      # Проверяем сцепку, а не пересчёт — без ложных :corrupted.
+      # №437/a61df43: в формате 1 хеш зависит от порядка atom-таблицы VM,
+      # поэтому для старых записей пакет проверяет СЦЕПКУ, а не пересчёт.
+      # v66.3.1: записи с chain_format: 2 переносимы, их хеш воспроизводим в
+      # любой VM (см. HashFormat) — отчёт №709.
       linkage: linkage_report(wal_entries)
     }
 
