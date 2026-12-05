@@ -115,6 +115,17 @@ defmodule FrontierDoc.Web.BusRouter do
 
       {_, {:error, code}} ->
         %{status: 401, accepted: false, code: Atom.to_string(code)}
+
+      # Общий fail-closed канал (дефект с прода, №710). `case` покрывал только
+      # {{:ok, _}, {:ok, _}} и парные ошибки; смешанная комбинация
+      # {{:error, :fingerprint_mismatch, 503, _}, {:ok, %VerifiedActor{}}}
+      # падала CaseClauseError → пустой HTTP 500 вместо отказа.
+      # Ответ строго по статусу из ошибки проверки ключа, права не повышаются.
+      {{:error, code, status, _}, _} when status in [401, 403, 503] ->
+        %{status: status, accepted: false, code: Atom.to_string(code)}
+
+      _ ->
+        %{status: 503, accepted: false, code: "KeyRegistryUnavailable"}
     end
   end
 

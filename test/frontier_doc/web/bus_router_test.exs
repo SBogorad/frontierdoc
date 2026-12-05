@@ -127,6 +127,35 @@ defmodule FrontierDoc.Web.BusRouterTest do
     assert Jason.decode!(conn.resp_body)["code"] == "KeyRegistryUnavailable"
   end
 
+  test "РЕГРЕССИЯ №710: fingerprint_mismatch → fail-closed, не HTTP 500", ctx do
+    # Доверенная запись с ЧУЖИМ отпечатком: подпись валидна, но ключ не тот.
+    # До фикса `case {auth_result, Referee.verify_actor(ctx)}` не покрывал
+    # смешанную комбинацию {{:error, :fingerprint_mismatch, 503, _}, {:ok, _}},
+    # падал CaseClauseError и отдавал пустой HTTP 500 (найдено на проде).
+    wrong = %{
+      "keys" => [
+        %{
+          "actor_id" => "orca-bridge",
+          "role" => "bridge",
+          "ed25519_pub_b64" => ctx.pub_b64,
+          "fingerprint_sha256" => String.duplicate("0", 64),
+          "status" => "active",
+          "expires_at" => "2028-01-01T00:00:00Z",
+          "bridge_only" => true
+        }
+      ]
+    }
+
+    File.write!(@path, Jason.encode!(wrong))
+    conn = post_event(ctx)
+
+    refute conn.status == 500, "fingerprint_mismatch не должен давать 500: #{conn.resp_body}"
+    assert conn.status in [401, 403, 503]
+    body = Jason.decode!(conn.resp_body)
+    assert body["accepted"] == false
+    assert is_binary(body["code"]) and body["code"] != ""
+  end
+
   test "числовой timestamp не вызывает 500 (Integer.parse/2 защищён to_string/1)", ctx do
     raw = json_body(ctx)
     nonce = "numeric-ts-ok"
