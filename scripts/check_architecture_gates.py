@@ -55,6 +55,18 @@ SCAN_EXTS = {".ex", ".exs", ".gleam", ".js", ".mjs", ".html", ".css"}
 # scripts/docs_as_code_sync.py. Шаблон скопирован дословно, чтобы два гейта
 # не разошлись. "SAP Logon" сюда НЕ входит: это назначение Фронтира №17
 # (импортозамещение), а не упоминание закрытого бренда.
+# Точечное исключение Clean-Room (карточка ADR-007, санкция владельца №719 §3.2,
+# решение Oma №702). Историческая карта империи 1897 г. содержит реальные
+# топонимы Российской империи, совпадающие со стоп-листом: «Ачинск» — город и
+# депо, а не закрытый бренд. Исключение узкое: только перечисленные файлы карты
+# и только перечисленные топонимы. Любой другой термин в этих файлах, любой
+# другой файл — по-прежнему FAIL.
+CLEANROOM_HISTORICAL_MAP_FILES = frozenset({
+    "priv/ui/map/imperial-map.html",
+    "deploy/mobile/public/app/static/map/imperial-map.html",
+})
+CLEANROOM_HISTORICAL_TOPONYMS = frozenset({"Ачинск"})
+
 CLEANROOM_RE = re.compile(
         # Регистронезависимо (re.IGNORECASE): «УЖУР» в составном идентификаторе вида СТ-…-ОЦ-2
         # не ловился, потому что в списке был только «Ужур». Проверено на
@@ -320,7 +332,11 @@ def check_clean_room(root: Path) -> dict:
                 for lineno, line in enumerate(text.splitlines(), 1):
                     hit = CLEANROOM_RE.search(line)
                     if hit:
-                        violations.append(f"{rel}:{lineno}:{hit.group(0)}")
+                        if not (
+                            rel in CLEANROOM_HISTORICAL_MAP_FILES
+                            and hit.group(0) in CLEANROOM_HISTORICAL_TOPONYMS
+                        ):
+                            violations.append(f"{rel}:{lineno}:{hit.group(0)}")
                     # Отдельный класс: закрытый термин как ЗНАЧЕНИЕ ПО УМОЛЧАНИЮ
                     # в Map.get(..., "…") уходит в ответы API, а не только в
                     # документацию. Именно так название депо попало в easd.ex

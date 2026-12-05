@@ -198,6 +198,15 @@ def check_open_product_clean_room() -> list[str]:
         r"|Приказ[ауеом]*\s*№\s*55|1346/р|1209/р|2633/р|2355р|Коммерческая тайна|Служебная тайна|ДЛЯ СЛУЖЕБНОГО ПОЛЬЗОВАНИЯ",
         re.IGNORECASE,
     )
+    # Точечное исключение (карточка ADR-007, санкция владельца №719 §3.2, Oma №702):
+    # историческая карта империи 1897 г. содержит реальные топонимы Российской
+    # империи, совпадающие со стоп-листом («Ачинск» — город/депо, не бренд).
+    # Исключение узкое: только эти файлы и только эти топонимы; всё прочее — FAIL.
+    historical_map_files = {
+        "priv/ui/map/imperial-map.html",
+        "deploy/mobile/public/app/static/map/imperial-map.html",
+    }
+    historical_toponyms = {"Ачинск"}
     for p in sorted(ROOT.rglob("*")):
         if not p.is_file():
             continue
@@ -218,9 +227,12 @@ def check_open_product_clean_room() -> list[str]:
             txt = p.read_text(encoding="utf-8")
         except Exception:
             continue
-        m = forbidden_pat.search(txt)
-        if m:
+        rel = p.relative_to(ROOT).as_posix()
+        for m in forbidden_pat.finditer(txt):
+            if rel in historical_map_files and m.group(0) in historical_toponyms:
+                continue
             errors.append(f"[PROPRIETARY-LEAK] В файле {p.relative_to(ROOT)} обнаружен закрытый термин '{m.group(0)}'")
+            break
     return errors
 
 
