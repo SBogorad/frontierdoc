@@ -47,7 +47,7 @@ defmodule FrontierDoc.S01PropertyTest do
       "context_sha256" =>
         DocumentRegistry.context_sha256(%{
           parent_doc_id: "parent",
-          parent_status: "active",
+          parent_status: "broadcasted",
           parent_amount: 1_000_000,
           parent_legal_hold: false,
           active_mchd_003_fp: "mchd",
@@ -77,7 +77,7 @@ defmodule FrontierDoc.S01PropertyTest do
       ctx = fn cs ->
         %{
           parent_doc_id: "parent",
-          parent_status: "active",
+          parent_status: "broadcasted",
           parent_amount: 1_000_000,
           parent_legal_hold: false,
           active_mchd_003_fp: "mchd",
@@ -145,7 +145,7 @@ defmodule FrontierDoc.S01PropertyTest do
       amount = :rand.uniform(div(parent, 10))
       child_amount = :rand.uniform(div(parent, 10))
       id = uniq("amt")
-      {:ok, _} = DocumentRegistry.put_document(doc_with(id, "active", amount, [child(id <> "_c", child_amount)]))
+      {:ok, _} = DocumentRegistry.put_document(doc_with(id, "draft", amount, [child(id <> "_c", child_amount)]))
 
       {:ok, _} =
         DocumentRegistry.put_actor(%{
@@ -159,7 +159,7 @@ defmodule FrontierDoc.S01PropertyTest do
         transition(id, %{
           "command_id" => "accept_#{uniq("cmd")}",
           "doc_id" => id,
-          "from_status" => "active",
+          "from_status" => "draft",
           "to_status" => "broadcasted",
           "actor_id" => "actor_amt",
           "expected_context_sha256" => "x"
@@ -176,7 +176,7 @@ defmodule FrontierDoc.S01PropertyTest do
 
     for _ <- 1..@iterations do
       id = uniq("trust")
-      {:ok, _} = DocumentRegistry.put_document(doc_with(id, "active", 100, []))
+      {:ok, _} = DocumentRegistry.put_document(doc_with(id, "draft", 100, []))
 
       {:ok, _} =
         DocumentRegistry.put_actor(%{
@@ -194,7 +194,7 @@ defmodule FrontierDoc.S01PropertyTest do
           "role" => "owner",
           "command_id" => "accept_#{uniq("cmd")}",
           "doc_id" => id,
-          "from_status" => "active",
+          "from_status" => "draft",
           "to_status" => "broadcasted",
           "expected_context_sha256" => "x"
         }
@@ -234,7 +234,7 @@ defmodule FrontierDoc.S01PropertyTest do
       end
     end)
 
-    doc = doc_with(uniq("pg"), "active", 100, [])
+    doc = doc_with(uniq("pg"), "draft", 100, [])
     assert {:error, _, 503, "RegistryUnavailable"} = DocumentRegistry.put_document(doc)
     assert {:error, _, 503, "RegistryUnavailable"} = DocumentRegistry.get_context(doc["doc_id"])
     assert {:error, :postgres_unavailable} = FrontierDoc.Storage.Adapter.PostgresAdapter.health()
