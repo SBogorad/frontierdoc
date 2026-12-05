@@ -210,6 +210,9 @@ python3 scripts/verify_interop_bus_contract.py
 (cd packages/v66_document_registry && gleam test)
 python3 scripts/verify_v66_3_s01_document_registry.py
 python3 scripts/verify_s01_document_registry_pack.py
+node scripts/test_v66_3_1_doc_reader_pack.mjs
+node scripts/test_s01_ui_context_bridge.mjs --repo-root .
+python3 scripts/verify_v66_3_1_s01_ui_context_bridge.py
 node scripts/test_v65_0_layer2_and_mandate_invariants.mjs
 node scripts/test_v65_1_doc_card_pack.mjs
 node scripts/test_v66_assistant_gate_panel.mjs

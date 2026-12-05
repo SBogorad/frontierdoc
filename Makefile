@@ -29,6 +29,9 @@ verify-s01:
 	cd packages/v66_document_registry && gleam test
 	python3 scripts/verify_v66_3_s01_document_registry.py
 	python3 scripts/verify_s01_document_registry_pack.py
+	node scripts/test_v66_3_1_doc_reader_pack.mjs
+	node scripts/test_s01_ui_context_bridge.mjs --repo-root .
+	python3 scripts/verify_v66_3_1_s01_ui_context_bridge.py
 
 verify-wave2:
 	python3 scripts/verify_v66_wave2.py $(if $(V66_PACKS_DIR),--packs-dir $(V66_PACKS_DIR),)
