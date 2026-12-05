@@ -21,8 +21,13 @@ EXCLUDED_DIRS = frozenset(
     }
 )
 EXCLUDED_FILES = frozenset(
-    {"build_attestation.json", ".DS_Store", ".gitignore", "local.properties", "manifest.toml"}
+    {"build_attestation.json", ".DS_Store", ".gitignore", "local.properties"}
 )
+# Исключение по ИМЕНИ "manifest.toml" выкидывало из ZIP lock-файлы пакетов
+# (packages/*/manifest.toml) — а они обязательны для воспроизводимой сборки
+# (AGENTS.md §6.7) и нужны верификатору пакета, который сверяет состав файлов.
+# Оставляем точное исключение только для сгенерированного UI-манифеста.
+EXCLUDED_PATHS = frozenset({"ui/manifest.toml"})
 EXCLUDED_SUFFIXES = (".zip", ".pyc", ".png", ".jpg", ".jpeg", ".webp")
 # Исключение из исключения: эти .png — часть поставки. manifest.webmanifest
 # ссылается на оба, а без них PWA не устанавливается. Правило по суффиксу
@@ -130,6 +135,8 @@ def iter_source_files(root: Path):
             if any(part in EXCLUDED_DIRS for part in rel.parts):
                 continue
             if any(posix == ex or posix.startswith(ex + "/") for ex in EXCLUDED_DIRS if "/" in ex):
+                continue
+            if posix in EXCLUDED_PATHS:
                 continue
             if (rel.name in EXCLUDED_FILES or posix.endswith(EXCLUDED_SUFFIXES)) and posix not in PNG_ALLOWED:
                 continue

@@ -1,0 +1,46 @@
+{
+  "package": "frontierdoc_archimedes_v66_3_s01_document_registry_v1_0",
+  "version": "1.0.0",
+  "target_release": "v66.3.0",
+  "license": "MIT",
+  "layer1_frozen": true,
+  "generated_at_utc": "2026-12-03T15:15:00Z",
+  "files": {
+    "contracts/s01_document_registry_v1.json": {
+      "size_bytes": 9451,
+      "sha256": "c2e303fd3e4e29c0b3efc2feca89bbdf319ab79df3339d38eaccf8ddde6ddaad"
+    },
+    "docs/S01_DOCUMENT_REGISTRY_V1.md": {
+      "size_bytes": 1614,
+      "sha256": "1a0eeac241c699bfbb93f34a0422b4dd901afde15ed7bcf93a1ee039969c76e6"
+    },
+    "packages/v66_document_registry/gleam.toml": {
+      "size_bytes": 364,
+      "sha256": "5bc0cadbf0d410647f4789c59cfabbbef3144210106ed7f09406c417b9ee9ac6"
+    },
+    "packages/v66_document_registry/manifest.toml": {
+      "size_bytes": 867,
+      "sha256": "b9934d35168608dec6ea30f6571cc0cc06c59ad30dc50a4749cfee71b31c1c11"
+    },
+    "packages/v66_document_registry/src/frontier_doc/context_sha256.gleam": {
+      "size_bytes": 6933,
+      "sha256": "ef134da474968c002487f20713b213459f743fbb190dad420fe4e21d785bca8e"
+    },
+    "packages/v66_document_registry/src/frontier_doc/document_registry.gleam": {
+      "size_bytes": 6764,
+      "sha256": "47e9d10e364b2904e5935ab8bb8f4aed0e44112817f0292f6ac32ffb93b69cd6"
+    },
+    "packages/v66_document_registry/src/frontier_doc/registry_types.gleam": {
+      "size_bytes": 7700,
+      "sha256": "1111e4f03c756efa016c7825b27fc9c3f6abcb71e13425b39f261118fb91c1ab"
+    },
+    "packages/v66_document_registry/test/v66_document_registry_test.gleam": {
+      "size_bytes": 6398,
+      "sha256": "2c00d46043a291487968e230655a861d3b537f5fb1a77df99268477f6ad9e92f"
+    },
+    "scripts/verify_v66_3_s01_document_registry.py": {
+      "size_bytes": 14295,
+      "sha256": "89fa688af3044fa5f8d55012adb060091abf47366ab80aee967315d98c6f735a"
+    }
+  }
+}

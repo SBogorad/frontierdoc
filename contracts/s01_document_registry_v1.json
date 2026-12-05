@@ -1,0 +1,327 @@
+{
+  "schema_version": "s01_document_registry_v1",
+  "target_release": "v66.3.0",
+  "dec_ref": "DEC-002",
+  "tz_ref": "672",
+  "license": "MIT",
+  "layer1_frozen_adr": "ADR-001",
+  "safeguards_499": {
+    "safeguard_1_decision_filter": "Only fields, statuses, and relations directly participating in Layer I barriers, MChD-003 authority checks, and Human Gate are included.",
+    "safeguard_2_calm_ui_budget": "Section 1 integration only; <= 5 target actions per screen; zero new clerical CRUD screens or multi-level filter bars.",
+    "safeguard_3_polygon_over_box": "Proves bitemporal context assembly, MChD-003 authority, legal_hold absorption, and cryptographic context_sha256 binding.",
+    "excluded_from_v66_3_0": [
+      "git_branching_and_merge",
+      "semantic_vector_search_with_acl",
+      "auto_mchd_generation",
+      "legacy_1541_docs_migration",
+      "clerical_crud_directories"
+    ]
+  },
+  "enums": {
+    "document_kind": [
+      "ORDER",
+      "LETTER",
+      "NORMATIVE"
+    ],
+    "lifecycle_status": [
+      "draft",
+      "broadcasted",
+      "cancelled",
+      "superseded",
+      "legal_hold"
+    ],
+    "actor_trust_level": [
+      "human_verified",
+      "signed_key",
+      "browser_unsigned"
+    ],
+    "execution_plane": [
+      "dry_run_precheck",
+      "live_dispatch"
+    ]
+  },
+  "schemas": {
+    "DocumentRecordV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "doc_id",
+        "document_kind",
+        "status",
+        "parent_doc_id",
+        "amount",
+        "valid_from",
+        "valid_to",
+        "recorded_at",
+        "mchd_003_fp",
+        "pii_token"
+      ],
+      "properties": {
+        "doc_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "document_kind": {
+          "enum": [
+            "ORDER",
+            "LETTER",
+            "NORMATIVE"
+          ]
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "broadcasted",
+            "cancelled",
+            "superseded",
+            "legal_hold"
+          ]
+        },
+        "parent_doc_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "valid_from": {
+          "type": "integer"
+        },
+        "valid_to": {
+          "type": "integer",
+          "invariant": "valid_from < valid_to"
+        },
+        "recorded_at": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mchd_003_fp": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "pii_token": {
+          "type": "string",
+          "pattern": "^pii_tok_[a-f0-9]{16,64}$"
+        }
+      }
+    },
+    "ParentContextV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parent_doc_id",
+        "parent_status",
+        "parent_amount",
+        "parent_legal_hold",
+        "active_mchd_003_fp",
+        "broadcasted_children",
+        "cumulative_children_amount",
+        "context_sha256"
+      ],
+      "invariants": [
+        "broadcasted_children contains ONLY children with status == 'broadcasted' and finite amount >= 0",
+        "broadcasted_children sorted ascending by doc_id",
+        "cumulative_children_amount == sum(child.amount for child in broadcasted_children) <= 9007199254740991",
+        "context_sha256 == lowercase_hex(sha256(canonical_string))"
+      ],
+      "canonical_hash_format": "s01_parent_ctx_v1|<parent_doc_id>|<parent_status>|<parent_amount>|<parent_legal_hold>|<active_mchd_003_fp>|<cumulative_children_amount>|<doc_id:amount:valid_from:valid_to,...>"
+    },
+    "TransitionCommandV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command_id",
+        "doc_id",
+        "from_status",
+        "to_status",
+        "actor_id",
+        "actor_trust_level",
+        "mchd_003_fp",
+        "expected_context_sha256",
+        "execution_plane"
+      ],
+      "properties": {
+        "command_id": {
+          "type": "string",
+          "minLength": 4
+        },
+        "doc_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "from_status": {
+          "enum": [
+            "draft",
+            "broadcasted",
+            "cancelled",
+            "superseded",
+            "legal_hold"
+          ]
+        },
+        "to_status": {
+          "enum": [
+            "draft",
+            "broadcasted",
+            "cancelled",
+            "superseded",
+            "legal_hold"
+          ]
+        },
+        "actor_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "actor_trust_level": {
+          "enum": [
+            "human_verified",
+            "signed_key",
+            "browser_unsigned"
+          ]
+        },
+        "mchd_003_fp": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "expected_context_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "execution_plane": {
+          "enum": [
+            "dry_run_precheck",
+            "live_dispatch"
+          ]
+        }
+      }
+    }
+  },
+  "transition_matrix": {
+    "draft": {
+      "broadcasted": {
+        "allowed": true,
+        "required_trust": [
+          "human_verified"
+        ],
+        "require_mchd_003_fp": true,
+        "require_context_sha256_match": true,
+        "forbid_parent_legal_hold": true
+      },
+      "cancelled": {
+        "allowed": true,
+        "required_trust": [
+          "human_verified",
+          "signed_key"
+        ],
+        "require_mchd_003_fp": false,
+        "require_context_sha256_match": true,
+        "forbid_parent_legal_hold": false
+      },
+      "legal_hold": {
+        "allowed": true,
+        "required_trust": [
+          "human_verified"
+        ],
+        "require_mchd_003_fp": false,
+        "require_context_sha256_match": true,
+        "forbid_parent_legal_hold": false
+      }
+    },
+    "broadcasted": {
+      "superseded": {
+        "allowed": true,
+        "required_trust": [
+          "human_verified"
+        ],
+        "require_mchd_003_fp": true,
+        "require_context_sha256_match": true,
+        "forbid_parent_legal_hold": true
+      },
+      "cancelled": {
+        "allowed": true,
+        "required_trust": [
+          "human_verified"
+        ],
+        "require_mchd_003_fp": false,
+        "require_context_sha256_match": true,
+        "forbid_parent_legal_hold": false
+      },
+      "legal_hold": {
+        "allowed": true,
+        "required_trust": [
+          "human_verified"
+        ],
+        "require_mchd_003_fp": false,
+        "require_context_sha256_match": true,
+        "forbid_parent_legal_hold": false
+      }
+    },
+    "cancelled": {},
+    "superseded": {},
+    "legal_hold": {}
+  },
+  "error_codes": [
+    "SIGNATORY_NOT_HUMAN",
+    "INVALID_TRANSITION",
+    "LEGAL_HOLD_IMMUTABLE",
+    "TERMINAL_STATUS_IMMUTABLE",
+    "MCHD_003_REQUIRED",
+    "INVALID_AMOUNT_NEGATIVE_OR_NAN",
+    "INVALID_BITEMPORAL_WINDOW",
+    "PII_RAW_DATA_FORBIDDEN",
+    "NON_BROADCASTED_CHILD_IN_CONTEXT",
+    "CONTEXT_SHA256_MISMATCH",
+    "PARENT_LEGAL_HOLD_BLOCKED",
+    "INVALID_GUID",
+    "INVALID_PII_TOKEN"
+  ],
+  "golden_vectors": [
+    {
+      "id": "S01-CTX-GOLD-01",
+      "parent_doc_id": "11111111-1111-4111-8111-111111111111",
+      "parent_status": "broadcasted",
+      "parent_amount": 500000,
+      "parent_legal_hold": false,
+      "active_mchd_003_fp": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "broadcasted_children": [
+        {
+          "doc_id": "22222222-2222-4222-8222-222222222222",
+          "amount": 150000,
+          "valid_from": 1700000000,
+          "valid_to": 1800000000
+        },
+        {
+          "doc_id": "33333333-3333-4333-8333-333333333333",
+          "amount": 200000,
+          "valid_from": 1700000000,
+          "valid_to": 1800000000
+        }
+      ],
+      "cumulative_children_amount": 350000,
+      "canonical_string": "s01_parent_ctx_v1|11111111-1111-4111-8111-111111111111|broadcasted|500000|false|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|350000|22222222-2222-4222-8222-222222222222:150000:1700000000:1800000000,33333333-3333-4333-8333-333333333333:200000:1700000000:1800000000",
+      "context_sha256": "88c292bf4ee76c3c95c98afa5920b1b6d1bcb386a2feda5093dfc83f4b508eb0"
+    },
+    {
+      "id": "S01-CTX-GOLD-02",
+      "parent_doc_id": "44444444-4444-4444-8444-444444444444",
+      "parent_status": "legal_hold",
+      "parent_amount": 500000,
+      "parent_legal_hold": true,
+      "active_mchd_003_fp": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "broadcasted_children": [],
+      "cumulative_children_amount": 0,
+      "canonical_string": "s01_parent_ctx_v1|44444444-4444-4444-8444-444444444444|legal_hold|500000|true|bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|0|",
+      "context_sha256": "c5d14cebfe00a2eeb58d0de3ca480ee153d3ac4f00e546c9ecd8829df84f5a87"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+name = "v66_document_registry"
+version = "0.1.0"
+description = "FrontierDoc Layer II S-01 DocumentRegistry (DEC-002): typed ADTs, ParentContext broadcasted-only filter, legal_hold absorption, and pure-Gleam context_sha256 (BEAM + JS)."
+licences = ["MIT"]
+
+[dependencies]
+gleam_stdlib = ">= 0.44.0 and < 2.0.0"
+
+[dev-dependencies]
+gleeunit = ">= 1.0.0 and < 2.0.0"

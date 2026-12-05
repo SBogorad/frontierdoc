@@ -142,7 +142,19 @@ def shredPiiVault (state : LedgerWithVault) : LedgerWithVault :=
    ТЕОРЕМЫ ПРАВОВОЙ БАЗЫ (LB-01 .. LB-10, с дополнениями E-LB-1..E-LB-4)
    =========================================================================== -/
 
-/- LB-01: положительный путь — человек с подтверждённой ЦПРР ФНС и неотозванной МЧД 003 вправе подписать. -/
+/- LB-01: положительный путь — человек с подтверждённой ЦПРР ФНС и неотозванной МЧД 003 вправе подписать.
+   В v66.3.0 свидетель подставлен термом прямо в `legal_baseline_soundness`:
+   отдельной теоремой он был бы тавтологией (T1) и накручивал бы счётчик теорем. -/
+/- LB-01 (положительный путь): человек с подтверждённой ЦПРР ФНС и неотозванной МЧД 003 вправе подписать.
+   Теорема удалена в 23a8911 (ADR-008 Шаг B, «компаньоны») вместе с 4 соседними, но ссылка
+   в `legal_baseline_soundness` и векторы PC-13..PC-26 корпуса паритета остались —
+   из-за этого `lake build LegalBaselineInvariants` падал с «unknown identifier»
+   с v66.2.2 по v66.3.0 (найдено при сборке релиза v66.3.0). -/
+theorem human_owner_of_mchd003_may_sign (checkedAtUtc ttlSec : Nat) (h_ttl : ttlSec > 0) :
+    SignatureAllowed .human (.cprrVerified checkedAtUtc ttlSec true) false := by
+  have h_valid : MchdEvidenceValid (.cprrVerified checkedAtUtc ttlSec true) := ⟨h_ttl, rfl⟩
+  exact ⟨rfl, h_valid, rfl⟩
+
 theorem ai_agent_is_not_a_signatory (ev : MchdEvidence) (mchdRevoked : Bool) :
     ¬ SignatureAllowed .aiAgent ev mchdRevoked := by
   intro h
@@ -214,6 +226,30 @@ theorem ai_agent_never_closes_resolution
 
 /- LB-07 (E-LB-1): канонический конструктор записи журнала Меркла гарантирует соблюдение контура 152-ФЗ
    (отсутствие открытых ПДн и использование pii_token) без тавтологии P -> P. -/
+/- LB-05c (E-LB-3): закрытие резолюции требует субъекта-человека, события RESOLUTION_CLOSED
+   и подтверждения владельца. Восстановлена в v66.3.0 (ссылка в векторе PC-20). -/
+theorem closure_requires_human_owner_acceptance
+    (actor : LegalActor) (kind : ResolutionEventKind)
+    (ev : MchdEvidence) (mchdRevoked : Bool) (acc : HumanOwnerAcceptance)
+    (h : ClosureAllowed actor kind ev mchdRevoked acc) :
+    actor = .human ∧ kind = .resolutionClosed ∧ HumanOwnerAccepted acc := by
+  simp only [ClosureAllowed, SignatureAllowed] at h
+  exact ⟨h.1.1, h.2.1, h.2.2⟩
+
+/- E-LB-1: в неизменяемую цепочку Меркла попадает только хеш токена ПДн, не сами ПДн.
+   Восстановлена в v66.3.0 (ссылка в векторе PC-23). -/
+theorem raw_pii_never_enters_immutable_ledger
+    (entryId piiTokenHash vaultEpochId merkleRoot : Nat) :
+    PiiContourValid
+      (mkSanitizedLedgerEntry entryId piiTokenHash vaultEpochId merkleRoot).rawPiiInMerkle
+      (mkSanitizedLedgerEntry entryId piiTokenHash vaultEpochId merkleRoot).piiTokenUsed ∧
+    (mkSanitizedLedgerEntry entryId piiTokenHash vaultEpochId merkleRoot).rawPiiInMerkle = false ∧
+    (mkSanitizedLedgerEntry entryId piiTokenHash vaultEpochId merkleRoot).piiTokenUsed = true := by
+  have h_contour : PiiContourValid
+      (mkSanitizedLedgerEntry entryId piiTokenHash vaultEpochId merkleRoot).rawPiiInMerkle
+      (mkSanitizedLedgerEntry entryId piiTokenHash vaultEpochId merkleRoot).piiTokenUsed := ⟨rfl, rfl⟩
+  exact ⟨h_contour, rfl, rfl⟩
+
 theorem russian_law_priority_over_eidas :
     NormOverrides .rf63 .eidas ∧
     NormOverrides .rf152 .eidas ∧
@@ -250,4 +286,18 @@ theorem legal_baseline_soundness (checkedAtUtc ttlSec : Nat) (h_ttl : ttlSec > 0
 
 /- LB-10 (Q-05, ст. 21 152-ФЗ): криптошредирование записей ПДн во внешнем хранилище edms_pii_vault
    не изменяет merkleRoot неизменяемого журнала и сохраняет валидность контура 152-ФЗ. -/
+/- E-LB-4 (ст. 21 152-ФЗ): криптошредирование удаляет ПДн и меняет эпоху ключа,
+   не трогая неизменяемую запись журнала Меркла. Восстановлена в v66.3.0 (ссылка в векторе PC-24). -/
+theorem crypto_shredding_preserves_merkle_root
+    (state : LedgerWithVault)
+    (h_sanitized : PiiContourValid state.entry.rawPiiInMerkle state.entry.piiTokenUsed) :
+    (shredPiiVault state).entry.merkleRoot = state.entry.merkleRoot ∧
+    (shredPiiVault state).vault.activePiiRecords = 0 ∧
+    (shredPiiVault state).vault.vaultEpochId = state.vault.vaultEpochId + 1 ∧
+    PiiContourValid (shredPiiVault state).entry.rawPiiInMerkle (shredPiiVault state).entry.piiTokenUsed := by
+  have h_root : (shredPiiVault state).entry.merkleRoot = state.entry.merkleRoot := rfl
+  have h_records : (shredPiiVault state).vault.activePiiRecords = 0 := rfl
+  have h_epoch : (shredPiiVault state).vault.vaultEpochId = state.vault.vaultEpochId + 1 := rfl
+  exact ⟨h_root, h_records, h_epoch, h_sanitized⟩
+
 end FrontierDoc.Formal.LegalBaseline

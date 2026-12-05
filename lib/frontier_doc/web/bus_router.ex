@@ -246,8 +246,6 @@ defmodule FrontierDoc.Web.BusRouter do
 
   defp stringify_keys(_), do: %{}
 
-  defp fetch(map, key, default \\ "")
-
   defp fetch(map, key, default) when is_atom(key),
     do: Map.get(map, key) || Map.get(map, Atom.to_string(key)) || default
 
