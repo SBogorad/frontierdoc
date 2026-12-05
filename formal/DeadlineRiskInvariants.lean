@@ -85,7 +85,7 @@ theorem deadline_risk_full_soundness
   refine ⟨?_, ?_, ?_, ?_⟩
   · exact risk_score_bounded w d l1
   · exact risk_monotone_in_load w d l1 l2 hle
-  · exact (cascade_delay_non_decreasing upstream localSlip).1
+  · unfold cascadeDelay; omega
   · exact reassignment_respects_85_cap targetLoad taskLoad hcap
 
 end FrontierDoc.DeadlineRiskInvariants

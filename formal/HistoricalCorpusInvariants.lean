@@ -89,7 +89,7 @@ theorem historical_corpus_full_soundness
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact publication_lag_exact signedDay publishedDay hlag
   · exact causal_reference_time_order targetYear sourceYear htime
-  · exact repealed_act_cannot_authorize_order targetYear sourceYear
+  · rfl
   · exact chronic_amendment_threshold_sound amends ham
   · exact senior_rank_bottleneck_detected topPct hpct
   · exact authority_collision_requires_multiple_organs organs horg

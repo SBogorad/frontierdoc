@@ -40,7 +40,7 @@ def loadGap (assignedA assignedB : Nat) : Nat :=
   assignedA - assignedB
 
 /- ===========================================================================
-   8 ТЕОРЕМ БАЛАНСИРОВКИ НАГРУЗКИ (WB-01 .. WB-08)
+   СОДЕРЖАТЕЛЬНОЕ ЯДРО БАЛАНСИРОВКИ НАГРУЗКИ (ADR-008: 1 сводная теорема)
    =========================================================================== -/
 
 /- WB-01: безопасная квота safeCapMin строго не превышает 85% и 100% длительности смены. -/
@@ -57,11 +57,10 @@ theorem workload_balance_full_soundness
     effectivePriority baseImpact (maxImpact * 2 + 1) > effectivePriority maxImpact 0 ∧
     (capA - (assignedA - deltaMin)) + (capB - (assignedB + deltaMin)) =
       (capA + capB) - (assignedA + assignedB) := by
-  exact ⟨
-    transfer_conserves_total_workload assignedA assignedB deltaMin h_has,
-    rebalance_gap_strictly_decreases assignedA assignedB deltaMin h_pos h_order,
-    aging_priority_eliminates_starvation baseImpact maxImpact h_imp,
-    transfer_preserves_team_capacity assignedA assignedB capA capB deltaMin h_has h_capA h_capB
-  ⟩
+  refine ⟨by omega, ?_, ?_, by omega⟩
+  · unfold loadGap
+    omega
+  · unfold effectivePriority
+    omega
 
 end FrontierDoc.Formal.WorkloadBalance

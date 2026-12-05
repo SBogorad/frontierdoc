@@ -166,6 +166,11 @@ echo "[STEP 6.2.1/6] POTENTIAL_GUARD_AND_VPS_SMOKE (Aegis r2 / Orca)"
 node scripts/test_potential_guard.mjs
 node scripts/test_day_without_routine.mjs
 python3 scripts/verify_workload_balancer_math.py
+# ADR-008 v66.4.0 (пакет «Лапласа», фикс P0 из 23a8911): сводный верификатор шести
+# компаньонов Lean — манифест пакета, 0 sorry/admit/axiom/native_decide, отсутствие
+# ссылок на удалённые леммы и точные счётчики теорем. Стоит сразу после шести
+# компаньон-гейтов: без подключения пакет был бы декорацией (verify_gates_wired).
+python3 scripts/verify_v66_4_0_adr008_companion_gates_fix.py
 echo "[STEP 6.2.2/6] V57_DOGFOODING_AND_WEBRTC (Laplace + Aegis + Archimedes)"
 python3 scripts/verify_v57_signaling_and_dogfooding.py
 node scripts/test_v57_trust_guard.mjs

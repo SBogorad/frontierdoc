@@ -9,6 +9,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
+def _adr008_expected(filename: str, base: int) -> int:
+    manifest = ROOT / "contracts" / "adr008_deprecated_63_tautologies.json"
+    if not manifest.is_file():
+        return base
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+    except Exception:
+        return base
+    items = data.get("violations") or data.get("items") or []
+    return base - sum(1 for i in items if i.get("file") == filename)
+
+
 
 def check_lean() -> dict:
     p = ROOT / "formal" / "SignalingAndDogfoodingInvariants.lean"
@@ -16,7 +28,8 @@ def check_lean() -> dict:
     theorems = re.findall(r"^theorem\s+([a-zA-Z0-9_]+)", text, re.M)
     forbidden = re.findall(r"\b(sorry|axiom|native_decide|admit)\b", text)
     imports = re.findall(r"^import\s+", text, re.M)
-    ok = len(theorems) == 7 and len(forbidden) == 0 and len(imports) == 0
+    expected = _adr008_expected("SignalingAndDogfoodingInvariants.lean", 7)
+    ok = len(theorems) == expected and len(forbidden) == 0 and len(imports) == 0
     return {
         "check": "lean_static_audit",
         "status": "PASS" if ok else "FAIL",
