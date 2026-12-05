@@ -1,0 +1,98 @@
+{
+  "schema_version": "ui_feature_wiring_v1",
+  "target_release": "v66.3.2",
+  "owner": "Archimedes + Zed + Aegis",
+  "ui_contours": {
+    "console_root": {
+      "route": "/",
+      "entry_html": "priv/ui/index.html",
+      "ships_in_apk": false,
+      "role": "Server operator console (full admin/signing tools)"
+    },
+    "app_lustre": {
+      "route": "/app",
+      "entry_html": "priv/ui/app.html",
+      "ships_in_apk": true,
+      "apk_entry_paths": [
+        "assets/public/index.html",
+        "assets/public/app/index.html"
+      ],
+      "role": "Lustre user application and Android Capacitor APK shell"
+    }
+  },
+  "features": [
+    {
+      "id": "docgraph_bridge",
+      "since": "v66.1.0",
+      "script_basename": "docgraph_bridge.js",
+      "required_contours": [
+        "app_lustre"
+      ],
+      "apk_asset_candidates": [
+        "assets/public/app/static/docgraph_bridge.js",
+        "assets/public/static/docgraph_bridge.js",
+        "assets/public/docgraph_bridge.js"
+      ],
+      "required_symbols_any": [
+        "FrontierDocGraphBridge",
+        "docgraph_bridge"
+      ],
+      "consumer_globs": [
+        "priv/ui/app.html",
+        "priv/ui/*.js",
+        "ui/src/**/*.gleam"
+      ]
+    },
+    {
+      "id": "doc_card_full_text_reader",
+      "since": "v66.3.1",
+      "script_basename": "doc_card_v65_1.js",
+      "required_contours": [
+        "app_lustre"
+      ],
+      "apk_asset_candidates": [
+        "assets/public/app/static/doc_card_v65_1.js",
+        "assets/public/static/doc_card_v65_1.js",
+        "assets/public/doc_card_v65_1.js"
+      ],
+      "required_symbols_any": [
+        "doc_card_v65_1",
+        "renderDocCard",
+        "docCardFullText"
+      ],
+      "consumer_globs": [
+        "priv/ui/app.html",
+        "priv/ui/*.js",
+        "ui/src/**/*.gleam"
+      ]
+    },
+    {
+      "id": "s01_ui_context_bridge",
+      "since": "v66.3.1",
+      "wave0_fix": "№746 P0 — wire into /app and APK",
+      "script_basename": "s01_context_bridge.js",
+      "required_contours": [
+        "console_root",
+        "app_lustre"
+      ],
+      "apk_asset_candidates": [
+        "assets/public/app/static/s01_context_bridge.js",
+        "assets/public/static/s01_context_bridge.js",
+        "assets/public/s01_context_bridge.js"
+      ],
+      "required_symbols_any": [
+        "FrontierS01ContextBridge",
+        "verifyWithS01Context"
+      ],
+      "required_dom_markers": [
+        "data-context-source"
+      ],
+      "consumer_globs": [
+        "priv/ui/app.html",
+        "priv/ui/index.html",
+        "priv/ui/*.js",
+        "ui/src/**/*.gleam"
+      ]
+    }
+  ]
+}

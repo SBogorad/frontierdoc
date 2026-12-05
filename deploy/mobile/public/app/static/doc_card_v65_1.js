@@ -1,4 +1,4 @@
-/* FrontierDoc v66.3.1 — компактный UI-пакет карточки документа («Архимед»).
+/* FrontierDoc v66.3.3 — компактный UI-пакет карточки документа («Архимед»).
  *
  * Содержит:
  * 1. Рабочее гипертекст-представление карточки документа и панель файловых действий
@@ -21,7 +21,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "66.3.1";
+  var VERSION = "66.3.3";
   var DESKTOP_DND_MIN_WIDTH = 521;
 
   /* ---------- Встроенные демо-документы (офлайн-режим APK и стартовый граф связей) ---------- */
@@ -827,7 +827,7 @@
   }
 
 
-  /* ---------- v66.3.1: Полнотекстовая читалка документов из /api/state (онлайн + офлайн APK) ---------- */
+  /* ---------- v66.3.3: Полнотекстовая читалка документов из /api/state (онлайн + офлайн APK) ---------- */
   var STATUS_LABELS_RU = {
     broadcasted: "Разослан",
     quarantined: "В карантине",
@@ -1331,7 +1331,7 @@
     var desktopDnd = isDesktopDragEnabled();
 
     var shell = el("section", "fd-v651-shell");
-    shell.setAttribute("aria-label", "Карточка документа v66.3.1");
+    shell.setAttribute("aria-label", "Карточка документа v66.3.3");
     shell.setAttribute("data-doc-uuid", doc.uuid);
     shell.setAttribute("data-dnd-mode", desktopDnd ? "desktop" : "mobile");
 

@@ -42,6 +42,9 @@ WHITELIST_FILES = {
     "scripts/docs_as_code_sync.py",
     "scripts/mutation_verify.py",
     "scripts/contract_fuzzer.py",
+    # Реестр границ сборки: перечисляет разрешённые исторические топонимы,
+    # поэтому содержит их как данные (не продуктовая поверхность).
+    "config/build_boundaries.json",
     # Верификатор S-01: содержит Clean-Room шаблон запрещённых терминов
     # (это его предмет проверки, как и у самого гейта).
     "scripts/verify_s01_document_registry_pack.py",

@@ -147,7 +147,7 @@ defmodule FrontierDoc.Web.RegistryRouterTest do
     assert Jason.decode!(conn.resp_body)["reason_code"] == "OK"
   end
 
-  test "неполный JSON без actor: fail-closed 503, не 500 (field/3)" do
+  test "неполный JSON без command_id: fail-closed 400, не 500" do
     # Регрессия: `field/3` вызывал Atom.to_string/1 на строковом ключе, если
     # поля не было в теле, — FunctionClauseError давал HTTP 500. Теперь
     # отсутствующие поля превращаются в пустые значения, и переход отклоняется
@@ -160,6 +160,22 @@ defmodule FrontierDoc.Web.RegistryRouterTest do
       |> Router.call([])
 
     refute conn.status == 500, "неполный JSON не должен давать 500: #{conn.resp_body}"
+    assert conn.status == 400
+    assert Jason.decode!(conn.resp_body)["error"] == "INVALID_COMMAND"
+  end
+
+  test "command_id есть, actor отсутствует: fail-closed 503, не 500" do
+    body = Jason.encode!(%{
+      "command_id" => "cmd_no_actor_#{System.unique_integer([:positive])}",
+      "doc_id" => "11111111-1111-4111-8111-111111111111"
+    })
+
+    conn =
+      conn(:post, "/api/registry/documents/11111111-1111-4111-8111-111111111111/transition", body)
+      |> Plug.Conn.put_req_header("content-type", "application/json")
+      |> Router.call([])
+
+    refute conn.status == 500, "не должно быть 500: #{conn.resp_body}"
     assert conn.status == 503
     assert Jason.decode!(conn.resp_body)["error"] == "RegistryUnavailable"
   end
@@ -175,6 +191,7 @@ defmodule FrontierDoc.Web.RegistryRouterTest do
 
     body =
       Jason.encode!(%{
+        "command_id" => "cmd_trusted_#{System.unique_integer([:positive])}",
         "doc_id" => vector["doc"]["doc_id"],
         "actor_id" => vector["command"]["actor_id"]
       })

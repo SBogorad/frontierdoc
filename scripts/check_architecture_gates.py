@@ -51,6 +51,35 @@ CAP_SYNC_REL = "deploy/mobile/android/app/src/main/assets/public"
 SCAN_DIRS = ("lib", "src", "priv/ui", "ui/src", "scripts")
 SKIP_DIRS = {"node_modules", "_build", "deps"}
 SCAN_EXTS = {".ex", ".exs", ".gleam", ".js", ".mjs", ".html", ".css"}
+
+
+def _load_build_boundaries() -> dict:
+    """Единый реестр границ сборки (config/build_boundaries.json).
+
+    Fail-closed: битый JSON — исключение. Отсутствие файла — встроенные
+    значения выше, чтобы гейт не падал в автономных контекстах (например,
+    при проверке распакованного архива без config/).
+    """
+    path = Path(__file__).resolve().parent.parent / "config" / "build_boundaries.json"
+    if not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or data.get("schema_version") != "frontierdoc_build_boundaries_v1":
+        raise ValueError(f"{path}: неизвестный schema_version границ сборки")
+    return data
+
+
+_BUILD_BOUNDARIES = _load_build_boundaries()
+_scan = _BUILD_BOUNDARIES.get("scan", {})
+if _scan.get("architecture_gate_dirs"):
+    SCAN_DIRS = tuple(_scan["architecture_gate_dirs"])
+if _scan.get("architecture_gate_skip_dirs"):
+    SKIP_DIRS = set(_scan["architecture_gate_skip_dirs"])
+if _scan.get("architecture_gate_scan_exts"):
+    SCAN_EXTS = set(_scan["architecture_gate_scan_exts"])
+_gen = _BUILD_BOUNDARIES.get("generated_paths", {})
+if _gen.get("cap_synced_public"):
+    CAP_SYNC_REL = _gen["cap_synced_public"]
 # Единый источник закрытых терминов — check_open_product_clean_room() в
 # scripts/docs_as_code_sync.py. Шаблон скопирован дословно, чтобы два гейта
 # не разошлись. "SAP Logon" сюда НЕ входит: это назначение Фронтира №17
@@ -66,6 +95,11 @@ CLEANROOM_HISTORICAL_MAP_FILES = frozenset({
     "deploy/mobile/public/app/static/map/imperial-map.html",
 })
 CLEANROOM_HISTORICAL_TOPONYMS = frozenset({"Ачинск"})
+_cr = _BUILD_BOUNDARIES.get("clean_room", {})
+if _cr.get("historical_map_files"):
+    CLEANROOM_HISTORICAL_MAP_FILES = frozenset(_cr["historical_map_files"])
+if _cr.get("historical_toponyms"):
+    CLEANROOM_HISTORICAL_TOPONYMS = frozenset(_cr["historical_toponyms"])
 
 CLEANROOM_RE = re.compile(
         # Регистронезависимо (re.IGNORECASE): «УЖУР» в составном идентификаторе вида СТ-…-ОЦ-2

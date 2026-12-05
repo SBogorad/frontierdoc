@@ -214,6 +214,20 @@ python3 scripts/verify_s01_document_registry_pack.py
 node scripts/test_v66_3_1_doc_reader_pack.mjs
 node scripts/test_s01_ui_context_bridge.mjs --repo-root .
 python3 scripts/verify_v66_3_1_s01_ui_context_bridge.py
+# 14-й контур приёмки (решение №749): UI/APK Feature Wiring Gate — проверяет,
+# что функция реально подключена в отгружаемом app.html и в APK, а не только
+# существует как модуль. Самотест мутаций обязателен.
+python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --self-test
+# Рантайм-проверка авто-маркера (item 7, Orca №757): статический 14-й контур
+# не видит порядок defer против inline. Этот тест воспроизводит семантику
+# загрузки детерминированно, без браузера.
+node scripts/test_v66_3_3_app_runtime_marker.mjs --repo-root .
+if [ -f deploy/mobile/android/app/build/outputs/apk/release/app-release.apk ]; then
+  python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --repo-root . \
+    --apk deploy/mobile/android/app/build/outputs/apk/release/app-release.apk
+else
+  python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --repo-root .
+fi
 node scripts/test_v65_0_layer2_and_mandate_invariants.mjs
 node scripts/test_v65_1_doc_card_pack.mjs
 node scripts/test_v66_assistant_gate_panel.mjs
@@ -298,6 +312,10 @@ RELEASE_VERSION="$(cat VERSION)"
 # архиве, подписать двумя ключами и проверить подпись. Без него
 # BUILD_AND_VERIFICATION_GREEN печатается без артефакта, и ZIP собирается
 # потом руками — так v66.1.1 уехал с рассинхроном карты (Oma №588/№589).
+# SHA-bound verdict (№755, ревью Zed на MiniMax-M4): гейт обязан быть живым,
+# а не декорацией — self-test sign→verify→VERDICT_STALE на каждом прогоне.
+python3 scripts/verify_verdict_binding.py self-test
+
 python3 scripts/verify_gates_wired.py
 
 echo "[STEP 8/8] RELEASE_ARTIFACT (zip + sidecar gate + dual signature)"
