@@ -333,6 +333,14 @@ else
   echo "[SKIP-PRECONDITION] v55 product UI smoke: сервер :4000 недоступен"
 fi
 
+echo "[STEP 6.4.1/6] V66_5_0_HISTORICAL_BPMN_AND_READER (ТЗ №813 / №788)"
+# Контур 3 «Лапласа»: верификатор исторических BPMN 2.0 (fail-closed, strict-require-bpmn).
+python3 scripts/verify_v66_5_0_historical_bpmn2.py --repo-root . --strict-require-bpmn
+# Контур 2 «Архимеда»: канва BPMN 2.0 на board-core WASM + кнопка в Кабинете чина.
+node scripts/test_v66_5_0_historical_bpmn_canvas.mjs --repo-root . --self-test
+# Ридер полных текстов (ТЗ №788): ленивый fetch, кэш, честный офлайн-фолбэк.
+node scripts/test_v66_5_0_tabel_cabinet_reader.mjs --repo-root . --self-test
+
 echo "[STEP 6.5/6] TIER3_MIGRATIONS (PostgreSQL 16, если доступен Docker)"
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
   python3 scripts/migrations_test.py

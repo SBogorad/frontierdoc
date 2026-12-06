@@ -1,0 +1,260 @@
+{
+  "schema": "imperial_showcase_fulltexts_index_v1",
+  "source_corpus": "BroadImperialCorpus_v6/Heavy (imperial_broad_fulltext_v1_part*.jsonl)",
+  "selection": "correspondence_by_rank_v64_3.json / pszri_number (28)",
+  "truncated": false,
+  "documents": {
+    "259": {
+      "file": "pszri_259.json",
+      "title": "259. —поня 9. высочайше утвержденное мнфнте департамента государственной экономти государственнаго совъта “собр. узакк. ",
+      "note": null,
+      "verbatim_char_count": 30864,
+      "text_sha256": "fdc6558285dadadbf6bb30e225acf070178c5fcc1677e0e6d092ce95b1877453",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part01.jsonl"
+    },
+    "779": {
+      "file": "pszri_779.json",
+      "title": "779.—марта 30. высочаайшше утвержденное мнънте департамента государственной экономи государственнаго совъта ((обр. узлк.",
+      "note": null,
+      "verbatim_char_count": 12026,
+      "text_sha256": "c5266d61f25c3e09c72eeaef227efd0f0e570bfca34e1fd7285bf13584fc7c8e",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part01.jsonl"
+    },
+    "1007": {
+      "file": "pszri_1007.json",
+      "title": "1007.— октября 19. высочайше утвержденное положене о военныхъ училищахъ. положеше военназо совтта, высочайше утвержденно",
+      "note": null,
+      "verbatim_char_count": 64252,
+      "text_sha256": "a5089e62c324d372a0e7ffecb13e1e805dba3660232cf06cca774e173f8069ad",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part02.jsonl"
+    },
+    "1218": {
+      "file": "pszri_1218.json",
+      "title": "1218. — декабря 24. сенатскти. — о дозволен и министерству вну`треинихь 91ъ.15 давать разръшешл на припехатываше в% газе",
+      "note": null,
+      "verbatim_char_count": 3232,
+      "text_sha256": "72cc2b259a1ca2367b47b9d88d94762099903b4ae4659944c22d73dda0c2a05a",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part02.jsonl"
+    },
+    "1530": {
+      "file": "pszri_1530.json",
+      "title": "1530. октября 31. г | высочайше утвержденпый штатъ перваго кадетскаго корпуса. директоръ изъ гспералорл, лованье п›чишу ",
+      "note": null,
+      "verbatim_char_count": 142894,
+      "text_sha256": "91499b9f529ac0d9690c3512abb8ca7ac940113efbdcd2c46f59091a5693c326",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part02.jsonl"
+    },
+    "1744": {
+      "file": "pszri_1744.json",
+      "title": "1744.— октября 2. высочайие утвержденное положене комитета министров (собр. узак. 1885 1. октября 28, ст. 819}.—0 продле",
+      "note": null,
+      "verbatim_char_count": 2929,
+      "text_sha256": "fc2b7a61b83a7aaba4e55b74377b3f37a85d9354c1343131010df5fa16265e15",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part02.jsonl"
+    },
+    "1904": {
+      "file": "pszri_1904.json",
+      "title": "1904. марта 23. 94965. высочайше утвержденные, 22 марта 1904 года: | ] | 1. штать сибирской воздухоплавательной роты. го",
+      "note": null,
+      "verbatim_char_count": 1173471,
+      "text_sha256": "b4730a2c2dff36d4cebcb2eb66b642b7e1bb043d5306d63263060a3e3bbb51d6",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part09.jsonl"
+    },
+    "2090": {
+      "file": "pszri_2090.json",
+      "title": "2090. — мал 3. высочайше утвержденное мнън:е департамента государственной экопомти государственнаго совътл (собр. узлк. ",
+      "note": null,
+      "verbatim_char_count": 12697,
+      "text_sha256": "8e641d0462427ed399f4a4c44c3fe98797d2a1bdc0702789124818729de967aa",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part02.jsonl"
+    },
+    "2605": {
+      "file": "pszri_2605.json",
+      "title": "2605. — декабря 25. высочайше утвержаенный устлвъ общества влладикавказской жельзной дороги. мипице государствениаю сова",
+      "note": null,
+      "verbatim_char_count": 114226,
+      "text_sha256": "246ee8a074e0f5628a05b1fb0d34a159a26d28baaddd22a8a484a3c8eb210fb9",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part03.jsonl"
+    },
+    "2830": {
+      "file": "pszri_2830.json",
+      "title": "высочайше утверя:денное положен1е комитета по дъламъ царства польсклго, объявленное сенату минпстромъ внутреннихъ дълъ 2",
+      "note": null,
+      "verbatim_char_count": 170543,
+      "text_sha256": "aa57c5f38654f99c19814f835a887c610c5f95c50e8cc2ef557ad79df2470cf5",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part03.jsonl"
+    },
+    "3055": {
+      "file": "pszri_3055.json",
+      "title": "Общий Устав российских железных дорог 1885 г. (полный текст, главы)",
+      "note": "Внимание: source_ref витрины (sha256:4e370d63fe52a5dd, Общий Устав 1885, 4200 симв. обрезаны) НЕ совпадает с записью Heavy (sha256:7f7d1602aedf1ad4, 939 симв.). В корпусе BroadImperialCorpus_v6/Heavy имеется толькопоследняя запись; полный витринный текст с хешем 4e370d63 в corpus отсутствует. Здесь verbatim — подлинный OCR Heavy, без обрезки.",
+      "verbatim_char_count": 939,
+      "text_sha256": "7f7d1602aedf1ad48a98fba9a4a9aec8e219cf666701e20b0b2b73586f7a2c6d",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part09.jsonl"
+    },
+    "3056": {
+      "file": "pszri_3056.json",
+      "title": "высочайше утвержденное положение военнаго совзтл",
+      "note": null,
+      "verbatim_char_count": 2107,
+      "text_sha256": "f774594fa36269698504dbd2c4c2a8e0bd83c4017e73e290a9c46cc2bed3fd44",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part21.jsonl"
+    },
+    "4007": {
+      "file": "pszri_4007.json",
+      "title": "4007.— октября 17. высочайшеътвержденное положенте — 06% облзательс7пвал%, заклюхаемылб с%5 торговз между казною шхастны",
+      "note": null,
+      "verbatim_char_count": 66530,
+      "text_sha256": "55d425c095eafd3f8d9a436803a489b1f5047db63bce8ea6dc48cccc942928a2",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part03.jsonl"
+    },
+    "4058": {
+      "file": "pszri_4058.json",
+      "title": "4058. — октября 27. именный, данный сенату. о льготт, дарованной жителям% трех новоросайскиа гу’бершй. жители городовь т",
+      "note": null,
+      "verbatim_char_count": 1265,
+      "text_sha256": "92f9ac82d78a502a79b41d92c58bb1007ec17cf130af456fecdf0939e45e9d35",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part03.jsonl"
+    },
+    "4223": {
+      "file": "pszri_4223.json",
+      "title": "4223.— декабря 27. высочаайше утвержденное положенее комитета министровъ. — о мъразхв, кал пужно припять вв закавказском",
+      "note": null,
+      "verbatim_char_count": 12070,
+      "text_sha256": "6f9c445ae3b4e76967b5f7e2fb711d1b7085f0566cd3edd649f1df88dc74179c",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part03.jsonl"
+    },
+    "4616": {
+      "file": "pszri_4616.json",
+      "title": "4616. — гоия 2. положенае комитета минивыссооччайше утвержадепное стровъ. — о пересслеши 12% семейство черниговскил6 кол",
+      "note": null,
+      "verbatim_char_count": 14477,
+      "text_sha256": "5bd5f9ec0a3e645a75e8acca6598a8223cd4c50443cc7518a65b94eb8dafbdc0",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part03.jsonl"
+    },
+    "5309": {
+      "file": "pszri_5309.json",
+      "title": "5309. полбря 6. высочаайше утвержденный уставь общества потребителей для служащих общества привислянской железной дороги",
+      "note": null,
+      "verbatim_char_count": 4476,
+      "text_sha256": "022d0dd195970b85e619d7c5e94896de6b7564dedc7e0ce0f1ffb86558935ec7",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part08.jsonl"
+    },
+    "6076": {
+      "file": "pszri_6076.json",
+      "title": "высочаайше утвержденное мнънте государственнаго соов%та",
+      "note": null,
+      "verbatim_char_count": 8223,
+      "text_sha256": "00d2bdad55d3dafb1b46005b6e47975dab95b8550d3619cb0ffcdbac6c47b1df",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part12.jsonl"
+    },
+    "8040": {
+      "file": "pszri_8040.json",
+      "title": "8040. еваря 10. высочлдишее повел ене, объявленное министромъ финлнсовъ (сов. узлк. 1898 г. января 19, ст. 40).—о дыотат",
+      "note": null,
+      "verbatim_char_count": 92091,
+      "text_sha256": "34192c23e1248f05aa4dddff6b5ee1750a35c128177949709eed8c9fd2145a2b",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part14.jsonl"
+    },
+    "8796": {
+      "file": "pszri_8796.json",
+      "title": "высочаайше утвержденное положен1е комитета министровъ",
+      "note": null,
+      "verbatim_char_count": 19353,
+      "text_sha256": "7e9eb1408bc00d85aae86f903c88305d6c0f51821f485d70a7b48ac499f985bc",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part04.jsonl"
+    },
+    "9100": {
+      "file": "pszri_9100.json",
+      "title": "высочайшее повенте, объявленное упрраввлявшимъ министврствомъ юстиции",
+      "note": null,
+      "verbatim_char_count": 76019,
+      "text_sha256": "3bf30b082510bf27a072b501e7656a0bf48d4424a777ac0d950e1f2aeef0f35f",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part04.jsonl"
+    },
+    "14150": {
+      "file": "pszri_14150.json",
+      "title": "14150. мал 21. высочайше утвержденное положение совдиненнато прлисутствтл комитетл министровъ и департамента государстве",
+      "note": null,
+      "verbatim_char_count": 12842,
+      "text_sha256": "866fefc5f24a617510191cf9729107328040949ed1f756a6f7582170e111387b",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part19.jsonl"
+    },
+    "14193": {
+      "file": "pszri_14193.json",
+      "title": "высочайше утвержденное положен:е",
+      "note": null,
+      "verbatim_char_count": 41010,
+      "text_sha256": "e78a655ecd264c22f410f3bf55621f3e019575bd599f10eee3cd75bc18fc6024",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part06.jsonl"
+    },
+    "25659": {
+      "file": "pszri_25659.json",
+      "title": "высочаайше утверядеенныя изувненая и дополнения дъйствующлго устава «овщиства русскихъ тррубопрокатных заводовъ»",
+      "note": null,
+      "verbatim_char_count": 32089,
+      "text_sha256": "2216ab90bd9d4b3d3045a6e5e70f0414fa7f319512416adc167f86b4d9f4b3ed",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part12.jsonl"
+    },
+    "26050": {
+      "file": "pszri_26050.json",
+      "title": "высочайше утвержжденное положенте военнаго",
+      "note": null,
+      "verbatim_char_count": 1629,
+      "text_sha256": "503715f934c36d5d36ac9cd5e6cd8623b64e8d340b90b34bd43e0d86f4250a66",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part12.jsonl"
+    },
+    "26051": {
+      "file": "pszri_26051.json",
+      "title": "высочайшек постановлен1е по великому княжеству финляндскому",
+      "note": null,
+      "verbatim_char_count": 10148,
+      "text_sha256": "cbdc4c165c92f7952eea5ecfb4b7d8cce2636fbbae2a88b1f3659482be0f0b77",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part12.jsonl"
+    },
+    "37636": {
+      "file": "pszri_37636.json",
+      "title": "О дозволении носить серебряные нашивки машинистам Николаевской железной дороги и их помощникам",
+      "note": null,
+      "verbatim_char_count": 2514,
+      "text_sha256": "12e825a6a7260e82d5d001e74ac084d6e59ea70c11612a4f70432522201ae772",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part01.jsonl"
+    },
+    "49816": {
+      "file": "pszri_49816.json",
+      "title": "49816. — юля 10. именной, объявлленный сендту министромъ юстицлти 98-го того же [юля.—0 распространении на окружныхь над",
+      "note": null,
+      "verbatim_char_count": 20277,
+      "text_sha256": "c0f30d15a8aa2838661ac739b2b7ed17b111d2abc687a6e56a6b41c19de5c087",
+      "truncated": false,
+      "heavy_part": "imperial_broad_fulltext_v1_part08.jsonl"
+    }
+  }
+}

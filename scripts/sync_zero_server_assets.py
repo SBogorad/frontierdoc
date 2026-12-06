@@ -73,7 +73,25 @@ def main() -> None:
         if item.is_file():
             shutil.copy2(item, target_core / item.name)
             core_files += 1
+    # v66.5.0 (ТЗ №813): офлайн-статика исторических BPMN 2.0 (36 файлов) и полных
+    # текстов витрины (29 JSON) обязана попадать в APK/PWA так же, как map/ и
+    # board-core/. Без этого APK собирается без новых контуров (класс дефекта F-14).
+    extra_dirs: dict[str, int] = {}
+    for sub in ("bpmn", "fulltexts"):
+        src_dir = SRC / sub
+        if not src_dir.is_dir():
+            raise SystemExit(f"нет ассетов {sub}: {src_dir}")
+        target = STATIC / sub
+        target.mkdir(parents=True, exist_ok=True)
+        copied = 0
+        for item in sorted(src_dir.iterdir()):
+            if item.is_file():
+                shutil.copy2(item, target / item.name)
+                copied += 1
+        extra_dirs[sub] = copied
+
     print(f"Zero-Server assets synchronized: {len(FILES)} files + {core_files} board-core files")
+    print("Zero-Server extra dirs: " + ", ".join(f"{k}={v}" for k, v in extra_dirs.items()))
 
 if __name__ == "__main__":
     main()

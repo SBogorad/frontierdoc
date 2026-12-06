@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:fd="urn:frontierdoc:bpms:historical:meta:v1" id="Definitions_profile_land_expropriation" targetNamespace="urn:frontierdoc:bpms:historical:profile_land_expropriation" exporter="FrontierDoc.BPMS.HistoricalCorrespondenceBpmnBuilder" exporterVersion="66.5.0">
+  <process id="Process_profile_land_expropriation" name="Сводный процесс профиля land_expropriation: Отвод и отчуждение земель" isExecutable="false">
+    <documentation>kind=profile; key=profile_land_expropriation; source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=land_expropriation; required_min_class=4; signatory_role_id=senate; escalation_role_id=senate; lanes=7; nodes=14; flows=18; acts_source_refs=urn:pszri:pszri3:1881:14193#sha256:e78a655ecd264c22|urn:pszri:pszri3:1886:1904#sha256:b4730a2c2dff36d4|urn:pszri:pszri3:1881:49816#sha256:c0f30d15a8aa2838|urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab|urn:pszri:pszri3:1889:25659#sha256:2216ab90bd9d4b3d|urn:pszri:pszri3:1897:14150#sha256:866fefc5f24a6175</documentation>
+    <extensionElements>
+      <fd:processMeta kind="profile" key="profile_land_expropriation" source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="land_expropriation" required_min_class="4" signatory_role_id="senate" signatory_class_num="1" escalation_role_id="senate" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1881:14193#sha256:e78a655ecd264c22"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1886:1904#sha256:b4730a2c2dff36d4"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1881:49816#sha256:c0f30d15a8aa2838"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1889:25659#sha256:2216ab90bd9d4b3d"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1897:14150#sha256:866fefc5f24a6175"/>
+    </extensionElements>
+    <laneSet id="LaneSet_profile_land_expropriation">
+      <lane id="Lane_senate" name="Правительствующий Сенат">
+        <documentation>rank_catalog role_id=senate; class_num=1; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Start_profile_land_expropriation</flowNodeRef>
+      <flowNodeRef>Gateway_profile_land_expropriation_signature</flowNodeRef>
+      <flowNodeRef>Sign_profile_land_expropriation</flowNodeRef>
+      <flowNodeRef>Fork_profile_land_expropriation_copy</flowNodeRef>
+      <flowNodeRef>Copy_profile_land_expropriation_senate</flowNodeRef>
+      <flowNodeRef>Join_profile_land_expropriation_copy</flowNodeRef>
+      <flowNodeRef>Escalate_profile_land_expropriation</flowNodeRef>
+      <flowNodeRef>End_profile_land_expropriation</flowNodeRef>
+      </lane>
+      <lane id="Lane_minister_finance" name="Министр финансов">
+        <documentation>rank_catalog role_id=minister_finance; class_num=2; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Copy_profile_land_expropriation_minister_finance</flowNodeRef>
+      </lane>
+      <lane id="Lane_minister_mps" name="Министр путей сообщения (МПС)">
+        <documentation>rank_catalog role_id=minister_mps; class_num=2; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Review_profile_land_expropriation_minister_mps</flowNodeRef>
+      </lane>
+      <lane id="Lane_dept_director_mps" name="Директор департамента МПС">
+        <documentation>rank_catalog role_id=dept_director_mps; class_num=4; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Copy_profile_land_expropriation_dept_director_mps</flowNodeRef>
+      </lane>
+      <lane id="Lane_governor" name="Губернатор (Действительный статский советник)">
+        <documentation>rank_catalog role_id=governor; class_num=4; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Review_profile_land_expropriation_governor</flowNodeRef>
+      </lane>
+      <lane id="Lane_provincial_security_military" name="Начальник губернского управления / Военное ведомство">
+        <documentation>rank_catalog role_id=provincial_security_military; class_num=5; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Copy_profile_land_expropriation_provincial_security_military</flowNodeRef>
+      </lane>
+      <lane id="Lane_collegiate_registrar" name="Коллежский регистратор">
+        <documentation>rank_catalog role_id=collegiate_registrar; class_num=14; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Copy_profile_land_expropriation_collegiate_registrar</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="Start_profile_land_expropriation" name="Инициация: Правительствующий Сенат">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=land_expropriation; node_kind=initiation; role_id=senate; role_class_num=1; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_land_expropriation" source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="land_expropriation" node_kind="initiation" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="4" basis_kind="n/a" verified_in_text="n/a" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </startEvent>
+    <userTask id="Review_profile_land_expropriation_minister_mps" name="Рассмотрение: Министр путей сообщения (МПС)">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=land_expropriation; node_kind=review; role_id=minister_mps; role_class_num=2; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_land_expropriation" source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="land_expropriation" node_kind="review" role_id="minister_mps" role_label_ru="Министр путей сообщения (МПС)" role_class_num="2" required_min_class="4" basis_kind="n/a" verified_in_text="n/a" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Review_profile_land_expropriation_governor" name="Рассмотрение: Губернатор (Действительный статский советник)">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=land_expropriation; node_kind=review; role_id=governor; role_class_num=4; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_land_expropriation" source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="land_expropriation" node_kind="review" role_id="governor" role_label_ru="Губернатор (Действительный статский советник)" role_class_num="4" required_min_class="4" basis_kind="n/a" verified_in_text="n/a" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </userTask>
+    <exclusiveGateway id="Gateway_profile_land_expropriation_signature" name="Проверка права подписи: required_min_class=4" default="Flow_profile_land_expropriation_17">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=land_expropriation; node_kind=signature_gate; role_id=senate; role_class_num=1; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_land_expropriation" source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="land_expropriation" node_kind="signature_gate" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="4" basis_kind="n/a" verified_in_text="n/a" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </exclusiveGateway>
+    <userTask id="Sign_profile_land_expropriation" name="Подпись: Правительствующий Сенат">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=land_expropriation; node_kind=signature; role_id=senate; role_class_num=1; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_land_expropriation" source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="land_expropriation" node_kind="signature" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="4" basis_kind="n/a" verified_in_text="n/a" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </userTask>
+    <parallelGateway id="Fork_profile_land_expropriation_copy" name="Веерная рассылка">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=land_expropriation; node_kind=copy_fork; role_id=senate; role_class_num=1; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_land_expropriation" source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="land_expropriation" node_kind="copy_fork" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="4" basis_kind="n/a" verified_in_text="n/a" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </parallelGateway>
+    <userTask id="Copy_profile_land_expropriation_senate" name="Рассылка: Правительствующий Сенат">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=land_expropriation; node_kind=copy; role_id=senate; role_class_num=1; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_land_expropriation" source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="land_expropriation" node_kind="copy" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="4" basis_kind="n/a" verified_in_text="n/a" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Copy_profile_land_expropriation_minister_finance" name="Рассылка: Министр финансов">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=land_expropriation; node_kind=copy; role_id=minister_finance; role_class_num=2; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_land_expropriation" source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="land_expropriation" node_kind="copy" role_id="minister_finance" role_label_ru="Министр финансов" role_class_num="2" required_min_class="4" basis_kind="n/a" verified_in_text="n/a" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Copy_profile_land_expropriation_dept_director_mps" name="Рассылка: Директор департамента МПС">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=land_expropriation; node_kind=copy; role_id=dept_director_mps; role_class_num=4; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_land_expropriation" source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="land_expropriation" node_kind="copy" role_id="dept_director_mps" role_label_ru="Директор департамента МПС" role_class_num="4" required_min_class="4" basis_kind="n/a" verified_in_text="n/a" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Copy_profile_land_expropriation_provincial_security_military" name="Рассылка: Начальник губернского управления / Военное ведомство">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=land_expropriation; node_kind=copy; role_id=provincial_security_military; role_class_num=5; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_land_expropriation" source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="land_expropriation" node_kind="copy" role_id="provincial_security_military" role_label_ru="Начальник губернского управления / Военное ведомство" role_class_num="5" required_min_class="4" basis_kind="n/a" verified_in_text="n/a" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Copy_profile_land_expropriation_collegiate_registrar" name="Рассылка: Коллежский регистратор">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=land_expropriation; node_kind=copy; role_id=collegiate_registrar; role_class_num=14; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_land_expropriation" source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="land_expropriation" node_kind="copy" role_id="collegiate_registrar" role_label_ru="Коллежский регистратор" role_class_num="14" required_min_class="4" basis_kind="n/a" verified_in_text="n/a" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </userTask>
+    <parallelGateway id="Join_profile_land_expropriation_copy" name="Сборка рассылки">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=land_expropriation; node_kind=copy_join; role_id=senate; role_class_num=1; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_land_expropriation" source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="land_expropriation" node_kind="copy_join" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="4" basis_kind="n/a" verified_in_text="n/a" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </parallelGateway>
+    <userTask id="Escalate_profile_land_expropriation" name="Эскалация: Правительствующий Сенат">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=land_expropriation; node_kind=escalation; role_id=senate; role_class_num=1; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_land_expropriation" source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="land_expropriation" node_kind="escalation" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="4" basis_kind="n/a" verified_in_text="n/a" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </userTask>
+    <endEvent id="End_profile_land_expropriation" name="Завершение">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=land_expropriation; node_kind=completion; role_id=senate; role_class_num=1; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_land_expropriation" source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="land_expropriation" node_kind="completion" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="4" basis_kind="n/a" verified_in_text="n/a" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </endEvent>
+    <sequenceFlow id="Flow_profile_land_expropriation_01" name="рассмотрение" sourceRef="Start_profile_land_expropriation" targetRef="Review_profile_land_expropriation_minister_mps">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" monte_carlo_profile_id="land_expropriation" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_land_expropriation_02" name="рассмотрение" sourceRef="Review_profile_land_expropriation_minister_mps" targetRef="Review_profile_land_expropriation_governor">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" monte_carlo_profile_id="land_expropriation" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_land_expropriation_03" name="рассмотрение" sourceRef="Review_profile_land_expropriation_governor" targetRef="Gateway_profile_land_expropriation_signature">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" monte_carlo_profile_id="land_expropriation" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_land_expropriation_04" name="SIGNATURE_ALLOWED" sourceRef="Gateway_profile_land_expropriation_signature" targetRef="Sign_profile_land_expropriation">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" monte_carlo_profile_id="land_expropriation" branch="SIGNATURE_ALLOWED" condition="${signatoryClassNum &lt;= 4 &amp;&amp; signatoryCanSignLegal} /* signatory=senate class=1 required_min_class=4 */"/>
+      </extensionElements>
+      <conditionExpression xsi:type="tFormalExpression">${signatoryClassNum &lt;= 4 &amp;&amp; signatoryCanSignLegal} /* signatory=senate class=1 required_min_class=4 */</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_land_expropriation_05" name="рассылка" sourceRef="Sign_profile_land_expropriation" targetRef="Fork_profile_land_expropriation_copy">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" monte_carlo_profile_id="land_expropriation" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_land_expropriation_06" name="рассылка" sourceRef="Fork_profile_land_expropriation_copy" targetRef="Copy_profile_land_expropriation_senate">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" monte_carlo_profile_id="land_expropriation" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_land_expropriation_07" name="рассылка" sourceRef="Fork_profile_land_expropriation_copy" targetRef="Copy_profile_land_expropriation_minister_finance">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" monte_carlo_profile_id="land_expropriation" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_land_expropriation_08" name="рассылка" sourceRef="Fork_profile_land_expropriation_copy" targetRef="Copy_profile_land_expropriation_dept_director_mps">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" monte_carlo_profile_id="land_expropriation" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_land_expropriation_09" name="рассылка" sourceRef="Fork_profile_land_expropriation_copy" targetRef="Copy_profile_land_expropriation_provincial_security_military">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" monte_carlo_profile_id="land_expropriation" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_land_expropriation_10" name="рассылка" sourceRef="Fork_profile_land_expropriation_copy" targetRef="Copy_profile_land_expropriation_collegiate_registrar">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" monte_carlo_profile_id="land_expropriation" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_land_expropriation_11" name="сборка" sourceRef="Copy_profile_land_expropriation_senate" targetRef="Join_profile_land_expropriation_copy">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" monte_carlo_profile_id="land_expropriation" branch="сборка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_land_expropriation_12" name="сборка" sourceRef="Copy_profile_land_expropriation_minister_finance" targetRef="Join_profile_land_expropriation_copy">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" monte_carlo_profile_id="land_expropriation" branch="сборка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_land_expropriation_13" name="сборка" sourceRef="Copy_profile_land_expropriation_dept_director_mps" targetRef="Join_profile_land_expropriation_copy">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" monte_carlo_profile_id="land_expropriation" branch="сборка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_land_expropriation_14" name="сборка" sourceRef="Copy_profile_land_expropriation_provincial_security_military" targetRef="Join_profile_land_expropriation_copy">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" monte_carlo_profile_id="land_expropriation" branch="сборка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_land_expropriation_15" name="сборка" sourceRef="Copy_profile_land_expropriation_collegiate_registrar" targetRef="Join_profile_land_expropriation_copy">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" monte_carlo_profile_id="land_expropriation" branch="сборка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_land_expropriation_16" name="завершение" sourceRef="Join_profile_land_expropriation_copy" targetRef="End_profile_land_expropriation">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" monte_carlo_profile_id="land_expropriation" branch="завершение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_land_expropriation_17" name="INSUFFICIENT_TABEL_RANK" sourceRef="Gateway_profile_land_expropriation_signature" targetRef="Escalate_profile_land_expropriation">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" monte_carlo_profile_id="land_expropriation" branch="INSUFFICIENT_TABEL_RANK" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_land_expropriation_18" name="завершение" sourceRef="Escalate_profile_land_expropriation" targetRef="End_profile_land_expropriation">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:land_expropriation; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:land_expropriation" monte_carlo_profile_id="land_expropriation" branch="завершение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+  </process>
+</definitions>

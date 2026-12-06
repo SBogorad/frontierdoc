@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:fd="urn:frontierdoc:bpms:historical:meta:v1" id="Definitions_1744" targetNamespace="urn:frontierdoc:bpms:historical:1744" exporter="FrontierDoc.BPMS.HistoricalCorrespondenceBpmnBuilder" exporterVersion="66.5.0">
+  <process id="Process_1744" name="1744.— октября 2. высочайие утвержденное положене комитета министров (собр. узак. 1885 1. октября 28, ст. 819}.—0 продле" isExecutable="false">
+    <documentation>kind=act; key=1744; source_ref=urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab; approval_date=1880-10-02; publication_date=1881-01-17; monte_carlo_profile_id=land_expropriation; required_min_class=4; signatory_role_id=senate; escalation_role_id=senate; lanes=3; nodes=8; flows=8</documentation>
+    <extensionElements>
+      <fd:processMeta kind="act" key="1744" source_ref="urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab" approval_date="1880-10-02" publication_date="1881-01-17" monte_carlo_profile_id="land_expropriation" required_min_class="4" signatory_role_id="senate" signatory_class_num="1" escalation_role_id="senate" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+    </extensionElements>
+    <laneSet id="LaneSet_1744">
+      <lane id="Lane_senate" name="Правительствующий Сенат">
+        <documentation>rank_catalog role_id=senate; class_num=1; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Gateway_1744_signature</flowNodeRef>
+      <flowNodeRef>Sign_1744</flowNodeRef>
+      <flowNodeRef>Copy_1744_senate</flowNodeRef>
+      <flowNodeRef>Escalate_1744</flowNodeRef>
+      </lane>
+      <lane id="Lane_minister_mps" name="Министр путей сообщения (МПС)">
+        <documentation>rank_catalog role_id=minister_mps; class_num=2; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Review_1744_minister_mps</flowNodeRef>
+      </lane>
+      <lane id="Lane_governor" name="Губернатор (Действительный статский советник)">
+        <documentation>rank_catalog role_id=governor; class_num=4; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Start_1744</flowNodeRef>
+      <flowNodeRef>Review_1744_governor</flowNodeRef>
+      <flowNodeRef>End_1744</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="Start_1744" name="Инициация: Губернатор (Действительный статский советник)">
+      <documentation>source_ref=urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab; approval_date=1880-10-02; publication_date=1881-01-17; monte_carlo_profile_id=land_expropriation; node_kind=initiation; role_id=governor; role_class_num=4; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="1744" source_ref="urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab" approval_date="1880-10-02" publication_date="1881-01-17" monte_carlo_profile_id="land_expropriation" node_kind="initiation" role_id="governor" role_label_ru="Губернатор (Действительный статский советник)" role_class_num="4" required_min_class="4" basis_kind="decree_type_context" verified_in_text="n/a" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </startEvent>
+    <userTask id="Review_1744_governor" name="Рассмотрение: Губернатор (Действительный статский советник)">
+      <documentation>source_ref=urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab; approval_date=1880-10-02; publication_date=1881-01-17; monte_carlo_profile_id=land_expropriation; node_kind=review; role_id=governor; role_class_num=4; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="1744" source_ref="urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab" approval_date="1880-10-02" publication_date="1881-01-17" monte_carlo_profile_id="land_expropriation" node_kind="review" role_id="governor" role_label_ru="Губернатор (Действительный статский советник)" role_class_num="4" required_min_class="4" basis_kind="decree_type_context" verified_in_text="n/a" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Review_1744_minister_mps" name="Рассмотрение: Министр путей сообщения (МПС)">
+      <documentation>source_ref=urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab; approval_date=1880-10-02; publication_date=1881-01-17; monte_carlo_profile_id=land_expropriation; node_kind=review; role_id=minister_mps; role_class_num=2; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="1744" source_ref="urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab" approval_date="1880-10-02" publication_date="1881-01-17" monte_carlo_profile_id="land_expropriation" node_kind="review" role_id="minister_mps" role_label_ru="Министр путей сообщения (МПС)" role_class_num="2" required_min_class="4" basis_kind="decree_type_context" verified_in_text="n/a" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </userTask>
+    <exclusiveGateway id="Gateway_1744_signature" name="Проверка права подписи: required_min_class=4" default="Flow_1744_07">
+      <documentation>source_ref=urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab; approval_date=1880-10-02; publication_date=1881-01-17; monte_carlo_profile_id=land_expropriation; node_kind=signature_gate; role_id=senate; role_class_num=1; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="1744" source_ref="urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab" approval_date="1880-10-02" publication_date="1881-01-17" monte_carlo_profile_id="land_expropriation" node_kind="signature_gate" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="4" basis_kind="direct_text_quote" verified_in_text="true" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </exclusiveGateway>
+    <userTask id="Sign_1744" name="Подпись: Правительствующий Сенат">
+      <documentation>source_ref=urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab; approval_date=1880-10-02; publication_date=1881-01-17; monte_carlo_profile_id=land_expropriation; node_kind=signature; role_id=senate; role_class_num=1; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="1744" source_ref="urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab" approval_date="1880-10-02" publication_date="1881-01-17" monte_carlo_profile_id="land_expropriation" node_kind="signature" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="4" basis_kind="direct_text_quote" verified_in_text="true" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Copy_1744_senate" name="Рассылка: Правительствующий Сенат">
+      <documentation>source_ref=urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab; approval_date=1880-10-02; publication_date=1881-01-17; monte_carlo_profile_id=land_expropriation; node_kind=copy; role_id=senate; role_class_num=1; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="1744" source_ref="urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab" approval_date="1880-10-02" publication_date="1881-01-17" monte_carlo_profile_id="land_expropriation" node_kind="copy" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="4" basis_kind="direct_text_quote" verified_in_text="true" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Escalate_1744" name="Эскалация: Правительствующий Сенат">
+      <documentation>source_ref=urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab; approval_date=1880-10-02; publication_date=1881-01-17; monte_carlo_profile_id=land_expropriation; node_kind=escalation; role_id=senate; role_class_num=1; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="1744" source_ref="urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab" approval_date="1880-10-02" publication_date="1881-01-17" monte_carlo_profile_id="land_expropriation" node_kind="escalation" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="4" basis_kind="n/a" verified_in_text="n/a" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </userTask>
+    <endEvent id="End_1744" name="Завершение">
+      <documentation>source_ref=urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab; approval_date=1880-10-02; publication_date=1881-01-17; monte_carlo_profile_id=land_expropriation; node_kind=completion; role_id=governor; role_class_num=4; required_min_class=4</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="1744" source_ref="urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab" approval_date="1880-10-02" publication_date="1881-01-17" monte_carlo_profile_id="land_expropriation" node_kind="completion" role_id="governor" role_label_ru="Губернатор (Действительный статский советник)" role_class_num="4" required_min_class="4" basis_kind="n/a" verified_in_text="n/a" p50_days="43" p90_days="67" p95_days="73" mean_days="45.27" std_days="17.73" lognormal_mu="3.7366" lognormal_sigma="0.404" pert_optimistic_days="24" pert_most_likely_days="43" pert_pessimistic_days="67" profile_sample_size_n="52"/>
+      </extensionElements>
+    </endEvent>
+    <sequenceFlow id="Flow_1744_01" name="рассмотрение" sourceRef="Start_1744" targetRef="Review_1744_governor">
+      <documentation>source_ref=urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab" monte_carlo_profile_id="land_expropriation" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_1744_02" name="рассмотрение" sourceRef="Review_1744_governor" targetRef="Review_1744_minister_mps">
+      <documentation>source_ref=urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab" monte_carlo_profile_id="land_expropriation" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_1744_03" name="рассмотрение" sourceRef="Review_1744_minister_mps" targetRef="Gateway_1744_signature">
+      <documentation>source_ref=urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab" monte_carlo_profile_id="land_expropriation" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_1744_04" name="SIGNATURE_ALLOWED" sourceRef="Gateway_1744_signature" targetRef="Sign_1744">
+      <documentation>source_ref=urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab" monte_carlo_profile_id="land_expropriation" branch="SIGNATURE_ALLOWED" condition="${signatoryClassNum &lt;= 4 &amp;&amp; signatoryCanSignLegal} /* signatory=senate class=1 required_min_class=4 can_sign_legal=true */"/>
+      </extensionElements>
+      <conditionExpression xsi:type="tFormalExpression">${signatoryClassNum &lt;= 4 &amp;&amp; signatoryCanSignLegal} /* signatory=senate class=1 required_min_class=4 can_sign_legal=true */</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_1744_05" name="рассылка" sourceRef="Sign_1744" targetRef="Copy_1744_senate">
+      <documentation>source_ref=urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab" monte_carlo_profile_id="land_expropriation" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_1744_06" name="завершение" sourceRef="Copy_1744_senate" targetRef="End_1744">
+      <documentation>source_ref=urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab" monte_carlo_profile_id="land_expropriation" branch="завершение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_1744_07" name="INSUFFICIENT_TABEL_RANK" sourceRef="Gateway_1744_signature" targetRef="Escalate_1744">
+      <documentation>source_ref=urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab" monte_carlo_profile_id="land_expropriation" branch="INSUFFICIENT_TABEL_RANK" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_1744_08" name="завершение" sourceRef="Escalate_1744" targetRef="End_1744">
+      <documentation>source_ref=urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab; monte_carlo_profile_id=land_expropriation</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab" monte_carlo_profile_id="land_expropriation" branch="завершение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+  </process>
+</definitions>
