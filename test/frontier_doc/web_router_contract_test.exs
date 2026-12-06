@@ -100,6 +100,9 @@ defmodule FrontierDoc.Web.RouterContractTest do
     ":read_raw_body",
     ":cors",
     ":authenticate_api",
+    # v66.4.1 (ТЗ №794, Контур 1): ACL/RBAC-плаг ролевого порога на
+    # админских/критических маршрутах — намеренное изменение пайплайна.
+    "FrontierDoc.Web.AclPlug",
     "FrontierDoc.Security.AgentKyaPlug",
     "FrontierDoc.Web.IdempotencyPlug",
     ":match",
