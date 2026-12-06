@@ -6,6 +6,159 @@
 # и совместим с POSIX sh. НЕ содержит блокирующих интерактивных демонов!
 # ==============================================================================
 set -eu
+
+# ==============================================================================
+# v66.5.0 (Zed, одобрено «Эгидой»): защита замороженного Слоя I (src/).
+# Прерванный конвейер оставлял мутацию mutation_verify.py в src/, и гейт
+# заморозки падал (expected 6469ab5218b1, actual 110d535d2971).
+#   1) fail-closed на грязном src/ ДО старта конвейера;
+#   2) trap на аварийный выход — СТРОГО при поднятом флаге шага мутаций;
+#   3) --self-test-layer1-guard: 4 сценария RED->GREEN.
+# ==============================================================================
+LAYER1_DIR="src"
+LAYER1_MUTATION_ACTIVE=0
+
+layer1_dirty_paths() {
+  git status --porcelain -- "$LAYER1_DIR" 2>/dev/null || true
+}
+
+layer1_require_clean() {
+  _l1_dirty="$(layer1_dirty_paths)"
+  if [ -n "$_l1_dirty" ]; then
+    echo "LAYER1_DIRTY_FAIL: Слой I (${LAYER1_DIR}/) изменён — fail-closed." >&2
+    printf '%s\n' "$_l1_dirty" >&2
+    echo "LAYER1_DIRTY_FAIL: восстановите src/ (git checkout -- src/) и повторите." >&2
+    return 1
+  fi
+  return 0
+}
+
+layer1_restore_if_mutating() {
+  # Восстановление только при поднятом флаге шага mutation_verify.py.
+  if [ "${LAYER1_MUTATION_ACTIVE:-0}" != "1" ]; then
+    return 0
+  fi
+  echo "[LAYER1-GUARD] аварийный выход на шаге мутаций: восстанавливаю ${LAYER1_DIR}/" >&2
+  git checkout -- "$LAYER1_DIR" 2>/dev/null || true
+  LAYER1_MUTATION_ACTIVE=0
+  return 0
+}
+
+# Дочерний режим самотеста: исполняет РОВНО тот же код защиты, что и конвейер.
+if [ -n "${FRONTIERDOC_LAYER1_GUARD_CHILD:-}" ]; then
+  cd "${FRONTIERDOC_LAYER1_GUARD_CHILD_ROOT:?нет FRONTIERDOC_LAYER1_GUARD_CHILD_ROOT}"
+  trap 'layer1_restore_if_mutating' EXIT
+  trap 'layer1_restore_if_mutating; exit 130' INT TERM HUP
+  case "$FRONTIERDOC_LAYER1_GUARD_CHILD" in
+    preflight_dirty)
+      printf 'mutation\n' >> "$LAYER1_DIR/foo.gleam"
+      layer1_require_clean || exit 1
+      echo "CHILD_UNEXPECTED_CLEAN" >&2
+      exit 0
+      ;;
+    flagged_abort)
+      LAYER1_MUTATION_ACTIVE=1
+      printf 'mutation\n' >> "$LAYER1_DIR/foo.gleam"
+      echo "CHILD_FLAG_RAISED"
+      exit 7
+      ;;
+    clean_abort)
+      echo "CHILD_CLEAN"
+      exit 7
+      ;;
+    flagged_normal)
+      LAYER1_MUTATION_ACTIVE=1
+      printf 'mutation\n' >> "$LAYER1_DIR/foo.gleam"
+      git checkout -- "$LAYER1_DIR"
+      layer1_require_clean || exit 1
+      LAYER1_MUTATION_ACTIVE=0
+      echo "CHILD_NORMAL_DONE"
+      exit 0
+      ;;
+    *)
+      echo "LAYER1_GUARD_SELFTEST_FAIL: неизвестный сценарий $FRONTIERDOC_LAYER1_GUARD_CHILD" >&2
+      exit 2
+      ;;
+  esac
+fi
+
+self_test_layer1_guard() {
+  _l1_self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+  _l1_tmp="$(mktemp -d)"
+  _l1_ok=0
+  _l1_total=4
+
+  _l1_case() {
+    _l1_scen="$1"
+    _l1_repo="$_l1_tmp/$_l1_scen"
+    mkdir -p "$_l1_repo/src"
+    (
+      cd "$_l1_repo" || exit 1
+      git init -q .
+      git config user.email selftest@frontierdoc.local
+      git config user.name selftest
+      printf 'ok\n' > src/foo.gleam
+      git add -A
+      git commit -qm base
+    ) >/dev/null 2>&1 || { echo "SELFTEST_SETUP_FAIL: $_l1_scen"; return 1; }
+    _l1_rc=0
+    (
+      cd "$_l1_repo" || exit 1
+      FRONTIERDOC_LAYER1_GUARD_CHILD="$_l1_scen" \
+      FRONTIERDOC_LAYER1_GUARD_CHILD_ROOT="$_l1_repo" sh "$_l1_self"
+    ) >"$_l1_tmp/$_l1_scen.out" 2>&1 || _l1_rc=$?
+    _l1_out="$(cat "$_l1_tmp/$_l1_scen.out")"
+    _l1_dirty_after="$(cd "$_l1_repo" && git status --porcelain -- src)"
+    case "$_l1_scen" in
+      preflight_dirty)
+        if [ "$_l1_rc" = "1" ] && printf '%s' "$_l1_out" | grep -q 'LAYER1_DIRTY_FAIL' \
+           && [ -n "$_l1_dirty_after" ]; then
+          echo "PASS: preflight ловит грязный src/ и НЕ восстанавливает молча"; return 0
+        fi
+        ;;
+      flagged_abort)
+        if [ "$_l1_rc" = "7" ] && printf '%s' "$_l1_out" | grep -q 'LAYER1-GUARD' \
+           && [ -z "$_l1_dirty_after" ]; then
+          echo "PASS: аварийный выход при поднятом флаге восстановил src/"; return 0
+        fi
+        ;;
+      clean_abort)
+        if [ "$_l1_rc" = "7" ] && ! printf '%s' "$_l1_out" | grep -q 'LAYER1-GUARD' \
+           && [ -z "$_l1_dirty_after" ]; then
+          echo "PASS: без флага trap ничего не трогает"; return 0
+        fi
+        ;;
+      flagged_normal)
+        if [ "$_l1_rc" = "0" ] && printf '%s' "$_l1_out" | grep -q 'CHILD_NORMAL_DONE' \
+           && ! printf '%s' "$_l1_out" | grep -q 'LAYER1-GUARD' \
+           && [ -z "$_l1_dirty_after" ]; then
+          echo "PASS: нормальное завершение снимает флаг без восстановления"; return 0
+        fi
+        ;;
+    esac
+    echo "FAIL: сценарий $_l1_scen (rc=$_l1_rc, dirty_after='$_l1_dirty_after')"
+    printf '%s\n' "$_l1_out" | sed 's/^/    | /'
+    return 1
+  }
+
+  for _l1_s in preflight_dirty flagged_abort clean_abort flagged_normal; do
+    if _l1_case "$_l1_s"; then
+      _l1_ok=$((_l1_ok + 1))
+    fi
+  done
+  rm -rf "$_l1_tmp"
+  if [ "$_l1_ok" -eq "$_l1_total" ]; then
+    echo "LAYER1_GUARD_SELF_TEST_PASS cases=$_l1_ok/$_l1_total"
+    return 0
+  fi
+  echo "LAYER1_GUARD_SELF_TEST_FAIL cases=$_l1_ok/$_l1_total" >&2
+  return 1
+}
+
+if [ "${1:-}" = "--self-test-layer1-guard" ]; then
+  self_test_layer1_guard
+  exit $?
+fi
 # v64.0.0 (Quality Gates #322): лимит планировщиков BEAM, чтобы параллельные сборки
 # (конвейер Zed + тесты Hermes) не съедали ОЗУ ноутбука. Dockerfile уже использует
 # +S 1:1. Значение по умолчанию 2, потолок 4; переопределяется FRONTIER_SCHEDULERS.
@@ -19,6 +172,17 @@ echo "[RESOURCE] BEAM schedulers limited to ${_FRONTIER_SCHED} (FRONTIER_SCHEDUL
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
+
+# v66.5.0: fail-closed на грязном src/ ДО любой работы (см. блок защиты выше).
+git rev-parse --git-dir >/dev/null 2>&1 || {
+  echo "LAYER1_GUARD_FAIL: конвейер требует git-репозиторий — защита Слоя I невозможна" >&2
+  exit 1
+}
+layer1_require_clean || exit 1
+echo "[LAYER1-GUARD] preflight: ${LAYER1_DIR}/ без изменений"
+trap 'layer1_restore_if_mutating' EXIT
+trap 'layer1_restore_if_mutating; exit 130' INT TERM HUP
+sh "$0" --self-test-layer1-guard
 
 GLEAM_TEST_COUNT=""
 ELIXIR_TEST_COUNT=""
@@ -144,6 +308,7 @@ python3 scripts/contract_fuzzer.py
 # Счётчик мутаций снимаем ЗДЕСЬ и передаём в STEP 7. Без этого
 # build_attestation.py падает на MUTATION_GATE_FAILED: он обязан получить
 # killed из фактического прогона, а не из пересчёта корпуса (Oma №539).
+LAYER1_MUTATION_ACTIVE=1
 MUTATION_OUT=$(python3 scripts/mutation_verify.py)
 printf '%s\n' "$MUTATION_OUT"
 MUTATION_KILLED=$(printf '%s' "$MUTATION_OUT" | sed -nE 's/.*убито ([0-9]+)\/([0-9]+) мутаций.*/\1/p' | tail -1)
@@ -156,6 +321,10 @@ if [ "$MUTATION_KILLED" -lt "$MUTATION_TOTAL" ]; then
   echo "MUTATION_GATE_FAILED: убито $MUTATION_KILLED из $MUTATION_TOTAL — релиз блокирован" >&2
   exit 1
 fi
+# v66.5.0: мутации обязаны быть восстановлены; иначе fail-closed (trap восстановит src/).
+layer1_require_clean || exit 1
+LAYER1_MUTATION_ACTIVE=0
+echo "[LAYER1-GUARD] шаг мутаций завершён, src/ без изменений"
 echo "[STEP 6.1/6] LEGAL_PARITY_CORPUS (Laplace, 24 cases)"
 python3 scripts/parity_corpus_verify.py
 python3 scripts/parity_corpus_runner.py --mode self
