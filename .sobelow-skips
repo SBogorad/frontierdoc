@@ -1,22 +1,42 @@
 DOS.StringToAtom: Unsafe `String.to_atom`,lib/frontier_doc/legal/shadow_rehearsal_engine.ex:98,195EAB7
+DOS.StringToAtom: Unsafe `String.to_atom`,lib/frontier_doc/legal/shadow_rehearsal_engine.ex:99,4237ABC
 DOS.StringToAtom: Unsafe `String.to_atom`,lib/frontier_doc/legal/shadow_rehearsal_engine.ex:356,704E87D
+DOS.StringToAtom: Unsafe `String.to_atom`,lib/frontier_doc/legal/shadow_rehearsal_engine.ex:358,5625FC6
+DOS.StringToAtom: Unsafe `String.to_atom`,lib/frontier_doc/security/inbound_policy.ex:65,5454CE0
+DOS.Zip: Potential Resource Exhaustion in ZIP Extraction,lib/frontier_doc/layer2/docx_codec.ex:72,5C2366C
 Misc.BinToTerm: Unsafe `binary_to_term`,lib/frontier_doc/storage/storage_engine.ex:119,52EB620
+Misc.BinToTerm: Unsafe `binary_to_term`,lib/frontier_doc/storage/storage_engine.ex:120,49518DA
 Traversal.FileModule: Directory Traversal in `File.mkdir_p!`,lib/frontier_doc/storage/storage_engine.ex:50,1297453
 Traversal.FileModule: Directory Traversal in `File.mkdir_p!`,lib/frontier_doc/storage/storage_engine.ex:104,193E45C
 Traversal.FileModule: Directory Traversal in `File.mkdir_p!`,lib/frontier_doc/web/handlers/attachments.ex:139,23F247A
+Traversal.FileModule: Directory Traversal in `File.mkdir_p!`,lib/frontier_doc/web/handlers/attachments.ex:139,3A74A82
 Traversal.FileModule: Directory Traversal in `File.read!`,lib/frontier_doc/web/handlers/attachments.ex:126,24D30BB
 Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/legal/golden_corpus.ex:115,578771B
 Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/legal/nlvk_validity_watchdog.ex:43,6695137
 Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/legal/nlvk_validity_watchdog.ex:265,7E7FCDA
+Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/legal/nlvk_validity_watchdog.ex:271,2957121
 Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/legal/shadow_rehearsal_engine.ex:325,4905AEB
+Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/legal/shadow_rehearsal_engine.ex:327,3B59BF8
 Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/process_graph.ex:82,5692A03
+Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/security/agent_signature.ex:268,536CD84
+Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/security/owner_signature.ex:258,41325B7
 Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/storage/storage_engine.ex:116,42F5ADB
+Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/storage/storage_engine.ex:117,6A80069
+Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/web/bus_router.ex:201,2FFC910
 Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/web/handlers/attachments.ex:60,5BC4B9
+Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/web/handlers/attachments.ex:60,5FB567C
 Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/web/handlers/attachments.ex:168,4F97CE2
 Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/web/router.ex:1447,7911AE
+Traversal.FileModule: Directory Traversal in `File.read`,lib/frontier_doc/web/router.ex:1871,6B50E8B
 Traversal.FileModule: Directory Traversal in `File.write!`,lib/frontier_doc/web/handlers/attachments.ex:142,2B386A7
+Traversal.FileModule: Directory Traversal in `File.write!`,lib/frontier_doc/web/handlers/attachments.ex:142,5B8E354
 Traversal.FileModule: Directory Traversal in `File.write!`,lib/frontier_doc/web/handlers/attachments.ex:144,7CF2ECC
+Traversal.FileModule: Directory Traversal in `File.write!`,lib/frontier_doc/web/handlers/attachments.ex:144,C25B71
 Traversal.FileModule: Directory Traversal in `File.write`,lib/frontier_doc/storage/storage_engine.ex:107,1BB7CA4
+Traversal.FileModule: Directory Traversal in `File.write`,lib/frontier_doc/storage/storage_engine.ex:108,7142DF5
 XSS.SendResp: XSS in `send_resp`,lib/frontier_doc/web/idempotency_plug.ex:58,34C1CF6
+XSS.SendResp: XSS in `send_resp`,lib/frontier_doc/web/idempotency_plug.ex:59,4319923
 XSS.SendResp: XSS in `send_resp`,lib/frontier_doc/web/router.ex:89,671B94C
 XSS.SendResp: XSS in `send_resp`,lib/frontier_doc/web/router.ex:116,7E82B2C
+XSS.SendResp: XSS in `send_resp`,lib/frontier_doc/web/router.ex:144,298333C
+XSS.SendResp: XSS in `send_resp`,lib/frontier_doc/web/router.ex:170,33B3D1C
