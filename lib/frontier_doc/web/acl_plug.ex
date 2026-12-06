@@ -17,9 +17,14 @@ defmodule FrontierDoc.Web.AclPlug do
   (Zed, модель угроз 2026-12-06: «любой валидный токен сбрасывает демо-состояние
   и меняет админ-флаги»).
 
-  Остальные мутирующие маршруты уже закрыты `:authenticate_api` (401 без
-  валидного токена — роль присутствует у любой аутентифицированной роли);
-  этот plug добавляет ролевой порог для админ/критического класса из ТЗ №794.
+  **Порог всех мутаций (Вариант A, аудит F1, решение владельца):** любой
+  мутирующий запрос (POST/PUT/PATCH/DELETE) вне админ-класса требует уровень
+  не ниже `tester` (20). Роль `viewer` (чтение) и неизвестные роли мутировать
+  не могут — 403 с `scope: "mutation_floor"`. Операторские/агентские роли,
+  которым нужны мутации (`gallia`, `laplace`, `zed`, `droid`, `agent_zed`),
+  перечислены в `@role_levels` ЯВНО на минимальном мутирующем уровне: новая
+  роль добавляется туда, иначе её мутации получают 403 (fail-closed).
+  GET/HEAD/OPTIONS порогом не ограничены (чтение — аутентификация, не роль).
 
   Демо-режим с явным opt-out (`FRONTIERDOC_ALLOW_ANONYMOUS_API=1` /
   `allow_anonymous_api: true`) ACL не затрагивает: в нём ролей не существует,
@@ -35,11 +40,26 @@ defmodule FrontierDoc.Web.AclPlug do
     "admin" => 40,
     "builder" => 30,
     "tester" => 20,
-    "viewer" => 10
+    "viewer" => 10,
+    # Операторские/агентские роли, которым нужны мутации (Вариант A, аудит F1):
+    # минимальный мутирующий уровень (эквивалент tester). Перечислены ЯВНО —
+    # новая роль добавляется сюда, иначе её мутации получают 403 fail-closed.
+    "gallia" => 20,
+    "laplace" => 20,
+    "zed" => 20,
+    "droid" => 20,
+    "agent_zed" => 20
   }
 
   @admin_level 40
   @admin_role "admin"
+
+  # Вариант A (аудит F1, решение владельца): ВСЕ мутирующие запросы
+  # (POST/PUT/PATCH/DELETE) требуют уровень не ниже tester. Роли чтения
+  # (viewer) и неизвестные роли мутировать не могут — 403 fail-closed.
+  @mutation_level 20
+  @mutation_role "tester"
+  @mutating_methods ["POST", "PUT", "PATCH", "DELETE"]
 
   # {префикс пути, минимальный уровень}. Сравнение по сегментам пути:
   # "/api/admin" protege и "/api/admin", и "/api/admin/*", но не "/api/adminX".
@@ -52,30 +72,47 @@ defmodule FrontierDoc.Web.AclPlug do
   @doc "Инициализация plug'а."
   def init(opts), do: opts
 
-  @doc "Ролевая проверка защищённых маршрутов; 403 fail-closed при недостаточной роли."
+  @doc "Ролевая проверка: порог защищённых маршрутов + порог всех мутаций; 403 fail-closed."
   def call(conn, _opts) do
     path = "/" <> Enum.join(conn.path_info, "/")
 
-    case protected_min_level(path) do
-      nil ->
-        conn
+    if acl_enforced?() do
+      case protected_min_level(path) do
+        level when is_integer(level) ->
+          enforce(conn, level, @admin_role, "admin_route")
 
-      min_level when is_integer(min_level) ->
-        role = conn.assigns[:authenticated_role]
-
-        if acl_enforced?() and role_level(role) < min_level do
-          RouterHelpers.json_resp(conn, 403, %{
-            error: "acl_role_insufficient",
-            code: "ACL_ROLE_INSUFFICIENT",
-            required_role: @admin_role,
-            actual_role: role
-          })
-          |> halt()
-        else
-          conn
-        end
+        nil ->
+          if conn.method in @mutating_methods do
+            enforce(conn, @mutation_level, @mutation_role, "mutation_floor")
+          else
+            conn
+          end
+      end
+    else
+      conn
     end
   end
+
+  defp enforce(conn, min_level, required_role, scope) do
+    role = conn.assigns[:authenticated_role]
+
+    if role_level(role) < min_level do
+      RouterHelpers.json_resp(conn, 403, %{
+        error: "acl_role_insufficient",
+        code: "ACL_ROLE_INSUFFICIENT",
+        scope: scope,
+        required_role: required_role,
+        actual_role: role
+      })
+      |> halt()
+    else
+      conn
+    end
+  end
+
+  @doc "Минимальный уровень роли для мутирующих запросов (Вариант A)."
+  @spec mutation_min_level() :: integer()
+  def mutation_min_level, do: @mutation_level
 
   @doc """
   Включён ли ACL: проверка ролей имеет смысл только при активной аутентификации.
