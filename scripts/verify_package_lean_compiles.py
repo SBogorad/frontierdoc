@@ -33,6 +33,9 @@ import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Mapping
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from zip_safe_extract import SafeExtractError, safe_extract  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = "frontierdoc_pkg_manifest_v1"
 LEAN_TIMEOUT_SEC = 120
@@ -40,14 +43,21 @@ PROBE_TIMEOUT_SEC = 20
 # Мутация из найденного бага; в самотесте её отвергает заглушка компилятора.
 BROKEN_TOKEN = "exact \u27e8h, h\u27e9"
 PROBE_SOURCE = "namespace Probe\n\ntheorem probe : True := by trivial\n\nend Probe\n"
+# Только файлы пакета под formal/: глобальный запрет сломал бы scripts/parity_corpus_verify.py.
+EXEC_COMMAND_RE = re.compile(r"(?<![\w])#eval\b|\brun_cmd\b")
 
 # Заглушка lean для самотеста: проверяет только, что гейт действительно
 # запускает компиляцию и реагирует на rc!=0. Живой компилятор проверяется
 # отдельно прогоном на реальных пакетах v66.4.0.
 LEAN_STUB = '''#!/usr/bin/env python3
+import os
 import pathlib
 import sys
 
+marker = os.environ.get("FAKE_LEAN_INVOKED")
+if marker:
+    with open(marker, "a", encoding="utf-8") as f:
+        f.write(sys.argv[1] + chr(10))
 source = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
 if "exact \\u27e8h, h\\u27e9" in source:
     print("error: invalid exact (mutation)", file=sys.stderr)
@@ -194,13 +204,29 @@ def verify_package(pkg: Path, lean: str | None, timeout: int = LEAN_TIMEOUT_SEC)
             problems.append(f"LEAN_FILE_NOT_IN_MANIFEST:{rel}")
         lean_rels.add(rel)
 
+    # M6: исполняющие команды запрещены в formal/*.lean пакета, причём
+    # проверка идёт по файлам на диске, а не только по манифесту. Такой файл
+    # НЕ передаётся компилятору (Fail-Closed до запуска lean).
+    forbidden: set[str] = set()
+    for path in sorted(pkg.rglob("*.lean")):
+        rel = path.relative_to(pkg).as_posix()
+        if not (rel.startswith("formal/") or "/formal/" in rel):
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        match = EXEC_COMMAND_RE.search(text)
+        if match:
+            forbidden.add(rel)
+            problems.append(
+                f"LEAN_EXEC_COMMAND_FORBIDDEN:{rel}:{match.group(0)}"
+            )
+
     if lean is None:
         problems.append("LEAN_NOT_FOUND_FAIL_CLOSED")
         return list(dict.fromkeys(problems))
 
-    for rel in sorted(lean_rels - bad_hash):
+    for rel in sorted(lean_rels - bad_hash - forbidden):
         path = pkg / rel
-        if not path.is_file():
+        if not path.is_file() or rel in forbidden:
             continue
         try:
             proc = subprocess.run(
@@ -225,9 +251,9 @@ def verify_zip(archive: Path, lean: str | None, timeout: int = LEAN_TIMEOUT_SEC)
     with tempfile.TemporaryDirectory(prefix="pkglean_zip_") as tmp:
         pkg = Path(tmp) / "pkg"
         pkg.mkdir()
+        problems: list[str] = []
         try:
             with zipfile.ZipFile(archive) as zf:
-                problems: list[str] = []
                 for name in zf.namelist():
                     if name.endswith("/"):
                         continue
@@ -235,7 +261,9 @@ def verify_zip(archive: Path, lean: str | None, timeout: int = LEAN_TIMEOUT_SEC)
                         problems.append(f"UNSAFE_PATH:{name}")
                     elif PurePosixPath(name).parts[0] == "src":
                         problems.append(f"ADR001_SRC_PATH_FORBIDDEN:{name}")
-                zf.extractall(pkg)
+            safe_extract(archive, pkg)
+        except SafeExtractError as exc:
+            problems.append(f"ZIP_SAFE_EXTRACT_FAIL:{exc}")
         except (zipfile.BadZipFile, OSError) as exc:
             return [f"ZIP_READ_FAIL:{exc}"]
         problems.extend(verify_package(pkg, lean, timeout))
@@ -275,7 +303,7 @@ def _zip_package(pkg: Path, archive: Path) -> None:
 
 
 def self_test() -> int:
-    """Пять мутаций RED->GREEN: гейт обязан ловить каждую поломку."""
+    """Шесть мутаций RED->GREEN: гейт обязан ловить каждую поломку."""
     results: list[tuple[str, bool, str]] = []
     with tempfile.TemporaryDirectory(prefix="pkglean_selftest_") as tmp:
         root = Path(tmp)
@@ -338,6 +366,27 @@ def self_test() -> int:
             "M5 путь src/ в пакете -> ADR001_SRC_PATH_FORBIDDEN",
             any(p.startswith("ADR001_SRC_PATH_FORBIDDEN") for p in problems),
             "ADR001_SRC_PATH_FORBIDDEN",
+        ))
+
+        # M6: #eval внутри formal/*.lean пакета блокируется ДО запуска lean.
+        _write_test_package(work, good, {"formal/EvalProbe.lean": "#eval 1 + 1\n"})
+        m6_pack = packs / "eval_command.zip"
+        _zip_package(work, m6_pack)
+        marker = root / "fake_lean_invoked.txt"
+        os.environ["FAKE_LEAN_INVOKED"] = str(marker)
+        try:
+            problems = verify_zip(m6_pack, str(stub))
+        finally:
+            os.environ.pop("FAKE_LEAN_INVOKED", None)
+        invoked = marker.read_text(encoding="utf-8") if marker.exists() else ""
+        m6_ok = (
+            "LEAN_EXEC_COMMAND_FORBIDDEN:formal/EvalProbe.lean:#eval" in problems
+            and not any(p.startswith("LEAN_COMPILE_FAIL") for p in problems)
+            and "EvalProbe.lean" not in invoked
+        )
+        results.append((
+            "M6 #eval в formal/*.lean -> LEAN_EXEC_COMMAND_FORBIDDEN без запуска lean",
+            m6_ok, "LEAN_EXEC_COMMAND_FORBIDDEN",
         ))
 
     failed = [name for name, ok, _ in results if not ok]

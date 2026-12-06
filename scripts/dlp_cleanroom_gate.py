@@ -8,13 +8,17 @@
 
 Проверяет:
 1. Реальные ПДн: СНИЛС с контрольным числом ПФР, номера карт по Луну.
-2. Ключи и токены: приватные ключи, `ghp_`, `AIza`, `sk-` с высокой энтропией.
-3. Локальные пути: `/home/<user>/`, `C:\\Users\\<user>\\`.
-4. Служебные и корпоративные термины (список — в TERMS) вне
+2. Ключи и токены: приватные ключи, `ghp_`, `AIza`, `sk-` с высокой энтропией,
+   а также `Bearer <20+ символов>`.
+3. Секреты в `*.properties`: `password=`, `passphrase=`, `storepass=`,
+   `keypass=` с непустым значением (кроме комментариев и `CHANGE_ME`).
+4. Локальные пути: `/home/<user>/`, `C:\\Users\\<user>\\`.
+5. Служебные и корпоративные термины (список — в TERMS) вне
    явного белого списка и вне замороженного `src/`.
-5. `*.pyc` / `__pycache__` в релизном ZIP (флаг `--zip`).
+6. `*.pyc` / `__pycache__` в релизном ZIP (флаг `--zip`).
 
-Fail-closed: любое совпадение → код 1.
+Fail-closed: любое совпадение → код 1. `--self-test` прогоняет RED→GREEN
+на временных фикстурах и не трогает рабочее дерево.
 
 Белый список — только там, где термин является предметом проверки
 (сами гейты, журнал отказов, тесты Clean-Room), а не содержанием продукта.
@@ -84,6 +88,13 @@ TOKEN_RES = (
     re.compile(r"\bAIza[0-9A-Za-z_\-]{30,}"),
     re.compile(r"\bsk-[A-Za-z0-9]{20,}"),
 )
+BEARER_RE = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{20,}")
+
+# --- 2a. Секреты в Java-подобных .properties -------------------------------
+PROPERTY_SECRET_RE = re.compile(
+    r"(?i)^\s*(password|passphrase|storepass|keypass)\s*[:=]\s*(?P<value>.*?)\s*$"
+)
+PROPERTY_PLACEHOLDER_RE = re.compile(r"(?i)CHANGE[_\-]?ME")
 
 # --- 3. Локальные пути ------------------------------------------------------
 # Граница токена важна: `/home/` внутри URL (`…/sites/tc46sc11/home/projects/`)
@@ -208,6 +219,21 @@ def check_text(rel: str, text: str) -> list[str]:
                     continue  # «sk-demo-not-real» и подобные примеры
                 hits.append(f"{rel}:{lineno}: похоже на ключ/токен ({token[:6]}…)")
 
+        if BEARER_RE.search(line):
+            hits.append(f"{rel}:{lineno}: Bearer-токен в открытом виде")
+
+        if rel.lower().endswith(".properties"):
+            stripped = line.strip()
+            if stripped and not stripped.startswith(("#", "!")):
+                prop = PROPERTY_SECRET_RE.match(line)
+                if prop:
+                    value = prop.group("value").strip().strip("'\"")
+                    if value and not PROPERTY_PLACEHOLDER_RE.search(value):
+                        hits.append(
+                            f"{rel}:{lineno}: пароль/парольная фраза в .properties "
+                            f"({prop.group(1).lower()}=…)"
+                        )
+
         if HOME_PATH_RE.search(line):
             hits.append(f"{rel}:{lineno}: локальный путь рабочей машины /home/<user>/")
         if WIN_PATH_RE.search(line):
@@ -230,11 +256,59 @@ def check_zip(zip_path: Path) -> list[str]:
     return problems
 
 
+def self_test() -> int:
+    """Минимум 4 RED-мутации и GREEN-контроль на временных фикстурах."""
+    import tempfile
+
+    red_cases = (
+        ("M1 Bearer 20+", "bearer.txt", "Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123456789\n", "Bearer-токен"),
+        ("M2 password", "pass.properties", "password=supersecretvalue\n", "в .properties"),
+        ("M3 passphrase", "pass.properties", "passphrase=supersecretvalue\n", "в .properties"),
+        ("M4 storepass", "store.properties", "storepass=supersecretvalue\n", "в .properties"),
+        ("M5 keypass", "store.properties", "keypass=supersecretvalue\n", "в .properties"),
+    )
+    green_cases = (
+        ("G1 короткий Bearer", "bearer.txt", "Authorization: Bearer short\n"),
+        ("G2 комментарий", "good.properties", "# password=supersecretvalue\n"),
+        ("G3 плейсхолдер", "good.properties", "password=CHANGE_ME\n"),
+        ("G4 пустое значение", "good.properties", "password=\n"),
+    )
+
+    caught = 0
+    clean = 0
+    with tempfile.TemporaryDirectory(prefix="dlp-cleanroom-selftest-") as td:
+        tmp = Path(td)
+        for label, rel, text, expected in red_cases:
+            (tmp / rel).write_text(text, encoding="utf-8")
+            found = check_text(rel, text)
+            hit = any(expected in item for item in found)
+            print(f"{'RED_OK' if hit else 'MISS'} {label}: {found}")
+            caught += int(hit)
+        for label, rel, text in green_cases:
+            found = check_text(rel, text)
+            ok = not found
+            print(f"{'GREEN_OK' if ok else 'GREEN_FAIL'} {label}: {found}")
+            clean += int(ok)
+
+    if caught != len(red_cases) or clean != len(green_cases):
+        print(
+            f"DLP_SELF_TEST_FAIL red={caught}/{len(red_cases)} green={clean}/{len(green_cases)}",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"DLP_SELF_TEST_PASS red={caught}/{len(red_cases)} green={clean}/{len(green_cases)}")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="DLP / Clean-Room гейт (№602)")
     ap.add_argument("--root", default=str(ROOT))
     ap.add_argument("--zip", default="", help="релизный ZIP для проверки на *.pyc")
+    ap.add_argument("--self-test", action="store_true", help="RED→GREEN на временных фикстурах")
     args = ap.parse_args()
+
+    if args.self_test:
+        return self_test()
 
     root = Path(args.root).resolve()
     problems: list[str] = []
@@ -263,7 +337,7 @@ def main() -> int:
             print(f"  … ещё {len(problems) - 50}", file=sys.stderr)
         return 1
 
-    print("DLP_CLEANROOM_OK: ПДн, ключей, локальных путей и служебных терминов не найдено")
+    print("DLP_CLEANROOM_OK: ПДн, ключей, Bearer/паролей, локальных путей и терминов не найдено")
     return 0
 
 

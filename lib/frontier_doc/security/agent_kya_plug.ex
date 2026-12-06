@@ -21,8 +21,16 @@ defmodule FrontierDoc.Security.AgentKyaPlug do
     path = conn.path_info |> Enum.join("/") |> then(&("/" <> &1))
     operation? = AgentSignature.signed_operation?(path)
 
+    # v66.4.1 (ТЗ №794, Контур 1): сброс KILL_SWITCH обязан оставаться
+    # доступным при сработавшем автостопе — иначе 503 ниже блокирует сам
+    # единственный способ снять KILL_SWITCH (маршалл-ловушка). Доступ к
+    # /api/security/t37/reset закрыт ACL-плагом (роль не ниже admin) и
+    # Ed25519-подписью владельца (OwnerSignature: nonce + timestamp ±60 с),
+    # поэтому исключение из trip-гейта не ослабляет маршрут.
+    reset_path? = path == "/api/security/t37/reset" and conn.method == "POST"
+
     cond do
-      T37CircuitBreaker.tripped?() and operation? and conn.method != "GET" ->
+      T37CircuitBreaker.tripped?() and operation? and conn.method != "GET" and not reset_path? ->
         RouterHelpers.json_resp(conn, 503, %{
           error: :t37_kill_switch,
           reason: T37CircuitBreaker.trip_reason(),

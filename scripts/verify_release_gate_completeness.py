@@ -31,6 +31,9 @@ REQUIRED = {
                          "[RELEASE-MISSING-FORMAL-GATES]"),
     "B-LAKE-NOT-EMPTY": ("verify_lake_all_targets_not_empty.py", "[RELEASE-MISSING-FORMAL-GATES]"),
     "C-PACK-ZIP-SAFETY": ("verify_zip_intake_safety.py", "[RELEASE-MISSING-PACK-GATES]"),
+    "C-PACK-SAFE-EXTRACT": ("zip_safe_extract.py", "[RELEASE-MISSING-PACK-GATES]"),
+    "C-PACK-SIGNATURES": ("verify_pack_signatures.py", "[RELEASE-MISSING-PACK-GATES]"),
+    "C-APK-KEYSTORE": ("verify_apk_keystore_permissions.py", "[RELEASE-MISSING-APK-GATES]"),
     "C-PACK-CLOSURE": ("verify_pack_manifest_closure.py", "[RELEASE-MISSING-PACK-GATES]"),
     "C-PACK-LEAN": ("verify_package_lean_compiles.py", "[RELEASE-MISSING-PACK-GATES]"),
     "D-MUTATIONS": ("mutation_verify.py", "[RELEASE-MISSING-MUTATIONS]"),
@@ -39,6 +42,9 @@ REQUIRED = {
     "D-SIDECARS": ("verify_sidecars.py", "[RELEASE-MISSING-SIDECARS]"),
     "D-ATTESTATION": ("verify_attestation.py", "[RELEASE-MISSING-ATTESTATION]"),
     "E-E2E-UI": ("e2e_playwright_ui_verify.py", "[RELEASE-MISSING-E2E-UI]"),
+    "E-UI-ATTR-DUP": ("verify_ui_attribute_duplicates.py", "[RELEASE-MISSING-E2E-UI]"),
+    "E-UI-SECURITY": ("test_v66_4_1_security_ui_hardening.mjs", "[RELEASE-MISSING-E2E-UI]"),
+    "E-DLP-SELFTEST": ("dlp_cleanroom_gate.py --self-test", "[RELEASE-MISSING-DLP]"),
 }
 
 WITH_GIT_DIFF = ("aegis_tamper_and_hygiene_gate.py",)
@@ -78,6 +84,12 @@ GOOD = """verify-release:
 \tpython3 scripts/verify_zip_intake_safety.py --packs-dir "$(V66_PACKS_DIR)"
 \tpython3 scripts/verify_pack_manifest_closure.py --packs-dir "$(V66_PACKS_DIR)"
 \tpython3 scripts/verify_package_lean_compiles.py --packs-dir "$(V66_PACKS_DIR)"
+\tpython3 scripts/zip_safe_extract.py --self-test
+\tpython3 scripts/verify_pack_signatures.py --packs-dir "$(V66_PACKS_DIR)"
+\tpython3 scripts/verify_apk_keystore_permissions.py
+\tpython3 scripts/verify_ui_attribute_duplicates.py --root .
+\tnode scripts/test_v66_4_1_security_ui_hardening.mjs --repo-root . --self-test
+\tpython3 scripts/dlp_cleanroom_gate.py --self-test
 \tscripts/heavy_or_run.sh --pool cpu mix compile --force --warnings-as-errors
 \tpython3 scripts/verify_sidecars.py
 \tpython3 scripts/verify_attestation.py
@@ -100,6 +112,9 @@ MUTATIONS = (
      lambda t: re.sub(
          r".*verify_(zip_intake_safety|pack_manifest_closure|package_lean_compiles).*\n", "", t),
      "[RELEASE-MISSING-PACK-GATES]"),
+    ("сняты гейты Контура 3",
+     lambda t: re.sub(r".*verify_(pack_signatures|apk_keystore_permissions|ui_attribute_duplicates).*\n", "", t),
+     "[RELEASE-MISSING-APK-GATES]"),
     ("сняты мутации",
      lambda t: t.replace("\tpython3 scripts/mutation_verify.py\n", ""),
      "[RELEASE-MISSING-MUTATIONS]"),

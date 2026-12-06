@@ -25,6 +25,10 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from zip_safe_extract import safe_extract  # noqa: E402
 
 FROZEN_LAYER1_PREFIXES = ("src/", "priv/ui/app.html", "priv/ui/sw.js")
 FROZEN_LAYER1_EXACT = {"gleam.toml"}
@@ -118,8 +122,7 @@ def run_dry_run_merge(
 
         for zp in zip_paths:
             pkg_tmp = tempfile.mkdtemp(dir=hermetic_dir, prefix="pkg_")
-            with zipfile.ZipFile(zp) as zf:
-                zf.extractall(pkg_tmp)
+            safe_extract(zp, pkg_tmp)
 
             m_path = os.path.join(pkg_tmp, "manifest.json")
             if not os.path.isfile(m_path):

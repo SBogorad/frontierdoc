@@ -68,7 +68,7 @@
       box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
     }
     .ws-tab-title { font-size: 0.81rem; font-weight: 800; color: #fef3c7; display: flex; justify-content: space-between; align-items: center; }
-    /* v66.4.0: четыре целевых раздела + «Сервис» (канон №489). На первом
+    /* v66.4.1: четыре целевых раздела + «Сервис» (канон №489). На первом
        экране ровно 5 первичных действий; 9 рабочих вкладок — второй уровень. */
     .section-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
     .section-btn { padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border, #334155);
@@ -540,7 +540,7 @@
     }
 
   
-  /* === РЕЛИЗ v66.4.0: CALM ATTENTION-BUDGETED WORKSPACE (БЮДЖЕТ ВНИМАНИЯ 4±1 ПО УМОЛЧАНИЮ) === */
+  /* === РЕЛИЗ v66.4.1: CALM ATTENTION-BUDGETED WORKSPACE (БЮДЖЕТ ВНИМАНИЯ 4±1 ПО УМОЛЧАНИЮ) === */
   body.calm-attention-v42 #workspace-nav,
   body.calm-attention-v42 #exec-kpi-strip,
   body.calm-attention-v42 .calm-hide-secondary,
@@ -581,7 +581,7 @@
 <body class="calm-attention-v42 theme-light-corp">
   <header>
     <div>
-      <div class="brand-title">FrontierDoc v66.4.0 — открытая система документооборота и моделирования процессов</div>
+      <div class="brand-title">FrontierDoc v66.4.1 — открытая система документооборота и моделирования процессов</div>
       <div class="brand-sub">СЭД и моделирование процессов • Контроль маршрутов и сроков (Монте-Карло) • Цифровые помощники с подписью строго человеком (МЧД-003)</div>
     </div>
     <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
@@ -594,7 +594,7 @@
       <button class="preset-btn calm-hide-secondary" id="tab-btn-guide" onclick="switchTopTab('guide')">📖 О системе и Открытая СЭД</button>
             <button class="preset-btn" id="btn-cmd-palette" style="border-color:#38bdf8; color:#bae6fd; font-weight:800;" onclick="openCommandPalette()">⌨️ Поиск &amp; T-коды (Ctrl+K)</button>
       <button class="preset-btn calm-hide-secondary" id="btn-mobile-rmr-mode" style="border-color:#f59e0b; color:#fde68a; font-weight:800;" onclick="toggleMobileRmrMode()">📱 Мобильный РМР (В пути)</button>
-      <button class="preset-btn" id="btn-sla-bell" style="border-color:#ef4444; color:#fecaca; font-weight:800; position:relative;" onclick="toggleSlaNotificationDrawer()" class="calm-hide-secondary">🔔 Горящие SLA &lt; 2 ч <span id="sla-bell-counter" style="background:#dc2626;color:#fff;padding:1px 6px;border-radius:999px;font-size:0.68rem;margin-left:4px;">3</span></button>
+      <button class="preset-btn calm-hide-secondary" id="btn-sla-bell" style="border-color:#ef4444; color:#fecaca; font-weight:800; position:relative;" onclick="toggleSlaNotificationDrawer()">🔔 Горящие SLA &lt; 2 ч <span id="sla-bell-counter" style="background:#dc2626;color:#fff;padding:1px 6px;border-radius:999px;font-size:0.68rem;margin-left:4px;">3</span></button>
       <button class="preset-btn calm-hide-secondary" id="btn-theme-toggle" style="border-color:#fde047; color:#fef08a; font-weight:700;" onclick="toggleEdmsTheme()">☀️ Светлая тема Корпорация</button>
       <button class="preset-btn calm-hide-secondary" id="btn-pure-edms-mode" style="border-color:#10b981; color:#a7f3d0; font-weight:700;" onclick="togglePureEdmsMode()">🎯 Режим «Чистая СЭД»</button>
       <button class="preset-btn calm-hide-secondary" style="border-color:#10b981; color:#6ee7b7;" onclick="resetDemoState()">🔄 Сброс демо</button>
@@ -619,7 +619,7 @@
   </div>
 
   <div class="container" id="view-demo">
-    <!-- РЕЛИЗ v66.4.0: ПЕРИФЕРИЙНАЯ ПОЛОСА СПОКОЙНОГО ВНИМАНИЯ (CALM TECHNOLOGY WEISER-BROWN & COWAN 4±1) -->
+    <!-- РЕЛИЗ v66.4.1: ПЕРИФЕРИЙНАЯ ПОЛОСА СПОКОЙНОГО ВНИМАНИЯ (CALM TECHNOLOGY WEISER-BROWN & COWAN 4±1) -->
     <div id="calm-attention-bar">
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <span style="display:inline-flex; align-items:center; gap:6px; font-weight:700; color:#065f46; background:#d1fae5; padding:3px 9px; border-radius:999px; font-size:0.74rem;">
@@ -642,9 +642,9 @@
           <strong style="color:#60a5fa; font-size:0.86rem;">📊 Рабочее место Открытая СЭД Корпорация «Синтез» &amp; РМР (100% обезличено • Типовой регламент СЭД • МЧД ФНС 003 • УКЭП ГОСТ Р 34.10-2012)</strong>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="preset-btn" id="btn-domain-ru" style="border-color:#10b981; color:#6ee7b7; font-weight:700;" onclick="setSyntheticDomain('ru')" class="calm-hide-secondary">🇷🇺 Режим: Открытая СЭД Холдинг РФ (Рубли ₽, МЧД 003)</button>
-          <button class="preset-btn" id="btn-domain-roman" onclick="setSyntheticDomain('roman')" class="calm-hide-secondary">🏛️ Режим: Российская империя (1720/1722)</button>
-          <button class="preset-btn" style="border-color:#f59e0b; color:#fde68a; font-weight:700;" onclick="runSyntheticDayStream()" class="calm-hide-secondary">⚡ Прогнать «1 рабочий день Открытая СЭД» (+4 кейса)</button>
+          <button class="preset-btn calm-hide-secondary" id="btn-domain-ru" style="border-color:#10b981; color:#6ee7b7; font-weight:700;" onclick="setSyntheticDomain('ru')">🇷🇺 Режим: Открытая СЭД Холдинг РФ (Рубли ₽, МЧД 003)</button>
+          <button class="preset-btn calm-hide-secondary" id="btn-domain-roman" onclick="setSyntheticDomain('roman')">🏛️ Режим: Российская империя (1720/1722)</button>
+          <button class="preset-btn calm-hide-secondary" style="border-color:#f59e0b; color:#fde68a; font-weight:700;" onclick="runSyntheticDayStream()">⚡ Прогнать «1 рабочий день Открытая СЭД» (+4 кейса)</button>
         </div>
       </div>
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(205px, 1fr)); gap:8px;" id="exec-kpi-strip">
@@ -676,46 +676,46 @@
       <button class="section-btn" data-section="service" onclick="selectSection('service')">⚙️ Сервис</button>
     </div>
     <div class="workspace-nav" id="workspace-nav">
-      <button class="ws-tab-btn active" id="ws-btn-ops" data-section="documents" onclick="switchWorkspace('ops')" class="calm-hide-secondary">
+      <button class="ws-tab-btn active calm-hide-secondary" id="ws-btn-ops" data-section="documents" onclick="switchWorkspace('ops')">
         <div class="ws-tab-title"><span>🗂️ 1. Рабочее место Открытая СЭД &amp; Редактор</span><span class="badge badge-ok" id="ws-badge-ops">Фронтиры 1–11, 18</span></div>
         <div class="ws-tab-sub">Входящие, Создание документов, Редактор текста РК, Согласование и Резолюции</div>
       </button>
-      <button class="ws-tab-btn" id="ws-btn-dag" data-section="audit" onclick="switchWorkspace('dag')" class="calm-hide-secondary">
+      <button class="ws-tab-btn calm-hide-secondary" id="ws-btn-dag" data-section="audit" onclick="switchWorkspace('dag')">
         <div class="ws-tab-title"><span>🕸️ 2. Граф DAG, Меркл &amp; CQRS</span><span class="badge badge-info">Фронтир 12</span></div>
         <div class="ws-tab-sub">Связка CUI→CIM→IRS, цепь блоков Меркла, Федерация :pg и Time-Travel</div>
       </button>
-      <button class="ws-tab-btn" id="ws-btn-bpms" data-section="orders" onclick="switchWorkspace('bpms')" class="calm-hide-secondary">
+      <button class="ws-tab-btn calm-hide-secondary" id="ws-btn-bpms" data-section="orders" onclick="switchWorkspace('bpms')">
         <div class="ws-tab-title"><span>🔥 3. BPMS BPMN 2.0 &amp; Аннуитет</span><span class="badge badge-warn">Фронтир 13</span></div>
         <div class="ws-tab-sub">Тепловая карта акторов BEAM, расчёт ренты/аннуитета и защита эффекта</div>
       </button>
-      <button class="ws-tab-btn" id="ws-btn-convoy" data-section="service" onclick="switchWorkspace('convoy')" class="calm-hide-secondary">
+      <button class="ws-tab-btn calm-hide-secondary" id="ws-btn-convoy" data-section="service" onclick="switchWorkspace('convoy')">
         <div class="ws-tab-title"><span>🚄 4. Конвои М2М, OTP &amp; AtomVM</span><span class="badge badge-ok">Фронтиры 14–16</span></div>
         <div class="ws-tab-sub">Сцепка самоходных вагонов, Hot Code Swap и контроллеры ESP32 (64 КБ)</div>
       </button>
-      <button class="ws-tab-btn" id="ws-btn-sap" data-section="ai" onclick="switchWorkspace('sap')" class="calm-hide-secondary">
+      <button class="ws-tab-btn calm-hide-secondary" id="ws-btn-sap" data-section="ai" onclick="switchWorkspace('sap')">
         <div class="ws-tab-title"><span>🛡️ 5. Замена SAP &amp; Песочница ИИ</span><span class="badge badge-info">Фронтир 17</span></div>
         <div class="ws-tab-sub">Deferred Props ≤ 50 мс, Gleamler ГОСТ/МЧД 003 и Wasm / srt / Firecracker</div>
       </button>
-      <button class="ws-tab-btn" id="ws-btn-workload" data-section="orders" onclick="switchWorkspace('workload')" class="calm-hide-secondary">
+      <button class="ws-tab-btn calm-hide-secondary" id="ws-btn-workload" data-section="orders" onclick="switchWorkspace('workload')">
         <div class="ws-tab-title"><span>🖥️↔️💻 6. Сервер↔Клиент &amp; Задачи в работе</span><span class="badge badge-err">Фронтиры 21–24</span></div>
         <div class="ws-tab-sub">Два приложения (Сервер/Клиент), что в работе (WIP) и детектор «100 задач одним человеком»</div>
       </button>
-            <button class="ws-tab-btn" id="ws-btn-admin" data-section="service" onclick="switchWorkspace('admin')" class="calm-hide-secondary">
+            <button class="ws-tab-btn calm-hide-secondary" id="ws-btn-admin" data-section="service" onclick="switchWorkspace('admin')">
         <div class="ws-tab-title"><span>⚙️ 7. Админ-панель СЭД &amp; Маршруты</span><span class="badge badge-ok" id="ws-badge-admin">Фронтиры 25–27</span></div>
         <div class="ws-tab-sub">Вкл/Откл функций (Feature Flags), Замещение И.О., Номенклатура дел, ЭПК и Маршруты</div>
       </button>
-      <button class="ws-tab-btn" id="ws-btn-twin" data-section="audit" onclick="switchWorkspace('twin')" style="border-color:#06b6d4;" class="calm-hide-secondary">
+      <button class="ws-tab-btn calm-hide-secondary" id="ws-btn-twin" data-section="audit" onclick="switchWorkspace('twin')" style="border-color:#06b6d4;">
         <div class="ws-tab-title"><span>🎲 8. Zero-Format &amp; Монте-Карло Двойник</span><span class="badge badge-info">Фронтиры 28–29 (Лаплас)</span></div>
         <div class="ws-tab-sub">Смысл без вёрстки, модель ДО/ПОСЛЕ, смежные процессы и Монте-Карло на 10M+ агентов</div>
       </button>
-      <button class="ws-tab-btn" id="ws-btn-all" data-section="audit" onclick="switchWorkspace('all')" class="calm-hide-secondary">
+      <button class="ws-tab-btn calm-hide-secondary" id="ws-btn-all" data-section="audit" onclick="switchWorkspace('all')">
         <div class="ws-tab-title"><span>👁️ Все 6 контуров разом</span><span class="badge badge-warn">Полный экран</span></div>
         <div class="ws-tab-sub">Развернуть все инженерные стенды и таблицы на одной странице</div>
       </button>
     </div>
 
     <!-- Модальное окно официального бланка документа ГОСТ Р 7.0.97-2016 со штампом УКЭП и МЧД ФНС 003 -->
-        <!-- РЕЛИЗ v66.4.0: ВЫПАДАЮЩАЯ ПАНЕЛЬ КОЛОКОЛЬЧИКА ГОРЯЩИХ SLA (< 2 Ч) И SSE-УВЕДОМЛЕНИЙ -->
+        <!-- РЕЛИЗ v66.4.1: ВЫПАДАЮЩАЯ ПАНЕЛЬ КОЛОКОЛЬЧИКА ГОРЯЩИХ SLA (< 2 Ч) И SSE-УВЕДОМЛЕНИЙ -->
     <div id="sla-notifications-drawer" class="card" style="display:none; margin-bottom:12px; background: var(--raised); border:1px solid #ef4444;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
         <div>
@@ -723,29 +723,29 @@
           <div style="font-size:0.74rem; color:#cbd5e1;">Контроль сроков исполнения резолюций РМР (п. 4.20 Типового регламента СЭД), инструктажей бригад ISO-45001 и ответов по МЭДО ФОИВ</div>
         </div>
         <div style="display:flex; gap:6px;">
-          <button class="preset-btn" style="border-color:#f97316; color:#fed7aa; font-weight:700;" onclick="triggerSlaToastAlert()" class="calm-hide-secondary">⚡ Симулировать приход срочной телеграммы по SSE</button>
-          <button class="preset-btn" onclick="toggleSlaNotificationDrawer()" class="calm-hide-secondary">✖ Свернуть</button>
+          <button class="preset-btn calm-hide-secondary" style="border-color:#f97316; color:#fed7aa; font-weight:700;" onclick="triggerSlaToastAlert()">⚡ Симулировать приход срочной телеграммы по SSE</button>
+          <button class="preset-btn calm-hide-secondary" onclick="toggleSlaNotificationDrawer()">✖ Свернуть</button>
         </div>
       </div>
       <div id="sla-notifications-list" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:8px;"></div>
     </div>
 
-    <!-- РЕЛИЗ v66.4.0: КОМАНДНАЯ ПАЛИТРА CTRL+K И ТРАНЗАКЦИОННЫЕ T-КОДЫ SAP GUI / АС B2B-Клиринг -->
+    <!-- РЕЛИЗ v66.4.1: КОМАНДНАЯ ПАЛИТРА CTRL+K И ТРАНЗАКЦИОННЫЕ T-КОДЫ SAP GUI / АС B2B-Клиринг -->
     <div id="edms-command-palette-modal" class="card" style="display:none; margin-bottom:12px; background:#090d16; border:2px solid #38bdf8; box-shadow:0 10px 30px rgba(0,0,0,0.65);">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
         <div style="display:flex; align-items:center; gap:8px;">
           <span class="badge badge-info">CTRL+K / T-CODE</span>
           <strong style="color:#e0f2fe; font-size:0.9rem;">⌨️ Командная палитра быстрого перехода Открытая СЭД, транзакций SAP GUI (MIRO, ME21N, FB60) и форм АС B2B-Клиринг (ГУ-29, ГУ-22, ФДУ-92)</strong>
         </div>
-        <button class="preset-btn" onclick="closeCommandPalette()" class="calm-hide-secondary">✖ Закрыть (Esc)</button>
+        <button class="preset-btn calm-hide-secondary" onclick="closeCommandPalette()">✖ Закрыть (Esc)</button>
       </div>
       <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
         <input type="text" id="cmd-palette-input" placeholder="Введите номер РК (DIR-UIC406-709-A), T-код SAP (MIRO, ME21N, FB60), форму B2B-Клиринг (ГУ-29, ФДУ-92, ГУ-22) или номер фронтира (#27)..." oninput="filterCommandPalette(this.value)" style="flex:1; min-width:260px; background:#0f172a; color:#f8fafc; border:1px solid #38bdf8; border-radius:6px; padding:8px 12px; font-size:0.82rem;" />
-        <button class="preset-btn" onclick="runCommandPaletteQuery('MIRO')" class="calm-hide-secondary">SAP: MIRO (УПД 5.03)</button>
-        <button class="preset-btn" onclick="runCommandPaletteQuery('ME21N')" class="calm-hide-secondary">SAP: ME21N (Заказ)</button>
-        <button class="preset-btn" onclick="runCommandPaletteQuery('ГУ-29')" class="calm-hide-secondary">B2B-Клиринг: ГУ-29 / ЕЛС</button>
-        <button class="preset-btn" onclick="runCommandPaletteQuery('REDLINE')" class="calm-hide-secondary">Редактор: Redline-Diff</button>
-        <button class="preset-btn" onclick="runCommandPaletteQuery('MATRYOSHKA')" class="calm-hide-secondary">РМР: Матрёшка резолюций</button>
+        <button class="preset-btn calm-hide-secondary" onclick="runCommandPaletteQuery('MIRO')">SAP: MIRO (УПД 5.03)</button>
+        <button class="preset-btn calm-hide-secondary" onclick="runCommandPaletteQuery('ME21N')">SAP: ME21N (Заказ)</button>
+        <button class="preset-btn calm-hide-secondary" onclick="runCommandPaletteQuery('ГУ-29')">B2B-Клиринг: ГУ-29 / ЕЛС</button>
+        <button class="preset-btn calm-hide-secondary" onclick="runCommandPaletteQuery('REDLINE')">Редактор: Redline-Diff</button>
+        <button class="preset-btn calm-hide-secondary" onclick="runCommandPaletteQuery('MATRYOSHKA')">РМР: Матрёшка резолюций</button>
       </div>
       <div style="font-size:0.71rem; color:#94a3b8; margin-bottom:6px;">
         💡 <strong>Горячие клавиши оператора без мыши:</strong> <code>Ctrl+K</code> — палитра команд | <code>J</code> / <code>K</code> — следующий / предыдущий документ РК | <code>S</code> — подписать УКЭП | <code>R</code> — вкладка резолюции и дерева поручений | <code>D</code> — сравнить редакции Redline-Diff
@@ -753,14 +753,14 @@
       <div id="cmd-palette-results" style="max-height:220px; overflow:auto; display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:6px;"></div>
     </div>
 
-    <!-- РЕЛИЗ v66.4.0: РЕЖИМ «МОБИЛЬНЫЙ РМР / В ПУТИ» (ОДНОКОЛОНОЧНАЯ КАРТОЧНАЯ КОЛОДА РУКОВОДИТЕЛЯ ДЛЯ ПЛАНШЕТА И ТЕЛЕФОНА) -->
+    <!-- РЕЛИЗ v66.4.1: РЕЖИМ «МОБИЛЬНЫЙ РМР / В ПУТИ» (ОДНОКОЛОНОЧНАЯ КАРТОЧНАЯ КОЛОДА РУКОВОДИТЕЛЯ ДЛЯ ПЛАНШЕТА И ТЕЛЕФОНА) -->
     <div id="mobile-rmr-focus-overlay" class="card" style="display:none; margin-bottom:14px; max-width:680px; margin-left:auto; margin-right:auto; background: var(--raised); border:2px solid #f59e0b; padding:16px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid #334155; padding-bottom:8px;">
         <div>
           <span class="badge" style="background:#f59e0b; color:#0f172a; font-weight:800;">📱 МОБИЛЬНЫЙ РМР Открытая СЭД • РЕЖИМ «В ПУТИ»</span>
           <div style="font-size:0.76rem; color:#cbd5e1; margin-top:3px;" id="mobile-rmr-queue-counter">Очередь на подпись руководителя: Документ 1 из 6</div>
         </div>
-        <button class="preset-btn" onclick="toggleMobileRmrMode()" class="calm-hide-secondary">🖥️ Вернуться в полный 3-панельный экран</button>
+        <button class="preset-btn calm-hide-secondary" onclick="toggleMobileRmrMode()">🖥️ Вернуться в полный 3-панельный экран</button>
       </div>
       <div id="mobile-rmr-card-body"></div>
     </div>
@@ -775,7 +775,7 @@
          1. НАВИГАТОР ПАПОК Открытая СЭД | 2. ЖУРНАЛ РК (ВХОДЯЩИЕ/ИСХОДЯЩИЕ/ПРОЕКТЫ) | 3. РЕДАКТОР И КАРТОЧКА ДОКУМЕНТА)
          ========================================================================= -->
     <div id="ws-panel-ops" class="ws-section">
-      <!-- РЕЛИЗ v66.4.0: ВЕРХНЯЯ ПАНЕЛЬ ПРОМЫШЛЕННОЙ СЭД Открытая СЭД (ТАБЛИЧНЫЙ ЖУРНАЛ РК, ГРУППОВЫЕ ОПЕРАЦИИ РМР И 7-ШАГОВЫЙ STEPPER) -->
+      <!-- РЕЛИЗ v66.4.1: ВЕРХНЯЯ ПАНЕЛЬ ПРОМЫШЛЕННОЙ СЭД Открытая СЭД (ТАБЛИЧНЫЙ ЖУРНАЛ РК, ГРУППОВЫЕ ОПЕРАЦИИ РМР И 7-ШАГОВЫЙ STEPPER) -->
       <div class="card" style="margin-bottom:12px;padding:10px 14px;background: var(--raised);border:1px solid #4f46e5;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -798,10 +798,10 @@
           </div>
         </div>
 
-        <!-- РЕЛИЗ v66.4.0: ЧЁТКОЕ РАЗГРАНИЧЕНИЕ «27 КОНСТИТУЦИОННЫХ ФРОНТИРОВ VS ПРИКЛАДНЫЕ ФУНКЦИИ СЭД» + ФАСЕТНЫЙ ПОИСК ПО 12 РЕКВИЗИТАМ РК -->
+        <!-- РЕЛИЗ v66.4.1: ЧЁТКОЕ РАЗГРАНИЧЕНИЕ «27 КОНСТИТУЦИОННЫХ ФРОНТИРОВ VS ПРИКЛАДНЫЕ ФУНКЦИИ СЭД» + ФАСЕТНЫЙ ПОИСК ПО 12 РЕКВИЗИТАМ РК -->
         <div style="margin-top:8px; padding-top:8px; border-top:1px solid #334155; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div style="font-size:0.72rem; color:#fde68a;">
-            <strong>Архитектура v66.4.0:</strong> <code>Слой I — формальный контроль регламентов</code> • <code>Слой II — прикладные функции документооборота</code> (ознакомление, протоколы совещаний, маршруты, поиск РК, экспорт <code>.sig</code>)
+            <strong>Архитектура v66.4.1:</strong> <code>Слой I — формальный контроль регламентов</code> • <code>Слой II — прикладные функции документооборота</code> (ознакомление, протоколы совещаний, маршруты, поиск РК, экспорт <code>.sig</code>)
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button onclick="toggleFacetedSearchPanel()" style="background:#0f172a; color:#38bdf8; border:1px solid #0284c7; padding:3px 9px; border-radius:5px; font-size:0.71rem; font-weight:700; cursor:pointer;" class="calm-hide-secondary">🔎 Фасетный поиск по 12 реквизитам РК &amp; 59-ФЗ</button>
@@ -896,12 +896,12 @@
       <div class="pitch-bar">
         <div style="font-size:0.78rem; font-weight:700; color:#fbbf24;">⚡ Быстрые действия Открытая СЭД и сценарии проверки Фронтира:</div>
         <div style="display:flex; flex-wrap:wrap; gap:6px;">
-          <button class="preset-btn" style="border-color:#10b981; color:#6ee7b7; font-weight:700;" onclick="openEasdCreateWizard('order')" class="calm-hide-secondary">➕ Создать Распоряжение (.../р)</button>
-          <button class="preset-btn" style="border-color:#38bdf8; color:#bae6fd; font-weight:700;" onclick="openEasdCreateWizard('telegram')" class="calm-hide-secondary">⚡ Создать Телеграмму ЦД (SLA-Регламент)</button>
-          <button class="preset-btn" style="border-color:#a855f7; color:#e9d5ff; font-weight:700;" onclick="openEasdCreateWizard('memo')" class="calm-hide-secondary">📝 Создать Служебную записку</button>
-          <button class="preset-btn" onclick="runAgentDraft()" class="calm-hide-secondary">🤖 ИИ-референт: Самоисправление (94% → 84%)</button>
-          <button class="preset-btn" onclick="demoAiBlocked()" class="calm-hide-secondary">⛔ Тест блокировки автоподписи ИИ</button>
-          <button class="preset-btn" onclick="demoAntiSlop()" class="calm-hide-secondary">🧹 Тест защиты от нейрослопа ([TBD])</button>
+          <button class="preset-btn calm-hide-secondary" style="border-color:#10b981; color:#6ee7b7; font-weight:700;" onclick="openEasdCreateWizard('order')">➕ Создать Распоряжение (.../р)</button>
+          <button class="preset-btn calm-hide-secondary" style="border-color:#38bdf8; color:#bae6fd; font-weight:700;" onclick="openEasdCreateWizard('telegram')">⚡ Создать Телеграмму ЦД (SLA-Регламент)</button>
+          <button class="preset-btn calm-hide-secondary" style="border-color:#a855f7; color:#e9d5ff; font-weight:700;" onclick="openEasdCreateWizard('memo')">📝 Создать Служебную записку</button>
+          <button class="preset-btn calm-hide-secondary" onclick="runAgentDraft()">🤖 ИИ-референт: Самоисправление (94% → 84%)</button>
+          <button class="preset-btn calm-hide-secondary" onclick="demoAiBlocked()">⛔ Тест блокировки автоподписи ИИ</button>
+          <button class="preset-btn calm-hide-secondary" onclick="demoAntiSlop()">🧹 Тест защиты от нейрослопа ([TBD])</button>
         </div>
       </div>
 
@@ -909,7 +909,7 @@
       <div class="easd-layout">
         <!-- ПАНЕЛЬ 1 (СЛЕВА): НАВИГАТОР КАРТОТЕК И ПАПОК Открытая СЭД Корпорация «Синтез» -->
         <div class="card" style="padding:12px;">
-          <button class="btn-create-easd" onclick="openEasdCreateWizard('order')" class="calm-hide-secondary">
+          <button class="btn-create-easd calm-hide-secondary" onclick="openEasdCreateWizard('order')">
             ➕ Создать документ / РК в Открытая СЭД
           </button>
 
@@ -1032,7 +1032,7 @@
               <button class="preset-btn" style="border-color:#a855f7; color:#e9d5ff;" onclick="aiCoEditDocumentText()">🤖 ИИ-редактор: Проверить стиль ГОСТ и заполнить реквизиты</button>
             </div>
 
-                        <!-- РЕЛИЗ v66.4.0: ПЕРЕКЛЮЧАТЕЛИ REDLINE-DIFF (БЫЛО/СТАЛО), ПОДСВЕТКИ SMART-ПАРАМЕТРОВ И SPLIT-VIEW БЛАНКА А4 ПО ГОСТ Р 7.0.97-2016 -->
+                        <!-- РЕЛИЗ v66.4.1: ПЕРЕКЛЮЧАТЕЛИ REDLINE-DIFF (БЫЛО/СТАЛО), ПОДСВЕТКИ SMART-ПАРАМЕТРОВ И SPLIT-VIEW БЛАНКА А4 ПО ГОСТ Р 7.0.97-2016 -->
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px; padding:7px 10px; background:rgba(30, 58, 138, 0.28); border:1px solid #3b82f6; border-radius:7px;">
               <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
                 <button class="preset-btn" id="btn-toggle-redline" style="border-color:#f43f5e; color:#fecdd3; font-weight:800;" onclick="toggleRedlineDiffMode()">🔍 Сравнить редакции: Было (v1) ↔ Стало (v2) [Redline-Diff]</button>
@@ -1233,7 +1233,7 @@
             </button>
 
             <div id="rk-resolutions-list" style="margin-top:10px;"></div>
-            <!-- РЕЛИЗ v66.4.0: ИЕРАРХИЧЕСКОЕ ДЕРЕВО СОИСПОЛНИТЕЛЕЙ «МАТРЁШКА РЕЗОЛЮЦИЙ» (ДИР -> Д -> ОЦ-2 -> ДС) С ИНДИКАТОРОМ ЗАГРУЗКИ ρ % (ФРОНТИР №27) -->
+            <!-- РЕЛИЗ v66.4.1: ИЕРАРХИЧЕСКОЕ ДЕРЕВО СОИСПОЛНИТЕЛЕЙ «МАТРЁШКА РЕЗОЛЮЦИЙ» (ДИР -> Д -> ОЦ-2 -> ДС) С ИНДИКАТОРОМ ЗАГРУЗКИ ρ % (ФРОНТИР №27) -->
             <div style="margin-top:12px; background:#0b1120; border:1px solid #38bdf8; border-radius:8px; padding:10px;">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
                 <div>
@@ -1256,10 +1256,10 @@
           <div id="rktab-panel-links" style="display:none;">
             <div id="rk-links-and-files-box"></div>
           </div>
-<!-- ВКЛАДКА РК 7 (РЕЛИЗ v66.4.0): ПРИКЛАДНЫЕ ФУНКЦИИ СЭД Открытая СЭД (ЛИСТ ОЗНАКОМЛЕНИЯ ПОД ПОДПИСЬ, ПРОТОКОЛ СОВЕЩАНИЯ -> ПОРУЧЕНИЯ, ПРОТОКОЛ РАЗНОГЛАСИЙ К ДОГОВОРУ, ВЫГРУЗКА .SIG) -->
+<!-- ВКЛАДКА РК 7 (РЕЛИЗ v66.4.1): ПРИКЛАДНЫЕ ФУНКЦИИ СЭД Открытая СЭД (ЛИСТ ОЗНАКОМЛЕНИЯ ПОД ПОДПИСЬ, ПРОТОКОЛ СОВЕЩАНИЯ -> ПОРУЧЕНИЯ, ПРОТОКОЛ РАЗНОГЛАСИЙ К ДОГОВОРУ, ВЫГРУЗКА .SIG) -->
           <div id="rktab-panel-edms_services" style="display:none;">
             <div style="padding:8px 10px; margin-bottom:10px; background:rgba(16,185,129,0.12); border:1px solid #10b981; border-radius:7px; font-size:0.75rem; color:#d1fae5;">
-              🏛️ <strong>Архитектурный принцип Релиза v66.4.0:</strong> Представленные ниже 4 инструмента — это <strong>прикладные делопроизводственные функции СЭД</strong> (<code>FrontierDoc.Easd.EdmsCoreServices</code>). Они автоматизируют рутину секретариата, юристов и исполнителей, не создавая искусственных «фронтиров» на каждый чих, а при переходе к финальному действию передают данные в действующие фронтиры (#18, #22, #26, #27).
+              🏛️ <strong>Архитектурный принцип Релиза v66.4.1:</strong> Представленные ниже 4 инструмента — это <strong>прикладные делопроизводственные функции СЭД</strong> (<code>FrontierDoc.Easd.EdmsCoreServices</code>). Они автоматизируют рутину секретариата, юристов и исполнителей, не создавая искусственных «фронтиров» на каждый чих, а при переходе к финальному действию передают данные в действующие фронтиры (#18, #22, #26, #27).
             </div>
 
             <!-- 1. ПОФАМИЛЬНЫЙ ЛИСТ ОЗНАКОМЛЕНИЯ ПОД ПОДПИСЬ + ШТРИХ-КОД РК ПО ГОСТ Р 7.0.97-2016 (П. 5.29) -->
@@ -1758,7 +1758,7 @@
       <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
         <div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <span class="badge badge-info">КОНТУР 8 • РЕЛИЗ v66.4.0 • КОНТРОЛЬ МАРШРУТОВ И СОГЛАСОВАНИЙ</span>
+            <span class="badge badge-info">КОНТУР 8 • РЕЛИЗ v66.4.1 • КОНТРОЛЬ МАРШРУТОВ И СОГЛАСОВАНИЙ</span>
             <span class="badge badge-ok">Фронтир №28: structured_authoring_frontier.gleam</span>
             <span class="badge badge-warn">Фронтир №29: monte_carlo_process_twin_frontier.gleam</span>
             <span class="badge" style="background:rgba(168,85,247,0.22);color:#e9d5ff;border:1px solid #a855f7;">Фронтир №30: counterfactual_patch_synthesizer_frontier.gleam</span>
@@ -1892,7 +1892,7 @@
       <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
         <div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="badge" style="background:#7e22ce;color:#f3e8ff;padding:4px 10px;border-radius:999px;font-size:0.74rem;font-weight:700;">КОНТУР 7 • АДМИН-ПАНЕЛЬ СЭД Открытая СЭД (РЕЛИЗ v66.4.0 • ФРОНТИРЫ №25–27)</span>
+            <span class="badge" style="background:#7e22ce;color:#f3e8ff;padding:4px 10px;border-radius:999px;font-size:0.74rem;font-weight:700;">КОНТУР 7 • АДМИН-ПАНЕЛЬ СЭД Открытая СЭД (РЕЛИЗ v66.4.1 • ФРОНТИРЫ №25–27)</span>
             <span class="badge" style="background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid #10b981;padding:3px 9px;border-radius:999px;font-size:0.72rem;">Фронтир №25: admin_feature_governance_frontier.gleam</span>
             <span class="badge" style="background:rgba(56,189,248,0.2);color:#7dd3fc;border:1px solid #0284c7;padding:3px 9px;border-radius:999px;font-size:0.72rem;">Теорема Lean 4 №22: admin_core_nonbypass_and_substitution_soundness</span>
           </div>
@@ -2056,6 +2056,17 @@
   <!-- V54.4: панель настроек синхронизации; монтируется в aside.aside при наличии контейнера. -->
   <script src="/app/static/sync_settings_panel.js" defer></script>
   <script>
+    // v66.4.1 Security Hardening (Spec #794 Contour 2): ASI06 strict HTML escaping
+    function fdEscapeHtml(value) {
+      return String(value === null || value === undefined ? "" : value)
+        .replace(/\u0000/g, "")
+        .replace(/[\u202A-\u202E\u2066-\u2069]/g, "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 /* BEGIN GENERATED FD_CODES */
 var FD_CODES = {
     ADMIN_CORE_FRONTIER_NONBYPASS: "ADMIN-CORE-FRONTIER-NONBYPASS",
@@ -2176,7 +2187,7 @@ var FD_CODES = {
 </script>
   <script src="/app/static/offline_rules.js"></script>
   <script src="/app/static/docgraph_bridge.js"></script>
-  <!-- v66.4.0: S-01 UI Context Bridge (Архимед №685). Онлайн — серверный
+  <!-- v66.4.1: S-01 UI Context Bridge (Архимед №685). Онлайн — серверный
        ParentContext + сверка context_sha256 на клиенте; офлайн-APK — честный
        локальный режим с маркером data-context-source="offline_local". -->
   <script src="/app/static/s01_context_bridge.js"></script>
@@ -2248,7 +2259,7 @@ var FD_CODES = {
       closed_control: "снято с контроля"
     };
 
-    /* v66.4.0: разделитель целевых разделов. Первый уровень — 4 раздела +
+    /* v66.4.1: разделитель целевых разделов. Первый уровень — 4 раздела +
      * «Сервис» (5 действий на первом экране); второй — рабочие вкладки
      * выбранного раздела. Технические ленты не удаляются, а складываются.
      * Модель разделов — packages/v66_human_gate_lustre/scenario_player_fsm.gleam. */
@@ -2465,7 +2476,7 @@ var FD_CODES = {
         }
         appendAudit("EASD_EDITOR_REVISION_SAVED_V" + d.editor_revision, d.doc_id, ROLES[currentRole].signer_name, "human", simpleHash(bodyText));
         if (flash) {
-          flash.innerHTML = `<span style="color:#34d399;">💾 Текст документа <strong>${d.doc_id}</strong> сохранён в Открытая СЭД (Редакция <strong>v${d.editor_revision}</strong>, проверено <code>MOREQ-VERSION-MONOTONIC</code> и <code>EASD-RK-MANDATORY-REQUISITES</code>)!</span>`;
+          flash.innerHTML = `<span style="color:#34d399;">💾 Текст документа <strong>${fdEscapeHtml(d.doc_id)}</strong> сохранён в Открытая СЭД (Редакция <strong>v${d.editor_revision}</strong>, проверено <code>MOREQ-VERSION-MONOTONIC</code> и <code>EASD-RK-MANDATORY-REQUISITES</code>)!</span>`;
         }
       } else {
         submitDocument();
@@ -2529,14 +2540,14 @@ var FD_CODES = {
 
       if (remarks > 0 || approvedCount < 2) {
         if (flash) {
-          flash.innerHTML = `<span style="color:#f87171;">⛔ Блокировка Фронтира №18 (<code>EASD-APPROVAL-SHEET-GATE</code>): нельзя передать проект <strong>${d.doc_id}</strong> на подпись в РМР при наличии неснятых замечаний (${remarks}) или неполном комплекте виз (${approvedCount}/2)!</span>`;
+          flash.innerHTML = `<span style="color:#f87171;">⛔ Блокировка Фронтира №18 (<code>EASD-APPROVAL-SHEET-GATE</code>): нельзя передать проект <strong>${fdEscapeHtml(d.doc_id)}</strong> на подпись в РМР при наличии неснятых замечаний (${remarks}) или неполном комплекте виз (${approvedCount}/2)!</span>`;
         }
         return;
       }
       d.easd_category = "rmr_sign";
       appendAudit("EASD_PROMOTED_TO_RMR_SIGN", d.doc_id, ROLES[currentRole].signer_name, "human", simpleHash("RMR-" + d.doc_id));
       if (flash) {
-        flash.innerHTML = `<span style="color:#34d399;">🖋️ Проект <strong>${d.doc_id}</strong> успешно прошёл Лист согласования Открытая СЭД и передан в папку «На подпись руководителю (РМР)»!</span>`;
+        flash.innerHTML = `<span style="color:#34d399;">🖋️ Проект <strong>${fdEscapeHtml(d.doc_id)}</strong> успешно прошёл Лист согласования Открытая СЭД и передан в папку «На подпись руководителю (РМР)»!</span>`;
       }
       renderUI();
     }
@@ -2567,7 +2578,7 @@ var FD_CODES = {
       appendAudit("EASD_RESOLUTION_ISSUED", d.doc_id, ROLES[currentRole].signer_name, "human", simpleHash(resId));
       const flash = document.getElementById("flash-msg");
       if (flash) {
-        flash.innerHTML = `<span style="color:#34d399;">📌 На документ <strong>${d.doc_id}</strong> наложена резолюция РМР, создано контрольное поручение <code>${resId}</code>!</span>`;
+        flash.innerHTML = `<span style="color:#34d399;">📌 На документ <strong>${fdEscapeHtml(d.doc_id)}</strong> наложена резолюция РМР, создано контрольное поручение <code>${fdEscapeHtml(resId)}</code>!</span>`;
       }
       renderUI();
     }
@@ -2650,14 +2661,14 @@ var FD_CODES = {
           : list.map(r => `
             <div style="background:#090d16; border:1px solid ${r.status === 'closed_control' ? '#059669' : '#f59e0b'}; border-radius:8px; padding:9px 11px; margin-bottom:7px; font-size:0.76rem;">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-                <strong>📌 ${r.id} • Автор резолюции: ${r.author}</strong>
+                <strong>📌 ${fdEscapeHtml(r.id)} • Автор резолюции: ${fdEscapeHtml(r.author)}</strong>
                 <span class="badge ${r.status === 'closed_control' ? 'badge-ok' : 'badge-warn'}">${r.status === 'closed_control' ? 'СНЯТО С КОНТРОЛЯ' : 'НА КОНТРОЛЕ (СРОК ' + r.deadline_hours + ' Ч)'}</span>
               </div>
-              <div style="color:#fef3c7; margin-top:4px; font-weight:600;">«${r.text}»</div>
-              <div style="color:#93c5fd; margin-top:2px;">Ответственный исполнитель: <strong>${r.executor}</strong></div>
+              <div style="color:#fef3c7; margin-top:4px; font-weight:600;">«${fdEscapeHtml(r.text)}»</div>
+              <div style="color:#93c5fd; margin-top:2px;">Ответственный исполнитель: <strong>${fdEscapeHtml(r.executor)}</strong></div>
               <div style="display:flex; gap:6px; align-items:center; margin-top:6px; flex-wrap:wrap;">
-                <input type="text" id="rep-${r.id}" value="${r.report || ''}" placeholder="Отчёт об исполнении поручения (не менее 10 симв.)..." style="flex:1; min-width:200px; font-size:0.75rem;" />
-                <button class="btn-ack" onclick="closeEasdResolution('${r.id}')">🏁 Принять отчёт и снять с контроля</button>
+                <input type="text" id="rep-${fdEscapeHtml(r.id)}" value="${fdEscapeHtml(r.report || '')}" placeholder="Отчёт об исполнении поручения (не менее 10 симв.)..." style="flex:1; min-width:200px; font-size:0.75rem;" />
+                <button class="btn-ack" data-res-id="${fdEscapeHtml(r.id)}" onclick="closeEasdResolution(this.dataset.resId)">🏁 Принять отчёт и снять с контроля</button>
               </div>
             </div>
           `).join("");
@@ -2672,20 +2683,20 @@ var FD_CODES = {
         linksBox.innerHTML = `
           <div class="hash-box" style="color:#e2e8f0; margin-top:0;">
             <strong>🔗 Связанные документы в графе Открытая СЭД (DAG CUI → CIM → IRS):</strong><br/>
-            • Основание (Родительский документ): <strong>${d.parent_doc_id || "Корневой организационно-распорядительный акт (Уровень 1)"}</strong><br/>
-            • Дочерние документы («Во исполнение»): <strong>${children.length ? children.map(c => c.doc_id + " (" + c.amount_sesterces.toLocaleString("ru-RU") + " " + currencyUnit + ")").join(", ") : "Дочерних документов нет"}</strong>
+            • Основание (Родительский документ): <strong>${fdEscapeHtml(d.parent_doc_id || "Корневой организационно-распорядительный акт (Уровень 1)")}</strong><br/>
+            • Дочерние документы («Во исполнение»): <strong>${children.length ? children.map(c => fdEscapeHtml(c.doc_id) + " (" + c.amount_sesterces.toLocaleString("ru-RU") + " " + fdEscapeHtml(currencyUnit) + ")").join(", ") : "Дочерних документов нет"}</strong>
           </div>
           <div class="hash-box" style="color:#e2e8f0;">
             <strong>📎 Прикреплённые файлы во вкладке «Файлы» РК Открытая СЭД (ISO 14721 OAIS Fixity):</strong><br/>
-            1. 📄 <code>${d.doc_id}_ОснТекст_Ред_v${d.editor_revision || 1}.pdf</code> (ГОСТ Р 7.0.97-2016, SHA-256: <code>${sigSha.slice(0, 24)}...</code>)<br/>
-            2. 🔏 <code>${d.doc_id}_УКЭП_ГОСТ3410_Стрибог256.sig</code> (Откреплённая подпись УКЭП, проверена через Gleamler Rust NIF)<br/>
-            3. 🪪 <code>МЧД_ФНС_003_${d.origin_unit}.xml</code> (Машиночитаемая доверенность формата 003, статус ЦПРР: АКТИВНА)<br/>
-            4. 🛡️ Пропуск Фронтира Gleam #10: <strong>${permitId}</strong>
+            1. 📄 <code>${fdEscapeHtml(d.doc_id)}_ОснТекст_Ред_v${d.editor_revision || 1}.pdf</code> (ГОСТ Р 7.0.97-2016, SHA-256: <code>${sigSha.slice(0, 24)}...</code>)<br/>
+            2. 🔏 <code>${fdEscapeHtml(d.doc_id)}_УКЭП_ГОСТ3410_Стрибог256.sig</code> (Откреплённая подпись УКЭП, проверена через Gleamler Rust NIF)<br/>
+            3. 🪪 <code>МЧД_ФНС_003_${fdEscapeHtml(d.origin_unit)}.xml</code> (Машиночитаемая доверенность формата 003, статус ЦПРР: АКТИВНА)<br/>
+            4. 🛡️ Пропуск Фронтира Gleam #10: <strong>${fdEscapeHtml(permitId)}</strong>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
-            <button class="preset-btn" style="border-color:#3b82f6; color:#93c5fd;" onclick="openGostStampModal('${d.doc_id}')">📄 Открыть официальный бланк ГОСТ со штампом УКЭП</button>
-            <button class="preset-btn" onclick="toggleLegalHold('${d.doc_id}')">${d.legal_hold ? '🔓 Снять Legal Hold' : '🔒 Наложить Legal Hold (M09)'}</button>
-            <button class="preset-btn" style="border-color:#ef4444; color:#fca5a5;" onclick="revokeDoc('${d.doc_id}')">⛔ Отозвать документ в Открытая СЭД (каскад DAG)</button>
+            <button class="preset-btn" style="border-color:#3b82f6; color:#93c5fd;" data-doc-id="${fdEscapeHtml(d.doc_id)}" onclick="openGostStampModal(this.dataset.docId)">📄 Открыть официальный бланк ГОСТ со штампом УКЭП</button>
+            <button class="preset-btn" data-doc-id="${fdEscapeHtml(d.doc_id)}" onclick="toggleLegalHold(this.dataset.docId)">${d.legal_hold ? '🔓 Снять Legal Hold' : '🔒 Наложить Legal Hold (M09)'}</button>
+            <button class="preset-btn" style="border-color:#ef4444; color:#fca5a5;" data-doc-id="${fdEscapeHtml(d.doc_id)}" onclick="revokeDoc(this.dataset.docId)">⛔ Отозвать документ в Открытая СЭД (каскад DAG)</button>
           </div>
         `;
       }
@@ -3987,13 +3998,13 @@ var FD_CODES = {
           <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #1e3a8a; padding-bottom:8px; margin-bottom:10px;">
             <div>
               <div style="font-size:0.75rem; font-weight:700; color:#475569; font-family:sans-serif;">ОФИЦИАЛЬНАЯ ВЫПИСКА ИЗ Открытая СЭД FRONTIERDOC v25 (ГОСТ Р 7.0.97-2016 • ПРИКАЗ Корпорация «Синтез» № 55)</div>
-              <div style="font-size:1.05rem; font-weight:800; color:#0f172a;">РЕГИСТРАЦИОННАЯ КАРТОЧКА И ТЕКСТ ДОКУМЕНТА № ${d.doc_id} (Ред. v${d.editor_revision || 1})</div>
+              <div style="font-size:1.05rem; font-weight:800; color:#0f172a;">РЕГИСТРАЦИОННАЯ КАРТОЧКА И ТЕКСТ ДОКУМЕНТА № ${fdEscapeHtml(d.doc_id)} (Ред. v${d.editor_revision || 1})</div>
             </div>
             <button class="preset-btn" style="background:#0f172a; color:#ffffff;" onclick="document.getElementById('gost-stamp-modal').style.display='none'">✖ Закрыть бланк</button>
           </div>
           <div style="font-size:0.84rem; line-height:1.48; font-family:sans-serif; margin-bottom:10px;">
-            <strong>Наименование:</strong> ${d.title}<br/>
-            <strong>Сумма / Лимит обязательства:</strong> ${d.amount_sesterces.toLocaleString("ru-RU")} ₽ • <strong>Подразделение:</strong> ${d.origin_unit} • <strong>Подписант:</strong> ${d.signer_name}
+            <strong>Наименование:</strong> ${fdEscapeHtml(d.title)}<br/>
+            <strong>Сумма / Лимит обязательства:</strong> ${d.amount_sesterces.toLocaleString("ru-RU")} ₽ • <strong>Подразделение:</strong> ${fdEscapeHtml(d.origin_unit)} • <strong>Подписант:</strong> ${fdEscapeHtml(d.signer_name)}
           </div>
           <div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:10px 14px; margin-bottom:12px; font-size:0.86rem; line-height:1.45;">
             ${fullText}
@@ -4001,8 +4012,8 @@ var FD_CODES = {
           <div style="border:2.5px solid #1d4ed8; border-radius:6px; padding:10px 14px; color:#1d4ed8; font-family:monospace; font-size:0.75rem; background:rgba(219, 234, 254, 0.45);">
             <div style="font-weight:800; font-size:0.82rem; letter-spacing:0.03em;">🛡️ ДОКУМЕНТ ПОДПИСАН КВАЛИФИЦИРОВАННОЙ ЭЛЕКТРОННОЙ ПОДПИСЬЮ В Открытая СЭД И ВЕРИФИЦИРОВАН ЯДРОМ GLEAM / LEAN 4</div>
             <div>• Сертификат УКЭП (ГОСТ Р 34.10-2012 / Ed25519 через Gleamler NIF): <strong>${sigSha.slice(0, 36)}...</strong></div>
-            <div>• Машиночитаемая доверенность (МЧД ФНС 003): <strong>МЧД-2026-003-${d.doc_id} (Статус ЦПРР: ДЕЙСТВИТЕЛЬНА)</strong></div>
-            <div>• Неподдельный пропуск Фронтира #10 (Gleam Opaque Permit): <strong>${permitId}</strong></div>
+            <div>• Машиночитаемая доверенность (МЧД ФНС 003): <strong>МЧД-2026-003-${fdEscapeHtml(d.doc_id)} (Статус ЦПРР: ДЕЙСТВИТЕЛЬНА)</strong></div>
+            <div>• Неподдельный пропуск Фронтира #10 (Gleam Opaque Permit): <strong>${fdEscapeHtml(permitId)}</strong></div>
             <div>• Хэш-пломба в цепи Меркла (ГОСТ Р 34.11-2012 Стрибог-256 / SHA-256): <strong>${sigSha}</strong></div>
             <div>• Штамп времени УЦ TSA (IETF RFC 3161): <strong>Погрешность &lt; 1 с (Проверено по 18 фронтирам и 51 шифру)</strong></div>
           </div>
@@ -4494,7 +4505,7 @@ var FD_CODES = {
         };
       }
 
-      const docId = document.getElementById("doc_id").value.trim() || ("РК-" + Math.floor(100 + Math.random() * 899));
+      const docId = (document.getElementById("doc_id").value.trim() || ("РК-" + Math.floor(100 + Math.random() * 899))).replace(/[\u0000-\u001F\u202A-\u202E\u2066-\u2069]/g, "");
       const parentId = document.getElementById("parent_doc_id").value.trim() || null;
       const signerName = actorKind === "ai_agent" ? `Цифровой референт (${roleObj.signer_name})` : roleObj.signer_name;
       const editorEl = document.getElementById("easd_body_editor");
@@ -4518,7 +4529,7 @@ var FD_CODES = {
       };
       candidate.body_text = (editorEl && editorEl.value.trim().length > 0) ? editorEl.value.trim() : buildDefaultBodyText(candidate);
 
-      // v66.4.0: 5-й аргумент — список документов, чтобы мост нашёл родителя
+      // v66.4.1: 5-й аргумент — список документов, чтобы мост нашёл родителя
       // (сумма, тип, факт рассылки) и посчитал existing_children_total.
       const flashForGuard = document.getElementById("flash-msg");
       if (!window.FrontierDocGraphBridge) {
@@ -4527,7 +4538,7 @@ var FD_CODES = {
       }
       // Один прогон на клик: мост возвращает массив нарушений с метаданными
       // вердикта (engine, modules_checked), форму вызова парсит ui_path_probe_v66 (2a).
-      // v66.4.0 (Архимед №685): проверка идёт через S-01 UI Context Bridge.
+      // v66.4.1 (Архимед №685): проверка идёт через S-01 UI Context Bridge.
       // Онлайн: серверный ParentContext + сверка context_sha256 на клиенте;
       // офлайн-APK/503: детерминированный локальный режим с пассивным маркером.
       // Мост возвращает объект, а код ниже ждёт массив нарушений — нормализуем,
@@ -4574,7 +4585,7 @@ var FD_CODES = {
         const checkedCount = violations.modules_checked;
         const profileCount = (window.FrontierDocGraphBridge.modules || []).length;
         const engineCount = (window.__frontierOfflineRules && window.__frontierOfflineRules.module_count) || profileCount;
-        flash.innerHTML = `<span style="color:#34d399;">✅ Профиль подписи: проверено <strong>${checkedCount}</strong> из ${profileCount} модулей (в движке всего ${engineCount}). РК <strong>${docId}</strong> зарегистрирована в Открытая СЭД, выпущен пропуск <code>PERMIT-${docId}</code> и выполнена рассылка адресатам.</span>`;
+        flash.innerHTML = `<span style="color:#34d399;">✅ Профиль подписи: проверено <strong>${checkedCount}</strong> из ${profileCount} модулей (в движке всего ${engineCount}). РК <strong>${fdEscapeHtml(docId)}</strong> зарегистрирована в Открытая СЭД, выпущен пропуск <code>PERMIT-${fdEscapeHtml(docId)}</code> и выполнена рассылка адресатам.</span>`;
       } else {
         candidate.status = "quarantined";
         candidate.easd_category = "quarantined";
@@ -4588,7 +4599,7 @@ var FD_CODES = {
         const smallCodes = `<span style="font-size:0.82em; color:#94a3b8;">(${codes})</span>`;
         candidate.quarantine_analysis = {
           agent_name: "Цифровой аналитик карантина (ИИ-аудит СЭД)",
-          summary: `Документ ${docId} не прошёл автоматическую проверку документов: ${reasons}. ${smallCodes} Исправьте текст/реквизиты в Редакторе перед повторной подачей.`
+          summary: `Документ ${fdEscapeHtml(docId)} не прошёл автоматическую проверку документов: ${fdEscapeHtml(reasons)}. ${smallCodes} Исправьте текст/реквизиты в Редакторе перед повторной подачей.`
         };
         documents.unshift(candidate);
         selectedRkDocId = docId;
@@ -4613,7 +4624,7 @@ var FD_CODES = {
       if (!d) return;
       const flash = document.getElementById("flash-msg");
       if (d.legal_hold) {
-        flash.innerHTML = `<span style="color:#fbbf24;">🔒 Отказ (HTTP 423 Locked — MOREQ-LEGAL-HOLD-FREEZE): на дело ${docId} наложено юридическое удержание, отзыв и списание заблокированы!</span>`;
+        flash.innerHTML = `<span style="color:#fbbf24;">🔒 Отказ (HTTP 423 Locked — MOREQ-LEGAL-HOLD-FREEZE): на дело ${fdEscapeHtml(docId)} наложено юридическое удержание, отзыв и списание заблокированы!</span>`;
         return;
       }
       d.status = "revoked";
@@ -4631,7 +4642,7 @@ var FD_CODES = {
       }
       suspendChildren([docId]);
       appendAudit("DOCUMENT_REVOKED_CASCADE", docId, ROLES[currentRole].signer_name, "human", simpleHash("REVOKE-" + docId));
-      flash.innerHTML = `<span style="color:#f87171;">⛔ Документ ${docId} отозван в Открытая СЭД. Каскадно приостановлены дочерние акты в DAG: ${cascaded.length ? cascaded.join(", ") : "нет"}.</span>`;
+      flash.innerHTML = `<span style="color:#f87171;">⛔ Документ ${fdEscapeHtml(docId)} отозван в Открытая СЭД. Каскадно приостановлены дочерние акты в DAG: ${cascaded.length ? cascaded.map(fdEscapeHtml).join(", ") : "нет"}.</span>`;
       renderUI();
     }
 
@@ -4666,7 +4677,7 @@ var FD_CODES = {
         const headroom = +(slaHrs - estHrs).toFixed(1);
         const alertCode = disp > 0 ? "COLLISION_ARBITRATION_REQUIRED" : (headroom < 0 ? "CRITICAL_SLA_24H_BREACH_RISK" : (pend > 0 ? "AWAITING_PROVINCE_QUORUM" : "QUORUM_COMPLETED"));
         return `<div style="padding:4px 0; border-bottom:1px solid var(--border);">
-          <strong>${d.doc_id}</strong>: Кворум=<code>${d.quorum_status}</code> (принято ${ack}, споров ${disp}, ждёт ${pend}) • Запас SLA 24ч: <strong>${headroom} ч</strong> • Архив: ${(d.sla_policy && d.sla_policy.retention_years) || 10} лет • Статус: <code>${alertCode}</code>
+          <strong>${fdEscapeHtml(d.doc_id)}</strong>: Кворум=<code>${fdEscapeHtml(d.quorum_status)}</code> (принято ${ack}, споров ${disp}, ждёт ${pend}) • Запас SLA 24ч: <strong>${headroom} ч</strong> • Архив: ${(d.sla_policy && d.sla_policy.retention_years) || 10} лет • Статус: <code>${alertCode}</code>
         </div>`;
       }).join("");
 
@@ -5054,11 +5065,11 @@ var FD_CODES = {
             };
             const rev = deliv.agent_review;
             return `
-              <div class="doc-item ${d.doc_id === selectedRkDocId ? 'selected-rk' : ''}" onclick="selectRkDocument('${d.doc_id}')">
+              <div class="doc-item ${d.doc_id === selectedRkDocId ? 'selected-rk' : ''}" data-doc-id="${fdEscapeHtml(d.doc_id)}" onclick="selectRkDocument(this.dataset.docId)">
                 <div class="doc-header">
                   <div>
-                    <strong>${d.doc_id}</strong> — ${d.title}
-                    <div style="font-size:0.73rem; color:var(--muted);">Отправитель: ${d.signer_name} (${d.origin_unit}) • Сумма: ${d.amount_sesterces.toLocaleString("ru-RU")} ${currencyUnit}</div>
+                    <strong>${fdEscapeHtml(d.doc_id)}</strong> — ${fdEscapeHtml(d.title)}
+                    <div style="font-size:0.73rem; color:var(--muted);">Отправитель: ${fdEscapeHtml(d.signer_name)} (${fdEscapeHtml(d.origin_unit)}) • Сумма: ${d.amount_sesterces.toLocaleString("ru-RU")} ${currencyUnit}</div>
                   </div>
                   <span class="badge ${deliv.status === 'acknowledged' ? 'badge-ok' : (deliv.status === 'disputed' ? 'badge-err' : 'badge-warn')}">
                     ${deliv.status === 'acknowledged' ? 'ПРИНЯТО В Открытая СЭД' : (deliv.status === 'disputed' ? 'ВОЗВРАТ / КОЛЛИЗИЯ' : 'НА РАССМОТРЕНИИ')}
@@ -5066,11 +5077,11 @@ var FD_CODES = {
                 </div>
                 ${rev ? `<div class="agent-box">🤖 <strong>${rev.agent_name}:</strong> ${rev.summary}</div>` : ""}
                 <div class="ack-actions" onclick="event.stopPropagation();">
-                  <input type="text" id="note-${d.doc_id}" value="${deliv.note || 'Принято к исполнению без замечаний'}" style="flex:1; min-width:165px; font-size:0.75rem;" />
-                  <button class="btn-ack" onclick="ackDoc('${d.doc_id}', 'acknowledged')">✍️ Принять (Ack)</button>
-                  <button class="btn-dispute" onclick="ackDoc('${d.doc_id}', 'disputed')">⚠️ Замечание</button>
-                  <button class="preset-btn" onclick="selectRkDocument('${d.doc_id}'); switchRkTab('editor');">✏️ В редактор</button>
-                  <button class="preset-btn" onclick="selectRkDocument('${d.doc_id}'); switchRkTab('resolution');">📌 Резолюция</button>
+                  <input type="text" id="note-${fdEscapeHtml(d.doc_id)}" value="${fdEscapeHtml(deliv.note || 'Принято к исполнению без замечаний')}" style="flex:1; min-width:165px; font-size:0.75rem;" />
+                  <button class="btn-ack" data-doc-id="${fdEscapeHtml(d.doc_id)}" onclick="ackDoc(this.dataset.docId, 'acknowledged')">✍️ Принять (Ack)</button>
+                  <button class="btn-dispute" data-doc-id="${fdEscapeHtml(d.doc_id)}" onclick="ackDoc(this.dataset.docId, 'disputed')">⚠️ Замечание</button>
+                  <button class="preset-btn" data-doc-id="${fdEscapeHtml(d.doc_id)}" onclick="selectRkDocument(this.dataset.docId); switchRkTab('editor');">✏️ В редактор</button>
+                  <button class="preset-btn" data-doc-id="${fdEscapeHtml(d.doc_id)}" onclick="selectRkDocument(this.dataset.docId); switchRkTab('resolution');">📌 Резолюция</button>
                 </div>
               </div>
             `;
@@ -5096,7 +5107,7 @@ var FD_CODES = {
           const badgeLabel = d.status === "broadcasted" ? "ЗАРЕГИСТРИРОВАНО В Открытая СЭД" : (d.status === "revoked" ? "ОТОЗВАНО" : "ПРИОСТАНОВЛЕНО (DAG)");
           const badgeCls = d.status === "broadcasted" ? "badge-ok" : "badge-err";
           return `
-            <div class="doc-item ${isSel}" onclick="selectRkDocument('${d.doc_id}')">
+            <div class="doc-item ${isSel}" data-doc-id="${fdEscapeHtml(d.doc_id)}" onclick="selectRkDocument(this.dataset.docId)">
               <div class="doc-header">
                 <div>
                   <strong>${d.doc_id}</strong> <span class="badge badge-info">Ред. v${d.editor_revision || 1}</span> — ${d.title}
@@ -5107,19 +5118,19 @@ var FD_CODES = {
                 <span class="badge ${badgeCls}">${badgeLabel}</span>
               </div>
               <div class="ack-actions" onclick="event.stopPropagation();">
-                <button class="preset-btn" style="border-color:var(--gold); color:#fde68a;" onclick="selectRkDocument('${d.doc_id}'); switchRkTab('editor');">✏️ Редактировать текст</button>
-                <button class="preset-btn" onclick="selectRkDocument('${d.doc_id}'); switchRkTab('approval');">✅ Лист согласования (${(d.approval_sheet || []).length})</button>
-                <button class="preset-btn" onclick="selectRkDocument('${d.doc_id}'); switchRkTab('resolution');">📌 Поручения (${(d.resolutions || []).length})</button>
-                <button class="preset-btn" style="border-color:#3b82f6; color:#93c5fd;" onclick="openGostStampModal('${d.doc_id}')">📄 Бланк ГОСТ</button>
+                <button class="preset-btn" style="border-color:var(--gold); color:#fde68a;" data-doc-id="${fdEscapeHtml(d.doc_id)}" onclick="selectRkDocument(this.dataset.docId); switchRkTab('editor');">✏️ Редактировать текст</button>
+                <button class="preset-btn" data-doc-id="${fdEscapeHtml(d.doc_id)}" onclick="selectRkDocument(this.dataset.docId); switchRkTab('approval');">✅ Лист согласования (${(d.approval_sheet || []).length})</button>
+                <button class="preset-btn" data-doc-id="${fdEscapeHtml(d.doc_id)}" onclick="selectRkDocument(this.dataset.docId); switchRkTab('resolution');">📌 Поручения (${(d.resolutions || []).length})</button>
+                <button class="preset-btn" style="border-color:#3b82f6; color:#93c5fd;" data-doc-id="${fdEscapeHtml(d.doc_id)}" onclick="openGostStampModal(this.dataset.docId)">📄 Бланк ГОСТ</button>
               </div>
             </div>
           `;
         } else {
           return `
-            <div class="doc-item ${isSel}" style="border-color:#dc2626;" onclick="selectRkDocument('${d.doc_id}')">
+            <div class="doc-item ${isSel}" style="border-color:#dc2626;" data-doc-id="${fdEscapeHtml(d.doc_id)}" onclick="selectRkDocument(this.dataset.docId)">
               <div class="doc-header">
                 <div>
-                  <strong>${d.doc_id}</strong> — ${d.title}
+                  <strong>${fdEscapeHtml(d.doc_id)}</strong> — ${fdEscapeHtml(d.title)}
                   <div style="font-size:0.73rem; color:var(--muted);">
                     Попытка подписания: <strong>${d.signer_name}</strong> (${d.origin_unit}) • Сумма: ${d.amount_sesterces.toLocaleString("ru-RU")} ${currencyUnit}
                   </div>
@@ -5133,7 +5144,7 @@ var FD_CODES = {
               `).join("")}
               ${d.quarantine_analysis ? `<div class="agent-box">🤖 <strong>${d.quarantine_analysis.agent_name}:</strong> ${d.quarantine_analysis.summary}</div>` : ""}
               <div class="ack-actions" onclick="event.stopPropagation();">
-                <button class="preset-btn" style="border-color:var(--gold); color:#fde68a;" onclick="selectRkDocument('${d.doc_id}'); switchRkTab('editor');">✏️ Исправить в Редакторе Открытая СЭД</button>
+                <button class="preset-btn" style="border-color:var(--gold); color:#fde68a;" data-doc-id="${fdEscapeHtml(d.doc_id)}" onclick="selectRkDocument(this.dataset.docId); switchRkTab('editor');">✏️ Исправить в Редакторе Открытая СЭД</button>
               </div>
             </div>
           `;
@@ -5311,7 +5322,7 @@ var FD_CODES = {
       try { saved = localStorage.getItem('frontier-theme') || 'light'; } catch (e) {}
       applyEdmsTheme(saved !== 'dark');
 
-      // v66.4.0: стартуем в разделе «Документы и подпись» — на первом экране
+      // v66.4.1: стартуем в разделе «Документы и подпись» — на первом экране
       // ровно 5 первичных действий (4 раздела + «Сервис»).
       try {
         if (typeof selectSection === 'function') selectSection('documents');
@@ -5728,7 +5739,7 @@ var FD_CODES = {
     setTimeout(() => { renderAdminGovernancePanel(); }, 200);
 
 
-    // === РЕЛИЗ v66.4.0 (АРХИТЕКТОР-ВЕРИФИКАТОР АРХИМЕД): 6 ПРИКЛАДНЫХ UI-МЕХАНИК Открытая СЭД + ФРОНТИР №27 ===
+    // === РЕЛИЗ v66.4.1 (АРХИТЕКТОР-ВЕРИФИКАТОР АРХИМЕД): 6 ПРИКЛАДНЫХ UI-МЕХАНИК Открытая СЭД + ФРОНТИР №27 ===
     window.redlineDiffActive = false;
     window.gostSplitViewActive = false;
     window.redlineSmartDeltasAcked = true;
@@ -6315,7 +6326,7 @@ var FD_CODES = {
       renderLiveGostA4Preview();
     }, 150);
 
-// === РЕЛИЗ v66.4.0: ПРИКЛАДНЫЕ ФУНКЦИИ СЭД Открытая СЭД (БЕЗ РАЗДУВАНИЯ ЧИСЛА ФРОНТИРОВ) ===
+// === РЕЛИЗ v66.4.1: ПРИКЛАДНЫЕ ФУНКЦИИ СЭД Открытая СЭД (БЕЗ РАЗДУВАНИЯ ЧИСЛА ФРОНТИРОВ) ===
     window.dspWatermarkEnabled = true;
 
     window.edmsAcquaintanceList = [

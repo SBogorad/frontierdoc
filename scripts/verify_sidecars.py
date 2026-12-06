@@ -20,6 +20,9 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from zip_safe_extract import safe_extract  # noqa: E402
+
 # Все данные карты и витрины, у которых есть sidecar. Список шире карты
 # намеренно: рассинхрон возможен у любого файла, а не только у HTML.
 REQUIRED_ARTIFACTS = (
@@ -100,7 +103,7 @@ def check_zip(path: Path) -> list[str]:
             tops = {n.split("/")[0] for n in names if "/" in n}
             if len(tops) != 1:
                 return [f"{path.name}: ожидался один корневой каталог, найдено {sorted(tops)[:3]}"]
-            z.extractall(tmp)
+            safe_extract(path, tmp)
         return check_tree(Path(tmp) / next(iter(tops)))
 
 

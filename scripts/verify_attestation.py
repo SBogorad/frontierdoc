@@ -29,6 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from source_tree_hash import source_tree_sha256  # noqa: E402
+from zip_safe_extract import safe_extract  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ATTESTATION = ROOT / "build_attestation.json"
@@ -508,7 +509,7 @@ def main(argv: list[str] | None = None) -> int:
             if len(tops) != 1:
                 print(f"ATTESTATION_FAIL: ожидался один корневой каталог в {args.zip.name}", file=sys.stderr)
                 return 2
-            z.extractall(tmp)
+            safe_extract(args.zip, tmp)
         root = Path(tmp) / next(iter(tops))
         file_path = root / "build_attestation.json"
 

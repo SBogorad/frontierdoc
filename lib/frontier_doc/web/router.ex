@@ -14,6 +14,19 @@ defmodule FrontierDoc.Web.Router do
   alias FrontierDoc.Dispatch.DocumentActor
   alias FrontierDoc.WebRtcSignaling
 
+  # v66.4.1 (ТЗ №794, Контур 1): строгий CSP для ответов веб-консоли и API.
+  # Все ресурсы только локальные ('self') — без внешних CDN. 'wasm-unsafe-eval'
+  # — допустимый параметр для локального WASM (CSP3-альтернатива 'unsafe-eval',
+  # не даёт eval JS-код). 'unsafe-inline' в script-src/style-src — ВЫНУЖДЕННАЯ
+  # мера переходного периода: index.html содержит инлайновый скрипт (~287 КБ,
+  # внутри него — участки XSS из модели угроз Zed), app.html — 4 инлайновых
+  # скрипта; Контур 2 «Архимеда» переводит их во внешние файлы, после чего
+  # заголовок переключается на хеш-пиннинг/'self'-only одной строкой (отчёт в
+  # «Беседе»). До этого момента CSP блокирует внешние источники, object,
+  # frames и inline-обработчики событий не покрывается — экранирование innerHTML
+  # остаётся за Контуром 2 (ТЗ №794, раздел 2).
+  @csp "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'"
+
   plug(Plug.Logger)
 
   # v66.2.3 (№668): подпись шины считается по сырому HTTP-телу DO Plug.Parsers —
@@ -40,6 +53,12 @@ defmodule FrontierDoc.Web.Router do
   # — секреты не попадают в репозиторий.
   plug(:authenticate_api)
 
+  # v66.4.1 (ТЗ №794, Контур 1): ACL/RBAC — ролевой порог на админских и
+  # критических маршрутах (authenticated_role из токена; 403 fail-closed).
+  # Стоит ПОСЛЕ аутентификации (роль уже присвоена) и ДО AgentKyaPlug:
+  # отказ по роли приоритетнее механизмов подписи.
+  plug(FrontierDoc.Web.AclPlug)
+
   # KYA (№358): техническая подпись агента на мутирующих/расчётных операциях.
   # Обычные GET проходят без подписи и остаются в access-логе.
   plug(FrontierDoc.Security.AgentKyaPlug)
@@ -50,14 +69,19 @@ defmodule FrontierDoc.Web.Router do
 
   defp read_bus_raw_body(conn, _opts) do
     case conn.path_info do
-      ["api", "bus", _ | _] ->
-        case read_body(conn, length: 12_000_000, read_length: 1_000_000) do
-          {:ok, body, conn} -> assign(conn, :raw_body, body)
-          {:more, _partial, conn} -> assign(conn, :payload_too_large, true)
-        end
+      ["api", "bus", _ | _] -> read_raw_into(conn)
+      # v66.4.1 (ТЗ №794, Контур 1): подпись сброса KILL_SWITCH считается по
+      # сырому телу (Nonce/timestamp/body_hash в каноническом payload), поэтому
+      # тело t37/reset читается до Plug.Parsers — тем же паттерном, что шина.
+      ["api", "security", "t37", "reset"] -> read_raw_into(conn)
+      _ -> conn
+    end
+  end
 
-      _ ->
-        conn
+  defp read_raw_into(conn) do
+    case read_body(conn, length: 12_000_000, read_length: 1_000_000) do
+      {:ok, body, conn} -> assign(conn, :raw_body, body)
+      {:more, _partial, conn} -> assign(conn, :payload_too_large, true)
     end
   end
 
@@ -85,12 +109,15 @@ defmodule FrontierDoc.Web.Router do
     |> put_resp_header("access-control-allow-methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
     |> put_resp_header(
       "access-control-allow-headers",
-      "content-type, authorization, x-agent-id, x-agent-signature, x-agent-timestamp"
+      "content-type, authorization, x-agent-id, x-agent-signature, x-agent-timestamp, x-owner-key-id, x-owner-timestamp, x-owner-nonce, x-owner-signature"
     )
     |> put_resp_header("x-content-type-options", "nosniff")
     |> put_resp_header("x-frame-options", "DENY")
     |> put_resp_header("referrer-policy", "no-referrer")
     |> put_resp_header("permissions-policy", "geolocation=(), microphone=(), camera=()")
+    # v66.4.1 (ТЗ №794, Контур 1): CSP на всех ответах — консоль, API и SSE
+    # получают один и тот же строгий заголовок; JSON-ответам CSP безвреден.
+    |> put_resp_header("content-security-policy", @csp)
     |> maybe_halt_preflight()
   end
 
@@ -1470,15 +1497,46 @@ defmodule FrontierDoc.Web.Router do
     json_resp(conn, 200, res)
   end
 
-  # T37 (№358): сброс автостопа только по подписи человека. Подпись агента
-  # не принимается — агент не может снять собственный KILL_SWITCH.
+  # T37 (№358; ТЗ №794 Контур 1, v66.4.1): сброс автостопа ТОЛЬКО по верифицированной
+  # подписи владельца-человека. Булево поле `human_signed` из тела запроса больше
+  # НЕ читается и НЕ доверяется (модель угроз Zed 2026-12-06: «сброс KILL_SWITCH
+  # по булеву полю»). Обязательна Ed25519-подпись зарегистрированного ключа
+  # владельца (X-Owner-Key-Id/Timestamp/Nonce/Signature) поверх канонического
+  # payload METHOD\nPATH\nTIMESTAMP\nNONCE\nSHA256_HEX(body); окно ±60 с и
+  # одноразовый nonce против replay. Отсутствующая, невалидная или повторная
+  # подпись — 403 fail-closed с явным кодом. Доступ к маршруту дополнительно
+  # закрыт ACL-плагом (роль не ниже admin).
   post "/api/security/t37/reset" do
-    body = conn.body_params || %{}
-    human_signed = Map.get(body, :human_signed, Map.get(body, "human_signed")) == true
+    raw_body = conn.assigns[:raw_body]
 
-    case FrontierDoc.Security.T37CircuitBreaker.reset(human_signed) do
-      :ok -> json_resp(conn, 200, %{status: :reset, by: :human})
-      {:error, reason} -> json_resp(conn, 403, %{error: reason})
+    if is_binary(raw_body) do
+      case FrontierDoc.Security.OwnerSignature.verify_conn(conn, raw_body) do
+        :ok ->
+          case FrontierDoc.Security.T37CircuitBreaker.reset(true) do
+            :ok ->
+              json_resp(conn, 200, %{status: :reset, by: :human_owner})
+
+            {:error, reason} ->
+              json_resp(conn, 403, %{error: reason})
+          end
+
+        {:error, code} ->
+          json_resp(conn, 403, %{
+            error: code,
+            reset: :human_signature_only,
+            hint:
+              "Требуется Ed25519-подпись зарегистрированного ключа владельца: X-Owner-Key-Id, X-Owner-Timestamp, X-Owner-Nonce, X-Owner-Signature"
+          })
+      end
+    else
+      # Fail-closed (аудит v66.4.1, F4): тело не прочитано (превышен лимит
+      # 12 МБ) — подпись не покрывает фактический запрос. Раньше nil
+      # подменялся пустой строкой, и подпись по пустому телу проходила.
+      json_resp(conn, 403, %{
+        error: :owner_signature_required,
+        reset: :human_signature_only,
+        hint: "Тело запроса не прочитано (превышен лимит) — подпись не покрывает запрос"
+      })
     end
   end
 
