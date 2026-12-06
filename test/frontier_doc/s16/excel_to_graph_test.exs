@@ -45,7 +45,9 @@ defmodule FrontierDoc.S16.ExcelToGraphTest do
     assert String.length(h1) == 64
 
     # Повторный импорт той же книги: дублей нет, состояние то же, хеш тот же.
-    {:ok, payload1b} = ExcelImport.parse(book([row(2, "P-01", "Приём документа", "Канцелярия"), row(3, "P-02", "Рассмотрение", "")]))
+    {:ok, payload1b} =
+      ExcelImport.parse(book([row(2, "P-01", "Приём документа", "Канцелярия"), row(3, "P-02", "Рассмотрение", "")]))
+
     {:ok, report2} = Graph.import(payload1b)
     assert report2.added == [] and report2.updated == []
     assert Graph.state_sha256() == h1

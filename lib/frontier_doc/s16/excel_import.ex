@@ -75,7 +75,8 @@ defmodule FrontierDoc.S16.ExcelImport do
     with {:ok, %{sheets: sheets}} <- read(binary),
          {:ok, process_rows} <- sheet_rows(sheets, @process_sheets, "processes"),
          {:ok, link_rows} <- optional_sheet_rows(sheets, @link_sheets),
-         {:ok, {processes, ignored_p}} <- build(process_rows, @process_columns, @process_required, @process_lists, true),
+         {:ok, {processes, ignored_p}} <-
+           build(process_rows, @process_columns, @process_required, @process_lists, true),
          {:ok, {links, ignored_l}} <- build(link_rows, @link_columns, @link_required, @link_lists, false) do
       {:ok,
        %{

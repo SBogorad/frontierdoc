@@ -61,7 +61,8 @@ defmodule FrontierDoc.S16.Import do
   `{:ok, %{schema_version: ..., processes: [...], links: [...]}}` либо
   `{:error, код, подробность}`.
   """
-  @spec validate(term()) :: {:ok, %{schema_version: binary(), processes: [process()], links: [link()]}} | {:error, atom(), binary()}
+  @spec validate(term()) ::
+          {:ok, %{schema_version: binary(), processes: [process()], links: [link()]}} | {:error, atom(), binary()}
   def validate(payload) when is_map(payload) do
     with :ok <- check_schema(payload),
          {:ok, raw_processes} <- fetch_list(payload, :processes),
@@ -189,8 +190,7 @@ defmodule FrontierDoc.S16.Import do
   # атрибуты различаются).
   @spec link_key(link()) :: tuple()
   def link_key(link) do
-    {link.from_code, link.to_code, link.condition, link.data, link.performers, link.systems,
-     link.norm}
+    {link.from_code, link.to_code, link.condition, link.data, link.performers, link.systems, link.norm}
   end
 
   # ─── Поля ──────────────────────────────────────────────────────────────────

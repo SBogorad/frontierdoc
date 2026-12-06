@@ -122,9 +122,7 @@ defmodule FrontierDoc.S16.Xlsx do
          {:ok, defs} <- sheet_defs(wb),
          :ok <- limit(length(defs) <= limits.sheets),
          {:ok, shared} <- shared_strings(Map.get(entries, "xl/sharedStrings.xml")),
-         {:ok, sheets} <- build_sheets(defs, rels, entries, shared, limits) do
-      {:ok, sheets}
-    end
+         do: build_sheets(defs, rels, entries, shared, limits)
   end
 
   defp sheet_defs(wb) do
@@ -265,9 +263,8 @@ defmodule FrontierDoc.S16.Xlsx do
   defp cell_value(cell, shared) do
     case attr(cell, :t) do
       "s" ->
-        with {:ok, idx} <- shared_index(text_of_first(cell, :v)),
-             {:ok, value} <- fetch_shared(shared, idx) do
-          {:ok, value}
+        with {:ok, idx} <- shared_index(text_of_first(cell, :v)) do
+          fetch_shared(shared, idx)
         end
 
       "inlineStr" ->

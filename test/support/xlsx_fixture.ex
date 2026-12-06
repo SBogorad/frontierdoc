@@ -40,8 +40,7 @@ defmodule FrontierDoc.S16.XlsxFixture do
     sheets =
       names
       |> Enum.with_index(1)
-      |> Enum.map(fn {name, i} -> ~s(<sheet name="#{name}" sheetId="#{i}" r:id="rId#{i}"/>) end)
-      |> Enum.join()
+      |> Enum.map_join(fn {name, i} -> ~s(<sheet name="#{name}" sheetId="#{i}" r:id="rId#{i}"/>) end)
 
     ~s(<workbook xmlns="#{@ns_main}" xmlns:r="#{@ns_rel}"><sheets>) <>
       sheets <> "</sheets></workbook>"
@@ -77,8 +76,7 @@ defmodule FrontierDoc.S16.XlsxFixture do
     rows_xml =
       rows
       |> Enum.with_index(1)
-      |> Enum.map(fn {cells, r} -> ~s(<row r="#{r}">) <> Enum.map_join(cells, &cell/1) <> "</row>" end)
-      |> Enum.join()
+      |> Enum.map_join(fn {cells, r} -> ~s(<row r="#{r}">) <> Enum.map_join(cells, &cell/1) <> "</row>" end)
 
     @decl <> ~s(<worksheet xmlns="#{@ns_main}"><sheetData>) <> rows_xml <> "</sheetData></worksheet>"
   end

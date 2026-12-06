@@ -122,8 +122,7 @@ defmodule FrontierDoc.S16.Graph do
 
     manual_codes =
       cur_codes
-      |> Enum.filter(&(Map.get(current.processes[&1], :origin) == :manual))
-      |> Enum.filter(&(&1 in new_codes))
+      |> Enum.filter(&(&1 in new_codes and Map.get(current.processes[&1], :origin) == :manual))
 
     manual_links = Enum.count(current.links, &(Map.get(&1, :origin) == :manual))
     processes = new_state.processes |> Map.values() |> Enum.sort_by(& &1.code)
@@ -194,7 +193,9 @@ defmodule FrontierDoc.S16.Graph do
           key = Import.link_key(link)
 
           case Enum.any?(state.links, &(Import.link_key(content(&1)) == key)) do
-            true -> {:error, :duplicate_link, "#{link.from_code} -> #{link.to_code}"}
+            true ->
+              {:error, :duplicate_link, "#{link.from_code} -> #{link.to_code}"}
+
             false ->
               write(%{state | links: [Map.put(link, :origin, :manual) | state.links]})
               {:ok, :created}
@@ -256,8 +257,7 @@ defmodule FrontierDoc.S16.Graph do
   end
 
   defp link_sort_key(link) do
-    {link.from_code, link.to_code, link.condition, link.data, link.performers, link.systems,
-     link.norm}
+    {link.from_code, link.to_code, link.condition, link.data, link.performers, link.systems, link.norm}
   end
 
   defp sha256_of(processes, links) do

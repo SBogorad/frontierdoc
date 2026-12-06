@@ -33,7 +33,12 @@ defmodule FrontierDoc.S16.GraphTest do
   # ─── §7: импорт — источник истины ─────────────────────────────────────────
 
   test "импорт: процессы и связи, происхождение — import", ctx do
-    {:ok, report} = Graph.import(payload([process("P-01", "Приём"), process("P-02", "Рассмотрение")], [%{"from_code" => "P-01", "to_code" => "P-02"}]))
+    {:ok, report} =
+      Graph.import(
+        payload([process("P-01", "Приём"), process("P-02", "Рассмотрение")], [
+          %{"from_code" => "P-01", "to_code" => "P-02"}
+        ])
+      )
 
     assert report.added == ["P-01", "P-02"]
     assert report.removed_codes == []
