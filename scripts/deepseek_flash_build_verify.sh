@@ -62,13 +62,13 @@ fi
 if command -v mix >/dev/null 2>&1; then
   echo "[STEP 4/6] ELIXIR_OTP_COMPILE_AND_INTEGRATION_TESTS"
   # Orca №689: загрузка зависимостей — сетевой пул, чтобы не держать CPU-очередь.
-  scripts/heavy_or_run.sh --pool net --slots 2 mix deps.get
+  python3 scripts/verify_no_parallel_mix_same_worktree.py --root "$ROOT_DIR" -- scripts/heavy_or_run.sh --pool net --slots 2 mix deps.get
   # --force обязателен: при инкрементальной сборке предупреждения для уже
   # скомпилированных файлов НЕ печатаются, поэтому unused default/дубль
   # forward доезжали до Docker на VPS, где --warnings-as-errors уже фатален
   # (Orca №684, Hermes registry_router).
-  scripts/heavy_or_run.sh --pool cpu mix compile --force --warnings-as-errors
-  MIX_OUT="$(scripts/heavy_or_run.sh --pool cpu mix test 2>&1)"
+  python3 scripts/verify_no_parallel_mix_same_worktree.py --root "$ROOT_DIR" -- scripts/heavy_or_run.sh --pool cpu mix compile --force --warnings-as-errors
+  MIX_OUT="$(python3 scripts/verify_no_parallel_mix_same_worktree.py --root "$ROOT_DIR" -- scripts/heavy_or_run.sh --pool cpu mix test 2>&1)"
   printf "%s\n" "$MIX_OUT"
   ELIXIR_TEST_COUNT="$(printf "%s" "$MIX_OUT" | grep -oE '[0-9]+ tests?, 0 failures' | tail -n 1 | cut -d' ' -f1 || true)"
 
@@ -181,6 +181,11 @@ python3 scripts/verify_v66_4_0_formal_lean_compile_and_lake_fix.py
 # пин соответствует компилирующемуся файлу, покрытому default-целью, а verify-release
 # содержит строгую компиляцию. Закрывает класс «заморозка охраняет сломанное ядро».
 python3 scripts/verify_formal_pin_is_verified.py
+python3 scripts/verify_formal_pin_is_verified.py --self-test
+# Проактивный гейт (v66.4.0, баг 25 падений mix test): статически проверяет,
+# что mix-команды конвейера/Makefile обёрнуты, и динамически держит
+# per-worktree flock вокруг каждой команды (MIX_WORKTREE_BUSY вместо гонки _build).
+python3 scripts/verify_no_parallel_mix_same_worktree.py
 echo "[STEP 6.2.2/6] V57_DOGFOODING_AND_WEBRTC (Laplace + Aegis + Archimedes)"
 python3 scripts/verify_v57_signaling_and_dogfooding.py
 node scripts/test_v57_trust_guard.mjs

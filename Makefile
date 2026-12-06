@@ -35,6 +35,8 @@ verify-s01:
 
 # 14-й контур: UI/APK Feature Wiring Gate (решение «Эгиды» №749).
 verify-wiring:
+	# Семафор mix-by-worktree: защитить _build от параллельных команд в одном дереве
+	python3 scripts/verify_no_parallel_mix_same_worktree.py
 	python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --self-test
 	python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --repo-root . $(if $(APK),--apk $(APK),)
 	node scripts/test_v66_3_3_app_runtime_marker.mjs --repo-root .
@@ -69,11 +71,12 @@ verify-release:
 	@$(MAKE) --no-print-directory verify-wiring
 	@echo "[2.9/5] строгая компиляция Elixir (--force --warnings-as-errors)"
 	@echo "      ВНИМАНИЕ: не запускать параллельно с mutation_verify.py (мутирует src/)"
-	scripts/heavy_or_run.sh --pool cpu mix compile --force --warnings-as-errors
+	python3 scripts/verify_no_parallel_mix_same_worktree.py --root . -- scripts/heavy_or_run.sh --pool cpu mix compile --force --warnings-as-errors
 	@echo "[2.10/5] формальные гейты Lean: 6 компаньонов + 3 гейта + анти-ложнозелёный lake"
 	python3 scripts/verify_v66_4_0_adr008_companion_gates_fix.py
 	python3 scripts/verify_lake_all_targets_not_empty.py --require-lake
 	python3 scripts/verify_v66_4_0_formal_lean_compile_and_lake_fix.py
+	python3 scripts/verify_package_lean_compiles.py --packs-dir "$(V66_PACKS_DIR)"
 	python3 scripts/verify_formal_pin_is_verified.py
 	python3 scripts/verify_v66_4_0_adr008_remaining_3_gates_fix.py
 	@echo "[3/5] корпус паритета"
