@@ -114,7 +114,10 @@ theorem ai_agent_never_reaches_secret_classification
     (h_secret : docClassification ≥ 3) :
     canAccessDoc ActorKind.aiAgent requested docClassification = false := by
   unfold canAccessDoc effectiveClearance
+  dsimp only
   rw [decide_eq_false_iff_not]
+  intro hle
+  have h2 : min requested 2 ≤ 2 := Nat.min_le_right requested 2
   omega
 
 /-! ## 4. Monotonic Document Versioning (replaces `monotonic_version_strict`) -/
@@ -277,7 +280,8 @@ theorem mailbox_admit_preserves_bound_and_rejects_full
     · rename_i hcond
       injection h with heq
       subst heq
-      omega
+      dsimp only
+      exact ⟨by omega, by omega⟩
     · contradiction
   · intro h_full
     unfold admitMessage
@@ -323,7 +327,7 @@ theorem hot_upgrade_transition_strictly_advances_and_rejects_downgrade
       rcases h_bad with hle | hinc
       · omega
       · rw [hinc] at hcond
-        contradiction
+        cases hcond.2.2
     · rfl
 
 /-! ## 10. Gleam FFI & AtomVM 64 KB Boundary (replaces `ffi_and_atomvm_boundary_soundness`) -/

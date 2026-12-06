@@ -67,6 +67,14 @@ verify-release:
 	@$(MAKE) --no-print-directory verify-s01
 	@echo "[2.8/5] 14-й контур: UI/APK Feature Wiring Gate"
 	@$(MAKE) --no-print-directory verify-wiring
+	@echo "[2.9/5] строгая компиляция Elixir (--force --warnings-as-errors)"
+	@echo "      ВНИМАНИЕ: не запускать параллельно с mutation_verify.py (мутирует src/)"
+	scripts/heavy_or_run.sh --pool cpu mix compile --force --warnings-as-errors
+	@echo "[2.10/5] формальные гейты Lean: 6 компаньонов + 3 гейта + анти-ложнозелёный lake"
+	python3 scripts/verify_v66_4_0_adr008_companion_gates_fix.py
+	python3 scripts/verify_lake_all_targets_not_empty.py --require-lake
+	python3 scripts/verify_v66_4_0_formal_lean_compile_and_lake_fix.py
+	python3 scripts/verify_v66_4_0_adr008_remaining_3_gates_fix.py
 	@echo "[3/5] корпус паритета"
 	python3 scripts/parity_corpus_verify.py
 	python3 scripts/parity_corpus_runner.py --mode self

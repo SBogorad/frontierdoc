@@ -171,6 +171,12 @@ python3 scripts/verify_workload_balancer_math.py
 # ссылок на удалённые леммы и точные счётчики теорем. Стоит сразу после шести
 # компаньон-гейтов: без подключения пакет был бы декорацией (verify_gates_wired).
 python3 scripts/verify_v66_4_0_adr008_companion_gates_fix.py
+# Анти-ложнозелёный гейт: без @[default_target] в lakefile.lean `lake build` собирал НОЛЬ
+# целей и печатал «Build completed successfully». Проверяет реальные .olean и осиротевшие
+# doc-комментарии перед end во всех formal/*.lean.
+python3 scripts/verify_lake_all_targets_not_empty.py --require-lake
+# Мастер-верификатор компиляции Lean (ядро 33/33 + AgentSafety 5/5, живой lean на хосте).
+python3 scripts/verify_v66_4_0_formal_lean_compile_and_lake_fix.py
 echo "[STEP 6.2.2/6] V57_DOGFOODING_AND_WEBRTC (Laplace + Aegis + Archimedes)"
 python3 scripts/verify_v57_signaling_and_dogfooding.py
 node scripts/test_v57_trust_guard.mjs
@@ -203,6 +209,9 @@ python3 scripts/verify_olap_balance_invariants_v64_1.py
 python3 scripts/verify_olap_slice_v1.py
 python3 scripts/verify_laplace_v64_2_pack.py
 python3 scripts/verify_agent_safety_and_fallback_v64_3.py
+# Мастер-верификатор 3 гейтов: поимённая сверка с защитой реставраций ADR-008
+# (наивная формула «база минус манифест» запрещена — ломается на реставрациях).
+python3 scripts/verify_v66_4_0_adr008_remaining_3_gates_fix.py
 python3 scripts/verify_inbound_policy_siem_v64_5.py
 python3 scripts/verify_verifier_and_inbound_policy_v64_5.py
 node scripts/test_v64_5_inbound_kya.mjs

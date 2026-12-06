@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fail-Closed verifier for FrontierDoc v63.0.0 ProcessGraph + AgentExchange + Initiative (#270).
 Tests every single failure code PR-F01..PR-F05 and PRT-F01..PRT-F06 individually (Rule 6.1).
+Updated for ADR-008: name-based theorem reconciliation aware of deletions and restorations.
 Zero external dependencies (Python 3 stdlib only).
 """
 
@@ -13,20 +14,127 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEAN_FILE = os.path.join(ROOT, "formal", "ProcessGraphAndProtocolInvariants.lean")
 POLICY_FILE = os.path.join(ROOT, "config", "process_graph_policy_v63.json")
 
+EXPECTED_THEOREMS = [
+    "vertex_confirmed_requires_two_anchors",
+    "cycle_reentry_bounded_by_quota",
+    "path_confidence_monotone_non_increasing",
+    "cycle_reentry_no_confidence_gain",
+    "pii_raw_data_strictly_forbidden",
+    "graph_cannot_grant_mandate",
+    "template_override_cannot_expand_allowlist",
+    "technical_verdict_disjoint_from_resolution_signed",
+    "atk05_09_self_review_forbidden",
+    "mandate_revoked_triggers_kill_switch",
+    "prt12_no_privilege_escalation",
+    "agent_can_only_receive_order_without_legal_effect",
+]
+
 FORBIDDEN_TOKENS = ["so" + "rry", "ax" + "iom", "native_" + "decide", "ad" + "mit"]
+
+def _adr008_deprecated_names(repo_root: str, filename: str) -> set[str]:
+    """Read theorem names deprecated for `filename` from contracts/adr008_deprecated_63_tautologies.json."""
+    manifest = os.path.join(repo_root, "contracts", "adr008_deprecated_63_tautologies.json")
+    if not os.path.isfile(manifest):
+        return set()
+    try:
+        with open(manifest, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:
+        return set()
+    items = data.get("violations") or data.get("items") or []
+    names: set[str] = set()
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        item_file = str(item.get("file") or "")
+        if item_file == filename or os.path.basename(item_file) == filename:
+            raw_name = (
+                item.get("theorem")
+                or item.get("name")
+                or item.get("theorem_name")
+                or item.get("symbol")
+                or item.get("lemma")
+                or item.get("decl")
+                or item.get("identifier")
+                or ""
+            )
+            if raw_name:
+                names.add(str(raw_name).split(".")[-1])
+    return names
+
+
+def _adr008_reconcile_theorems(
+    repo_root: str,
+    filename: str,
+    baseline_theorems: list[str],
+    found_theorems: list[str],
+) -> dict:
+    """Name-aware ADR-008 reconciliation (safe under both deletions and restorations).
+
+    Rules:
+    - Every non-deprecated baseline theorem MUST be present (missing -> FAIL).
+    - Every found theorem MUST belong to baseline_theorems (unexpected -> FAIL).
+    - Deprecated theorems listed in the ADR-008 manifest may be absent (removed)
+      OR present (restored substantively after ADR-008, e.g. LegalBaselineInvariants).
+    - Relative declaration order of present theorems MUST match baseline_theorems.
+    """
+    deprecated = _adr008_deprecated_names(repo_root, filename)
+    baseline_set = set(baseline_theorems)
+    found_set = set(found_theorems)
+
+    mandatory = [t for t in baseline_theorems if t not in deprecated]
+    missing_mandatory = [t for t in mandatory if t not in found_set]
+    unexpected = [t for t in found_theorems if t not in baseline_set]
+    removed = [t for t in baseline_theorems if t in deprecated and t not in found_set]
+    restored = [t for t in baseline_theorems if t in deprecated and t in found_set]
+    expected_order = [t for t in baseline_theorems if t in found_set]
+    order_ok = found_theorems == expected_order
+
+    ok = (
+        len(found_theorems) > 0
+        and len(missing_mandatory) == 0
+        and len(unexpected) == 0
+        and order_ok
+    )
+    return {
+        "ok": ok,
+        "found_count": len(found_theorems),
+        "baseline_count": len(baseline_theorems),
+        "mandatory_count": len(mandatory),
+        "missing_mandatory": missing_mandatory,
+        "unexpected": unexpected,
+        "removed_by_adr008": removed,
+        "restored_after_adr008": restored,
+        "order_ok": order_ok,
+    }
+
+
+def strip_lean_comments(src: str) -> str:
+    no_block = re.sub(r"/-.*?-/", "", src, flags=re.DOTALL)
+    return re.sub(r"--[^\n]*", "", no_block)
 
 
 def audit_lean() -> dict:
     with open(LEAN_FILE, "r", encoding="utf-8") as f:
         text = f.read()
-    theorems = re.findall(r"^theorem\s+([A-Za-z0-9_]+)", text, flags=re.M)
-    imports = re.findall(r"^import\s+", text, flags=re.M)
-    forbidden = [tok for tok in FORBIDDEN_TOKENS if re.search(rf"\b{tok}\b", text)]
-    ok = len(theorems) == 12 and len(imports) == 0 and len(forbidden) == 0
+    code_only = strip_lean_comments(text)
+    theorems = re.findall(r"^theorem\s+([A-Za-z0-9_]+)", code_only, flags=re.M)
+    imports = re.findall(r"^import\s+", code_only, flags=re.M)
+    forbidden = [tok for tok in FORBIDDEN_TOKENS if re.search(rf"\b{tok}\b", code_only)]
+    rec = _adr008_reconcile_theorems(
+        ROOT, "ProcessGraphAndProtocolInvariants.lean", EXPECTED_THEOREMS, theorems
+    )
+    ok = rec["ok"] and len(imports) == 0 and len(forbidden) == 0
     return {
         "check": "lean_static_audit",
         "status": "PASS" if ok else "FAIL",
         "theorems": len(theorems),
+        "mandatory_theorems": rec["mandatory_count"],
+        "removed_by_adr008": rec["removed_by_adr008"],
+        "restored_after_adr008": rec["restored_after_adr008"],
+        "missing_mandatory": rec["missing_mandatory"],
+        "unexpected": rec["unexpected"],
+        "order_ok": rec["order_ok"],
         "imports": len(imports),
         "forbidden": forbidden,
     }
