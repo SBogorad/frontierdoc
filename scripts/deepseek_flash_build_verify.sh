@@ -509,6 +509,9 @@ python3 scripts/verify_v66_5_0_historical_bpmn2.py --repo-root . --strict-requir
 node scripts/test_v66_5_0_historical_bpmn_canvas.mjs --repo-root . --self-test
 # Ридер полных текстов (ТЗ №788): ленивый fetch, кэш, честный офлайн-фолбэк.
 node scripts/test_v66_5_0_tabel_cabinet_reader.mjs --repo-root . --self-test
+# Ставка 2 Hermes (4e4f4a8): каталог инвариантов безопасности <-> негативные тесты.
+# Внутри есть `mix run`, поэтому через семафор heavy (правило: без параллельных mix).
+python3 scripts/verify_no_parallel_mix_same_worktree.py --root "$ROOT_DIR" -- scripts/heavy_or_run.sh --pool cpu python3 scripts/verify_security_invariants.py
 
 echo "[STEP 6.5/6] TIER3_MIGRATIONS (PostgreSQL 16, если доступен Docker)"
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then

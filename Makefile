@@ -105,6 +105,8 @@ verify-release:
 	python3 scripts/verify_v66_5_0_historical_bpmn2.py --repo-root . --strict-require-bpmn
 	node scripts/test_v66_5_0_historical_bpmn_canvas.mjs --repo-root . --self-test
 	node scripts/test_v66_5_0_tabel_cabinet_reader.mjs --repo-root . --self-test
+	@echo "[2.12.1/5] каталог инвариантов безопасности (Hermes, mise + heavy)"
+	python3 scripts/verify_no_parallel_mix_same_worktree.py --root . -- scripts/heavy_or_run.sh --pool cpu python3 scripts/verify_security_invariants.py
 	@echo "[3/5] корпус паритета"
 	python3 scripts/parity_corpus_verify.py
 	python3 scripts/parity_corpus_runner.py --mode self
