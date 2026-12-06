@@ -1,0 +1,141 @@
+{
+  "schema": "frontierdoc_gate_evidence_v1",
+  "id": "GE-20261206T125155Z-9aa8347",
+  "created_at_utc": "2026-12-06T12:51:55Z",
+  "repo": {
+    "worktree": "frontierdoc-v6651",
+    "branch": "feat/hermes-v6651-security-tails",
+    "head": "9aa834720b305ef02596c7d777b2e1c2177cdff2",
+    "tree": "097334f8a42e47c76c7510eb033a34aaa1714d45",
+    "dirty_files": 0
+  },
+  "toolchain": {
+    "mise": "2026.12.3 linux-x64 (2026-12-04)",
+    "elixir": "Elixir 1.18.2 (compiled with Erlang/OTP 27)",
+    "mix": "Mix 1.18.2 (compiled with Erlang/OTP 27)",
+    "otp": "27",
+    "gleam": "gleam 1.19.2",
+    "heavy": "heavy 0.1.2",
+    "python": "Python 3.14.9",
+    "git": "git version 2.56.1"
+  },
+  "environment": {
+    "tool_versions_source": "mise exec (mise.toml репозитория)",
+    "semaphore": "scripts/heavy_or_run.sh --pool cpu",
+    "heavy_required": true
+  },
+  "gates_requested": [
+    "compile",
+    "test",
+    "credo",
+    "format",
+    "sobelow",
+    "invariants"
+  ],
+  "gates": [
+    {
+      "gate": "compile",
+      "description": "компиляция без предупреждений",
+      "command": "MIX_ENV=test mise exec -- scripts/heavy_or_run.sh --pool cpu mix compile --warnings-as-errors",
+      "via": "mise+heavy",
+      "pool": "cpu",
+      "rc": 0,
+      "duration_ms": 1641,
+      "output_sha256": "dfc31dbfa1356bf67c29467c9ab98ff3d56c5a3d0069a1b2a18bbb9dc07508c7",
+      "output_bytes": 1081,
+      "output_tail": [
+        "Hint: You can safely remove it.",
+        "",
+        "   Compiled in 0.47s"
+      ],
+      "error": null
+    },
+    {
+      "gate": "test",
+      "description": "полный прогон тестов",
+      "command": "mise exec -- scripts/heavy_or_run.sh --pool cpu mix test",
+      "via": "mise+heavy",
+      "pool": "cpu",
+      "rc": 0,
+      "duration_ms": 34700,
+      "output_sha256": "ba14369ca59bbb4f6928bfd54718ef504aaae31df1edc7c49b111776064ceafd",
+      "output_bytes": 79521,
+      "output_tail": [
+        "    │   ~~~~~~~~~~~~~",
+        "    │",
+        "    └─ test/frontier_doc/web_router_test.exs:3: FrontierDoc.WebRouterTest (module)"
+      ],
+      "error": null
+    },
+    {
+      "gate": "credo",
+      "description": "статический анализ",
+      "command": "mise exec -- scripts/heavy_or_run.sh --pool cpu mix credo --strict",
+      "via": "mise+heavy",
+      "pool": "cpu",
+      "rc": 0,
+      "duration_ms": 11023,
+      "output_sha256": "28ab3561d7f0cd686ba6eac8726cac69c7a0fe8f78e5df4432ab6322734cfc3c",
+      "output_bytes": 317,
+      "output_tail": [
+        "1708 mods/funs, found no issues.",
+        "",
+        "Use `mix credo explain` to explain issues, `mix credo --help` for options."
+      ],
+      "error": null
+    },
+    {
+      "gate": "format",
+      "description": "форматирование",
+      "command": "mise exec -- scripts/heavy_or_run.sh --pool cpu mix format --check-formatted",
+      "via": "mise+heavy",
+      "pool": "cpu",
+      "rc": 0,
+      "duration_ms": 1478,
+      "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "output_bytes": 0,
+      "output_tail": [],
+      "error": null
+    },
+    {
+      "gate": "sobelow",
+      "description": "поиск уязвимостей",
+      "command": "mise exec -- scripts/heavy_or_run.sh --pool cpu mix sobelow",
+      "via": "mise+heavy",
+      "pool": "cpu",
+      "rc": 0,
+      "duration_ms": 3653,
+      "output_sha256": "975161c844f9cd5531de3ebf35c10884f79cae1a24079d561d7902a812f0c285",
+      "output_bytes": 1045,
+      "output_tail": [
+        "",
+        "Scan summary: discovered: 99, scanned: 98, ignored: 1, unreadable: 0, unparseable: 0, pending: 0",
+        "... SCAN COMPLETE ..."
+      ],
+      "error": null
+    },
+    {
+      "gate": "invariants",
+      "description": "инварианты безопасности ↔ негативные тесты",
+      "command": "mise exec -- python3 scripts/verify_security_invariants.py",
+      "via": "mise",
+      "pool": null,
+      "rc": 0,
+      "duration_ms": 2199,
+      "output_sha256": "ec64c36ba0e94921b59dc4b4de15b10cf75fcfa2d025cc53b7c5aab7f860f9f0",
+      "output_bytes": 136,
+      "output_tail": [
+        "SECURITY_INVARIANTS_PASS schema=frontierdoc_security_invariants_v1 invariants=16 modules=4 markers=29 declared_in_tests=15 orphan_ids=0"
+      ],
+      "error": null
+    }
+  ],
+  "summary": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "full_set": true
+  },
+  "verdict": "GREEN",
+  "note": "Код возврата снят напрямую из процесса (без пайпов). Проверка: перезапустить гейты и сверить rc."
+}
