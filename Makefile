@@ -60,9 +60,12 @@ verify-release:
 	@echo "[2/5] двойная подпись ZIP"
 	python3 scripts/sign_zip_detached.py verify --zip "$(ZIP)" --sig "$(ZIP).sig.json" --keys config/agent_keys.json --min-signers 2
 	@echo "[2.4/5] гигиена и Tamper Guard на распакованном ZIP (ADR-007)"
+	@test -z "$(FRONTIERDOC_GATE_CHANGE_CARD)" || echo "[ADR-007] явное разрешение на правку гейта: $(FRONTIERDOC_GATE_CHANGE_CARD)"
 	@tmp=$$(mktemp -d) && unzip -q "$(ZIP)" -d "$$tmp" && \
 	  python3 scripts/aegis_tamper_and_hygiene_gate.py --root "$$tmp"/frontier-doc-cursus-publicus \
-	    --git-diff "$${FRONTIERDOC_DIFF_BASE:-$$(git describe --tags --abbrev=0 2>/dev/null || echo HEAD~1)}..HEAD" && \
+	    --git-root . \
+	    --git-diff "$${FRONTIERDOC_DIFF_BASE:-$$(git describe --tags --abbrev=0 2>/dev/null || echo HEAD~1)}..HEAD" \
+	    $(if $(FRONTIERDOC_GATE_CHANGE_CARD),--allow-gate-change) && \
 	  rm -rf "$$tmp"
 	@echo "[2.5/5] DLP / Clean-Room гейт"
 	python3 scripts/dlp_cleanroom_gate.py --zip "$(ZIP)"

@@ -21,6 +21,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 PROTECTED_GATE_FILES = {
@@ -57,12 +58,16 @@ UI_AND_SITE_SCAN_DIRS = ["ui/src", "priv/ui", "site"]
 SCAN_EXTS = {".gleam", ".js", ".mjs", ".html", ".md", ".json", ".webmanifest"}
 
 
-def check_tamper_guard(root: Path, diff_range: str | None, allow_gate_change: bool) -> dict:
+def check_tamper_guard(root: Path, diff_range: str | None, allow_gate_change: bool,
+                       git_root: Path | None = None) -> dict:
     if not diff_range:
         return {"status": "SKIPPED_NOT_REQUESTED", "violations": []}
+    # История живёт в исходном checkout, а не в распакованном ZIP: гейт проверяет
+    # артефакт, но диапазон diff обязан вычисляться по настоящему git-дереву.
+    history_root = git_root or root
     try:
         out = subprocess.check_output(
-            ["git", "-C", str(root), "diff", "--name-only", diff_range],
+            ["git", "-C", str(history_root), "diff", "--name-only", diff_range],
             text=True,
             stderr=subprocess.STDOUT,
         )
@@ -180,19 +185,71 @@ def check_site_parity(root: Path, expected_sha256: str | None) -> dict:
     return {"status": "FAIL" if violations else "PASS", "version": version, "violations": violations}
 
 
+def self_test() -> int:
+    """Проверяет механику diff: ZIP без истории, двойная правка, явный доступ, app-only."""
+    with tempfile.TemporaryDirectory(prefix="aegis-tamper-") as td:
+        repo = Path(td) / "repo"
+        repo.mkdir()
+        subprocess.run(["git", "init", "-q", str(repo)], check=True)
+        subprocess.run(["git", "-C", str(repo), "config", "user.email", "selftest@frontierdoc.local"], check=True)
+        subprocess.run(["git", "-C", str(repo), "config", "user.name", "selftest"], check=True)
+        (repo / "scripts").mkdir()
+        gate = repo / "scripts" / "aegis_tamper_and_hygiene_gate.py"
+        app = repo / "app.ex"
+        gate.write_text("base\n", encoding="utf-8")
+        app.write_text("base\n", encoding="utf-8")
+        subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+        subprocess.run(["git", "-C", str(repo), "commit", "-qm", "base"], check=True)
+        artifact = Path(td) / "artifact"
+        artifact.mkdir()
+        (artifact / "VERSION").write_text("66.4.0\n", encoding="utf-8")
+        cases = []
+        r = check_tamper_guard(artifact, "HEAD~1..HEAD", False)
+        cases.append(("zip без истории заблокирован", r["status"] == "FAIL" and "git diff failed" in r["violations"][0]))
+        gate.write_text("changed\n", encoding="utf-8")
+        app.write_text("changed\n", encoding="utf-8")
+        subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+        subprocess.run(["git", "-C", str(repo), "commit", "-qm", "gate+app"], check=True)
+        r = check_tamper_guard(artifact, "HEAD~1..HEAD", False, git_root=repo)
+        cases.append(("гейт+код без карточки заблокированы", r["status"] == "FAIL" and "ADR-007 Tamper Guard" in r["violations"][0]))
+        r = check_tamper_guard(artifact, "HEAD~1..HEAD", True, git_root=repo)
+        cases.append(("явное разрешение работает", r["status"] == "PASS"))
+        app.write_text("app only\n", encoding="utf-8")
+        subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+        subprocess.run(["git", "-C", str(repo), "commit", "-qm", "app"], check=True)
+        r = check_tamper_guard(artifact, "HEAD~1..HEAD", False, git_root=repo)
+        cases.append(("только код разрешён", r["status"] == "PASS"))
+    passed = 0
+    for name, ok in cases:
+        print(("OK   " if ok else "FAIL ") + name)
+        passed += int(ok)
+    if passed != len(cases):
+        print(f"TAMPER_GIT_ROOT_SELF_TEST_FAIL cases={passed}/{len(cases)}")
+        return 1
+    print(f"TAMPER_GIT_ROOT_SELF_TEST_PASS cases={passed}/{len(cases)}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Aegis Tamper Guard, Clean-Room & Site Parity Gate (ADR-007)")
     parser.add_argument("--root", default=".", help="Корень проверяемого репозитория или распакованного ZIP")
     parser.add_argument("--git-diff", default=None, help="Диапазон git diff для Tamper Guard (например, HEAD~1..HEAD)")
+    parser.add_argument("--git-root", default=None, help="Checkout с историей git (по умолчанию --root); обязателен при проверке распакованного ZIP")
+    parser.add_argument("--self-test", action="store_true", help="Негативные мутации механики Tamper Guard (RED->GREEN)")
     parser.add_argument("--allow-gate-change", action="store_true", help="Явное разрешение на правку защищённых скриптов по отдельной карточке")
     parser.add_argument("--expected-zip-sha256", default=None, help="Ожидаемый SHA-256 релизного ZIP для сверки с site/releases.md")
     parser.add_argument("--fail-on-wasm-dupes", action="store_true", help="Считать дубликаты board_core_bg.wasm ошибкой FAIL")
     parser.add_argument("--json-out", default=None, help="Путь для сохранения JSON-отчёта")
     args = parser.parse_args()
 
+    if args.self_test:
+        sys.exit(self_test())
     root = Path(args.root).resolve()
     checks = {
-        "tamper_guard": check_tamper_guard(root, args.git_diff, args.allow_gate_change),
+        "tamper_guard": check_tamper_guard(
+            root, args.git_diff, args.allow_gate_change,
+            Path(args.git_root).resolve() if args.git_root else None,
+        ),
         "no_skip_pass": check_no_skip_pass(root),
         "cleanroom_ui": check_cleanroom_and_ui(root),
         "tree_hygiene": check_tree_hygiene(root, args.fail_on_wasm_dupes),
