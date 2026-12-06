@@ -61,7 +61,8 @@ verify-release:
 	python3 scripts/sign_zip_detached.py verify --zip "$(ZIP)" --sig "$(ZIP).sig.json" --keys config/agent_keys.json --min-signers 2
 	@echo "[2.4/5] гигиена и Tamper Guard на распакованном ZIP (ADR-007)"
 	@tmp=$$(mktemp -d) && unzip -q "$(ZIP)" -d "$$tmp" && \
-	  python3 scripts/aegis_tamper_and_hygiene_gate.py --root "$$tmp"/frontier-doc-cursus-publicus && \
+	  python3 scripts/aegis_tamper_and_hygiene_gate.py --root "$$tmp"/frontier-doc-cursus-publicus \
+	    --git-diff "$${FRONTIERDOC_DIFF_BASE:-$$(git describe --tags --abbrev=0 2>/dev/null || echo HEAD~1)}..HEAD" && \
 	  rm -rf "$$tmp"
 	@echo "[2.5/5] DLP / Clean-Room гейт"
 	python3 scripts/dlp_cleanroom_gate.py --zip "$(ZIP)"
@@ -76,9 +77,18 @@ verify-release:
 	python3 scripts/verify_v66_4_0_adr008_companion_gates_fix.py
 	python3 scripts/verify_lake_all_targets_not_empty.py --require-lake
 	python3 scripts/verify_v66_4_0_formal_lean_compile_and_lake_fix.py
+	python3 scripts/verify_zip_intake_safety.py --packs-dir "$(V66_PACKS_DIR)"
+	python3 scripts/verify_pack_manifest_closure.py --packs-dir "$(V66_PACKS_DIR)"
 	python3 scripts/verify_package_lean_compiles.py --packs-dir "$(V66_PACKS_DIR)"
 	python3 scripts/verify_formal_pin_is_verified.py
 	python3 scripts/verify_v66_4_0_adr008_remaining_3_gates_fix.py
+	@echo "[2.11/5] регрессионные барьеры конвейера (не дают уйти с красным гейтом)"
+	python3 scripts/verify_sidecars.py
+	python3 scripts/verify_attestation.py
+	python3 scripts/verify_gates_wired.py
+	python3 scripts/contract_fuzzer.py
+	python3 scripts/mutation_verify.py
+	python3 scripts/e2e_playwright_ui_verify.py
 	@echo "[3/5] корпус паритета"
 	python3 scripts/parity_corpus_verify.py
 	python3 scripts/parity_corpus_runner.py --mode self

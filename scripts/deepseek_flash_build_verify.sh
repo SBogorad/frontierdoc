@@ -186,6 +186,19 @@ python3 scripts/verify_formal_pin_is_verified.py --self-test
 # что mix-команды конвейера/Makefile обёрнуты, и динамически держит
 # per-worktree flock вокруг каждой команды (MIX_WORKTREE_BUSY вместо гонки _build).
 python3 scripts/verify_no_parallel_mix_same_worktree.py
+# Проактивный гейт (v66.4.0): недоверенные ZIP проверяются по индексу ДО
+# extractall — путь/симлинки/дубли/бомбы/limits. Пустой каталог = SKIP; self-test
+# на живых zip-фикстурах не даёт гейту стать декорацией.
+python3 scripts/verify_zip_intake_safety.py
+python3 scripts/verify_zip_intake_safety.py --self-test
+# Состав пакета обязан быть замкнутым (verify_gates_wired иначе красный):
+# без вызова этот гейт был декорацией; при отсутствии пакетов он печатает SKIP.
+python3 scripts/verify_pack_manifest_closure.py
+python3 scripts/verify_pack_manifest_closure.py --self-test
+# Регрессионный тест самого барьера: verify-release обязан содержать критичные гейты
+# (v66.3.3 ушёл с красным гейтом именно из-за их отсутствия) и Tamper Guard с --git-diff.
+python3 scripts/verify_release_gate_completeness.py
+python3 scripts/verify_release_gate_completeness.py --self-test
 echo "[STEP 6.2.2/6] V57_DOGFOODING_AND_WEBRTC (Laplace + Aegis + Archimedes)"
 python3 scripts/verify_v57_signaling_and_dogfooding.py
 node scripts/test_v57_trust_guard.mjs
