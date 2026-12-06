@@ -1,6 +1,6 @@
 {
   "version": "v66.4.1",
-  "tree_sha256": "b5bd4212e8cfdd11f8333da7d15fc20306b621bd0ae57b2b8a07ba089308e55b",
+  "tree_sha256": "85b6907de85ed004e42a81aeec9b8a24b19e5e67a6e42caa848dbf4f7600b18a",
   "artifact_sha256": "754fa95d54f47bd49d77480802d2ca9366f629efa39ca694c9bb5797f948af50",
   "apk_sha256": "888b86a0634a79ee4a438cfb71af95c369e7146b30543941956aefecfeb0f739",
   "apk_bytes": 4646337,
@@ -11,15 +11,15 @@
   "elixir_version": "1.18.2",
   "erlang_otp": "27",
   "gleam_tests": 91,
-  "elixir_tests": 477,
+  "elixir_tests": 485,
   "mutation_killed": 93,
   "mutation_total": 93,
   "mutation_score": "93/93",
   "lustre_bundle_bytes": 229380,
-  "built_at_utc": "2026-12-06T08:44:24Z",
+  "built_at_utc": "2026-12-06T10:05:49Z",
   "hash_algorithm": "sha256",
   "signer_id": "zed",
   "signature_alg": "ed25519",
   "accepted_by_human_owner": null,
-  "signature_b64": "6y8mhQVGYbcgzBDJJEFQ5bmL/GNZ8WtPTtUJpiBm71IKX2Ibw4fJnPxXnfkSlQdeOIEx4ldM/72/tHwA7amoCA=="
+  "signature_b64": "xPQkmUGK/TQidLG2ON4FvhgcF7gdqHs6zZx3cm3Vhrtc/D5O9os6NhNKO9g0ndDgF1xSM8oXbX28BsZ/MSqYBQ=="
 }
