@@ -121,7 +121,7 @@ defmodule FrontierDoc.Web.AclRbacT37Test do
   defp api_call(method, path, opts \\ %{}) do
     conn =
       conn(method, path, Map.get(opts, :body, "{}"))
-      |> put_req_header("content-type", "application/json")
+      |> put_req_header("content-type", Map.get(opts, :content_type, "application/json"))
 
     conn =
       case Map.get(opts, :token) do
@@ -313,6 +313,81 @@ defmodule FrontierDoc.Web.AclRbacT37Test do
     codes = OwnerSignature.failure_codes()
     assert :owner_nonce_replay in codes
     assert :owner_clock_skew in codes
+  end
+
+  # ─── Аудит собственного кода (v66.4.1, RED->GREEN на fail-open) ──────────────
+
+  test "T37 audit F2: запись реестра без явного status — fail-closed, не active", ctx do
+    Application.put_env(:frontier_doc, :owner_keys, [
+      %{
+        "owner_id" => @owner_id,
+        "key_id" => @owner_key_id,
+        "public_key_b64" => Base.encode64(ctx.pub)
+      }
+    ])
+
+    headers = owner_headers(ctx)
+
+    assert {:error, :owner_key_revoked} =
+             OwnerSignature.verify(headers, %{
+               method: "POST",
+               path: @t37_path,
+               body_hash: OwnerSignature.body_hash("{}")
+             })
+  end
+
+  test "T37 audit F3: явный пустой реестр владельцев НЕ откатывается на файл", ctx do
+    path = Path.join(System.tmp_dir!(), "owner_keys_#{System.unique_integer([:positive])}.json")
+
+    File.write!(
+      path,
+      Jason.encode!(%{
+        "owners" => [
+          %{
+            "owner_id" => @owner_id,
+            "key_id" => @owner_key_id,
+            "status" => "active",
+            "public_key_b64" => Base.encode64(ctx.pub)
+          }
+        ]
+      })
+    )
+
+    prev = System.get_env("FRONTIERDOC_OWNER_KEYS")
+    System.put_env("FRONTIERDOC_OWNER_KEYS", path)
+    # Явное «ключей нет» от оператора: источник истины — пустой список.
+    Application.put_env(:frontier_doc, :owner_keys, [])
+
+    on_exit(fn ->
+      File.rm(path)
+      restore_env("FRONTIERDOC_OWNER_KEYS", prev)
+    end)
+
+    assert OwnerSignature.registry() == []
+    assert {:error, :owner_key_unknown} =
+             OwnerSignature.verify(owner_headers(ctx), %{
+               method: "POST",
+               path: @t37_path,
+               body_hash: OwnerSignature.body_hash("{}")
+             })
+  end
+
+  test "T37 audit F4: тело сверх лимита (raw_body не прочитано) -> 403 fail-closed", ctx do
+    big = String.duplicate("a", 12_000_001)
+
+    # Подпись валидна для ПУСТОГО тела; тело запроса прочитать не удалось.
+    headers = owner_headers(ctx, %{body: ""})
+
+    conn =
+      api_call(:post, @t37_path, %{
+        token: @admin_token,
+        body: big,
+        headers: headers,
+        content_type: "text/plain"
+      })
+
+    assert conn.status == 403
+    assert decode(conn)["error"] == "owner_signature_required"
   end
 
   # ─── 3. CSP: заголовок обязателен на ответах веб-консоли ───────────────────
