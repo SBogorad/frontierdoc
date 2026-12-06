@@ -60,9 +60,34 @@ defmodule FrontierDoc.Governance.BusInvariantsTest do
 
   test "BUS-03: stale base_state_hash or overlapping active claim returns :stale_state_conflict" do
     claims = [%{actor_id: "hermes", path: "lib/a.ex", status: :open, expires_at_utc: @now + 600}]
-    stale = %{event_id: "c1", kind: :claim, idempotency_key: "kc1", subject_author_id: "zed", base_state_hash: "old", claim_paths: ["lib/b.ex"]}
-    conflict = %{event_id: "c2", kind: :claim, idempotency_key: "kc2", subject_author_id: "zed", base_state_hash: "head", claim_paths: ["lib/a.ex"]}
-    ok_ev = %{event_id: "c3", kind: :claim, idempotency_key: "kc3", subject_author_id: "zed", base_state_hash: "head", claim_paths: ["lib/b.ex"]}
+
+    stale = %{
+      event_id: "c1",
+      kind: :claim,
+      idempotency_key: "kc1",
+      subject_author_id: "zed",
+      base_state_hash: "old",
+      claim_paths: ["lib/b.ex"]
+    }
+
+    conflict = %{
+      event_id: "c2",
+      kind: :claim,
+      idempotency_key: "kc2",
+      subject_author_id: "zed",
+      base_state_hash: "head",
+      claim_paths: ["lib/a.ex"]
+    }
+
+    ok_ev = %{
+      event_id: "c3",
+      kind: :claim,
+      idempotency_key: "kc3",
+      subject_author_id: "zed",
+      base_state_hash: "head",
+      claim_paths: ["lib/b.ex"]
+    }
+
     assert {:error, :stale_state_conflict} = BusInvariants.check_bus_03_exclusive_claim(stale, claims, "head", @now)
     assert {:error, :stale_state_conflict} = BusInvariants.check_bus_03_exclusive_claim(conflict, claims, "head", @now)
     assert :ok = BusInvariants.check_bus_03_exclusive_claim(ok_ev, claims, "head", @now)
@@ -73,7 +98,13 @@ defmodule FrontierDoc.Governance.BusInvariantsTest do
       event_id: "a1",
       kind: :acceptance,
       idempotency_key: "ka1",
-      gate_result: %{modules_checked: 13, modules_total: 13, exit_code: 0, mutation_red_verified: true, gate_bundle_sha256: @sha64}
+      gate_result: %{
+        modules_checked: 13,
+        modules_total: 13,
+        exit_code: 0,
+        mutation_red_verified: true,
+        gate_bundle_sha256: @sha64
+      }
     }
 
     no_mut = put_in(good, [:gate_result, :mutation_red_verified], false)
@@ -87,7 +118,9 @@ defmodule FrontierDoc.Governance.BusInvariantsTest do
     snap = %{count: 10, merkle_root: @sha64, applied_delta_ids_canonical: "d1,d2"}
     drifted = %{snap | merkle_root: String.duplicate("b", 64)}
     assert :ok = BusInvariants.check_bus_05_mirror_reconcile(snap, snap)
-    assert {:error, {:mirror_drift_incident, %{merkle_match: false}}} = BusInvariants.check_bus_05_mirror_reconcile(snap, drifted)
+
+    assert {:error, {:mirror_drift_incident, %{merkle_match: false}}} =
+             BusInvariants.check_bus_05_mirror_reconcile(snap, drifted)
   end
 
   test "BUS-06: checks timestamp BEFORE key registry (prevents oracle) and fails closed on 503" do
@@ -98,6 +131,7 @@ defmodule FrontierDoc.Governance.BusInvariantsTest do
              BusInvariants.check_bus_06_auth_envelope(stale_env, {:error, :unavailable}, @now, MapSet.new())
 
     fresh_env = sign_env(rec, priv, @now)
+
     assert {:error, :key_registry_unavailable} =
              BusInvariants.check_bus_06_auth_envelope(fresh_env, {:error, :unavailable}, @now, MapSet.new())
   end
@@ -106,13 +140,20 @@ defmodule FrontierDoc.Governance.BusInvariantsTest do
     {rec, priv} = gen_actor("hermes", :local_agent)
     spoofed_rec = %{rec | fingerprint_sha256: String.duplicate("f", 64)}
     env = %{sign_env(rec, priv) | key_fingerprint: String.duplicate("f", 64)}
+
     assert {:error, :key_fingerprint_mismatch} =
              BusInvariants.check_bus_06_auth_envelope(env, {:ok, %{"hermes" => spoofed_rec}}, @now, MapSet.new())
 
     {bridge_rec, bridge_priv} = gen_actor("orca-bridge", :bridge, true)
     bridge_env = sign_env(bridge_rec, bridge_priv)
+
     assert {:ok, %{trust_level: :browser_unsigned, bridge_only: true}} =
-             BusInvariants.check_bus_06_auth_envelope(bridge_env, {:ok, %{"orca-bridge" => bridge_rec}}, @now, MapSet.new())
+             BusInvariants.check_bus_06_auth_envelope(
+               bridge_env,
+               {:ok, %{"orca-bridge" => bridge_rec}},
+               @now,
+               MapSet.new()
+             )
   end
 
   test "REF-09: rejects events targeting legal WAL stream and emits :project_governance siem_event_v1" do
@@ -120,6 +161,7 @@ defmodule FrontierDoc.Governance.BusInvariantsTest do
     bad_stream = %{event_id: "e9", kind: :decision, idempotency_key: "k9", stream: :legal_wal}
     good_ev = %{event_id: "e10", kind: :decision, idempotency_key: "k10", stream: :project_governance}
     assert {:error, :invalid_governance_stream} = BusInvariants.evaluate_event(actor, bad_stream, [], "h", @now)
+
     assert {:ok, %{schema: :siem_event_v1, subtype: :interop_event_v1, stream: :project_governance}} =
              BusInvariants.evaluate_event(actor, good_ev, [], "h", @now)
   end

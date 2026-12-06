@@ -261,8 +261,10 @@ defmodule FrontierDoc.WebRouterTest do
     Process.sleep(2200)
     conn_again = conn(:get, "/api/easd/core_services") |> FrontierDoc.Web.Router.call(@opts)
     fixity_two = Jason.decode!(conn_again.resp_body)["meetings_module_m1_m5"]["docx_export_m5"]["sha256_fixity"]
+
     assert fixity_one == fixity_two,
            "sha256_fixity нестабилен: #{fixity_one} != #{fixity_two} (документ один и тот же)"
+
     assert body1["vacations_module_v1_v5"]["frontier_25_vacation_gate"] == "ok"
     assert body1["database_architecture_3tier"]["safe_binary_to_term_enforced"] == true
 
@@ -412,6 +414,7 @@ defmodule FrontierDoc.WebRouterTest do
     end
 
     assert entries.(numeric.resp_body) == entries.(alias_conn.resp_body)
+
     # Состав частей тоже должен совпадать — иначе архивы разные по существу.
     assert length(entries.(numeric.resp_body)) == length(entries.(alias_conn.resp_body))
   end

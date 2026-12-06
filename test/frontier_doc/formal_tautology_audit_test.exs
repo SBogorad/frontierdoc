@@ -60,8 +60,11 @@ defmodule FrontierDoc.Security.FormalTautologyAuditTest do
 
     # Имена могут остаться в комментариях «replaces …» — проверяем именно
     # ОБЪЯВЛЕНИЯ, иначе тест ловит текст, а не теоремы.
-    for gone <- ["monotonic_version_strict", "mailbox_backpressure_soundness",
-                 "unbriefed_crew_yavka_prohibition_soundness"] do
+    for gone <- [
+          "monotonic_version_strict",
+          "mailbox_backpressure_soundness",
+          "unbriefed_crew_yavka_prohibition_soundness"
+        ] do
       refute Regex.match?(~r/^\s*theorem\s+#{gone}\b/m, source),
              "тавтология #{gone} вернулась в ядро как теорема"
     end
