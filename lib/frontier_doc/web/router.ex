@@ -1507,28 +1507,36 @@ defmodule FrontierDoc.Web.Router do
   # подпись — 403 fail-closed с явным кодом. Доступ к маршруту дополнительно
   # закрыт ACL-плагом (роль не ниже admin).
   post "/api/security/t37/reset" do
-    raw_body =
-      case conn.assigns[:raw_body] do
-        body when is_binary(body) -> body
-        _ -> ""
+    raw_body = conn.assigns[:raw_body]
+
+    if is_binary(raw_body) do
+      case FrontierDoc.Security.OwnerSignature.verify_conn(conn, raw_body) do
+        :ok ->
+          case FrontierDoc.Security.T37CircuitBreaker.reset(true) do
+            :ok ->
+              json_resp(conn, 200, %{status: :reset, by: :human_owner})
+
+            {:error, reason} ->
+              json_resp(conn, 403, %{error: reason})
+          end
+
+        {:error, code} ->
+          json_resp(conn, 403, %{
+            error: code,
+            reset: :human_signature_only,
+            hint:
+              "Требуется Ed25519-подпись зарегистрированного ключа владельца: X-Owner-Key-Id, X-Owner-Timestamp, X-Owner-Nonce, X-Owner-Signature"
+          })
       end
-
-    case FrontierDoc.Security.OwnerSignature.verify_conn(conn, raw_body) do
-      :ok ->
-        case FrontierDoc.Security.T37CircuitBreaker.reset(true) do
-          :ok ->
-            json_resp(conn, 200, %{status: :reset, by: :human_owner})
-
-          {:error, reason} ->
-            json_resp(conn, 403, %{error: reason})
-        end
-
-      {:error, code} ->
-        json_resp(conn, 403, %{
-          error: code,
-          reset: :human_signature_only,
-          hint: "Требуется Ed25519-подпись зарегистрированного ключа владельца: X-Owner-Key-Id, X-Owner-Timestamp, X-Owner-Nonce, X-Owner-Signature"
-        })
+    else
+      # Fail-closed (аудит v66.4.1, F4): тело не прочитано (превышен лимит
+      # 12 МБ) — подпись не покрывает фактический запрос. Раньше nil
+      # подменялся пустой строкой, и подпись по пустому телу проходила.
+      json_resp(conn, 403, %{
+        error: :owner_signature_required,
+        reset: :human_signature_only,
+        hint: "Тело запроса не прочитано (превышен лимит) — подпись не покрывает запрос"
+      })
     end
   end
 

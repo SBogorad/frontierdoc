@@ -3,19 +3,19 @@ defmodule FrontierDoc.V661Gate4ContractsTest do
 
   @pkg_root Path.expand("../..", __DIR__)
   @required_data_attrs MapSet.new([
-    "data-scenario-id",
-    "data-mode",
-    "data-actual-codes",
-    "data-expected-codes",
-    "data-result",
-    "data-timestamp"
-  ])
+                         "data-scenario-id",
+                         "data-mode",
+                         "data-actual-codes",
+                         "data-expected-codes",
+                         "data-result",
+                         "data-timestamp"
+                       ])
   @required_sections MapSet.new([
-    "documents_and_sign",
-    "orders_and_budget",
-    "ai_assistant_and_control",
-    "audit_map_and_scenarios"
-  ])
+                       "documents_and_sign",
+                       "orders_and_budget",
+                       "ai_assistant_and_control",
+                       "audit_map_and_scenarios"
+                     ])
 
   defp load_json!(rel_path) do
     @pkg_root
@@ -103,6 +103,7 @@ defmodule FrontierDoc.V661Gate4ContractsTest do
   defp validate_comments(doc) do
     Enum.flat_map(Map.get(doc, "comments", []), fn c ->
       expected_resolved = c["status"] == "resolved"
+
       if c["status"] in ["open", "resolved"] and c["resolved"] == expected_resolved,
         do: [],
         else: ["COMMENT_STATUS_MISMATCH"]
@@ -114,7 +115,9 @@ defmodule FrontierDoc.V661Gate4ContractsTest do
     bridge = load_json!("contracts/ui_bridge_modules_v1.json")
     sync_idx = load_json!("fixtures/sync_index_v1_sample.json")
     comments = load_json!("fixtures/gdocs_comments_export_v1_sample.json")
-    valid_ids = MapSet.new(["DG-E-001", "DG-E-005", "DG-E-091", "PC-01", "PC-13", "PC-14", "PC-20", "PC-24", "PC-25", "PC-26"])
+
+    valid_ids =
+      MapSet.new(["DG-E-001", "DG-E-005", "DG-E-091", "PC-01", "PC-13", "PC-14", "PC-20", "PC-24", "PC-25", "PC-26"])
 
     assert validate_scenarios(scenarios, valid_ids) == []
     assert validate_ui_bridge(bridge) == []
@@ -127,7 +130,9 @@ defmodule FrontierDoc.V661Gate4ContractsTest do
     bridge = load_json!("contracts/ui_bridge_modules_v1.json")
     sync_idx = load_json!("fixtures/sync_index_v1_sample.json")
     comments = load_json!("fixtures/gdocs_comments_export_v1_sample.json")
-    valid_ids = MapSet.new(["DG-E-001", "DG-E-005", "DG-E-091", "PC-01", "PC-13", "PC-14", "PC-20", "PC-24", "PC-25", "PC-26"])
+
+    valid_ids =
+      MapSet.new(["DG-E-001", "DG-E-005", "DG-E-091", "PC-01", "PC-13", "PC-14", "PC-20", "PC-24", "PC-25", "PC-26"])
 
     # M1: forbidden expected_codes
     m1 = put_in(scenarios, ["scenarios", Access.at(0), "expected_codes"], ["UIC-IRS-30301-CUMULATIVE"])

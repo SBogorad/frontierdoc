@@ -165,10 +165,11 @@ defmodule FrontierDoc.Web.RegistryRouterTest do
   end
 
   test "command_id есть, actor отсутствует: fail-closed 503, не 500" do
-    body = Jason.encode!(%{
-      "command_id" => "cmd_no_actor_#{System.unique_integer([:positive])}",
-      "doc_id" => "11111111-1111-4111-8111-111111111111"
-    })
+    body =
+      Jason.encode!(%{
+        "command_id" => "cmd_no_actor_#{System.unique_integer([:positive])}",
+        "doc_id" => "11111111-1111-4111-8111-111111111111"
+      })
 
     conn =
       conn(:post, "/api/registry/documents/11111111-1111-4111-8111-111111111111/transition", body)
@@ -182,6 +183,7 @@ defmodule FrontierDoc.Web.RegistryRouterTest do
 
   test "неполный JSON с доверенным actor: 200 и allowed=false" do
     vector = json_file(@vectors)["vectors"] |> Enum.find(&(&1["id"] == "S01-V02"))
+
     Registry.put_actor(%{
       actor_id: vector["command"]["actor_id"],
       actor_trust_level: "human_verified",

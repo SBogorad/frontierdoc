@@ -32,13 +32,16 @@ defmodule FrontierDoc.Security.OwnerSignature do
 
   Реестр владельцев-человек (первый найденный источник побеждает):
     1. Application env `:frontier_doc, :owner_keys` — список карт (инъекция
-       в тестах и embed-развёртываниях);
+       в тестах и embed-развёртываниях); ЯВНЫЙ список — источник истины,
+       включая пустой `[]` = «ключей нет» (fail-closed, аудит F3);
     2. файл из env `FRONTIERDOC_OWNER_KEYS` — JSON `{"owners": [...]}`;
     3. `/opt/frontierdoc/keys/owner_keys.json` (0600, вне репозитория —
        тот же паттерн, что реестр `AuthBusVerifier`'а шины).
 
   Запись реестра: `%{"owner_id", "key_id", "status", "public_key_b64"}`,
-  где `public_key_b64` — 32-байтовый публичный ключ Ed25519 в base64.
+  где `public_key_b64` — 32-байтовый публичный ключ Ed25519 в base64, а
+  `status` обязан быть ЯВНО `"active"` — отсутствие поля не считается
+  активным ключом (fail-closed, аудит F2).
   Ключи владельца никогда не хранятся рядом с агентскими (`agent_keys.json`)
   и не имеют срока жизни агентского типа — владелец не «агент».
   """
@@ -164,7 +167,9 @@ defmodule FrontierDoc.Security.OwnerSignature do
   end
 
   defp check_status(owner) do
-    case to_string(Map.get(owner, "status", "active")) do
+    # Fail-closed: статус обязан быть ЯВНО "active". Запись без status — не
+    # активный ключ (аудит v66.4.1, F2): дефолт "active" был fail-open.
+    case to_string(Map.get(owner, "status")) do
       "active" -> :ok
       _ -> {:error, :owner_key_revoked}
     end
@@ -229,9 +234,13 @@ defmodule FrontierDoc.Security.OwnerSignature do
   @doc false
   # Реестр владельцев: Application env → файл из FRONTIERDOC_OWNER_KEYS →
   # /opt/frontierdoc/keys/owner_keys.json. Публичная ради тестов на источник.
+  #
+  # Fail-closed (аудит v66.4.1, F3): ЯВНЫЙ список в Application env (включая
+  # пустой `[]` = «ключей нет») — источник истины; на файл откатываемся только
+  # когда env не задан (nil). Раньше `[]` молча подменялся файлом.
   def registry do
     case Application.get_env(:frontier_doc, :owner_keys) do
-      owners when is_list(owners) and owners != [] ->
+      owners when is_list(owners) ->
         Enum.map(owners, &normalize_entry/1)
 
       _ ->
