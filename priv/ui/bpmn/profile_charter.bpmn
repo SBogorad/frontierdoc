@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:fd="urn:frontierdoc:bpms:historical:meta:v1" id="Definitions_profile_charter" targetNamespace="urn:frontierdoc:bpms:historical:profile_charter" exporter="FrontierDoc.BPMS.HistoricalCorrespondenceBpmnBuilder" exporterVersion="66.5.0">
+  <process id="Process_profile_charter" name="Сводный процесс профиля charter: Уставы, общества и концессии" isExecutable="false">
+    <documentation>kind=profile; key=profile_charter; source_ref=urn:frontierdoc:bpms:historical:profile:charter; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=charter; required_min_class=2; signatory_role_id=senate; escalation_role_id=senate; lanes=8; nodes=17; flows=21; acts_source_refs=urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd|urn:pszri:pszri3:1881:2605#sha256:246ee8a074e0f562|urn:pszri:pszri3:1881:8796#sha256:7e9eb1408bc00d85|urn:pszri:pszri3:1881:2830#sha256:aa57c5f38654f99c</documentation>
+    <extensionElements>
+      <fd:processMeta kind="profile" key="profile_charter" source_ref="urn:frontierdoc:bpms:historical:profile:charter" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="charter" required_min_class="2" signatory_role_id="senate" signatory_class_num="1" escalation_role_id="senate" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1881:2605#sha256:246ee8a074e0f562"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1881:8796#sha256:7e9eb1408bc00d85"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1881:2830#sha256:aa57c5f38654f99c"/>
+    </extensionElements>
+    <laneSet id="LaneSet_profile_charter">
+      <lane id="Lane_senate" name="Правительствующий Сенат">
+        <documentation>rank_catalog role_id=senate; class_num=1; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Start_profile_charter</flowNodeRef>
+      <flowNodeRef>Review_profile_charter_senate</flowNodeRef>
+      <flowNodeRef>Gateway_profile_charter_signature</flowNodeRef>
+      <flowNodeRef>Sign_profile_charter</flowNodeRef>
+      <flowNodeRef>Fork_profile_charter_copy</flowNodeRef>
+      <flowNodeRef>Join_profile_charter_copy</flowNodeRef>
+      <flowNodeRef>Escalate_profile_charter</flowNodeRef>
+      <flowNodeRef>End_profile_charter</flowNodeRef>
+      </lane>
+      <lane id="Lane_minister_finance" name="Министр финансов">
+        <documentation>rank_catalog role_id=minister_finance; class_num=2; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Copy_profile_charter_minister_finance</flowNodeRef>
+      </lane>
+      <lane id="Lane_minister_mps" name="Министр путей сообщения (МПС)">
+        <documentation>rank_catalog role_id=minister_mps; class_num=2; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Review_profile_charter_minister_mps</flowNodeRef>
+      </lane>
+      <lane id="Lane_dept_director_mps" name="Директор департамента МПС">
+        <documentation>rank_catalog role_id=dept_director_mps; class_num=4; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Copy_profile_charter_dept_director_mps</flowNodeRef>
+      </lane>
+      <lane id="Lane_governor" name="Губернатор (Действительный статский советник)">
+        <documentation>rank_catalog role_id=governor; class_num=4; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Review_profile_charter_governor</flowNodeRef>
+      <flowNodeRef>Copy_profile_charter_governor</flowNodeRef>
+      </lane>
+      <lane id="Lane_provincial_security_military" name="Начальник губернского управления / Военное ведомство">
+        <documentation>rank_catalog role_id=provincial_security_military; class_num=5; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Copy_profile_charter_provincial_security_military</flowNodeRef>
+      </lane>
+      <lane id="Lane_railway_chief" name="Начальник дороги">
+        <documentation>rank_catalog role_id=railway_chief; class_num=5; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Review_profile_charter_railway_chief</flowNodeRef>
+      <flowNodeRef>Copy_profile_charter_railway_chief</flowNodeRef>
+      </lane>
+      <lane id="Lane_junction_station_chief" name="Начальник узловой станции">
+        <documentation>rank_catalog role_id=junction_station_chief; class_num=9; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Review_profile_charter_junction_station_chief</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="Start_profile_charter" name="Инициация: Правительствующий Сенат">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=charter; node_kind=initiation; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_charter" source_ref="urn:frontierdoc:bpms:historical:profile:charter" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="charter" node_kind="initiation" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </startEvent>
+    <userTask id="Review_profile_charter_senate" name="Рассмотрение: Правительствующий Сенат">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=charter; node_kind=review; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_charter" source_ref="urn:frontierdoc:bpms:historical:profile:charter" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="charter" node_kind="review" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Review_profile_charter_minister_mps" name="Рассмотрение: Министр путей сообщения (МПС)">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=charter; node_kind=review; role_id=minister_mps; role_class_num=2; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_charter" source_ref="urn:frontierdoc:bpms:historical:profile:charter" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="charter" node_kind="review" role_id="minister_mps" role_label_ru="Министр путей сообщения (МПС)" role_class_num="2" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Review_profile_charter_governor" name="Рассмотрение: Губернатор (Действительный статский советник)">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=charter; node_kind=review; role_id=governor; role_class_num=4; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_charter" source_ref="urn:frontierdoc:bpms:historical:profile:charter" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="charter" node_kind="review" role_id="governor" role_label_ru="Губернатор (Действительный статский советник)" role_class_num="4" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Review_profile_charter_railway_chief" name="Рассмотрение: Начальник дороги">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=charter; node_kind=review; role_id=railway_chief; role_class_num=5; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_charter" source_ref="urn:frontierdoc:bpms:historical:profile:charter" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="charter" node_kind="review" role_id="railway_chief" role_label_ru="Начальник дороги" role_class_num="5" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Review_profile_charter_junction_station_chief" name="Рассмотрение: Начальник узловой станции">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=charter; node_kind=review; role_id=junction_station_chief; role_class_num=9; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_charter" source_ref="urn:frontierdoc:bpms:historical:profile:charter" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="charter" node_kind="review" role_id="junction_station_chief" role_label_ru="Начальник узловой станции" role_class_num="9" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </userTask>
+    <exclusiveGateway id="Gateway_profile_charter_signature" name="Проверка права подписи: required_min_class=2" default="Flow_profile_charter_20">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=charter; node_kind=signature_gate; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_charter" source_ref="urn:frontierdoc:bpms:historical:profile:charter" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="charter" node_kind="signature_gate" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </exclusiveGateway>
+    <userTask id="Sign_profile_charter" name="Подпись: Правительствующий Сенат">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=charter; node_kind=signature; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_charter" source_ref="urn:frontierdoc:bpms:historical:profile:charter" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="charter" node_kind="signature" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </userTask>
+    <parallelGateway id="Fork_profile_charter_copy" name="Веерная рассылка">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=charter; node_kind=copy_fork; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_charter" source_ref="urn:frontierdoc:bpms:historical:profile:charter" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="charter" node_kind="copy_fork" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </parallelGateway>
+    <userTask id="Copy_profile_charter_minister_finance" name="Рассылка: Министр финансов">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=charter; node_kind=copy; role_id=minister_finance; role_class_num=2; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_charter" source_ref="urn:frontierdoc:bpms:historical:profile:charter" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="charter" node_kind="copy" role_id="minister_finance" role_label_ru="Министр финансов" role_class_num="2" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Copy_profile_charter_dept_director_mps" name="Рассылка: Директор департамента МПС">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=charter; node_kind=copy; role_id=dept_director_mps; role_class_num=4; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_charter" source_ref="urn:frontierdoc:bpms:historical:profile:charter" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="charter" node_kind="copy" role_id="dept_director_mps" role_label_ru="Директор департамента МПС" role_class_num="4" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Copy_profile_charter_governor" name="Рассылка: Губернатор (Действительный статский советник)">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=charter; node_kind=copy; role_id=governor; role_class_num=4; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_charter" source_ref="urn:frontierdoc:bpms:historical:profile:charter" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="charter" node_kind="copy" role_id="governor" role_label_ru="Губернатор (Действительный статский советник)" role_class_num="4" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Copy_profile_charter_provincial_security_military" name="Рассылка: Начальник губернского управления / Военное ведомство">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=charter; node_kind=copy; role_id=provincial_security_military; role_class_num=5; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_charter" source_ref="urn:frontierdoc:bpms:historical:profile:charter" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="charter" node_kind="copy" role_id="provincial_security_military" role_label_ru="Начальник губернского управления / Военное ведомство" role_class_num="5" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Copy_profile_charter_railway_chief" name="Рассылка: Начальник дороги">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=charter; node_kind=copy; role_id=railway_chief; role_class_num=5; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_charter" source_ref="urn:frontierdoc:bpms:historical:profile:charter" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="charter" node_kind="copy" role_id="railway_chief" role_label_ru="Начальник дороги" role_class_num="5" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </userTask>
+    <parallelGateway id="Join_profile_charter_copy" name="Сборка рассылки">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=charter; node_kind=copy_join; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_charter" source_ref="urn:frontierdoc:bpms:historical:profile:charter" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="charter" node_kind="copy_join" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </parallelGateway>
+    <userTask id="Escalate_profile_charter" name="Эскалация: Правительствующий Сенат">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=charter; node_kind=escalation; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_charter" source_ref="urn:frontierdoc:bpms:historical:profile:charter" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="charter" node_kind="escalation" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </userTask>
+    <endEvent id="End_profile_charter" name="Завершение">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=charter; node_kind=completion; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_charter" source_ref="urn:frontierdoc:bpms:historical:profile:charter" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="charter" node_kind="completion" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </endEvent>
+    <sequenceFlow id="Flow_profile_charter_01" name="рассмотрение" sourceRef="Start_profile_charter" targetRef="Review_profile_charter_senate">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_02" name="рассмотрение" sourceRef="Review_profile_charter_senate" targetRef="Review_profile_charter_minister_mps">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_03" name="рассмотрение" sourceRef="Review_profile_charter_minister_mps" targetRef="Review_profile_charter_governor">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_04" name="рассмотрение" sourceRef="Review_profile_charter_governor" targetRef="Review_profile_charter_railway_chief">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_05" name="рассмотрение" sourceRef="Review_profile_charter_railway_chief" targetRef="Review_profile_charter_junction_station_chief">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_06" name="рассмотрение" sourceRef="Review_profile_charter_junction_station_chief" targetRef="Gateway_profile_charter_signature">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_07" name="SIGNATURE_ALLOWED" sourceRef="Gateway_profile_charter_signature" targetRef="Sign_profile_charter">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="SIGNATURE_ALLOWED" condition="${signatoryClassNum &lt;= 2 &amp;&amp; signatoryCanSignLegal} /* signatory=senate class=1 required_min_class=2 */"/>
+      </extensionElements>
+      <conditionExpression xsi:type="tFormalExpression">${signatoryClassNum &lt;= 2 &amp;&amp; signatoryCanSignLegal} /* signatory=senate class=1 required_min_class=2 */</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_08" name="рассылка" sourceRef="Sign_profile_charter" targetRef="Fork_profile_charter_copy">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_09" name="рассылка" sourceRef="Fork_profile_charter_copy" targetRef="Copy_profile_charter_minister_finance">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_10" name="рассылка" sourceRef="Fork_profile_charter_copy" targetRef="Copy_profile_charter_dept_director_mps">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_11" name="рассылка" sourceRef="Fork_profile_charter_copy" targetRef="Copy_profile_charter_governor">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_12" name="рассылка" sourceRef="Fork_profile_charter_copy" targetRef="Copy_profile_charter_provincial_security_military">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_13" name="рассылка" sourceRef="Fork_profile_charter_copy" targetRef="Copy_profile_charter_railway_chief">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_14" name="сборка" sourceRef="Copy_profile_charter_minister_finance" targetRef="Join_profile_charter_copy">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="сборка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_15" name="сборка" sourceRef="Copy_profile_charter_dept_director_mps" targetRef="Join_profile_charter_copy">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="сборка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_16" name="сборка" sourceRef="Copy_profile_charter_governor" targetRef="Join_profile_charter_copy">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="сборка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_17" name="сборка" sourceRef="Copy_profile_charter_provincial_security_military" targetRef="Join_profile_charter_copy">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="сборка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_18" name="сборка" sourceRef="Copy_profile_charter_railway_chief" targetRef="Join_profile_charter_copy">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="сборка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_19" name="завершение" sourceRef="Join_profile_charter_copy" targetRef="End_profile_charter">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="завершение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_20" name="INSUFFICIENT_TABEL_RANK" sourceRef="Gateway_profile_charter_signature" targetRef="Escalate_profile_charter">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="INSUFFICIENT_TABEL_RANK" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_charter_21" name="завершение" sourceRef="Escalate_profile_charter" targetRef="End_profile_charter">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:charter; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:charter" monte_carlo_profile_id="charter" branch="завершение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+  </process>
+</definitions>

@@ -54,6 +54,9 @@ defmodule FrontierDoc.Web.RouterContractTest do
     {"get", "/api/otp/supervision"},
     {"get", "/api/convoy/evaluate"},
     {"get", "/api/bpms/evaluate"},
+    # v66.5.0 (ТЗ №813, Контур 1): read-only выдача исторических схем BPMN 2.0.
+    {"get", "/api/bpms/historical/catalog"},
+    {"get", "/api/bpms/historical/:pszri_number/bpmn"},
     {"get", "/api/cqrs/stream"},
     {"get", "/llms.txt"},
     {"get", "/openapi.json"},
