@@ -35,6 +35,8 @@ verify-s01:
 
 # 14-й контур: UI/APK Feature Wiring Gate (решение «Эгиды» №749).
 verify-wiring:
+	# Семафор mix-by-worktree: защитить _build от параллельных команд в одном дереве
+	python3 scripts/verify_no_parallel_mix_same_worktree.py
 	python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --self-test
 	python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --repo-root . $(if $(APK),--apk $(APK),)
 	node scripts/test_v66_3_3_app_runtime_marker.mjs --repo-root .
@@ -58,8 +60,12 @@ verify-release:
 	@echo "[2/5] двойная подпись ZIP"
 	python3 scripts/sign_zip_detached.py verify --zip "$(ZIP)" --sig "$(ZIP).sig.json" --keys config/agent_keys.json --min-signers 2
 	@echo "[2.4/5] гигиена и Tamper Guard на распакованном ZIP (ADR-007)"
+	@test -z "$(FRONTIERDOC_GATE_CHANGE_CARD)" || echo "[ADR-007] явное разрешение на правку гейта: $(FRONTIERDOC_GATE_CHANGE_CARD)"
 	@tmp=$$(mktemp -d) && unzip -q "$(ZIP)" -d "$$tmp" && \
-	  python3 scripts/aegis_tamper_and_hygiene_gate.py --root "$$tmp"/frontier-doc-cursus-publicus && \
+	  python3 scripts/aegis_tamper_and_hygiene_gate.py --root "$$tmp"/frontier-doc-cursus-publicus \
+	    --git-root . \
+	    --git-diff "$${FRONTIERDOC_DIFF_BASE:-$$(git describe --tags --abbrev=0 2>/dev/null || echo HEAD~1)}..HEAD" \
+	    $(if $(FRONTIERDOC_GATE_CHANGE_CARD),--allow-gate-change) && \
 	  rm -rf "$$tmp"
 	@echo "[2.5/5] DLP / Clean-Room гейт"
 	python3 scripts/dlp_cleanroom_gate.py --zip "$(ZIP)"
@@ -67,6 +73,25 @@ verify-release:
 	@$(MAKE) --no-print-directory verify-s01
 	@echo "[2.8/5] 14-й контур: UI/APK Feature Wiring Gate"
 	@$(MAKE) --no-print-directory verify-wiring
+	@echo "[2.9/5] строгая компиляция Elixir (--force --warnings-as-errors)"
+	@echo "      ВНИМАНИЕ: не запускать параллельно с mutation_verify.py (мутирует src/)"
+	python3 scripts/verify_no_parallel_mix_same_worktree.py --root . -- scripts/heavy_or_run.sh --pool cpu mix compile --force --warnings-as-errors
+	@echo "[2.10/5] формальные гейты Lean: 6 компаньонов + 3 гейта + анти-ложнозелёный lake"
+	python3 scripts/verify_v66_4_0_adr008_companion_gates_fix.py
+	python3 scripts/verify_lake_all_targets_not_empty.py --require-lake
+	python3 scripts/verify_v66_4_0_formal_lean_compile_and_lake_fix.py
+	python3 scripts/verify_zip_intake_safety.py --packs-dir "$(V66_PACKS_DIR)"
+	python3 scripts/verify_pack_manifest_closure.py --packs-dir "$(V66_PACKS_DIR)"
+	python3 scripts/verify_package_lean_compiles.py --packs-dir "$(V66_PACKS_DIR)"
+	python3 scripts/verify_formal_pin_is_verified.py
+	python3 scripts/verify_v66_4_0_adr008_remaining_3_gates_fix.py
+	@echo "[2.11/5] регрессионные барьеры конвейера (не дают уйти с красным гейтом)"
+	python3 scripts/verify_sidecars.py
+	python3 scripts/verify_attestation.py
+	python3 scripts/verify_gates_wired.py
+	python3 scripts/contract_fuzzer.py
+	python3 scripts/mutation_verify.py
+	python3 scripts/e2e_playwright_ui_verify.py --self-test
 	@echo "[3/5] корпус паритета"
 	python3 scripts/parity_corpus_verify.py
 	python3 scripts/parity_corpus_runner.py --mode self

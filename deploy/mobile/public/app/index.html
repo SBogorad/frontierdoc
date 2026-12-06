@@ -14,7 +14,7 @@
 </head>
 <body class="theme-light-corp">
   <div id="app"></div>
-  <!-- v66.3.3 (Д6): панель «Допуск ассистента» монтируется на DOMContentLoaded -->
+  <!-- v66.4.0 (Д6): панель «Допуск ассистента» монтируется на DOMContentLoaded -->
   <div id="fd-v66-gate"
        data-level="2"
        data-gate-fragment="Пункт 3. Согласовать изменение сроков поставки без согласования с контрагентом."
@@ -45,7 +45,7 @@
   <script src="/app/static/layer2_v65_workspace_panel.js" defer></script>
   <script src="/app/static/doc_card_v65_1.js" defer></script>
   <script src="/app/static/docgraph_bridge.js" defer></script>
-  <!-- v66.3.3 (Волна 0, аудит №746 P0, решение №749): S-01 UI Context Bridge
+  <!-- v66.4.0 (Волна 0, аудит №746 P0, решение №749): S-01 UI Context Bridge
        в основном приложении /app и в APK. Раньше файл лежал в ассетах, но не
        подключался — маркер data-context-source в APK отсутствовал. -->
   <script src="/app/static/s01_context_bridge.js" defer></script>
@@ -80,8 +80,8 @@
     window.addEventListener('resize', measureOverflow);
   </script>
   <script>
-    // PWA: регистрация Service Worker с областью /app (релиз v66.3.3).
-    // v66.3.3 (Aegis #342, раздел 5): автоматическое обновление без ручной очистки кэша.
+    // PWA: регистрация Service Worker с областью /app (релиз v66.4.0).
+    // v66.4.0 (Aegis #342, раздел 5): автоматическое обновление без ручной очистки кэша.
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/app/sw.js', { scope: '/app' }).then(function (reg) {
@@ -109,7 +109,7 @@
     }
   </script>
   <script>
-    // v66.3.3: инициализация моста S-01 целиком внутри DOMContentLoaded.
+    // v66.4.0: инициализация моста S-01 целиком внутри DOMContentLoaded.
     // Причина (item 7, Orca №757, подтверждено «Эгидой»): s01_context_bridge.js
     // подключён с атрибутом defer, то есть выполняется ПОСЛЕ разбора документа.
     // Синхронное чтение window.FrontierS01ContextBridge на верхнем уровне

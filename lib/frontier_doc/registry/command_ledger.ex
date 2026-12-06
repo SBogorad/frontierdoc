@@ -106,14 +106,14 @@ defmodule FrontierDoc.Registry.CommandLedger do
     end
   end
 
-  @doc "Зафиксировать результат и новую версию (одна операция в ETS)."
-  @spec commit(String.t(), String.t(), map(), integer()) :: :ok
   # Fail-closed на некорректный вход: без этой клаузы пустой command_id
   # (неполный JSON) давал FunctionClauseError и HTTP 500 — тот же класс
   # дефекта, что Atom.to_string на строковом ключе (№735). Теперь явный отказ.
   def acquire(_doc_id, _command_id, _payload_sha256, _expected_version),
     do: {:error, :invalid_command, 400, "INVALID_COMMAND"}
 
+  @doc "Зафиксировать результат и новую версию (одна операция в ETS)."
+  @spec commit(String.t(), String.t(), map(), integer()) :: :ok
   def commit(doc_id, command_id, result, next_version)
       when is_binary(doc_id) and is_binary(command_id) and is_map(result) do
     ensure_tables()

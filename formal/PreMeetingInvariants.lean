@@ -93,13 +93,14 @@ theorem pre_meeting_full_soundness
     agendaItems + (totalItems - agendaItems) = totalItems ∧
     isChronicDeferral deferralCount = true ∧
     (∀ id, ¬ AcyclicSelfDep id id) := by
-  exact ⟨
-    zero_meeting_triggers_only_when_no_conflicts,
-    any_blocker_forbids_skipping_meeting 1 0 0 0 (Or.inl (by omega)),
-    any_blocker_forbids_skipping_meeting 0 1 0 0 (Or.inr (Or.inl (by omega))),
-    (agenda_compression_conserves_all_items totalItems agendaItems minPerItem h_le).1,
-    chronic_deferral_threshold_sound deferralCount h_def,
-    dag_self_loop_is_cycle
-  ⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · unfold ZeroMeetingAllowed
+    exact ⟨rfl, rfl, rfl, rfl⟩
+  · exact any_blocker_forbids_skipping_meeting 1 0 0 0 (Or.inl (by omega))
+  · exact any_blocker_forbids_skipping_meeting 0 1 0 0 (Or.inr (Or.inl (by omega)))
+  · exact (agenda_compression_conserves_all_items totalItems agendaItems minPerItem h_le).1
+  · unfold isChronicDeferral
+    exact decide_eq_true h_def
+  · exact dag_self_loop_is_cycle
 
 end FrontierDoc.Formal.PreMeeting

@@ -122,7 +122,7 @@ theorem ia_and_tabel_full_soundness (s r : Nat) (hgt : s > r) :
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · exact (ia_node_count_exact).2.2
   · exact (ia_nav04_has_no_archive_children).2
-  · exact ai_assistant_cannot_sign_legal_act r
+  · rfl
   · exact junior_tabel_class_cannot_sign_senior_act s r hgt
   · exact senior_human_signatory_approved r r (Nat.le_refl r)
 

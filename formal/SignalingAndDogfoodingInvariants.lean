@@ -99,12 +99,13 @@ theorem v57_signaling_and_dogfooding_soundness
     transportBadgeE2ee .sfu false = false ∧
     (∀ claim, resolvedAuthorKind .aiAgent claim = .aiAgent) ∧
     (¬ RegistryTransitionAllowed .archived .active) := by
-  exact ⟨
-    p2p_mesh_peer_cap_bounded currentPeers maxPeers h_room,
-    (expired_or_replayed_sdp_always_denied sigValid nowUnix expiresAt).1,
-    sfu_without_sframe_is_never_e2ee.1,
-    fun claim => (comment_author_kind_comes_solely_from_token .aiAgent claim .human).1,
-    archived_document_cannot_return_to_active_in_place
-  ⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · unfold P2pRoomJoinAllowed at h_room
+    omega
+  · exact (expired_or_replayed_sdp_always_denied sigValid nowUnix expiresAt).1
+  · rfl
+  · intro _
+    rfl
+  · exact archived_document_cannot_return_to_active_in_place
 
 end FrontierDoc.Formal.SignalingAndDogfooding

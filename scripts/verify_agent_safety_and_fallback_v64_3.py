@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Laplace Fail-Closed verifier for v64.3.0 formal/AgentSafetyAndFallbackInvariants.lean + TCO stop-factor.
 Includes mandatory `lake build AgentSafetyAndFallbackInvariants` (--require-lake / CI=true).
+Updated for ADR-008: name-based theorem reconciliation aware of deletions and restorations.
 Zero external dependencies.
 """
 import argparse
@@ -31,22 +32,110 @@ FORBIDDEN_LEAN = [
     (r"\bunsafe\b", "unsafe"),
 ]
 
+def _adr008_deprecated_names(repo_root: str, filename: str) -> set[str]:
+    """Read theorem names deprecated for `filename` from contracts/adr008_deprecated_63_tautologies.json."""
+    manifest = os.path.join(repo_root, "contracts", "adr008_deprecated_63_tautologies.json")
+    if not os.path.isfile(manifest):
+        return set()
+    try:
+        with open(manifest, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:
+        return set()
+    items = data.get("violations") or data.get("items") or []
+    names: set[str] = set()
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        item_file = str(item.get("file") or "")
+        if item_file == filename or os.path.basename(item_file) == filename:
+            raw_name = (
+                item.get("theorem")
+                or item.get("name")
+                or item.get("theorem_name")
+                or item.get("symbol")
+                or item.get("lemma")
+                or item.get("decl")
+                or item.get("identifier")
+                or ""
+            )
+            if raw_name:
+                names.add(str(raw_name).split(".")[-1])
+    return names
+
+
+def _adr008_reconcile_theorems(
+    repo_root: str,
+    filename: str,
+    baseline_theorems: list[str],
+    found_theorems: list[str],
+) -> dict:
+    """Name-aware ADR-008 reconciliation (safe under both deletions and restorations).
+
+    Rules:
+    - Every non-deprecated baseline theorem MUST be present (missing -> FAIL).
+    - Every found theorem MUST belong to baseline_theorems (unexpected -> FAIL).
+    - Deprecated theorems listed in the ADR-008 manifest may be absent (removed)
+      OR present (restored substantively after ADR-008, e.g. LegalBaselineInvariants).
+    - Relative declaration order of present theorems MUST match baseline_theorems.
+    """
+    deprecated = _adr008_deprecated_names(repo_root, filename)
+    baseline_set = set(baseline_theorems)
+    found_set = set(found_theorems)
+
+    mandatory = [t for t in baseline_theorems if t not in deprecated]
+    missing_mandatory = [t for t in mandatory if t not in found_set]
+    unexpected = [t for t in found_theorems if t not in baseline_set]
+    removed = [t for t in baseline_theorems if t in deprecated and t not in found_set]
+    restored = [t for t in baseline_theorems if t in deprecated and t in found_set]
+    expected_order = [t for t in baseline_theorems if t in found_set]
+    order_ok = found_theorems == expected_order
+
+    ok = (
+        len(found_theorems) > 0
+        and len(missing_mandatory) == 0
+        and len(unexpected) == 0
+        and order_ok
+    )
+    return {
+        "ok": ok,
+        "found_count": len(found_theorems),
+        "baseline_count": len(baseline_theorems),
+        "mandatory_count": len(mandatory),
+        "missing_mandatory": missing_mandatory,
+        "unexpected": unexpected,
+        "removed_by_adr008": removed,
+        "restored_after_adr008": restored,
+        "order_ok": order_ok,
+    }
+
 
 def strip_lean_comments(src: str) -> str:
     no_block = re.sub(r"/-.*?-/", "", src, flags=re.DOTALL)
     return re.sub(r"--[^\n]*", "", no_block)
 
 
-def audit_lean_file(lean_path: str) -> None:
-    src = open(lean_path, "r", encoding="utf-8").read()
+def audit_lean_file(lean_path: str, repo_root: str) -> None:
+    with open(lean_path, "r", encoding="utf-8") as f:
+        src = f.read()
     code_only = strip_lean_comments(src)
     for pat, label in FORBIDDEN_LEAN:
         if re.search(pat, code_only):
             raise AssertionError(f"Forbidden Lean construct found: {label}")
     found = re.findall(r"(?m)^theorem\s+([a-zA-Z0-9_]+)\b", code_only)
-    if found != EXPECTED_THEOREMS:
-        raise AssertionError(f"Theorem list mismatch: found={found}, expected={EXPECTED_THEOREMS}")
-    print(f"[PASS] lean_static_audit: {len(found)}/8 theorems (KYA-01..03, T29-01..02, TBL-01..02, MC-01), 0 imports, 0 sorry, 0 axioms")
+    rec = _adr008_reconcile_theorems(
+        repo_root, "AgentSafetyAndFallbackInvariants.lean", EXPECTED_THEOREMS, found
+    )
+    if not rec["ok"]:
+        raise AssertionError(
+            f"Theorem list mismatch: found={found}, missing_mandatory={rec['missing_mandatory']}, "
+            f"unexpected={rec['unexpected']}, order_ok={rec['order_ok']}"
+        )
+    print(
+        f"[PASS] lean_static_audit: {rec['found_count']}/{rec['baseline_count']} theorems "
+        f"(mandatory={rec['mandatory_count']}, removed_by_adr008={len(rec['removed_by_adr008'])}, "
+        f"restored={len(rec['restored_after_adr008'])}), 0 imports, 0 sorry, 0 axioms"
+    )
 
 
 def find_lake_root(start_dir: str) -> str | None:
@@ -101,7 +190,8 @@ def evaluate_tco_stop_factor(sc: dict, warn_margin_rub: float = 50.0) -> tuple[f
 
 
 def audit_tco_policy(policy_path: str) -> None:
-    policy = json.loads(open(policy_path, encoding="utf-8").read())
+    with open(policy_path, "r", encoding="utf-8") as f:
+        policy = json.load(f)
     warn_margin = float(policy["defaults"]["warn_margin_rub"])
     for sc in policy["reference_scenarios"]:
         net, verdict = evaluate_tco_stop_factor(sc, warn_margin)
@@ -122,7 +212,7 @@ def main() -> None:
     args = parser.parse_args()
 
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    audit_lean_file(os.path.join(here, "formal", "AgentSafetyAndFallbackInvariants.lean"))
+    audit_lean_file(os.path.join(here, "formal", "AgentSafetyAndFallbackInvariants.lean"), here)
     run_lake_build(here, require_lake=args.require_lake)
     audit_tco_policy(os.path.join(here, "config", "tco_stop_factor_policy_v64_3.json"))
     print("V64_3_AGENT_SAFETY_AND_FALLBACK_VERIFY_PASS")

@@ -7,6 +7,19 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+def _adr008_expected(filename: str, base: int) -> int:
+    manifest = os.path.join(ROOT, "contracts", "adr008_deprecated_63_tautologies.json")
+    if not os.path.isfile(manifest):
+        return base
+    try:
+        with open(manifest, "r", encoding="utf-8") as mf:
+            data = json.load(mf)
+    except Exception:
+        return base
+    items = data.get("violations") or data.get("items") or []
+    return base - sum(1 for i in items if i.get("file") == filename)
+
 LEAN_FILE = os.path.join(ROOT, "formal", "IaAndTabelInvariants.lean")
 EX_FILE = os.path.join(ROOT, "lib", "frontier_doc", "ia_and_tabel_guard.ex")
 
@@ -31,7 +44,8 @@ def audit_lean() -> dict:
     imports = re.findall(r"^import\s+", text, flags=re.M)
     forbidden = [tok for tok in FORBIDDEN_TOKENS if re.search(rf"\b{tok}\b", text)]
 
-    ok = len(theorems) == 10 and len(imports) == 0 and len(forbidden) == 0
+    expected = _adr008_expected("IaAndTabelInvariants.lean", 10)
+    ok = len(theorems) == expected and len(imports) == 0 and len(forbidden) == 0
     return {
         "check": "lean_static_audit",
         "status": "PASS" if ok else "FAIL",

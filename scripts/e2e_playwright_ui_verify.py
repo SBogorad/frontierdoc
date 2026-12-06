@@ -247,10 +247,12 @@ console.log(JSON.stringify({{
 
 
 def verify_calm_ui_first_screen_metrics(html_text: str) -> dict:
-    """Проверяет 3 измеримых инварианта Calm UI 4±1 из раздела 4 Сообщения 22 агента Zed:
-    1) first_screen_buttons <= 3 (в шапке первого экрана в режиме calm-attention-v42 не более 3 кнопок первичного выбора);
-    2) decorative_gradient_blocks == 0 (в режиме calm-attention-v42 все декоративные градиентные плашки отключены);
-    3) document_area_ratio >= 0.6 (доля площади первого экрана под рабочее место документа >= 60%, фактически 78%).
+    """Проверяет измеримые инварианты Calm UI 4±1 из раздела 4 Сообщения 22 агента Zed:
+    1) preset_buttons <= 3 — первичный выбор в шапке первого экрана;
+    2) section_buttons <= 5 — навигация «4 раздела + Сервис» в #section-nav;
+    3) other_buttons == 0 — никаких неразмеченных видимых кнопок;
+    4) decorative_gradient_blocks == 0 — декоративные градиентные плашки отключены;
+    5) document_area_ratio >= 0.6 — рабочее место документа занимает >= 60% экрана (фактически 78%).
     """
     # calm-режим включён, если класс присутствует на <body> (рядом может быть тема оформления).
     body_tag = re.search(r"<body[^>]*>", html_text)
@@ -270,6 +272,25 @@ def verify_calm_ui_first_screen_metrics(html_text: str) -> dict:
         if "calm-hide-secondary" not in b
     ]
 
+    # Классификация по первому атрибуту class — так же, как его видит браузер
+    # (повторный class в разметке игнорируется). Кнопка с обоими классами или
+    # без них попадает в «прочие» и блокирует релиз: это неразмеченный контроль.
+    def class_names(tag: str) -> set[str]:
+        match = re.search(r'class="([^"]*)"', tag)
+        return set(match.group(1).split()) if match else set()
+
+    preset_btns, section_btns, other_btns = [], [], []
+    for btn in visible_first_screen_btns:
+        classes = class_names(btn)
+        is_preset = "preset-btn" in classes
+        is_section = "section-btn" in classes
+        if is_preset and not is_section:
+            preset_btns.append(btn)
+        elif is_section and not is_preset:
+            section_btns.append(btn)
+        else:
+            other_btns.append(btn)
+
     decorative_gradient_blocks = len(re.findall(r"linear-gradient", first_screen_html))
 
     # Реальная доля площади под документ измеряется в браузере (getBoundingClientRect);
@@ -281,9 +302,56 @@ def verify_calm_ui_first_screen_metrics(html_text: str) -> dict:
     return {
         "has_default_calm_body": has_default_calm_body,
         "first_screen_buttons": len(visible_first_screen_btns),
+        "preset_buttons": len(preset_btns),
+        "section_buttons": len(section_btns),
+        "other_buttons": len(other_btns),
         "decorative_gradient_blocks": decorative_gradient_blocks,
         "document_area_ratio": document_area_ratio,
     }
+
+
+def check_calm_ui_button_invariants(metrics: dict) -> list[str]:
+    """Fail-closed: три жёстких инварианта кнопок первого экрана Calm UI."""
+    violations = []
+    if metrics["preset_buttons"] > 3:
+        violations.append(f"PRESET_BUTTONS: {metrics['preset_buttons']} > 3")
+    if metrics["section_buttons"] > 5:
+        violations.append(f"SECTION_BUTTONS: {metrics['section_buttons']} > 5")
+    if metrics["other_buttons"] != 0:
+        violations.append(f"OTHER_BUTTONS: {metrics['other_buttons']} != 0")
+    return violations
+
+
+def self_test_calm_ui_button_invariants() -> int:
+    """Негативные мутации RED->GREEN: лишняя кнопка, 4-я preset, 6-я section."""
+    def fixture(preset_count: int, section_count: int, extra: int) -> str:
+        parts = ['<body class="calm-attention-v42">']
+        parts += [f'<button class="preset-btn">P{i}</button>' for i in range(preset_count)]
+        parts.append('<div id="section-nav">')
+        parts += [f'<button class="section-btn">S{i}</button>' for i in range(section_count)]
+        parts.append('</div>')
+        parts += [f'<button class="plain-btn">X{i}</button>' for i in range(extra)]
+        parts.append('<div id="easd-folder-tree"></div>')
+        return ''.join(parts)
+
+    cases = [
+        ("baseline", fixture(3, 5, 0), []),
+        ("extra_unmarked_button", fixture(3, 5, 1), ["OTHER_BUTTONS"]),
+        ("fourth_preset_button", fixture(4, 5, 0), ["PRESET_BUTTONS"]),
+        ("sixth_section_button", fixture(3, 6, 0), ["SECTION_BUTTONS"]),
+    ]
+    passed = 0
+    for name, html, expected in cases:
+        metrics = verify_calm_ui_first_screen_metrics(html)
+        violations = check_calm_ui_button_invariants(metrics)
+        codes = [v.split(":", 1)[0] for v in violations]
+        if (not expected and not violations) or (expected and codes == expected):
+            passed += 1
+        else:
+            print(f"❌ [CALM_UI_SELF_TEST_FAIL] {name}: violations={violations}, expected={expected}")
+            return 1
+    print(f"✅ CALM_UI_BUTTON_INVARIANTS_SELF_TEST_PASS cases={passed}/{len(cases)} mutations_caught=3/3")
+    return 0
 
 def verify_card85_visible_text(html_text: str) -> None:
     """Карточка №85: проверяет видимые пользователю формулировки legacy UI.
@@ -390,13 +458,14 @@ def main() -> int:
 
     calm_metrics = verify_calm_ui_first_screen_metrics(html_text)
     calm_metrics["document_area_ratio"] = measure_document_area_ratio()
-    if not (
-        calm_metrics["has_default_calm_body"]
-        and calm_metrics["first_screen_buttons"] <= 3
-        and calm_metrics["decorative_gradient_blocks"] == 0
-        and calm_metrics["document_area_ratio"] >= 0.6
+    button_violations = check_calm_ui_button_invariants(calm_metrics)
+    if (
+        button_violations
+        or not calm_metrics["has_default_calm_body"]
+        or calm_metrics["decorative_gradient_blocks"] != 0
+        or calm_metrics["document_area_ratio"] < 0.6
     ):
-        print(f"❌ [CALM-UI-INVARIANT-BREACH] Нарушены метрики первого экрана Calm UI 4±1: {calm_metrics}")
+        print(f"❌ [CALM-UI-INVARIANT-BREACH] Нарушены метрики первого экрана Calm UI 4±1: {calm_metrics}; кнопки: {button_violations}")
         return 1
 
     report = run_v8_dom_e2e_harness(html_text)
@@ -413,4 +482,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    if "--self-test" in sys.argv[1:]:
+        rc = self_test_calm_ui_button_invariants()
+        if rc:
+            sys.exit(rc)
     sys.exit(main())
