@@ -1,0 +1,121 @@
+{
+  "schema": "frontierdoc_gate_evidence_v1",
+  "id": "GE-20261206T120924Z-4e4f4a8",
+  "created_at_utc": "2026-12-06T12:09:24Z",
+  "repo": {
+    "worktree": "frontierdoc-v6650",
+    "branch": "feat/hermes-v6650-historical-bpmn",
+    "head": "4e4f4a84eaf22f1b6f74b290e38c3264aabbf279",
+    "tree": "a34dc3945dba0215ca0f3d12abbd18445940278c",
+    "dirty_files": 0
+  },
+  "toolchain": {
+    "elixir": "Elixir 1.18.2 (compiled with Erlang/OTP 27)",
+    "mix": "Mix 1.18.2 (compiled with Erlang/OTP 27)",
+    "otp": "27",
+    "python": "Python 3.14.9",
+    "git": "git version 2.56.1"
+  },
+  "gates_requested": [
+    "compile",
+    "test",
+    "credo",
+    "format",
+    "sobelow",
+    "invariants"
+  ],
+  "gates": [
+    {
+      "gate": "compile",
+      "description": "компиляция без предупреждений",
+      "command": "MIX_ENV=test mix compile --warnings-as-errors",
+      "rc": 0,
+      "duration_ms": 2434,
+      "output_sha256": "b88388543da7333d9c1e3f63ef7bc9bfe6bcd48b7f9d5a77676b64bd13890bee",
+      "output_bytes": 1081,
+      "output_tail": [
+        "Hint: You can safely remove it.",
+        "",
+        "   Compiled in 0.74s"
+      ],
+      "error": null
+    },
+    {
+      "gate": "test",
+      "description": "полный прогон тестов",
+      "command": "mix test",
+      "rc": 0,
+      "duration_ms": 47465,
+      "output_sha256": "b672362df3eaeec92161cc93cfdcfb1901d39415f71e7f34145f8b1544d40713",
+      "output_bytes": 77558,
+      "output_tail": [
+        "     │                        ~",
+        "     │",
+        "     └─ test/frontier_doc/s01_property_test.exs:116:24"
+      ],
+      "error": null
+    },
+    {
+      "gate": "credo",
+      "description": "статический анализ",
+      "command": "mix credo --strict",
+      "rc": 0,
+      "duration_ms": 12912,
+      "output_sha256": "279647c788a5ef470f234860ca9a7703820c2404d569166dfe6b3bde51720266",
+      "output_bytes": 319,
+      "output_tail": [
+        "1699 mods/funs, found no issues.",
+        "",
+        "Use `mix credo explain` to explain issues, `mix credo --help` for options."
+      ],
+      "error": null
+    },
+    {
+      "gate": "format",
+      "description": "форматирование",
+      "command": "mix format --check-formatted",
+      "rc": 0,
+      "duration_ms": 1615,
+      "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "output_bytes": 0,
+      "output_tail": [],
+      "error": null
+    },
+    {
+      "gate": "sobelow",
+      "description": "поиск уязвимостей",
+      "command": "mix sobelow",
+      "rc": 0,
+      "duration_ms": 4773,
+      "output_sha256": "bf4f3e40e71890acd42aaf874911983638eba49f4fe29e37dbb157f77c218213",
+      "output_bytes": 1285,
+      "output_tail": [
+        "",
+        "Scan summary: discovered: 99, scanned: 98, ignored: 1, unreadable: 0, unparseable: 0, pending: 0",
+        "... SCAN COMPLETE ..."
+      ],
+      "error": null
+    },
+    {
+      "gate": "invariants",
+      "description": "инварианты безопасности ↔ негативные тесты",
+      "command": "python3 scripts/verify_security_invariants.py",
+      "rc": 0,
+      "duration_ms": 3169,
+      "output_sha256": "1a02b5286830fb1ed378012b7801db6f5c352ee7ca3d814e26b8e1ad95b4573b",
+      "output_bytes": 136,
+      "output_tail": [
+        "SECURITY_INVARIANTS_PASS schema=frontierdoc_security_invariants_v1 invariants=14 modules=3 markers=24 declared_in_tests=13 orphan_ids=0"
+      ],
+      "error": null
+    }
+  ],
+  "summary": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "full_set": true
+  },
+  "verdict": "GREEN",
+  "note": "Код возврата снят напрямую из процесса (без пайпов). Проверка: перезапустить гейты и сверить rc."
+}
