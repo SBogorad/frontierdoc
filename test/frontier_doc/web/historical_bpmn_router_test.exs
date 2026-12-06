@@ -15,6 +15,10 @@ defmodule FrontierDoc.Web.HistoricalBpmnRouterTest do
   alias FrontierDoc.BPMS.HistoricalCorrespondenceBpmnBuilder, as: Builder
   alias FrontierDoc.Web.Router
 
+  # Инварианты безопасности, которые фиксирует этот модуль (каталог
+  # FrontierDoc.Security.Invariants, гейт scripts/verify_security_invariants.py).
+  @invariants ["AUTH-01", "BPMN-01"]
+
   @viewer_token "hist-bpmn-viewer-token"
   @tester_token "hist-bpmn-tester-token"
   @admin_token "hist-bpmn-admin-token"

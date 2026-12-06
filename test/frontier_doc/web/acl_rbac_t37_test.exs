@@ -19,6 +19,22 @@ defmodule FrontierDoc.Web.AclRbacT37Test do
   import Plug.Conn
 
   alias FrontierDoc.Security.OwnerSignature
+
+  # Инварианты безопасности, которые фиксирует этот модуль (каталог
+  # FrontierDoc.Security.Invariants, гейт scripts/verify_security_invariants.py).
+  @invariants [
+    "ACL-01",
+    "ACL-02",
+    "ACL-03",
+    "OWN-01",
+    "OWN-02",
+    "OWN-03",
+    "OWN-04",
+    "OWN-05",
+    "OWN-06",
+    "CSP-01",
+    "T37-01"
+  ]
   alias FrontierDoc.Security.T37CircuitBreaker
   alias FrontierDoc.Web.AclPlug
   alias FrontierDoc.Web.Router
