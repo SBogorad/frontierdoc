@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Evidence-раннер гейтов (ставка 1 плана развития контура Hermes).
+"""Evidence-раннер гейтов контура Hermes (ставка 1 плана развития).
 
 Прогоняет фиксированный набор гейтов, снимает код возврата КАЖДОГО гейта
 напрямую из процесса (без пайпов и `tail` — именно через пайп в прошлом
@@ -7,16 +7,20 @@
 
     acceptance/gate_evidence/<id>.json
 
-Запись содержит: команду, rc, длительность, sha256 и размер вывода каждого
-гейта, git-контекст (ветка, HEAD, tree, число грязных файлов), версии
-инструментов и вердикт. Отчёт в «Беседе» ссылается на id записи — проверяющий
-может перезапустить гейты и сверить.
+Окружение (по требованию владельца): все гейты идут через `mise exec`, то
+есть версии инструментов берутся из `mise.toml` репозитория, а не из PATH
+вызывающего шелла; CPU-тяжёлые (mix/gleam) дополнительно проходят через
+машинный семафор `scripts/heavy_or_run.sh --pool cpu` (правило №627: всё
+CPU-тяжёлое — в одном пуле). По умолчанию строгий режим `HEAVY_REQUIRE=1`:
+«зелёный без семафора» обманчив.
 
 Использование:
     python3 scripts/gate_run.py                      # все гейты, запись в acceptance/
     python3 scripts/gate_run.py --gates test,format  # подмножество (вердикт PARTIAL)
-    python3 scripts/gate_run.py --allow-fail        # запись красного прогона (errata)
+    python3 scripts/gate_run.py --allow-fail         # запись красного прогона (errata)
     python3 scripts/gate_run.py --no-write           # без записи на диск
+    python3 scripts/gate_run.py --pool beam          # другой пул семафора
+    python3 scripts/gate_run.py --no-require-heavy   # мягкий режим семафора
 """
 from __future__ import annotations
 
@@ -34,17 +38,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "acceptance" / "gate_evidence"
 SCHEMA = "frontierdoc_gate_evidence_v1"
+HEAVY_WRAPPER = "scripts/heavy_or_run.sh"
 
-# (имя, argv, дополнительное окружение, описание)
-GATES: list[tuple[str, list[str], dict[str, str], str]] = [
+# (имя, argv, дополнительное окружение, описание, тяжёлый ли)
+GATES: list[tuple[str, list[str], dict[str, str], str, bool]] = [
     ("compile", ["mix", "compile", "--warnings-as-errors"], {"MIX_ENV": "test"},
-     "компиляция без предупреждений"),
-    ("test", ["mix", "test"], {}, "полный прогон тестов"),
-    ("credo", ["mix", "credo", "--strict"], {}, "статический анализ"),
-    ("format", ["mix", "format", "--check-formatted"], {}, "форматирование"),
-    ("sobelow", ["mix", "sobelow"], {}, "поиск уязвимостей"),
-    ("invariants", [sys.executable, "scripts/verify_security_invariants.py"], {},
-     "инварианты безопасности ↔ негативные тесты"),
+     "компиляция без предупреждений", True),
+    ("test", ["mix", "test"], {}, "полный прогон тестов", True),
+    ("credo", ["mix", "credo", "--strict"], {}, "статический анализ", True),
+    ("format", ["mix", "format", "--check-formatted"], {}, "форматирование", True),
+    ("sobelow", ["mix", "sobelow"], {}, "поиск уязвимостей", True),
+    ("invariants", ["python3", "scripts/verify_security_invariants.py"], {},
+     "инварианты безопасности ↔ негативные тесты", False),
 ]
 
 
@@ -78,22 +83,42 @@ def repo_context() -> dict:
 
 def toolchain() -> dict:
     return {
-        "elixir": tool_version(["elixir", "--version"]),
-        "mix": tool_version(["mix", "--version"]),
-        "otp": tool_version(["erl", "-noshell", "-eval", "io:format(\"~s\",[erlang:system_info(otp_release)]), halt()."]),
+        "mise": tool_version(["mise", "--version"]),
+        "elixir": tool_version(["mise", "exec", "--", "elixir", "--version"]),
+        "mix": tool_version(["mise", "exec", "--", "mix", "--version"]),
+        "otp": tool_version(["mise", "exec", "--", "erl", "-noshell", "-eval",
+                             "io:format(\"~s\",[erlang:system_info(otp_release)]), halt()."]),
+        "gleam": tool_version(["mise", "exec", "--", "gleam", "--version"]),
+        "heavy": tool_version(["mise", "exec", "--", "heavy", "--version"]),
         "python": tool_version([sys.executable, "--version"]),
         "git": tool_version(["git", "--version"]),
     }
 
 
-def run_gate(name: str, argv: list[str], extra_env: dict[str, str], description: str) -> dict:
+def gate_argv(argv: list[str], heavy: bool, pool: str) -> list[str]:
+    if heavy:
+        return ["mise", "exec", "--", HEAVY_WRAPPER, "--pool", pool, *argv]
+    return ["mise", "exec", "--", *argv]
+
+
+def printable_command(argv: list[str], extra_env: dict[str, str], heavy: bool, pool: str) -> str:
+    shown = ["python3" if a == sys.executable else a for a in argv]
+    prefix = f"mise exec -- {HEAVY_WRAPPER} --pool {pool} " if heavy else "mise exec -- "
+    env_part = " ".join(f"{k}={v}" for k, v in sorted(extra_env.items()))
+    return (env_part + " " if env_part else "") + prefix + " ".join(shown)
+
+
+def run_gate(name: str, argv: list[str], extra_env: dict[str, str], description: str,
+             heavy: bool, pool: str, require_heavy: bool) -> dict:
     env = dict(os.environ)
     env.update(extra_env)
-    printable = ["python3" if a == sys.executable else a for a in argv]
-    command = " ".join([f"{k}={v}" for k, v in sorted(extra_env.items())] + printable)
+    if heavy and require_heavy:
+        env["HEAVY_REQUIRE"] = "1"
+    exec_argv = gate_argv(argv, heavy, pool)
+    command = printable_command(argv, extra_env, heavy, pool)
     started = time.monotonic()
     try:
-        proc = subprocess.run(argv, cwd=ROOT, capture_output=True, env=env)
+        proc = subprocess.run(exec_argv, cwd=ROOT, capture_output=True, env=env)
         rc = proc.returncode
         output = (proc.stdout or b"") + (proc.stderr or b"")
         error = None
@@ -110,6 +135,8 @@ def run_gate(name: str, argv: list[str], extra_env: dict[str, str], description:
         "gate": name,
         "description": description,
         "command": command,
+        "via": "mise+heavy" if heavy else "mise",
+        "pool": pool if heavy else None,
         "rc": rc,
         "duration_ms": duration_ms,
         "output_sha256": hashlib.sha256(output).hexdigest(),
@@ -124,6 +151,9 @@ def main() -> int:
     ap.add_argument("--gates", default="", help="через запятую: подмножество гейтов")
     ap.add_argument("--id", default="", help="явный id записи")
     ap.add_argument("--out-dir", default=str(OUT_DIR))
+    ap.add_argument("--pool", default="cpu", help="пул семафора heavy для тяжёлых гейтов")
+    ap.add_argument("--no-require-heavy", action="store_true",
+                    help="мягкий режим: не требовать наличия heavy")
     ap.add_argument("--no-write", action="store_true")
     ap.add_argument("--allow-fail", action="store_true",
                     help="не возвращать ненулевой код на красном прогоне (запись всё равно RED)")
@@ -138,17 +168,24 @@ def main() -> int:
 
     selected = [g for g in GATES if not requested or g[0] in requested]
 
-    # Self-check «гейты подключены»: команда каждого гейта обязана существовать.
-    missing_bins = sorted({g[1][0] for g in selected if shutil.which(g[1][0]) is None})
-    if missing_bins:
-        print(f"GATE_RUN_FAIL gate_binaries_missing={missing_bins}", file=sys.stderr)
+    # Self-check «гейты подключены»: mise и обёртка семафора обязаны существовать.
+    missing = []
+    if shutil.which("mise") is None:
+        missing.append("mise")
+    if any(g[4] for g in selected) and not (ROOT / HEAVY_WRAPPER).is_file():
+        missing.append(HEAVY_WRAPPER)
+    if missing:
+        print(f"GATE_RUN_FAIL environment_missing={missing}", file=sys.stderr)
         return 2
 
     created = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     ctx = repo_context()
     record_id = args.id or f"GE-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{ctx['head'][:7]}"
 
-    results = [run_gate(name, argv, env, desc) for name, argv, env, desc in selected]
+    results = [
+        run_gate(name, argv, env, desc, heavy, args.pool, not args.no_require_heavy)
+        for name, argv, env, desc, heavy in selected
+    ]
 
     passed = sum(1 for r in results if r["rc"] == 0)
     failed = len(results) - passed
@@ -166,6 +203,11 @@ def main() -> int:
         "created_at_utc": created,
         "repo": ctx,
         "toolchain": toolchain(),
+        "environment": {
+            "tool_versions_source": "mise exec (mise.toml репозитория)",
+            "semaphore": f"{HEAVY_WRAPPER} --pool {args.pool}",
+            "heavy_required": not args.no_require_heavy,
+        },
         "gates_requested": requested or [g[0] for g in GATES],
         "gates": results,
         "summary": {"total": len(results), "passed": passed, "failed": failed, "full_set": full_set},
