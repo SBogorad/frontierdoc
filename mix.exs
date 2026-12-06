@@ -13,8 +13,8 @@ defmodule FrontierDoc.MixProject do
       # Gleam собирает модули в build/dev/erlang/<app>/ebin — добавляем их в code path.
       # v66.5.0 (S-16.1, Hermes): в :test компилируется и test/support (фикстуры OOXML).
       elixirc_paths:
-        (["lib", "build/dev/erlang/frontier_rules/ebin", "build/dev/erlang/gleam_stdlib/ebin"] ++
-           if Mix.env() == :test, do: ["test/support"], else: []),
+        ["lib", "build/dev/erlang/frontier_rules/ebin", "build/dev/erlang/gleam_stdlib/ebin"] ++
+          if(Mix.env() == :test, do: ["test/support"], else: []),
       aliases: aliases(),
       deps: deps(),
       releases: releases(),
