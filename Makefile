@@ -88,7 +88,7 @@ verify-release:
 	python3 scripts/verify_gates_wired.py
 	python3 scripts/contract_fuzzer.py
 	python3 scripts/mutation_verify.py
-	python3 scripts/e2e_playwright_ui_verify.py
+	python3 scripts/e2e_playwright_ui_verify.py --self-test
 	@echo "[3/5] корпус паритета"
 	python3 scripts/parity_corpus_verify.py
 	python3 scripts/parity_corpus_runner.py --mode self

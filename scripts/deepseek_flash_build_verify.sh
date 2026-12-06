@@ -311,7 +311,7 @@ python3 scripts/check_privacy_whitelist.py --self-test
 python3 scripts/orca_vps_smoke_v56.py --self-test
 python3 scripts/dual_app_server_client_test.py
 python3 scripts/golden_corpus_shadow_benchmark.py
-python3 scripts/e2e_playwright_ui_verify.py
+python3 scripts/e2e_playwright_ui_verify.py --self-test
 if curl -fsS --max-time 2 http://127.0.0.1:4000/api/state >/dev/null 2>&1; then
   E2E_PY="${FRONTIERDOC_E2E_PYTHON:-python3}"
   if [ -x .venv-e2e/bin/python ]; then

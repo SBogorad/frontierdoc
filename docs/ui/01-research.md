@@ -111,7 +111,7 @@ Wikipedia перечисляет регуляторные требования d
 | Визуальный конструктор маршрутов | Laserfiche, DIRECTUM | Граф согласования как схема, с проверкой SOD/ацикличности от Gleam |
 | Timeline/ресурсный календарь | HR-модули СЭД | График отпусков с подсветкой пересечений (US-2.1) |
 | Командная палитра и горячие клавиши | Linear, Notion, современные ECM | Вместо 14 вкладок: `⌘K` → любая команда, `1–5` → переключение зон |
-| Измеримые UX-инварианты в e2e | Практика дизайн-систем (Design Tokens, axe, Playwright) | Перенести `first_screen_buttons`, `document_area_ratio`, `decorative_gradient_blocks` в `e2e_playwright_ui_verify.py` |
+| Измеримые UX-инварианты в e2e | Практика дизайн-систем (Design Tokens, axe, Playwright) | Перенести `preset_buttons`, `section_buttons`, `other_buttons`, `document_area_ratio`, `decorative_gradient_blocks` в `e2e_playwright_ui_verify.py` |
 
 ---
 

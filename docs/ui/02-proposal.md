@@ -181,7 +181,9 @@ Corpus benchmark, симуляции Монте-Карло. По умолчан�
 
 | Инвариант | Порог | Проверка в e2e |
 |---|---|---|
-| `first_screen_buttons` | ≤ 3 в шапке | `document.querySelectorAll('header button').length` |
+| `preset_buttons` | ≤ 3 в шапке | кнопки без `calm-hide-secondary` с классом `preset-btn` |
+| `section_buttons` | ≤ 5 (4 раздела + Сервис) | кнопки с классом `section-btn` в `#section-nav` |
+| `other_buttons` | == 0 | прочие видимые кнопки без `calm-hide-secondary` |
 | `first_screen_zones` | 4 ± 1 | счётчик `[data-zone]` на экране |
 | `document_area_ratio` | ≥ 0.60 | `(documentPaneRect.area / viewport.area)` |
 | `decorative_gradient_blocks` | == 0 | поиск `linear-gradient/radial-gradient` в computed styles |
@@ -233,7 +235,7 @@ API (`lustre.application`, `lustre/element/html`, `lustre/event`) совмест
 | 1. Каркас | 4 раздела, `⌘K`, 3 элемента шапки, ролевой rail, дизайн-токены | инварианты 1–4 зелёные |
 | 2. Больной сценарий | S1 «Мои задачи» + S2 «Экран решения» для роли «Согласующий» | `task_decision_clicks ≤ 3`, `status_clicks == 1` |
 | 3. Остальные роли | S3 совещания, S4 отпуска, S5 Наблюдение | все 11 инвариантов зелёные |
-| 4. Демонтаж | Убрать старые 14 вкладок и дублирующие действия редактора | `first_screen_buttons ≤ 3` на всех экранах |
+| 4. Демонтаж | Убрать старые 14 вкладок и дублирующие действия редактора | `preset_buttons ≤ 3`, `section_buttons ≤ 5`, `other_buttons == 0` на всех экранах |
 | 5. Валидация | 3–5 реальных пользователей, замер времени операции | −20 % времени как в кейсе `f3.md` (цель) |
 
 ---

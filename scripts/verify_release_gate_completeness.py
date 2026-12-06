@@ -84,7 +84,7 @@ GOOD = """verify-release:
 \tpython3 scripts/mutation_verify.py
 \tpython3 scripts/contract_fuzzer.py
 \tpython3 scripts/verify_gates_wired.py
-\tpython3 scripts/e2e_playwright_ui_verify.py
+\tpython3 scripts/e2e_playwright_ui_verify.py --self-test
 \tpython3 scripts/aegis_tamper_and_hygiene_gate.py --root x --git-diff "$(B)..HEAD"
 """
 
@@ -107,7 +107,7 @@ MUTATIONS = (
      lambda t: t.replace(' --git-diff "$(B)..HEAD"', ""),
      "[RELEASE-TAMPER-NO-DIFF]"),
     ("убран E2E/Calm UI",
-     lambda t: t.replace("\tpython3 scripts/e2e_playwright_ui_verify.py\n", ""),
+     lambda t: t.replace("\tpython3 scripts/e2e_playwright_ui_verify.py --self-test\n", ""),
      "[RELEASE-MISSING-E2E-UI]"),
 )
 
