@@ -108,6 +108,41 @@ defmodule FrontierDoc.Web.RouterHelpers do
     end)
   end
 
+  @doc """
+  Требуется ли аутентификация API — ЕДИНЫЙ источник истины для
+  `FrontierDoc.Web.Router` и `FrontierDoc.Web.AclPlug` (v66.5.1, хвост №810).
+
+  До правки предикат существовал в двух экземплярах (приватный в роутере и
+  `AclPlug.acl_enforced?/0`, «зеркаливший» роутер): две копии одной политики
+  расходятся молча — правка одной оставляет вторую permissive.
+
+  Порядок: явный Application env `:require_api_auth` (boolean) → env-флаг
+  `FRONTIERDOC_REQUIRE_API_AUTH` → явный демо-режим (`allow_anonymous_api` /
+  `FRONTIERDOC_ALLOW_ANONYMOUS_API`) → fail-closed `true`.
+  """
+  @spec auth_required?() :: boolean()
+  def auth_required? do
+    configured = Application.get_env(:frontier_doc, :require_api_auth)
+
+    cond do
+      is_boolean(configured) -> configured
+      env_flag?("FRONTIERDOC_REQUIRE_API_AUTH") -> true
+      anonymous_api_allowed?() -> false
+      true -> true
+    end
+  end
+
+  @doc "Явный демо-режим без аутентификации API (app env или env-флаг)."
+  @spec anonymous_api_allowed?() :: boolean()
+  def anonymous_api_allowed? do
+    Application.get_env(:frontier_doc, :allow_anonymous_api) == true or
+      env_flag?("FRONTIERDOC_ALLOW_ANONYMOUS_API")
+  end
+
+  @doc "Переменная окружения как булев флаг: `1`/`true`/`TRUE`/`yes`."
+  @spec env_flag?(binary()) :: boolean()
+  def env_flag?(name), do: System.get_env(name) in ["1", "true", "TRUE", "yes"]
+
   @doc "Роли ИИ-агентов из `FRONTIERDOC_V57_AI_ROLES` (конфигурация сервера)."
   def ai_roles do
     System.get_env("FRONTIERDOC_V57_AI_ROLES", "laplace,agent_zed,zed,droid")

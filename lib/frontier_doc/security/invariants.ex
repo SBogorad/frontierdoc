@@ -130,6 +130,28 @@ defmodule FrontierDoc.Security.Invariants do
       negative_markers: ["content-security-policy", "frame-ancestors"]
     },
     %{
+      id: "OWN-07",
+      title: "Срок жизни ключа владельца обязателен",
+      statement:
+        "Запись реестра без expires_at, с неразбираемым значением или с истёкшим сроком (now >= expires_at) не считается действующим ключом",
+      enforcement: "FrontierDoc.Security.OwnerSignature",
+      fail_closed: "403 owner_key_no_expiry | owner_key_expiry_invalid | owner_key_expired",
+      severity: "high",
+      test_modules: ["FrontierDoc.Web.AclRbacT37Test"],
+      negative_markers: ["owner_key_expired", "owner_key_no_expiry", "owner_key_expiry_invalid"]
+    },
+    %{
+      id: "AUTH-03",
+      title: "Единый предикат аутентификации",
+      statement:
+        "auth_required? определён ровно в одном месте (RouterHelpers); роутер и AclPlug не имеют собственных копий политики",
+      enforcement: "FrontierDoc.Web.RouterHelpers",
+      fail_closed: "расхождение копий политики",
+      severity: "medium",
+      test_modules: ["FrontierDoc.Web.RouterHelpersAuthTest"],
+      negative_markers: ["auth_required?", "acl_enforced?"]
+    },
+    %{
       id: "AUTH-01",
       title: "Мутации /api/* без токена — 401",
       statement: "При включённой аутентификации запрос без валидного Bearer-токена получает 401",
