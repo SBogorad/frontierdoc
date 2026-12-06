@@ -39,6 +39,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+from zip_safe_extract import safe_extract  # noqa: E402
 
 
 def _load_dry_run_module():
@@ -210,8 +212,7 @@ def gleam_dual_target(packs_dir: str) -> dict:
         os.environ.setdefault("HOME", hermetic)
         os.environ["TMPDIR"] = hermetic
         for zp in sorted(glob.glob(os.path.join(packs_dir, "*.zip"))):
-            with zipfile.ZipFile(zp) as zf:
-                zf.extractall(hermetic)
+            safe_extract(zp, hermetic)
         for pkg_toml in sorted(glob.glob(os.path.join(hermetic, "packages", "*", "gleam.toml"))):
             pkg_dir = os.path.dirname(pkg_toml)
             name = os.path.relpath(pkg_dir, hermetic)

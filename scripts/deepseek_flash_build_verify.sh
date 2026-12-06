@@ -191,6 +191,17 @@ python3 scripts/verify_no_parallel_mix_same_worktree.py
 # на живых zip-фикстурах не даёт гейту стать декорацией.
 python3 scripts/verify_zip_intake_safety.py
 python3 scripts/verify_zip_intake_safety.py --self-test
+# Контур 3 v66.4.1: единая безопасная распаковка, подписи пакетов,
+# права keystore APK, дубли class в UI и Stored XSS / Legal Hold от Архимеда.
+python3 scripts/zip_safe_extract.py --self-test
+python3 scripts/verify_pack_signatures.py
+python3 scripts/verify_pack_signatures.py --self-test
+python3 scripts/verify_apk_keystore_permissions.py
+python3 scripts/verify_apk_keystore_permissions.py --self-test
+python3 scripts/verify_ui_attribute_duplicates.py
+python3 scripts/verify_ui_attribute_duplicates.py --self-test
+python3 scripts/dlp_cleanroom_gate.py --self-test
+node scripts/test_v66_4_1_security_ui_hardening.mjs --repo-root . --self-test
 # Состав пакета обязан быть замкнутым (verify_gates_wired иначе красный):
 # без вызова этот гейт был декорацией; при отсутствии пакетов он печатает SKIP.
 python3 scripts/verify_pack_manifest_closure.py

@@ -56,12 +56,12 @@ verify-release:
 	@test -n "$(APK)" || (echo "VERIFY_RELEASE_FAIL: не найден APK" && exit 1)
 	@test -n "$(V66_PACKS_DIR)" || (echo "VERIFY_RELEASE_FAIL: задайте V66_PACKS_DIR=<каталог ZIP-пакетов> (релизный прогон не пропускает стыковку)" && exit 1)
 	@echo "[1/5] проверка ZIP из пустого /tmp"
-	@tmp=$$(mktemp -d) && unzip -q "$(ZIP)" -d "$$tmp" && test -d "$$tmp"/frontier-doc-cursus-publicus && rm -rf "$$tmp"
+	@tmp=$$(mktemp -d) && python3 scripts/zip_safe_extract.py --zip "$(ZIP)" --dest "$$tmp" && test -d "$$tmp"/frontier-doc-cursus-publicus && rm -rf "$$tmp"
 	@echo "[2/5] двойная подпись ZIP"
 	python3 scripts/sign_zip_detached.py verify --zip "$(ZIP)" --sig "$(ZIP).sig.json" --keys config/agent_keys.json --min-signers 2
 	@echo "[2.4/5] гигиена и Tamper Guard на распакованном ZIP (ADR-007)"
 	@test -z "$(FRONTIERDOC_GATE_CHANGE_CARD)" || echo "[ADR-007] явное разрешение на правку гейта: $(FRONTIERDOC_GATE_CHANGE_CARD)"
-	@tmp=$$(mktemp -d) && unzip -q "$(ZIP)" -d "$$tmp" && \
+	@tmp=$$(mktemp -d) && python3 scripts/zip_safe_extract.py --zip "$(ZIP)" --dest "$$tmp" && \
 	  python3 scripts/aegis_tamper_and_hygiene_gate.py --root "$$tmp"/frontier-doc-cursus-publicus \
 	    --git-root . \
 	    --git-diff "$${FRONTIERDOC_DIFF_BASE:-$$(git describe --tags --abbrev=0 2>/dev/null || echo HEAD~1)}..HEAD" \
@@ -69,6 +69,10 @@ verify-release:
 	  rm -rf "$$tmp"
 	@echo "[2.5/5] DLP / Clean-Room гейт"
 	python3 scripts/dlp_cleanroom_gate.py --zip "$(ZIP)"
+	python3 scripts/dlp_cleanroom_gate.py --self-test
+	python3 scripts/verify_apk_keystore_permissions.py
+	python3 scripts/verify_ui_attribute_duplicates.py --root .
+	node scripts/test_v66_4_1_security_ui_hardening.mjs --repo-root . --self-test
 	@echo "[2.7/5] S-01 DocumentRegistry (пакет Слоя II + инварианты)"
 	@$(MAKE) --no-print-directory verify-s01
 	@echo "[2.8/5] 14-й контур: UI/APK Feature Wiring Gate"
@@ -81,6 +85,11 @@ verify-release:
 	python3 scripts/verify_lake_all_targets_not_empty.py --require-lake
 	python3 scripts/verify_v66_4_0_formal_lean_compile_and_lake_fix.py
 	python3 scripts/verify_zip_intake_safety.py --packs-dir "$(V66_PACKS_DIR)"
+	python3 scripts/zip_safe_extract.py --self-test
+	python3 scripts/verify_pack_signatures.py --packs-dir "$(V66_PACKS_DIR)"
+	python3 scripts/verify_pack_signatures.py --self-test
+	python3 scripts/verify_apk_keystore_permissions.py --self-test
+	python3 scripts/verify_ui_attribute_duplicates.py --self-test
 	python3 scripts/verify_pack_manifest_closure.py --packs-dir "$(V66_PACKS_DIR)"
 	python3 scripts/verify_package_lean_compiles.py --packs-dir "$(V66_PACKS_DIR)"
 	python3 scripts/verify_formal_pin_is_verified.py
