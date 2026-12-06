@@ -9,7 +9,18 @@ description: "Артефакты FrontierDoc: версии, размеры, SHA-
 
 ## Текущий релиз
 
-### v66.4.0
+### v66.4.1
+
+**v66.4.1** — security-спринт после v66.4.0: контуры Hermes (ACL/RBAC, Ed25519-подпись сброса T37, жёсткий CSP), «Архимеда» (Stored XSS и офлайн Legal Hold) и Zed (Контур 3: подписи пакетов, запрет `#eval`/`run_cmd` в Lean, единая безопасная распаковка, режимы keystore, расширение DLP). Дополнительно введён гейт дублей атрибутов `class` в `priv/ui/*.html` (реальный дефект: 29 кнопок с игнорируемым вторым `class=`). Слой I `src/` не изменён (32 / 109 / 33 / 93). ZIP подписан двумя ключами (`zed` + `droid`).
+
+| Артефакт | Размер | SHA-256 |
+| --- | --- | --- |
+| ZIP-архив исходников | см. `.sha256` рядом с архивом | контрольная сумма в sidecar |
+| APK для Android | см. `deploy_manifest_v66.4.1.json` | см. `deploy_manifest_v66.4.1.json` |
+
+Версия приложения: `versionCode` 66401, `versionName` 66.4.1 (уровень API 36). Проверки: 93/93 мутаций, 47 HTTP-контрактов, 1000 fuzz-сценариев, 15 реальных целей `lake build` (33 ядерные теоремы), 14-й контур PASS, E2E/V8 PASS, ADR-007 Tamper Guard PASS. Правка защищённого `scripts/verify_attestation.py` выполнена по отдельной карточке `docs/adr/ADR-007-change-card-v66.4.1-contour3-safe-unpack.md` (только замена `extractall` на `safe_extract`).
+
+### v66.4.0 — предыдущий релиз
 
 **v66.4.0** — усиленный вариант B+ по решению «Эгиды»: три fail-closed инварианта кнопок Calm UI (`preset_buttons ≤ 3`, `section_buttons ≤ 5`, `other_buttons == 0`) и негативный самотест 3/3. Формальное ядро Lean 4: 33/33 теорем, 15 реальных целей `lake build` (ложный зелёный устранён), 0 `sorry`/`axiom`/`native_decide`; пин ядра обновлён по ADR-007. ZIP подписан двумя ключами (`zed` + `droid`). Слой I `src/` не изменён (32 / 109 / 33 / 93).
 
