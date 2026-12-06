@@ -23,8 +23,27 @@ defmodule FrontierDoc.SeedDemoIdempotencyTest do
       )
 
     on_exit(fn ->
-      if Process.whereis(DocumentActor), do: GenServer.stop(DocumentActor)
-      {:ok, _} = Supervisor.start_child(FrontierDoc.Supervisor, {DocumentActor, []})
+      # Гонка (найдена на прогоне v66.5.0): актор связан с процессом теста и
+      # может умереть между `whereis/1` и `GenServer.stop/2` — тогда teardown
+      # падал ДО восстановления глобального актора, и каскадом падали все
+      # тесты, зависящие от DocumentActor. Teardown сделан устойчивым.
+      case Process.whereis(DocumentActor) do
+        nil ->
+          :ok
+
+        pid ->
+          try do
+            if Process.alive?(pid), do: GenServer.stop(pid, :normal, 5_000)
+          catch
+            :exit, _ -> :ok
+          end
+      end
+
+      case Supervisor.start_child(FrontierDoc.Supervisor, {DocumentActor, []}) do
+        {:ok, _pid} -> :ok
+        {:error, {:already_started, _pid}} -> :ok
+      end
+
       File.rm_rf!(dir)
     end)
 

@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:fd="urn:frontierdoc:bpms:historical:meta:v1" id="Definitions_1007" targetNamespace="urn:frontierdoc:bpms:historical:1007" exporter="FrontierDoc.BPMS.HistoricalCorrespondenceBpmnBuilder" exporterVersion="66.5.0">
+  <process id="Process_1007" name="1007.— октября 19. высочайше утвержденное положене о военныхъ училищахъ. положеше военназо совтта, высочайше утвержденно" isExecutable="false">
+    <documentation>kind=act; key=1007; source_ref=urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372; approval_date=1881-10-19; publication_date=; monte_carlo_profile_id=epoch_1881_1901; required_min_class=2; signatory_role_id=minister_mps; escalation_role_id=senate; lanes=3; nodes=8; flows=8</documentation>
+    <extensionElements>
+      <fd:processMeta kind="act" key="1007" source_ref="urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372" approval_date="1881-10-19" publication_date="" monte_carlo_profile_id="epoch_1881_1901" required_min_class="2" signatory_role_id="minister_mps" signatory_class_num="2" escalation_role_id="senate" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+    </extensionElements>
+    <laneSet id="LaneSet_1007">
+      <lane id="Lane_senate" name="Правительствующий Сенат">
+        <documentation>rank_catalog role_id=senate; class_num=1; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Review_1007_senate</flowNodeRef>
+      <flowNodeRef>Escalate_1007</flowNodeRef>
+      </lane>
+      <lane id="Lane_minister_mps" name="Министр путей сообщения (МПС)">
+        <documentation>rank_catalog role_id=minister_mps; class_num=2; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Start_1007</flowNodeRef>
+      <flowNodeRef>Review_1007_minister_mps</flowNodeRef>
+      <flowNodeRef>Gateway_1007_signature</flowNodeRef>
+      <flowNodeRef>Sign_1007</flowNodeRef>
+      <flowNodeRef>End_1007</flowNodeRef>
+      </lane>
+      <lane id="Lane_provincial_security_military" name="Начальник губернского управления / Военное ведомство">
+        <documentation>rank_catalog role_id=provincial_security_military; class_num=5; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Copy_1007_provincial_security_military</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="Start_1007" name="Инициация: Министр путей сообщения (МПС)">
+      <documentation>source_ref=urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372; approval_date=1881-10-19; publication_date=; monte_carlo_profile_id=epoch_1881_1901; node_kind=initiation; role_id=minister_mps; role_class_num=2; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="1007" source_ref="urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372" approval_date="1881-10-19" publication_date="" monte_carlo_profile_id="epoch_1881_1901" node_kind="initiation" role_id="minister_mps" role_label_ru="Министр путей сообщения (МПС)" role_class_num="2" required_min_class="2" basis_kind="decree_type_context" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </startEvent>
+    <userTask id="Review_1007_senate" name="Рассмотрение: Правительствующий Сенат">
+      <documentation>source_ref=urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372; approval_date=1881-10-19; publication_date=; monte_carlo_profile_id=epoch_1881_1901; node_kind=review; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="1007" source_ref="urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372" approval_date="1881-10-19" publication_date="" monte_carlo_profile_id="epoch_1881_1901" node_kind="review" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="decree_type_context" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Review_1007_minister_mps" name="Рассмотрение: Министр путей сообщения (МПС)">
+      <documentation>source_ref=urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372; approval_date=1881-10-19; publication_date=; monte_carlo_profile_id=epoch_1881_1901; node_kind=review; role_id=minister_mps; role_class_num=2; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="1007" source_ref="urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372" approval_date="1881-10-19" publication_date="" monte_carlo_profile_id="epoch_1881_1901" node_kind="review" role_id="minister_mps" role_label_ru="Министр путей сообщения (МПС)" role_class_num="2" required_min_class="2" basis_kind="decree_type_context" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </userTask>
+    <exclusiveGateway id="Gateway_1007_signature" name="Проверка права подписи: required_min_class=2" default="Flow_1007_07">
+      <documentation>source_ref=urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372; approval_date=1881-10-19; publication_date=; monte_carlo_profile_id=epoch_1881_1901; node_kind=signature_gate; role_id=minister_mps; role_class_num=2; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="1007" source_ref="urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372" approval_date="1881-10-19" publication_date="" monte_carlo_profile_id="epoch_1881_1901" node_kind="signature_gate" role_id="minister_mps" role_label_ru="Министр путей сообщения (МПС)" role_class_num="2" required_min_class="2" basis_kind="decree_type_context" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </exclusiveGateway>
+    <userTask id="Sign_1007" name="Подпись: Министр путей сообщения (МПС)">
+      <documentation>source_ref=urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372; approval_date=1881-10-19; publication_date=; monte_carlo_profile_id=epoch_1881_1901; node_kind=signature; role_id=minister_mps; role_class_num=2; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="1007" source_ref="urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372" approval_date="1881-10-19" publication_date="" monte_carlo_profile_id="epoch_1881_1901" node_kind="signature" role_id="minister_mps" role_label_ru="Министр путей сообщения (МПС)" role_class_num="2" required_min_class="2" basis_kind="decree_type_context" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Copy_1007_provincial_security_military" name="Рассылка: Начальник губернского управления / Военное ведомство">
+      <documentation>source_ref=urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372; approval_date=1881-10-19; publication_date=; monte_carlo_profile_id=epoch_1881_1901; node_kind=copy; role_id=provincial_security_military; role_class_num=5; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="1007" source_ref="urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372" approval_date="1881-10-19" publication_date="" monte_carlo_profile_id="epoch_1881_1901" node_kind="copy" role_id="provincial_security_military" role_label_ru="Начальник губернского управления / Военное ведомство" role_class_num="5" required_min_class="2" basis_kind="direct_text_quote" verified_in_text="true" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Escalate_1007" name="Эскалация: Правительствующий Сенат">
+      <documentation>source_ref=urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372; approval_date=1881-10-19; publication_date=; monte_carlo_profile_id=epoch_1881_1901; node_kind=escalation; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="1007" source_ref="urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372" approval_date="1881-10-19" publication_date="" monte_carlo_profile_id="epoch_1881_1901" node_kind="escalation" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </userTask>
+    <endEvent id="End_1007" name="Завершение">
+      <documentation>source_ref=urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372; approval_date=1881-10-19; publication_date=; monte_carlo_profile_id=epoch_1881_1901; node_kind=completion; role_id=minister_mps; role_class_num=2; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="1007" source_ref="urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372" approval_date="1881-10-19" publication_date="" monte_carlo_profile_id="epoch_1881_1901" node_kind="completion" role_id="minister_mps" role_label_ru="Министр путей сообщения (МПС)" role_class_num="2" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </endEvent>
+    <sequenceFlow id="Flow_1007_01" name="рассмотрение" sourceRef="Start_1007" targetRef="Review_1007_senate">
+      <documentation>source_ref=urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372" monte_carlo_profile_id="epoch_1881_1901" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_1007_02" name="рассмотрение" sourceRef="Review_1007_senate" targetRef="Review_1007_minister_mps">
+      <documentation>source_ref=urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372" monte_carlo_profile_id="epoch_1881_1901" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_1007_03" name="рассмотрение" sourceRef="Review_1007_minister_mps" targetRef="Gateway_1007_signature">
+      <documentation>source_ref=urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372" monte_carlo_profile_id="epoch_1881_1901" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_1007_04" name="SIGNATURE_ALLOWED" sourceRef="Gateway_1007_signature" targetRef="Sign_1007">
+      <documentation>source_ref=urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372" monte_carlo_profile_id="epoch_1881_1901" branch="SIGNATURE_ALLOWED" condition="${signatoryClassNum &lt;= 2 &amp;&amp; signatoryCanSignLegal} /* signatory=minister_mps class=2 required_min_class=2 can_sign_legal=true */"/>
+      </extensionElements>
+      <conditionExpression xsi:type="tFormalExpression">${signatoryClassNum &lt;= 2 &amp;&amp; signatoryCanSignLegal} /* signatory=minister_mps class=2 required_min_class=2 can_sign_legal=true */</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_1007_05" name="рассылка" sourceRef="Sign_1007" targetRef="Copy_1007_provincial_security_military">
+      <documentation>source_ref=urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372" monte_carlo_profile_id="epoch_1881_1901" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_1007_06" name="завершение" sourceRef="Copy_1007_provincial_security_military" targetRef="End_1007">
+      <documentation>source_ref=urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372" monte_carlo_profile_id="epoch_1881_1901" branch="завершение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_1007_07" name="INSUFFICIENT_TABEL_RANK" sourceRef="Gateway_1007_signature" targetRef="Escalate_1007">
+      <documentation>source_ref=urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372" monte_carlo_profile_id="epoch_1881_1901" branch="INSUFFICIENT_TABEL_RANK" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_1007_08" name="завершение" sourceRef="Escalate_1007" targetRef="End_1007">
+      <documentation>source_ref=urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372" monte_carlo_profile_id="epoch_1881_1901" branch="завершение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+  </process>
+</definitions>

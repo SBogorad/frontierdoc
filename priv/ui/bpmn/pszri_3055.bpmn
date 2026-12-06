@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:fd="urn:frontierdoc:bpms:historical:meta:v1" id="Definitions_3055" targetNamespace="urn:frontierdoc:bpms:historical:3055" exporter="FrontierDoc.BPMS.HistoricalCorrespondenceBpmnBuilder" exporterVersion="66.5.0">
+  <process id="Process_3055" name="Общий Устав российских железных дорог 1885 г. (полный текст, главы)" isExecutable="false">
+    <documentation>kind=act; key=3055; source_ref=urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd; approval_date=1885-06-12; publication_date=1885-07-16; monte_carlo_profile_id=charter; required_min_class=2; signatory_role_id=minister_mps; escalation_role_id=senate; lanes=5; nodes=8; flows=8</documentation>
+    <extensionElements>
+      <fd:processMeta kind="act" key="3055" source_ref="urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd" approval_date="1885-06-12" publication_date="1885-07-16" monte_carlo_profile_id="charter" required_min_class="2" signatory_role_id="minister_mps" signatory_class_num="2" escalation_role_id="senate" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+    </extensionElements>
+    <laneSet id="LaneSet_3055">
+      <lane id="Lane_senate" name="Правительствующий Сенат">
+        <documentation>rank_catalog role_id=senate; class_num=1; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Escalate_3055</flowNodeRef>
+      </lane>
+      <lane id="Lane_minister_mps" name="Министр путей сообщения (МПС)">
+        <documentation>rank_catalog role_id=minister_mps; class_num=2; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Start_3055</flowNodeRef>
+      <flowNodeRef>Gateway_3055_signature</flowNodeRef>
+      <flowNodeRef>Sign_3055</flowNodeRef>
+      <flowNodeRef>End_3055</flowNodeRef>
+      </lane>
+      <lane id="Lane_governor" name="Губернатор (Действительный статский советник)">
+        <documentation>rank_catalog role_id=governor; class_num=4; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Review_3055_governor</flowNodeRef>
+      </lane>
+      <lane id="Lane_railway_chief" name="Начальник дороги">
+        <documentation>rank_catalog role_id=railway_chief; class_num=5; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Review_3055_railway_chief</flowNodeRef>
+      </lane>
+      <lane id="Lane_junction_station_chief" name="Начальник узловой станции">
+        <documentation>rank_catalog role_id=junction_station_chief; class_num=9; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Review_3055_junction_station_chief</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="Start_3055" name="Инициация: Министр путей сообщения (МПС)">
+      <documentation>source_ref=urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd; approval_date=1885-06-12; publication_date=1885-07-16; monte_carlo_profile_id=charter; node_kind=initiation; role_id=minister_mps; role_class_num=2; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="3055" source_ref="urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd" approval_date="1885-06-12" publication_date="1885-07-16" monte_carlo_profile_id="charter" node_kind="initiation" role_id="minister_mps" role_label_ru="Министр путей сообщения (МПС)" role_class_num="2" required_min_class="2" basis_kind="decree_type_context" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </startEvent>
+    <userTask id="Review_3055_railway_chief" name="Рассмотрение: Начальник дороги">
+      <documentation>source_ref=urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd; approval_date=1885-06-12; publication_date=1885-07-16; monte_carlo_profile_id=charter; node_kind=review; role_id=railway_chief; role_class_num=5; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="3055" source_ref="urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd" approval_date="1885-06-12" publication_date="1885-07-16" monte_carlo_profile_id="charter" node_kind="review" role_id="railway_chief" role_label_ru="Начальник дороги" role_class_num="5" required_min_class="2" basis_kind="decree_type_context" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Review_3055_junction_station_chief" name="Рассмотрение: Начальник узловой станции">
+      <documentation>source_ref=urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd; approval_date=1885-06-12; publication_date=1885-07-16; monte_carlo_profile_id=charter; node_kind=review; role_id=junction_station_chief; role_class_num=9; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="3055" source_ref="urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd" approval_date="1885-06-12" publication_date="1885-07-16" monte_carlo_profile_id="charter" node_kind="review" role_id="junction_station_chief" role_label_ru="Начальник узловой станции" role_class_num="9" required_min_class="2" basis_kind="direct_text_quote" verified_in_text="true" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Review_3055_governor" name="Рассмотрение: Губернатор (Действительный статский советник)">
+      <documentation>source_ref=urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd; approval_date=1885-06-12; publication_date=1885-07-16; monte_carlo_profile_id=charter; node_kind=review; role_id=governor; role_class_num=4; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="3055" source_ref="urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd" approval_date="1885-06-12" publication_date="1885-07-16" monte_carlo_profile_id="charter" node_kind="review" role_id="governor" role_label_ru="Губернатор (Действительный статский советник)" role_class_num="4" required_min_class="2" basis_kind="decree_type_context" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </userTask>
+    <exclusiveGateway id="Gateway_3055_signature" name="Проверка права подписи: required_min_class=2" default="Flow_3055_07">
+      <documentation>source_ref=urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd; approval_date=1885-06-12; publication_date=1885-07-16; monte_carlo_profile_id=charter; node_kind=signature_gate; role_id=minister_mps; role_class_num=2; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="3055" source_ref="urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd" approval_date="1885-06-12" publication_date="1885-07-16" monte_carlo_profile_id="charter" node_kind="signature_gate" role_id="minister_mps" role_label_ru="Министр путей сообщения (МПС)" role_class_num="2" required_min_class="2" basis_kind="decree_type_context" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </exclusiveGateway>
+    <userTask id="Sign_3055" name="Подпись: Министр путей сообщения (МПС)">
+      <documentation>source_ref=urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd; approval_date=1885-06-12; publication_date=1885-07-16; monte_carlo_profile_id=charter; node_kind=signature; role_id=minister_mps; role_class_num=2; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="3055" source_ref="urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd" approval_date="1885-06-12" publication_date="1885-07-16" monte_carlo_profile_id="charter" node_kind="signature" role_id="minister_mps" role_label_ru="Министр путей сообщения (МПС)" role_class_num="2" required_min_class="2" basis_kind="decree_type_context" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Escalate_3055" name="Эскалация: Правительствующий Сенат">
+      <documentation>source_ref=urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd; approval_date=1885-06-12; publication_date=1885-07-16; monte_carlo_profile_id=charter; node_kind=escalation; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="3055" source_ref="urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd" approval_date="1885-06-12" publication_date="1885-07-16" monte_carlo_profile_id="charter" node_kind="escalation" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </userTask>
+    <endEvent id="End_3055" name="Завершение">
+      <documentation>source_ref=urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd; approval_date=1885-06-12; publication_date=1885-07-16; monte_carlo_profile_id=charter; node_kind=completion; role_id=minister_mps; role_class_num=2; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="3055" source_ref="urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd" approval_date="1885-06-12" publication_date="1885-07-16" monte_carlo_profile_id="charter" node_kind="completion" role_id="minister_mps" role_label_ru="Министр путей сообщения (МПС)" role_class_num="2" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="65" p90_days="196" p95_days="214" mean_days="89.73" std_days="62.09" lognormal_mu="4.302" lognormal_sigma="0.6294" pert_optimistic_days="48" pert_most_likely_days="65" pert_pessimistic_days="196" profile_sample_size_n="22"/>
+      </extensionElements>
+    </endEvent>
+    <sequenceFlow id="Flow_3055_01" name="рассмотрение" sourceRef="Start_3055" targetRef="Review_3055_railway_chief">
+      <documentation>source_ref=urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd" monte_carlo_profile_id="charter" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_3055_02" name="рассмотрение" sourceRef="Review_3055_railway_chief" targetRef="Review_3055_junction_station_chief">
+      <documentation>source_ref=urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd" monte_carlo_profile_id="charter" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_3055_03" name="рассмотрение" sourceRef="Review_3055_junction_station_chief" targetRef="Review_3055_governor">
+      <documentation>source_ref=urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd" monte_carlo_profile_id="charter" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_3055_04" name="рассмотрение" sourceRef="Review_3055_governor" targetRef="Gateway_3055_signature">
+      <documentation>source_ref=urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd" monte_carlo_profile_id="charter" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_3055_05" name="SIGNATURE_ALLOWED" sourceRef="Gateway_3055_signature" targetRef="Sign_3055">
+      <documentation>source_ref=urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd" monte_carlo_profile_id="charter" branch="SIGNATURE_ALLOWED" condition="${signatoryClassNum &lt;= 2 &amp;&amp; signatoryCanSignLegal} /* signatory=minister_mps class=2 required_min_class=2 can_sign_legal=true */"/>
+      </extensionElements>
+      <conditionExpression xsi:type="tFormalExpression">${signatoryClassNum &lt;= 2 &amp;&amp; signatoryCanSignLegal} /* signatory=minister_mps class=2 required_min_class=2 can_sign_legal=true */</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_3055_06" name="завершение" sourceRef="Sign_3055" targetRef="End_3055">
+      <documentation>source_ref=urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd" monte_carlo_profile_id="charter" branch="завершение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_3055_07" name="INSUFFICIENT_TABEL_RANK" sourceRef="Gateway_3055_signature" targetRef="Escalate_3055">
+      <documentation>source_ref=urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd" monte_carlo_profile_id="charter" branch="INSUFFICIENT_TABEL_RANK" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_3055_08" name="завершение" sourceRef="Escalate_3055" targetRef="End_3055">
+      <documentation>source_ref=urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd; monte_carlo_profile_id=charter</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd" monte_carlo_profile_id="charter" branch="завершение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+  </process>
+</definitions>

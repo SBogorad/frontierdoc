@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:fd="urn:frontierdoc:bpms:historical:meta:v1" id="Definitions_profile_epoch_1881_1901" targetNamespace="urn:frontierdoc:bpms:historical:profile_epoch_1881_1901" exporter="FrontierDoc.BPMS.HistoricalCorrespondenceBpmnBuilder" exporterVersion="66.5.0">
+  <process id="Process_profile_epoch_1881_1901" name="Сводный процесс профиля epoch_1881_1901: Эпоха 1881–1901 гг. (ранний ПСЗРИ-III)" isExecutable="false">
+    <documentation>kind=profile; key=profile_epoch_1881_1901; source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=epoch_1881_1901; required_min_class=2; signatory_role_id=senate; escalation_role_id=senate; lanes=6; nodes=13; flows=16; acts_source_refs=urn:pszri:pszri3:1889:6076#sha256:00d2bdad55d3dafb|urn:pszri:pszri3:1881:779#sha256:c5266d61f25c3e09|urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372|urn:pszri:pszri3:1881:1218#sha256:72cc2b259a1ca236|urn:pszri:pszri3:1881:1530#sha256:91499b9f529ac0d9|urn:pszri:pszri3:1881:2090#sha256:8e641d0462427ed3|urn:pszri:pszri3:1881:4007#sha256:55d425c095eafd3f|urn:pszri:pszri3:1881:4058#sha256:92f9ac82d78a502a|urn:pszri:pszri3:1881:4223#sha256:6f9c445ae3b4e769|urn:pszri:pszri3:1881:4616#sha256:5bd5f9ec0a3e645a</documentation>
+    <extensionElements>
+      <fd:processMeta kind="profile" key="profile_epoch_1881_1901" source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="epoch_1881_1901" required_min_class="2" signatory_role_id="senate" signatory_class_num="1" escalation_role_id="senate" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1889:6076#sha256:00d2bdad55d3dafb"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1881:779#sha256:c5266d61f25c3e09"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1881:1218#sha256:72cc2b259a1ca236"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1881:1530#sha256:91499b9f529ac0d9"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1881:2090#sha256:8e641d0462427ed3"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1881:4007#sha256:55d425c095eafd3f"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1881:4058#sha256:92f9ac82d78a502a"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1881:4223#sha256:6f9c445ae3b4e769"/>
+      <fd:actRef source_ref="urn:pszri:pszri3:1881:4616#sha256:5bd5f9ec0a3e645a"/>
+    </extensionElements>
+    <laneSet id="LaneSet_profile_epoch_1881_1901">
+      <lane id="Lane_senate" name="Правительствующий Сенат">
+        <documentation>rank_catalog role_id=senate; class_num=1; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Start_profile_epoch_1881_1901</flowNodeRef>
+      <flowNodeRef>Review_profile_epoch_1881_1901_senate</flowNodeRef>
+      <flowNodeRef>Gateway_profile_epoch_1881_1901_signature</flowNodeRef>
+      <flowNodeRef>Sign_profile_epoch_1881_1901</flowNodeRef>
+      <flowNodeRef>Fork_profile_epoch_1881_1901_copy</flowNodeRef>
+      <flowNodeRef>Join_profile_epoch_1881_1901_copy</flowNodeRef>
+      <flowNodeRef>Escalate_profile_epoch_1881_1901</flowNodeRef>
+      <flowNodeRef>End_profile_epoch_1881_1901</flowNodeRef>
+      </lane>
+      <lane id="Lane_minister_finance" name="Министр финансов">
+        <documentation>rank_catalog role_id=minister_finance; class_num=2; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Copy_profile_epoch_1881_1901_minister_finance</flowNodeRef>
+      </lane>
+      <lane id="Lane_minister_mps" name="Министр путей сообщения (МПС)">
+        <documentation>rank_catalog role_id=minister_mps; class_num=2; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Review_profile_epoch_1881_1901_minister_mps</flowNodeRef>
+      </lane>
+      <lane id="Lane_governor" name="Губернатор (Действительный статский советник)">
+        <documentation>rank_catalog role_id=governor; class_num=4; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Copy_profile_epoch_1881_1901_governor</flowNodeRef>
+      </lane>
+      <lane id="Lane_provincial_security_military" name="Начальник губернского управления / Военное ведомство">
+        <documentation>rank_catalog role_id=provincial_security_military; class_num=5; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Copy_profile_epoch_1881_1901_provincial_security_military</flowNodeRef>
+      </lane>
+      <lane id="Lane_collegiate_registrar" name="Коллежский регистратор">
+        <documentation>rank_catalog role_id=collegiate_registrar; class_num=14; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Copy_profile_epoch_1881_1901_collegiate_registrar</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="Start_profile_epoch_1881_1901" name="Инициация: Правительствующий Сенат">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=epoch_1881_1901; node_kind=initiation; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_epoch_1881_1901" source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="epoch_1881_1901" node_kind="initiation" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </startEvent>
+    <userTask id="Review_profile_epoch_1881_1901_senate" name="Рассмотрение: Правительствующий Сенат">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=epoch_1881_1901; node_kind=review; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_epoch_1881_1901" source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="epoch_1881_1901" node_kind="review" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Review_profile_epoch_1881_1901_minister_mps" name="Рассмотрение: Министр путей сообщения (МПС)">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=epoch_1881_1901; node_kind=review; role_id=minister_mps; role_class_num=2; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_epoch_1881_1901" source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="epoch_1881_1901" node_kind="review" role_id="minister_mps" role_label_ru="Министр путей сообщения (МПС)" role_class_num="2" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </userTask>
+    <exclusiveGateway id="Gateway_profile_epoch_1881_1901_signature" name="Проверка права подписи: required_min_class=2" default="Flow_profile_epoch_1881_1901_15">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=epoch_1881_1901; node_kind=signature_gate; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_epoch_1881_1901" source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="epoch_1881_1901" node_kind="signature_gate" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </exclusiveGateway>
+    <userTask id="Sign_profile_epoch_1881_1901" name="Подпись: Правительствующий Сенат">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=epoch_1881_1901; node_kind=signature; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_epoch_1881_1901" source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="epoch_1881_1901" node_kind="signature" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </userTask>
+    <parallelGateway id="Fork_profile_epoch_1881_1901_copy" name="Веерная рассылка">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=epoch_1881_1901; node_kind=copy_fork; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_epoch_1881_1901" source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="epoch_1881_1901" node_kind="copy_fork" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </parallelGateway>
+    <userTask id="Copy_profile_epoch_1881_1901_minister_finance" name="Рассылка: Министр финансов">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=epoch_1881_1901; node_kind=copy; role_id=minister_finance; role_class_num=2; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_epoch_1881_1901" source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="epoch_1881_1901" node_kind="copy" role_id="minister_finance" role_label_ru="Министр финансов" role_class_num="2" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Copy_profile_epoch_1881_1901_governor" name="Рассылка: Губернатор (Действительный статский советник)">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=epoch_1881_1901; node_kind=copy; role_id=governor; role_class_num=4; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_epoch_1881_1901" source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="epoch_1881_1901" node_kind="copy" role_id="governor" role_label_ru="Губернатор (Действительный статский советник)" role_class_num="4" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Copy_profile_epoch_1881_1901_provincial_security_military" name="Рассылка: Начальник губернского управления / Военное ведомство">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=epoch_1881_1901; node_kind=copy; role_id=provincial_security_military; role_class_num=5; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_epoch_1881_1901" source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="epoch_1881_1901" node_kind="copy" role_id="provincial_security_military" role_label_ru="Начальник губернского управления / Военное ведомство" role_class_num="5" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Copy_profile_epoch_1881_1901_collegiate_registrar" name="Рассылка: Коллежский регистратор">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=epoch_1881_1901; node_kind=copy; role_id=collegiate_registrar; role_class_num=14; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_epoch_1881_1901" source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="epoch_1881_1901" node_kind="copy" role_id="collegiate_registrar" role_label_ru="Коллежский регистратор" role_class_num="14" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </userTask>
+    <parallelGateway id="Join_profile_epoch_1881_1901_copy" name="Сборка рассылки">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=epoch_1881_1901; node_kind=copy_join; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_epoch_1881_1901" source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="epoch_1881_1901" node_kind="copy_join" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </parallelGateway>
+    <userTask id="Escalate_profile_epoch_1881_1901" name="Эскалация: Правительствующий Сенат">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=epoch_1881_1901; node_kind=escalation; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_epoch_1881_1901" source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="epoch_1881_1901" node_kind="escalation" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </userTask>
+    <endEvent id="End_profile_epoch_1881_1901" name="Завершение">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; approval_date=n/a; publication_date=n/a; monte_carlo_profile_id=epoch_1881_1901; node_kind=completion; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="profile_epoch_1881_1901" source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" approval_date="n/a" publication_date="n/a" monte_carlo_profile_id="epoch_1881_1901" node_kind="completion" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="48" p90_days="94" p95_days="128" mean_days="57.11" std_days="38.28" lognormal_mu="3.877" lognormal_sigma="0.5815" pert_optimistic_days="25" pert_most_likely_days="48" pert_pessimistic_days="94" profile_sample_size_n="103"/>
+      </extensionElements>
+    </endEvent>
+    <sequenceFlow id="Flow_profile_epoch_1881_1901_01" name="рассмотрение" sourceRef="Start_profile_epoch_1881_1901" targetRef="Review_profile_epoch_1881_1901_senate">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" monte_carlo_profile_id="epoch_1881_1901" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_epoch_1881_1901_02" name="рассмотрение" sourceRef="Review_profile_epoch_1881_1901_senate" targetRef="Review_profile_epoch_1881_1901_minister_mps">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" monte_carlo_profile_id="epoch_1881_1901" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_epoch_1881_1901_03" name="рассмотрение" sourceRef="Review_profile_epoch_1881_1901_minister_mps" targetRef="Gateway_profile_epoch_1881_1901_signature">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" monte_carlo_profile_id="epoch_1881_1901" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_epoch_1881_1901_04" name="SIGNATURE_ALLOWED" sourceRef="Gateway_profile_epoch_1881_1901_signature" targetRef="Sign_profile_epoch_1881_1901">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" monte_carlo_profile_id="epoch_1881_1901" branch="SIGNATURE_ALLOWED" condition="${signatoryClassNum &lt;= 2 &amp;&amp; signatoryCanSignLegal} /* signatory=senate class=1 required_min_class=2 */"/>
+      </extensionElements>
+      <conditionExpression xsi:type="tFormalExpression">${signatoryClassNum &lt;= 2 &amp;&amp; signatoryCanSignLegal} /* signatory=senate class=1 required_min_class=2 */</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_epoch_1881_1901_05" name="рассылка" sourceRef="Sign_profile_epoch_1881_1901" targetRef="Fork_profile_epoch_1881_1901_copy">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" monte_carlo_profile_id="epoch_1881_1901" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_epoch_1881_1901_06" name="рассылка" sourceRef="Fork_profile_epoch_1881_1901_copy" targetRef="Copy_profile_epoch_1881_1901_minister_finance">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" monte_carlo_profile_id="epoch_1881_1901" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_epoch_1881_1901_07" name="рассылка" sourceRef="Fork_profile_epoch_1881_1901_copy" targetRef="Copy_profile_epoch_1881_1901_governor">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" monte_carlo_profile_id="epoch_1881_1901" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_epoch_1881_1901_08" name="рассылка" sourceRef="Fork_profile_epoch_1881_1901_copy" targetRef="Copy_profile_epoch_1881_1901_provincial_security_military">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" monte_carlo_profile_id="epoch_1881_1901" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_epoch_1881_1901_09" name="рассылка" sourceRef="Fork_profile_epoch_1881_1901_copy" targetRef="Copy_profile_epoch_1881_1901_collegiate_registrar">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" monte_carlo_profile_id="epoch_1881_1901" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_epoch_1881_1901_10" name="сборка" sourceRef="Copy_profile_epoch_1881_1901_minister_finance" targetRef="Join_profile_epoch_1881_1901_copy">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" monte_carlo_profile_id="epoch_1881_1901" branch="сборка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_epoch_1881_1901_11" name="сборка" sourceRef="Copy_profile_epoch_1881_1901_governor" targetRef="Join_profile_epoch_1881_1901_copy">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" monte_carlo_profile_id="epoch_1881_1901" branch="сборка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_epoch_1881_1901_12" name="сборка" sourceRef="Copy_profile_epoch_1881_1901_provincial_security_military" targetRef="Join_profile_epoch_1881_1901_copy">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" monte_carlo_profile_id="epoch_1881_1901" branch="сборка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_epoch_1881_1901_13" name="сборка" sourceRef="Copy_profile_epoch_1881_1901_collegiate_registrar" targetRef="Join_profile_epoch_1881_1901_copy">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" monte_carlo_profile_id="epoch_1881_1901" branch="сборка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_epoch_1881_1901_14" name="завершение" sourceRef="Join_profile_epoch_1881_1901_copy" targetRef="End_profile_epoch_1881_1901">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" monte_carlo_profile_id="epoch_1881_1901" branch="завершение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_epoch_1881_1901_15" name="INSUFFICIENT_TABEL_RANK" sourceRef="Gateway_profile_epoch_1881_1901_signature" targetRef="Escalate_profile_epoch_1881_1901">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" monte_carlo_profile_id="epoch_1881_1901" branch="INSUFFICIENT_TABEL_RANK" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_profile_epoch_1881_1901_16" name="завершение" sourceRef="Escalate_profile_epoch_1881_1901" targetRef="End_profile_epoch_1881_1901">
+      <documentation>source_ref=urn:frontierdoc:bpms:historical:profile:epoch_1881_1901; monte_carlo_profile_id=epoch_1881_1901</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:frontierdoc:bpms:historical:profile:epoch_1881_1901" monte_carlo_profile_id="epoch_1881_1901" branch="завершение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+  </process>
+</definitions>

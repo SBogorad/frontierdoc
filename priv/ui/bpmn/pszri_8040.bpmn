@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:fd="urn:frontierdoc:bpms:historical:meta:v1" id="Definitions_8040" targetNamespace="urn:frontierdoc:bpms:historical:8040" exporter="FrontierDoc.BPMS.HistoricalCorrespondenceBpmnBuilder" exporterVersion="66.5.0">
+  <process id="Process_8040" name="8040. еваря 10. высочлдишее повел ене, объявленное министромъ финлнсовъ (сов. узлк. 1898 г. января 19, ст. 40).—о дыотат" isExecutable="false">
+    <documentation>kind=act; key=8040; source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; approval_date=1892-01-10; publication_date=1898-01-19; monte_carlo_profile_id=staffing; required_min_class=2; signatory_role_id=senate; escalation_role_id=senate; lanes=5; nodes=12; flows=14</documentation>
+    <extensionElements>
+      <fd:processMeta kind="act" key="8040" source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" approval_date="1892-01-10" publication_date="1898-01-19" monte_carlo_profile_id="staffing" required_min_class="2" signatory_role_id="senate" signatory_class_num="1" escalation_role_id="senate" p50_days="60" p90_days="124" p95_days="132" mean_days="70.12" std_days="45.37" lognormal_mu="4.0369" lognormal_sigma="0.723" pert_optimistic_days="22" pert_most_likely_days="60" pert_pessimistic_days="124" profile_sample_size_n="43"/>
+    </extensionElements>
+    <laneSet id="LaneSet_8040">
+      <lane id="Lane_senate" name="Правительствующий Сенат">
+        <documentation>rank_catalog role_id=senate; class_num=1; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Review_8040_senate</flowNodeRef>
+      <flowNodeRef>Gateway_8040_signature</flowNodeRef>
+      <flowNodeRef>Sign_8040</flowNodeRef>
+      <flowNodeRef>Fork_8040_copy</flowNodeRef>
+      <flowNodeRef>Escalate_8040</flowNodeRef>
+      </lane>
+      <lane id="Lane_minister_finance" name="Министр финансов">
+        <documentation>rank_catalog role_id=minister_finance; class_num=2; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Copy_8040_minister_finance</flowNodeRef>
+      </lane>
+      <lane id="Lane_minister_mps" name="Министр путей сообщения (МПС)">
+        <documentation>rank_catalog role_id=minister_mps; class_num=2; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Start_8040</flowNodeRef>
+      <flowNodeRef>Review_8040_minister_mps</flowNodeRef>
+      <flowNodeRef>Join_8040_copy</flowNodeRef>
+      <flowNodeRef>End_8040</flowNodeRef>
+      </lane>
+      <lane id="Lane_provincial_security_military" name="Начальник губернского управления / Военное ведомство">
+        <documentation>rank_catalog role_id=provincial_security_military; class_num=5; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Copy_8040_provincial_security_military</flowNodeRef>
+      </lane>
+      <lane id="Lane_railway_chief" name="Начальник дороги">
+        <documentation>rank_catalog role_id=railway_chief; class_num=5; is_human=true; can_sign_legal=true</documentation>
+      <flowNodeRef>Copy_8040_railway_chief</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="Start_8040" name="Инициация: Министр путей сообщения (МПС)">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; approval_date=1892-01-10; publication_date=1898-01-19; monte_carlo_profile_id=staffing; node_kind=initiation; role_id=minister_mps; role_class_num=2; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="8040" source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" approval_date="1892-01-10" publication_date="1898-01-19" monte_carlo_profile_id="staffing" node_kind="initiation" role_id="minister_mps" role_label_ru="Министр путей сообщения (МПС)" role_class_num="2" required_min_class="2" basis_kind="direct_text_quote" verified_in_text="true" p50_days="60" p90_days="124" p95_days="132" mean_days="70.12" std_days="45.37" lognormal_mu="4.0369" lognormal_sigma="0.723" pert_optimistic_days="22" pert_most_likely_days="60" pert_pessimistic_days="124" profile_sample_size_n="43"/>
+      </extensionElements>
+    </startEvent>
+    <userTask id="Review_8040_senate" name="Рассмотрение: Правительствующий Сенат">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; approval_date=1892-01-10; publication_date=1898-01-19; monte_carlo_profile_id=staffing; node_kind=review; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="8040" source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" approval_date="1892-01-10" publication_date="1898-01-19" monte_carlo_profile_id="staffing" node_kind="review" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="direct_text_quote" verified_in_text="true" p50_days="60" p90_days="124" p95_days="132" mean_days="70.12" std_days="45.37" lognormal_mu="4.0369" lognormal_sigma="0.723" pert_optimistic_days="22" pert_most_likely_days="60" pert_pessimistic_days="124" profile_sample_size_n="43"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Review_8040_minister_mps" name="Рассмотрение: Министр путей сообщения (МПС)">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; approval_date=1892-01-10; publication_date=1898-01-19; monte_carlo_profile_id=staffing; node_kind=review; role_id=minister_mps; role_class_num=2; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="8040" source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" approval_date="1892-01-10" publication_date="1898-01-19" monte_carlo_profile_id="staffing" node_kind="review" role_id="minister_mps" role_label_ru="Министр путей сообщения (МПС)" role_class_num="2" required_min_class="2" basis_kind="direct_text_quote" verified_in_text="true" p50_days="60" p90_days="124" p95_days="132" mean_days="70.12" std_days="45.37" lognormal_mu="4.0369" lognormal_sigma="0.723" pert_optimistic_days="22" pert_most_likely_days="60" pert_pessimistic_days="124" profile_sample_size_n="43"/>
+      </extensionElements>
+    </userTask>
+    <exclusiveGateway id="Gateway_8040_signature" name="Проверка права подписи: required_min_class=2" default="Flow_8040_13">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; approval_date=1892-01-10; publication_date=1898-01-19; monte_carlo_profile_id=staffing; node_kind=signature_gate; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="8040" source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" approval_date="1892-01-10" publication_date="1898-01-19" monte_carlo_profile_id="staffing" node_kind="signature_gate" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="direct_text_quote" verified_in_text="true" p50_days="60" p90_days="124" p95_days="132" mean_days="70.12" std_days="45.37" lognormal_mu="4.0369" lognormal_sigma="0.723" pert_optimistic_days="22" pert_most_likely_days="60" pert_pessimistic_days="124" profile_sample_size_n="43"/>
+      </extensionElements>
+    </exclusiveGateway>
+    <userTask id="Sign_8040" name="Подпись: Правительствующий Сенат">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; approval_date=1892-01-10; publication_date=1898-01-19; monte_carlo_profile_id=staffing; node_kind=signature; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="8040" source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" approval_date="1892-01-10" publication_date="1898-01-19" monte_carlo_profile_id="staffing" node_kind="signature" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="direct_text_quote" verified_in_text="true" p50_days="60" p90_days="124" p95_days="132" mean_days="70.12" std_days="45.37" lognormal_mu="4.0369" lognormal_sigma="0.723" pert_optimistic_days="22" pert_most_likely_days="60" pert_pessimistic_days="124" profile_sample_size_n="43"/>
+      </extensionElements>
+    </userTask>
+    <parallelGateway id="Fork_8040_copy" name="Веерная рассылка">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; approval_date=1892-01-10; publication_date=1898-01-19; monte_carlo_profile_id=staffing; node_kind=copy_fork; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="8040" source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" approval_date="1892-01-10" publication_date="1898-01-19" monte_carlo_profile_id="staffing" node_kind="copy_fork" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="60" p90_days="124" p95_days="132" mean_days="70.12" std_days="45.37" lognormal_mu="4.0369" lognormal_sigma="0.723" pert_optimistic_days="22" pert_most_likely_days="60" pert_pessimistic_days="124" profile_sample_size_n="43"/>
+      </extensionElements>
+    </parallelGateway>
+    <userTask id="Copy_8040_minister_finance" name="Рассылка: Министр финансов">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; approval_date=1892-01-10; publication_date=1898-01-19; monte_carlo_profile_id=staffing; node_kind=copy; role_id=minister_finance; role_class_num=2; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="8040" source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" approval_date="1892-01-10" publication_date="1898-01-19" monte_carlo_profile_id="staffing" node_kind="copy" role_id="minister_finance" role_label_ru="Министр финансов" role_class_num="2" required_min_class="2" basis_kind="direct_text_quote" verified_in_text="true" p50_days="60" p90_days="124" p95_days="132" mean_days="70.12" std_days="45.37" lognormal_mu="4.0369" lognormal_sigma="0.723" pert_optimistic_days="22" pert_most_likely_days="60" pert_pessimistic_days="124" profile_sample_size_n="43"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Copy_8040_provincial_security_military" name="Рассылка: Начальник губернского управления / Военное ведомство">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; approval_date=1892-01-10; publication_date=1898-01-19; monte_carlo_profile_id=staffing; node_kind=copy; role_id=provincial_security_military; role_class_num=5; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="8040" source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" approval_date="1892-01-10" publication_date="1898-01-19" monte_carlo_profile_id="staffing" node_kind="copy" role_id="provincial_security_military" role_label_ru="Начальник губернского управления / Военное ведомство" role_class_num="5" required_min_class="2" basis_kind="direct_text_quote" verified_in_text="true" p50_days="60" p90_days="124" p95_days="132" mean_days="70.12" std_days="45.37" lognormal_mu="4.0369" lognormal_sigma="0.723" pert_optimistic_days="22" pert_most_likely_days="60" pert_pessimistic_days="124" profile_sample_size_n="43"/>
+      </extensionElements>
+    </userTask>
+    <userTask id="Copy_8040_railway_chief" name="Рассылка: Начальник дороги">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; approval_date=1892-01-10; publication_date=1898-01-19; monte_carlo_profile_id=staffing; node_kind=copy; role_id=railway_chief; role_class_num=5; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="8040" source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" approval_date="1892-01-10" publication_date="1898-01-19" monte_carlo_profile_id="staffing" node_kind="copy" role_id="railway_chief" role_label_ru="Начальник дороги" role_class_num="5" required_min_class="2" basis_kind="direct_text_quote" verified_in_text="true" p50_days="60" p90_days="124" p95_days="132" mean_days="70.12" std_days="45.37" lognormal_mu="4.0369" lognormal_sigma="0.723" pert_optimistic_days="22" pert_most_likely_days="60" pert_pessimistic_days="124" profile_sample_size_n="43"/>
+      </extensionElements>
+    </userTask>
+    <parallelGateway id="Join_8040_copy" name="Сборка рассылки">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; approval_date=1892-01-10; publication_date=1898-01-19; monte_carlo_profile_id=staffing; node_kind=copy_join; role_id=minister_mps; role_class_num=2; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="8040" source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" approval_date="1892-01-10" publication_date="1898-01-19" monte_carlo_profile_id="staffing" node_kind="copy_join" role_id="minister_mps" role_label_ru="Министр путей сообщения (МПС)" role_class_num="2" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="60" p90_days="124" p95_days="132" mean_days="70.12" std_days="45.37" lognormal_mu="4.0369" lognormal_sigma="0.723" pert_optimistic_days="22" pert_most_likely_days="60" pert_pessimistic_days="124" profile_sample_size_n="43"/>
+      </extensionElements>
+    </parallelGateway>
+    <userTask id="Escalate_8040" name="Эскалация: Правительствующий Сенат">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; approval_date=1892-01-10; publication_date=1898-01-19; monte_carlo_profile_id=staffing; node_kind=escalation; role_id=senate; role_class_num=1; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="8040" source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" approval_date="1892-01-10" publication_date="1898-01-19" monte_carlo_profile_id="staffing" node_kind="escalation" role_id="senate" role_label_ru="Правительствующий Сенат" role_class_num="1" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="60" p90_days="124" p95_days="132" mean_days="70.12" std_days="45.37" lognormal_mu="4.0369" lognormal_sigma="0.723" pert_optimistic_days="22" pert_most_likely_days="60" pert_pessimistic_days="124" profile_sample_size_n="43"/>
+      </extensionElements>
+    </userTask>
+    <endEvent id="End_8040" name="Завершение">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; approval_date=1892-01-10; publication_date=1898-01-19; monte_carlo_profile_id=staffing; node_kind=completion; role_id=minister_mps; role_class_num=2; required_min_class=2</documentation>
+      <extensionElements>
+        <fd:nodeMeta pszri_key="8040" source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" approval_date="1892-01-10" publication_date="1898-01-19" monte_carlo_profile_id="staffing" node_kind="completion" role_id="minister_mps" role_label_ru="Министр путей сообщения (МПС)" role_class_num="2" required_min_class="2" basis_kind="n/a" verified_in_text="n/a" p50_days="60" p90_days="124" p95_days="132" mean_days="70.12" std_days="45.37" lognormal_mu="4.0369" lognormal_sigma="0.723" pert_optimistic_days="22" pert_most_likely_days="60" pert_pessimistic_days="124" profile_sample_size_n="43"/>
+      </extensionElements>
+    </endEvent>
+    <sequenceFlow id="Flow_8040_01" name="рассмотрение" sourceRef="Start_8040" targetRef="Review_8040_senate">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; monte_carlo_profile_id=staffing</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" monte_carlo_profile_id="staffing" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_8040_02" name="рассмотрение" sourceRef="Review_8040_senate" targetRef="Review_8040_minister_mps">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; monte_carlo_profile_id=staffing</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" monte_carlo_profile_id="staffing" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_8040_03" name="рассмотрение" sourceRef="Review_8040_minister_mps" targetRef="Gateway_8040_signature">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; monte_carlo_profile_id=staffing</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" monte_carlo_profile_id="staffing" branch="рассмотрение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_8040_04" name="SIGNATURE_ALLOWED" sourceRef="Gateway_8040_signature" targetRef="Sign_8040">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; monte_carlo_profile_id=staffing</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" monte_carlo_profile_id="staffing" branch="SIGNATURE_ALLOWED" condition="${signatoryClassNum &lt;= 2 &amp;&amp; signatoryCanSignLegal} /* signatory=senate class=1 required_min_class=2 can_sign_legal=true */"/>
+      </extensionElements>
+      <conditionExpression xsi:type="tFormalExpression">${signatoryClassNum &lt;= 2 &amp;&amp; signatoryCanSignLegal} /* signatory=senate class=1 required_min_class=2 can_sign_legal=true */</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_8040_05" name="рассылка" sourceRef="Sign_8040" targetRef="Fork_8040_copy">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; monte_carlo_profile_id=staffing</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" monte_carlo_profile_id="staffing" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_8040_06" name="рассылка" sourceRef="Fork_8040_copy" targetRef="Copy_8040_minister_finance">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; monte_carlo_profile_id=staffing</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" monte_carlo_profile_id="staffing" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_8040_07" name="рассылка" sourceRef="Fork_8040_copy" targetRef="Copy_8040_provincial_security_military">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; monte_carlo_profile_id=staffing</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" monte_carlo_profile_id="staffing" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_8040_08" name="рассылка" sourceRef="Fork_8040_copy" targetRef="Copy_8040_railway_chief">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; monte_carlo_profile_id=staffing</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" monte_carlo_profile_id="staffing" branch="рассылка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_8040_09" name="сборка" sourceRef="Copy_8040_minister_finance" targetRef="Join_8040_copy">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; monte_carlo_profile_id=staffing</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" monte_carlo_profile_id="staffing" branch="сборка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_8040_10" name="сборка" sourceRef="Copy_8040_provincial_security_military" targetRef="Join_8040_copy">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; monte_carlo_profile_id=staffing</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" monte_carlo_profile_id="staffing" branch="сборка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_8040_11" name="сборка" sourceRef="Copy_8040_railway_chief" targetRef="Join_8040_copy">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; monte_carlo_profile_id=staffing</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" monte_carlo_profile_id="staffing" branch="сборка" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_8040_12" name="завершение" sourceRef="Join_8040_copy" targetRef="End_8040">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; monte_carlo_profile_id=staffing</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" monte_carlo_profile_id="staffing" branch="завершение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_8040_13" name="INSUFFICIENT_TABEL_RANK" sourceRef="Gateway_8040_signature" targetRef="Escalate_8040">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; monte_carlo_profile_id=staffing</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" monte_carlo_profile_id="staffing" branch="INSUFFICIENT_TABEL_RANK" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_8040_14" name="завершение" sourceRef="Escalate_8040" targetRef="End_8040">
+      <documentation>source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05; monte_carlo_profile_id=staffing</documentation>
+      <extensionElements>
+        <fd:flowMeta source_ref="urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05" monte_carlo_profile_id="staffing" branch="завершение" condition="none"/>
+      </extensionElements>
+    </sequenceFlow>
+  </process>
+</definitions>

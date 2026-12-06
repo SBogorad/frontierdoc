@@ -806,6 +806,18 @@ defmodule FrontierDoc.Web.Router do
     json_resp(conn, 200, res)
   end
 
+  # v66.5.0 (ТЗ №813, Контур 1): read-only выдача исторических схем BPMN 2.0,
+  # собранных детерминированным HistoricalCorrespondenceBpmnBuilder из реестра
+  # переписки. Чтение — под ACL/RBAC v66.4.1 (любая известная роль, включая
+  # viewer); мутаций нет. Обработчик — FrontierDoc.Web.Handlers.HistoricalBpmn.
+  get "/api/bpms/historical/catalog" do
+    FrontierDoc.Web.Handlers.HistoricalBpmn.catalog(conn)
+  end
+
+  get "/api/bpms/historical/:pszri_number/bpmn" do
+    FrontierDoc.Web.Handlers.HistoricalBpmn.bpmn(conn)
+  end
+
   get "/api/cqrs/stream" do
     conn = fetch_query_params(conn)
     audit = DocumentActor.list_full_audit_log()
