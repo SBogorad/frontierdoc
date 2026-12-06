@@ -177,6 +177,10 @@ python3 scripts/verify_v66_4_0_adr008_companion_gates_fix.py
 python3 scripts/verify_lake_all_targets_not_empty.py --require-lake
 # Мастер-верификатор компиляции Lean (ядро 33/33 + AgentSafety 5/5, живой lean на хосте).
 python3 scripts/verify_v66_4_0_formal_lean_compile_and_lake_fix.py
+# Проактивный гейт (ADR-007 v66.4.0): закреплённое ядро обязано быть ПРОВЕРЯЕМЫМ —
+# пин соответствует компилирующемуся файлу, покрытому default-целью, а verify-release
+# содержит строгую компиляцию. Закрывает класс «заморозка охраняет сломанное ядро».
+python3 scripts/verify_formal_pin_is_verified.py
 echo "[STEP 6.2.2/6] V57_DOGFOODING_AND_WEBRTC (Laplace + Aegis + Archimedes)"
 python3 scripts/verify_v57_signaling_and_dogfooding.py
 node scripts/test_v57_trust_guard.mjs

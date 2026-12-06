@@ -74,6 +74,7 @@ verify-release:
 	python3 scripts/verify_v66_4_0_adr008_companion_gates_fix.py
 	python3 scripts/verify_lake_all_targets_not_empty.py --require-lake
 	python3 scripts/verify_v66_4_0_formal_lean_compile_and_lake_fix.py
+	python3 scripts/verify_formal_pin_is_verified.py
 	python3 scripts/verify_v66_4_0_adr008_remaining_3_gates_fix.py
 	@echo "[3/5] корпус паритета"
 	python3 scripts/parity_corpus_verify.py
