@@ -29,6 +29,10 @@ defmodule FrontierDoc.Web.AclPlug do
   Демо-режим с явным opt-out (`FRONTIERDOC_ALLOW_ANONYMOUS_API=1` /
   `allow_anonymous_api: true`) ACL не затрагивает: в нём ролей не существует,
   opt-out документирован и работает ровно так же, как у `:authenticate_api`.
+
+  Включён ли ACL — `RouterHelpers.auth_required?/0`, единый источник истины для
+  роутера и plug'а (v66.5.1): ветка «токены не заданы» обрабатывается
+  `:authenticate_api` (503) до ACL.
   """
 
   import Plug.Conn
@@ -76,7 +80,7 @@ defmodule FrontierDoc.Web.AclPlug do
   def call(conn, _opts) do
     path = "/" <> Enum.join(conn.path_info, "/")
 
-    if acl_enforced?() do
+    if RouterHelpers.auth_required?() do
       case protected_min_level(path) do
         level when is_integer(level) ->
           enforce(conn, level, @admin_role, "admin_route")
@@ -115,33 +119,6 @@ defmodule FrontierDoc.Web.AclPlug do
   def mutation_min_level, do: @mutation_level
 
   @doc """
-  Включён ли ACL: проверка ролей имеет смысл только при активной аутентификации.
-  Зеркалит `auth_required?()` роутера (тот же источник истины), но без ветки
-  «токены не заданы» — эта ветка обрабатывается `:authenticate_api` (503).
-  """
-  @spec acl_enforced?() :: boolean()
-  def acl_enforced? do
-    configured = Application.get_env(:frontier_doc, :require_api_auth)
-
-    cond do
-      is_boolean(configured) ->
-        configured
-
-      env_flag?("FRONTIERDOC_REQUIRE_API_AUTH") ->
-        true
-
-      Application.get_env(:frontier_doc, :allow_anonymous_api) == true ->
-        false
-
-      env_flag?("FRONTIERDOC_ALLOW_ANONYMOUS_API") ->
-        false
-
-      true ->
-        true
-    end
-  end
-
-  @doc """
   Минимальный требуемый уровень роли для пути; `nil` — путь не защищён ACL.
   Публичная функция: используется тестами и может расширяться составом `@protected`.
   """
@@ -162,9 +139,5 @@ defmodule FrontierDoc.Web.AclPlug do
   # "/api/admin" совпадает с "/api/admin" и "/api/admin/...", но не с "/api/adminX".
   defp segment_prefix?(path, prefix) do
     path == prefix or String.starts_with?(path, prefix <> "/")
-  end
-
-  defp env_flag?(name) do
-    System.get_env(name) in ["1", "true", "TRUE", "yes"]
   end
 end

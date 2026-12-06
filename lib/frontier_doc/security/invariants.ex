@@ -130,6 +130,72 @@ defmodule FrontierDoc.Security.Invariants do
       negative_markers: ["content-security-policy", "frame-ancestors"]
     },
     %{
+      id: "OWN-07",
+      title: "Срок жизни ключа владельца обязателен",
+      statement:
+        "Запись реестра без expires_at, с неразбираемым значением или с истёкшим сроком (now >= expires_at) не считается действующим ключом",
+      enforcement: "FrontierDoc.Security.OwnerSignature",
+      fail_closed: "403 owner_key_no_expiry | owner_key_expiry_invalid | owner_key_expired",
+      severity: "high",
+      test_modules: ["FrontierDoc.Web.AclRbacT37Test"],
+      negative_markers: ["owner_key_expired", "owner_key_no_expiry", "owner_key_expiry_invalid"]
+    },
+    %{
+      id: "AUTH-03",
+      title: "Единый предикат аутентификации",
+      statement:
+        "auth_required? определён ровно в одном месте (RouterHelpers); роутер и AclPlug не имеют собственных копий политики",
+      enforcement: "FrontierDoc.Web.RouterHelpers",
+      fail_closed: "расхождение копий политики",
+      severity: "medium",
+      test_modules: ["FrontierDoc.Web.RouterHelpersAuthTest"],
+      negative_markers: ["auth_required?", "acl_enforced?"]
+    },
+    %{
+      id: "S16-01",
+      title: "Идентичность процесса — внешний код; дубль кода отклоняет импорт",
+      statement:
+        "Импорт с повторяющимся code, связью на неизвестный процесс или пустым code отклоняется целиком, состояние графа не меняется",
+      enforcement: "FrontierDoc.S16.Import",
+      fail_closed: "{:error, :duplicate_code | :unknown_process | :empty_code, detail}",
+      severity: "high",
+      test_modules: ["FrontierDoc.S16.GraphTest"],
+      negative_markers: ["duplicate_code", "unknown_process", "empty_code"]
+    },
+    %{
+      id: "S16-02",
+      title: "Ошибочная книга Excel не меняет граф",
+      statement:
+        "Смысловую ошибку в .xlsx (дубль кода во внешней системе) адаптер передаёт в Import, и граф отклоняет импорт без изменения состояния",
+      enforcement: "FrontierDoc.S16.ExcelImport",
+      fail_closed: "Graph.import → {:error, _}, state_sha256 не меняется",
+      severity: "high",
+      test_modules: ["FrontierDoc.S16.ExcelToGraphTest"],
+      negative_markers: ["duplicate_code", "state_sha256"]
+    },
+    %{
+      id: "S16-03",
+      title: "Ридер .xlsx fail-closed",
+      statement:
+        "Не ZIP, отсутствие обязательных частей, битый XML, ссылка на несуществующую общую строку и превышение лимитов дают ошибку, а не частичный разбор",
+      enforcement: "FrontierDoc.S16.Xlsx",
+      fail_closed: "{:error, :xlsx_invalid | :xlsx_too_large}",
+      severity: "medium",
+      test_modules: ["FrontierDoc.S16.XlsxTest"],
+      negative_markers: ["xlsx_invalid", "xlsx_too_large"]
+    },
+    %{
+      id: "S16-04",
+      title: "Адаптер Excel fail-closed по структуре",
+      statement:
+        "Отсутствие листа процессов, обязательной колонки или дубликат колонки отклоняют разбор; лишние колонки не теряются молча (ignored_columns)",
+      enforcement: "FrontierDoc.S16.ExcelImport",
+      fail_closed: "{:error, :sheet_missing | :column_missing | :duplicate_column, detail}",
+      severity: "medium",
+      test_modules: ["FrontierDoc.S16.ExcelImportTest"],
+      negative_markers: ["sheet_missing", "column_missing", "duplicate_column"]
+    },
+    %{
       id: "AUTH-01",
       title: "Мутации /api/* без токена — 401",
       statement: "При включённой аутентификации запрос без валидного Bearer-токена получает 401",

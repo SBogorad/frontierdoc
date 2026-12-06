@@ -22,6 +22,9 @@ defmodule FrontierDoc.Security.OwnerSignature do
     `owner_signature_required` — нет хотя бы одного обязательного заголовка;
     `owner_key_unknown`        — key_id отсутствует в реестре владельцев;
     `owner_key_revoked`        — ключ не в статусе `active` (revoked/retired);
+    `owner_key_no_expiry`      — в записи нет `expires_at` (срок жизни обязателен);
+    `owner_key_expiry_invalid` — `expires_at` не разбирается (нужны unix-мс или ISO-8601);
+    `owner_key_expired`        — срок жизни ключа истёк (`now >= expires_at`);
     `owner_clock_skew`         — timestamp вне окна ±60 с;
     `owner_nonce_replay`       — nonce уже использовался;
     `owner_signature_invalid`  — подпись Ed25519 не сходится с каноническим payload.
@@ -38,12 +41,16 @@ defmodule FrontierDoc.Security.OwnerSignature do
     3. `/opt/frontierdoc/keys/owner_keys.json` (0600, вне репозитория —
        тот же паттерн, что реестр `AuthBusVerifier`'а шины).
 
-  Запись реестра: `%{"owner_id", "key_id", "status", "public_key_b64"}`,
+  Запись реестра: `%{"owner_id", "key_id", "status", "public_key_b64", "expires_at"}`,
   где `public_key_b64` — 32-байтовый публичный ключ Ed25519 в base64, а
   `status` обязан быть ЯВНО `"active"` — отсутствие поля не считается
   активным ключом (fail-closed, аудит F2).
-  Ключи владельца никогда не хранятся рядом с агентскими (`agent_keys.json`)
-  и не имеют срока жизни агентского типа — владелец не «агент».
+  Срок жизни `expires_at` (v66.5.1) обязателен и проверяется ДО криптографии:
+  unix-миллисекунды или ISO-8601; ключ действителен строго до момента истечения
+  (`now < expires_at`). Запись без `expires_at` отклоняется — «бессрочный» ключ
+  владельца не допускается (fail-closed).
+  Ключи владельца никогда не хранятся рядом с агентскими (`agent_keys.json`);
+  у агентских ключей свой тип срока жизни — владелец не «агент».
   """
 
   @nonce_table :frontier_doc_owner_nonces
@@ -64,6 +71,9 @@ defmodule FrontierDoc.Security.OwnerSignature do
       :owner_signature_required,
       :owner_key_unknown,
       :owner_key_revoked,
+      :owner_key_no_expiry,
+      :owner_key_expiry_invalid,
+      :owner_key_expired,
       :owner_clock_skew,
       :owner_nonce_replay,
       :owner_signature_invalid
@@ -106,6 +116,7 @@ defmodule FrontierDoc.Security.OwnerSignature do
          {:ok, owner} <- find_owner(key_id),
          {:ok, pub} <- public_key(owner),
          :ok <- check_status(owner),
+         :ok <- check_expiry(owner, now),
          {:ok, ts_ms} <- parse_timestamp(timestamp),
          :ok <- check_clock(ts_ms, now),
          {:ok, sig} <- decode_signature(signature_b64),
@@ -174,6 +185,36 @@ defmodule FrontierDoc.Security.OwnerSignature do
       _ -> {:error, :owner_key_revoked}
     end
   end
+
+  # Срок жизни ключа владельца (v66.5.1, хвост №810). Fail-closed: поле
+  # `expires_at` ОБЯЗАТЕЛЬНО и обязано разбираться — ключ без срока жизни не
+  # считается действующим (та же логика, что «status обязан быть явно active»).
+  # Действителен строго до момента истечения: now < expires_at.
+  defp check_expiry(owner, now_ms) do
+    case Map.get(owner, "expires_at") do
+      nil ->
+        {:error, :owner_key_no_expiry}
+
+      value ->
+        case parse_expires_at(value) do
+          {:ok, exp_ms} -> if now_ms < exp_ms, do: :ok, else: {:error, :owner_key_expired}
+          :error -> {:error, :owner_key_expiry_invalid}
+        end
+    end
+  end
+
+  # Те же формы, что у X-Owner-Timestamp: unix-миллисекунды или ISO-8601.
+  defp parse_expires_at(value) when is_integer(value) and value > 1_000_000_000_000,
+    do: {:ok, value}
+
+  defp parse_expires_at(value) when is_binary(value) do
+    case DateTime.from_iso8601(value) do
+      {:ok, dt, _} -> {:ok, DateTime.to_unix(dt, :millisecond)}
+      _ -> :error
+    end
+  end
+
+  defp parse_expires_at(_), do: :error
 
   defp parse_timestamp(value) when is_integer(value) and value > 1_000_000_000_000,
     do: {:ok, value}

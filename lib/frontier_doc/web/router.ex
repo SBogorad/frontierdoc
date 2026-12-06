@@ -175,26 +175,6 @@ defmodule FrontierDoc.Web.Router do
 
   defp authenticate_api(conn, _opts), do: conn
 
-  defp auth_required? do
-    configured = Application.get_env(:frontier_doc, :require_api_auth)
-
-    cond do
-      is_boolean(configured) -> configured
-      env_flag?("FRONTIERDOC_REQUIRE_API_AUTH") -> true
-      anonymous_api_allowed?() -> false
-      true -> true
-    end
-  end
-
-  defp anonymous_api_allowed? do
-    Application.get_env(:frontier_doc, :allow_anonymous_api) == true or
-      env_flag?("FRONTIERDOC_ALLOW_ANONYMOUS_API")
-  end
-
-  defp env_flag?(name) do
-    System.get_env(name) in ["1", "true", "TRUE", "yes"]
-  end
-
   defp bearer_role(conn) do
     with ["Bearer " <> token] <- get_req_header(conn, "authorization"),
          true <- byte_size(token) > 0,

@@ -33,7 +33,8 @@ defmodule FrontierDoc.Web.AclRbacT37Test do
     "OWN-05",
     "OWN-06",
     "CSP-01",
-    "T37-01"
+    "T37-01",
+    "OWN-07"
   ]
   alias FrontierDoc.Security.T37CircuitBreaker
   alias FrontierDoc.Web.AclPlug
@@ -71,7 +72,8 @@ defmodule FrontierDoc.Web.AclRbacT37Test do
         "owner_id" => @owner_id,
         "key_id" => @owner_key_id,
         "status" => "active",
-        "public_key_b64" => Base.encode64(pub)
+        "public_key_b64" => Base.encode64(pub),
+        "expires_at" => "2099-01-01T00:00:00Z"
       }
     ])
 
@@ -494,5 +496,70 @@ defmodule FrontierDoc.Web.AclRbacT37Test do
     conn = api_call(:get, "/healthz")
     [csp] = get_resp_header(conn, "content-security-policy")
     assert csp =~ "default-src 'self'"
+  end
+
+  # ─── OWN-07: срок жизни ключа владельца (v66.5.1, хвост №810) ──────────────
+
+  defp put_owner_keys(ctx, extra) do
+    Application.put_env(:frontier_doc, :owner_keys, [
+      Map.merge(
+        %{
+          "owner_id" => @owner_id,
+          "key_id" => @owner_key_id,
+          "status" => "active",
+          "public_key_b64" => Base.encode64(ctx.pub)
+        },
+        extra
+      )
+    ])
+  end
+
+  test "OWN-07: ключ с истёкшим expires_at -> 403 owner_key_expired", ctx do
+    put_owner_keys(ctx, %{"expires_at" => "2020-01-01T00:00:00Z"})
+
+    conn = api_call(:post, @t37_path, %{token: @admin_token, headers: owner_headers(ctx)})
+    assert conn.status == 403
+    assert decode(conn)["error"] == "owner_key_expired"
+  end
+
+  test "OWN-07: запись без expires_at -> 403 owner_key_no_expiry (fail-closed)", ctx do
+    put_owner_keys(ctx, %{})
+
+    conn = api_call(:post, @t37_path, %{token: @admin_token, headers: owner_headers(ctx)})
+    assert conn.status == 403
+    assert decode(conn)["error"] == "owner_key_no_expiry"
+  end
+
+  test "OWN-07: битый expires_at -> 403 owner_key_expiry_invalid", ctx do
+    put_owner_keys(ctx, %{"expires_at" => "не дата"})
+
+    conn = api_call(:post, @t37_path, %{token: @admin_token, headers: owner_headers(ctx)})
+    assert conn.status == 403
+    assert decode(conn)["error"] == "owner_key_expiry_invalid"
+  end
+
+  test "OWN-07: граница — в момент expires_at ключ уже недействителен", ctx do
+    put_owner_keys(ctx, %{"expires_at" => "2030-01-01T00:00:00Z"})
+    {:ok, exp, _} = DateTime.from_iso8601("2030-01-01T00:00:00Z")
+    exp_ms = DateTime.to_unix(exp, :millisecond)
+
+    # Timestamp запроса равен моменту истечения: окно ±60 с соблюдено, и
+    # единственное проверяемое условие — срок жизни ключа.
+    ts = DateTime.from_unix!(exp_ms, :millisecond) |> DateTime.to_iso8601()
+    headers = owner_headers(ctx, %{timestamp: ts})
+    opts = %{body_hash: OwnerSignature.body_hash("{}"), now_ms: exp_ms}
+
+    # Ровно в момент истечения — уже недействителен.
+    assert {:error, :owner_key_expired} = OwnerSignature.verify(headers, opts)
+
+    # За миллисекунду до — действителен (nonce при отказе не потребляется).
+    assert :ok = OwnerSignature.verify(headers, %{opts | now_ms: exp_ms - 1})
+  end
+
+  test "OWN-07: unix-миллисекунды тоже принимаются", ctx do
+    put_owner_keys(ctx, %{"expires_at" => 4_102_444_800_000})
+
+    conn = api_call(:post, @t37_path, %{token: @admin_token, headers: owner_headers(ctx)})
+    assert conn.status == 200
   end
 end
