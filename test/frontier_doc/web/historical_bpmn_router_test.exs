@@ -17,7 +17,7 @@ defmodule FrontierDoc.Web.HistoricalBpmnRouterTest do
 
   # Инварианты безопасности, которые фиксирует этот модуль (каталог
   # FrontierDoc.Security.Invariants, гейт scripts/verify_security_invariants.py).
-  @invariants ["AUTH-01", "BPMN-01"]
+  @invariants ["AUTH-01", "BPMN-01", "S16-09"]
 
   @viewer_token "hist-bpmn-viewer-token"
   @tester_token "hist-bpmn-tester-token"
@@ -114,14 +114,33 @@ defmodule FrontierDoc.Web.HistoricalBpmnRouterTest do
     assert body["bpmn_namespace"] == "http://www.omg.org/spec/BPMN/20100524/MODEL"
   end
 
-  test "неизвестный номер — 404, нечисловой — 400" do
+  test "неизвестный номер — 404; мусорный нечисловой id — 400" do
     missing = get("/api/bpms/historical/999999/bpmn")
     assert missing.status == 404
     assert Jason.decode!(missing.resp_body)["error"] == "not_found"
 
-    invalid = get("/api/bpms/historical/abc/bpmn")
+    invalid = get("/api/bpms/historical/abc-def-123/bpmn")
     assert invalid.status == 400
     assert Jason.decode!(invalid.resp_body)["error"] == "invalid_pszri_number"
+  end
+
+  test "все 7 профилей каталога отдаются по detail-роуту: 200, валидный XML, x-bpmn-sha256" do
+    {:ok, catalog} = Jason.decode(Builder.catalog_json())
+    profile_ids = Enum.map(catalog["profiles"], & &1["profile_id"])
+
+    assert length(profile_ids) == 7
+
+    for id <- profile_ids do
+      conn = get("/api/bpms/historical/#{id}/bpmn", @admin_token)
+      assert conn.status == 200, "профиль #{id}: #{conn.status} #{conn.resp_body}"
+
+      assert get_resp_header(conn, "content-type") |> hd() =~ "application/xml"
+
+      [sha] = get_resp_header(conn, "x-bpmn-sha256")
+      assert sha == :crypto.hash(:sha256, conn.resp_body) |> Base.encode16(case: :lower)
+      assert conn.resp_body =~ "<definitions"
+      assert {_doc, _rest} = :xmerl_scan.string(:binary.bin_to_list(conn.resp_body))
+    end
   end
 
   test "без токена — 401 (аутентификация), с любой известной ролью — 200" do
