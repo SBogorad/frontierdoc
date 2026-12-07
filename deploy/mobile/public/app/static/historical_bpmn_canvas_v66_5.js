@@ -138,6 +138,47 @@
 
   /* Детерминированный BPMN 2.0 XML по записи correspondence_by_rank_v64_3.json или профилю Монте-Карло
    * (офлайн-фолбэк, когда статические .bpmn от Контура 1 ещё не развёрнуты). */
+  var DECREE_READABLE_TITLES = {
+    "3055": "Общий Устав российских железных дорог 1885 г.",
+    "37636": "О серебряных нашивках машинистам Николаевской ж.д.",
+    "5309": "Устав общества потребителей Привислянской ж.д.",
+    "2605": "Устав общества Владикавказской железной дороги",
+    "14193": "Высочайше утверждённое положение (№14193)",
+    "1904": "Штат Сибирской воздухоплавательной роты (1904 г.)",
+    "259": "Мнение Департамента государственной экономии (№259)",
+    "8796": "Высочайше утверждённое положение Комитета министров (№8796)",
+    "2830": "Положение Комитета по делам Царства Польского (№2830)",
+    "49816": "Именной указ Сенату по Министерству юстиции (№49816)",
+    "1744": "Положение Комитета министров от 2 октября 1885 г. (№1744)",
+    "3056": "Высочайше утверждённое положение Военного совета (№3056)",
+    "26050": "Высочайше утверждённое положение Военного совета (№26050)",
+    "26051": "Высочайшее постановление по Великому княжеству Финляндскому",
+    "6076": "Высочайше утверждённое мнение Государственного совета (№6076)",
+    "25659": "Дополнения Устава Общества русских трубопрокатных заводов",
+    "14150": "Положение Комитета министров и Департамента гос. экономии (№14150)",
+    "8040": "Высочайшее повеление по Министерству финансов (1898 г.)",
+    "779": "Мнение Департамента государственной экономии (№779)",
+    "1007": "Положение о военных училищах (Военный совет, №1007)",
+    "1218": "Сенатский указ МВД о разрешениях на перепечатку в газетах",
+    "1530": "Высочайше утверждённый штат Первого кадетского корпуса",
+    "2090": "Мнение Департамента государственной экономии (№2090)",
+    "4007": "Положение об обязательствах с торгов между казной и частными лицами",
+    "4058": "Именной указ Сенату о льготе жителям Новороссийских губерний",
+    "4223": "Положение Комитета министров о мерах в Закавказском крае",
+    "4616": "Положение Комитета министров о переселении черниговских казаков",
+    "9100": "Высочайшее повеление по Министерству юстиции (№9100)"
+  };
+
+  function formatDecreeTitle(doc) {
+    if (!doc || typeof doc !== "object") return "Исторический процесс BPMN 2.0";
+    var num = doc.pszri_number != null ? String(doc.pszri_number) : "";
+    if (num && Object.prototype.hasOwnProperty.call(DECREE_READABLE_TITLES, num)) {
+      return DECREE_READABLE_TITLES[num];
+    }
+    var raw = String(doc.title || "").replace(/\s+/g, " ").trim();
+    return raw || (num ? ("Указ №" + num) : "Исторический процесс BPMN 2.0");
+  }
+
   function buildDeterministicHistoricalBpmnXml(doc, profileOverride) {
     var num = doc && doc.pszri_number ? Number(doc.pszri_number) : 3055;
     var title = (doc && doc.title) || ("Исторический процесс №" + num);
@@ -257,10 +298,31 @@
     Object.keys(bySource).forEach(function (srcId) {
       if (nodeTypeById[srcId] === "xorGateway" && bySource[srcId].length >= 2) {
         var outgoing = bySource[srcId];
+        // Enforce strictly ONE default flow per XOR gateway (fixes BPMN INVALID on real priv/ui/bpmn/*.bpmn)
+        var existingDefaultIdx = -1;
+        for (var dIdx = 0; dIdx < outgoing.length; dIdx++) {
+          if (outgoing[dIdx].isDefault === true) {
+            if (existingDefaultIdx === -1) {
+              existingDefaultIdx = dIdx;
+            } else {
+              outgoing[dIdx].isDefault = false;
+            }
+          }
+        }
+        if (existingDefaultIdx === -1) {
+          outgoing[0].isDefault = true;
+          for (var cIdx = 1; cIdx < outgoing.length; cIdx++) {
+            outgoing[cIdx].isDefault = false;
+          }
+        } else {
+          for (var kIdx = 0; kIdx < outgoing.length; kIdx++) {
+            outgoing[kIdx].isDefault = (kIdx === existingDefaultIdx);
+          }
+        }
+
         var hasProb = outgoing.some(function (fl) { return typeof fl.probability === "number"; });
         if (!hasProb) {
           outgoing[0].probability = prof.allowProb;
-          outgoing[0].isDefault = true;
           var rem = Number(((1 - prof.allowProb) / (outgoing.length - 1)).toFixed(4));
           for (var idx = 1; idx < outgoing.length; idx++) {
             outgoing[idx].probability = rem;
@@ -482,7 +544,7 @@
     var decreeOpts = state.correspondence.map(function (d) {
       var k = "decree:" + d.pszri_number;
       var sel = state.selectedKey === k ? " selected" : "";
-      return '<option value="' + escapeHtml(k) + '"' + sel + '>Указ №' + escapeHtml(d.pszri_number) + ' · ' + escapeHtml(String(d.title || "").slice(0, 48)) + '</option>';
+      return '<option value="' + escapeHtml(k) + '"' + sel + '>Указ №' + escapeHtml(d.pszri_number) + ' · ' + escapeHtml(formatDecreeTitle(d).slice(0, 56)) + '</option>';
     }).join("");
 
     var profileOpts = PROFILE_CATALOG.map(function (p) {
@@ -524,7 +586,7 @@
           ? '<div class="fd-bpmn-err" role="alert">' + escapeHtml(state.error) + '</div>'
           : '<div class="fd-bpmn-canvas-wrap">' + renderBpmnSvg(state.model, state.lanes, state.bottleneckRole) + '</div>' + mcHtml);
 
-    var title = state.meta && state.meta.title ? state.meta.title : "Исторический процесс BPMN 2.0";
+    var title = state.meta ? formatDecreeTitle(state.meta) : "Исторический процесс BPMN 2.0";
     var srcRef = state.meta && state.meta.source_ref ? state.meta.source_ref : "";
 
     return '<section id="fd-historical-bpmn-panel" class="fd-bpmn" data-bpmn-panel="1" aria-label="Живой холст BPMN 2.0">' +
@@ -706,8 +768,10 @@
 
   if (typeof window !== "undefined") {
     window.FrontierHistoricalBpmnCanvas = {
-      version: "66.5.0",
+      version: "66.5.1",
       profiles: PROFILE_CATALOG.slice(),
+      enrichModelForSimulation: enrichModelForSimulation,
+      formatDecreeTitle: formatDecreeTitle,
       openForDecree: openForDecree,
       loadAndRenderKey: loadAndRenderKey,
       runMonteCarloSimulation: runMonteCarloSimulation,

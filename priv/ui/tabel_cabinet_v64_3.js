@@ -1,4 +1,4 @@
-/* FrontierDoc v66.5.1 — UI-часть «Кабинет чина по Табелю о рангах» (Задачи №366, №788).
+/* FrontierDoc v66.5.0 — UI-часть «Кабинет чина по Табелю о рангах» (Задачи №366, №788).
  *
  * Выполняет требования Документа №366 (раздел 3), Акта №367 (TBL-01, TBL-02) и ТЗ №788 (раздел 3):
  * - 11 ролей: 6 ролей вертикали МПС (II–XIV классы) + 5 межведомственных/региональных ролей.
@@ -429,15 +429,16 @@
       ".fd-tbc-read-btn{border-color:#1F6C9F;color:#1F6C9F;font-weight:600;}",
       ".fd-tbc-read-btn:hover,.fd-tbc-sign-btn:hover{background:#F7F6F3;}",
       ".fd-tbc-feedback{margin-bottom:12px;padding:10px 12px;border-radius:8px;font-size:12.5px;border:1px solid #EAEAEA;}",
-      ".fd-tbc-reader{margin:12px 0;padding:14px 16px;border:1px solid #EAEAEA;border-radius:8px;background:#FFFFFF;color:#2F3437;}",
-      ".fd-tbc-reader-hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid #EAEAEA;margin-bottom:10px;}",
-      ".fd-tbc-reader-title{font-size:14.5px;font-weight:600;color:#111111;}",
-      ".fd-tbc-reader-attrs{font-size:11.5px;color:#787774;margin-top:4px;font-family:'SF Mono','JetBrains Mono',ui-monospace,Menlo,monospace;word-break:break-word;}",
+      ".fd-tbc-reader{box-sizing:border-box;width:100%;max-width:100%;overflow:hidden;margin:12px 0;padding:14px 16px;border:1px solid #EAEAEA;border-radius:8px;background:#FFFFFF;color:#2F3437;}",
+      ".fd-tbc-reader-hdr{box-sizing:border-box;width:100%;max-width:100%;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid #EAEAEA;margin-bottom:10px;}",
+      ".fd-tbc-reader-hdr-main{min-width:0;flex:1 1 240px;}",
+      ".fd-tbc-reader-title{font-size:14.5px;font-weight:600;color:#111111;overflow-wrap:anywhere;}",
+      ".fd-tbc-reader-attrs{font-size:11.5px;color:#666562;margin-top:4px;font-family:'SF Mono','JetBrains Mono',ui-monospace,Menlo,monospace;overflow-wrap:anywhere;word-break:break-word;}",
       ".fd-tbc-reader-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;}",
-      ".fd-tbc-ortho-btn,.fd-tbc-close-btn{padding:4px 10px;border:1px solid #EAEAEA;border-radius:6px;background:#FFFFFF;color:#2F3437;font-size:12px;cursor:pointer;}",
+      ".fd-tbc-ortho-btn,.fd-tbc-close-btn{padding:4px 10px;border:1px solid #EAEAEA;border-radius:6px;background:#FFFFFF;color:#2F3437;font-size:12px;cursor:pointer;flex:0 0 auto;white-space:nowrap;}",
       ".fd-tbc-ortho-btn.active{border-color:#1F6C9F;color:#1F6C9F;font-weight:600;background:#FBFBFA;}",
       ".fd-tbc-reader-banner{margin-bottom:10px;padding:8px 12px;border:1px solid #EAEAEA;border-radius:6px;font-size:12.5px;background:#FBF3DB;color:#956400;}",
-      ".fd-tbc-reader-body{max-height:60vh;overflow-y:auto;padding:12px;border:1px solid #EAEAEA;border-radius:6px;background:#FBFBFA;color:#111111;font-size:13.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word;}",
+      ".fd-tbc-reader-body{box-sizing:border-box;width:100%;max-width:100%;max-height:60vh;overflow-x:hidden;overflow-y:auto;padding:12px 14px;border:1px solid #EAEAEA;border-radius:6px;background:#FBFBFA;color:#111111;font-size:13.5px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;}",
       "@media (max-width:768px){.fd-tbc{padding:12px;}.fd-tbc-row{flex-direction:column;}.fd-tbc-row-actions{width:100%;}.fd-tbc-reader{padding:12px;}.fd-tbc-reader-body{max-height:55vh;font-size:13px;}}"
     ].join("\n");
     var st = document.createElement("style");
@@ -445,6 +446,93 @@
     st.textContent = css;
     if (document.head) { document.head.appendChild(st); }
     else { document.addEventListener("DOMContentLoaded", function () { if (document.head) document.head.appendChild(st); }); }
+  }
+
+  var DECREE_READABLE_TITLES = {
+    "3055": "Общий Устав российских железных дорог 1885 г.",
+    "37636": "О серебряных нашивках машинистам Николаевской ж.д.",
+    "5309": "Устав общества потребителей Привислянской ж.д.",
+    "2605": "Устав общества Владикавказской железной дороги",
+    "14193": "Высочайше утверждённое положение (№14193)",
+    "1904": "Штат Сибирской воздухоплавательной роты (1904 г.)",
+    "259": "Мнение Департамента государственной экономии (№259)",
+    "8796": "Высочайше утверждённое положение Комитета министров (№8796)",
+    "2830": "Положение Комитета по делам Царства Польского (№2830)",
+    "49816": "Именной указ Сенату по Министерству юстиции (№49816)",
+    "1744": "Положение Комитета министров от 2 октября 1885 г. (№1744)",
+    "3056": "Высочайше утверждённое положение Военного совета (№3056)",
+    "26050": "Высочайше утверждённое положение Военного совета (№26050)",
+    "26051": "Высочайшее постановление по Великому княжеству Финляндскому",
+    "6076": "Высочайше утверждённое мнение Государственного совета (№6076)",
+    "25659": "Дополнения Устава Общества русских трубопрокатных заводов",
+    "14150": "Положение Комитета министров и Департамента гос. экономии (№14150)",
+    "8040": "Высочайшее повеление по Министерству финансов (1898 г.)",
+    "779": "Мнение Департамента государственной экономии (№779)",
+    "1007": "Положение о военных училищах (Военный совет, №1007)",
+    "1218": "Сенатский указ МВД о разрешениях на перепечатку в газетах",
+    "1530": "Высочайше утверждённый штат Первого кадетского корпуса",
+    "2090": "Мнение Департамента государственной экономии (№2090)",
+    "4007": "Положение об обязательствах с торгов между казной и частными лицами",
+    "4058": "Именной указ Сенату о льготе жителям Новороссийских губерний",
+    "4223": "Положение Комитета министров о мерах в Закавказском крае",
+    "4616": "Положение Комитета министров о переселении черниговских казаков",
+    "9100": "Высочайшее повеление по Министерству юстиции (№9100)"
+  };
+
+  function formatDecreeTitle(doc) {
+    if (!doc || typeof doc !== "object") return "Указ ПСЗРИ";
+    var num = doc.pszri_number != null ? String(doc.pszri_number) : "";
+    if (num && Object.prototype.hasOwnProperty.call(DECREE_READABLE_TITLES, num)) {
+      return DECREE_READABLE_TITLES[num];
+    }
+    var raw = String(doc.title || "").replace(/\s+/g, " ").trim();
+    return raw || (num ? ("Указ №" + num) : "Указ ПСЗРИ");
+  }
+
+  function stripCorpusFrontmatter(rawText) {
+    var s = String(rawText || "").replace(/\r\n?/g, "\n").trim();
+    if (!s) return "";
+    for (var pass = 0; pass < 3; pass++) {
+      if (!/^#\s*(?:ПСЗРИ|Полное собрание законов)(?=\s|\/|$)/i.test(s)) break;
+      var sepMatch = /\n---\s*\n/.exec(s);
+      if (sepMatch && sepMatch.index < 3000) {
+        s = s.slice(sepMatch.index + sepMatch[0].length).trim();
+        continue;
+      }
+      var inlineSep = /\s---\s+/.exec(s);
+      if (inlineSep && inlineSep.index < 3000) {
+        s = s.slice(inlineSep.index + inlineSep[0].length).trim();
+        continue;
+      }
+      var fullHdr = /##\s*Полный текст\s*/i.exec(s);
+      if (fullHdr && fullHdr.index < 3000) {
+        s = s.slice(fullHdr.index + fullHdr[0].length).trim();
+        continue;
+      }
+      break;
+    }
+    return s;
+  }
+
+  function formatDecreeTextForDisplay(rawText, isModern) {
+    var s = stripCorpusFrontmatter(rawText);
+    if (!s) return "";
+    // Remove hyphenation across line breaks (e.g. "ГО-\nСУДАРСТВЕННОЙ" -> "ГОСУДАРСТВЕННОЙ")
+    s = s.replace(/([А-Яа-яЁёІіѢѣѲѳѴѵ])-\s*\n\s*([А-Яа-яЁёІіѢѣѲѳѴѵ])/g, "$1$2");
+    if (s.indexOf("\n\n") !== -1) {
+      // Reflow narrow ~45-char OCR book columns into clean full-width paragraphs while keeping paragraph breaks
+      var paras = s.split(/\n{2,}/).map(function (p) {
+        return p.replace(/\s*\n\s*/g, " ").replace(/[ \t]{2,}/g, " ").trim();
+      }).filter(Boolean);
+      return paras.join("\n\n");
+    }
+    // Single-block text (e.g. modern orthography): glue broken hyphenated words and insert paragraph breaks
+    s = s.replace(/([А-Яа-яЁё])-\s+([а-яё])/g, "$1$2");
+    s = s.replace(/\s*\n\s*/g, " ").replace(/[ \t]{2,}/g, " ").trim();
+    if (isModern || s.length > 500) {
+      s = s.replace(/([.!?])\s+(?=(?:\d{1,2}\.\s+[А-ЯЁ]|[IVX]{1,4}\.\s+[А-ЯЁ]|От\s+\d|Соединенное\s+Присутствие|Государственный\s+Совет|Правительствующий\s+Сенат))/g, "$1\n\n");
+    }
+    return s;
   }
 
   function renderReaderHtml(reader) {
@@ -471,8 +559,8 @@
     var isModern = reader.ortho === "modern";
     var hasModern = typeof doc.text_modern_orthography === "string" && doc.text_modern_orthography.length > 0;
     var activeText = isModern
-      ? (hasModern ? doc.text_modern_orthography : "Современная орфография для этого указа пока отсутствует; переключитесь на «Подлинник».")
-      : doc.text_verbatim;
+      ? (hasModern ? formatDecreeTextForDisplay(doc.text_modern_orthography, true) : "Современная орфография для этого указа пока отсутствует; переключитесь на «Подлинник».")
+      : formatDecreeTextForDisplay(doc.text_verbatim, false);
     var displayChars = isModern && hasModern ? doc.text_modern_orthography.length : (doc.verbatim_char_count || doc.text_verbatim.length);
     var isTruncated = doc.truncated === true || doc.verbatim_truncated === true;
 
@@ -486,8 +574,8 @@
 
     return '<section id="fd-tbc-reader-panel" class="fd-tbc-reader" data-tbc-reader="1" data-tbc-pszri="' + escapeHtml(doc.pszri_number) + '" data-tbc-truncated="' + (isTruncated ? "true" : "false") + '" data-tbc-source-kind="' + escapeHtml(doc.source_kind) + '" aria-label="Панель чтения указа">' +
       '<div class="fd-tbc-reader-hdr">' +
-        '<div>' +
-          '<div class="fd-tbc-reader-title">№' + escapeHtml(doc.pszri_number) + ' · ' + sanitizeText(doc.title) + '</div>' +
+        '<div class="fd-tbc-reader-hdr-main">' +
+          '<div class="fd-tbc-reader-title">№' + escapeHtml(doc.pszri_number) + ' · ' + sanitizeText(formatDecreeTitle(doc)) + '</div>' +
           '<div class="fd-tbc-reader-attrs" data-tbc-reader-source-ref="1">' +
             (doc.source_ref ? sanitizeText(doc.source_ref) : "source_ref не указан") +
             (datesParts.length ? ' · ' + escapeHtml(datesParts.join(" · ")) : '') +
@@ -537,7 +625,7 @@
       : current.slice(0, 12).map(function (doc) {
           return '<li class="fd-tbc-row" data-pszri="' + escapeHtml(doc.pszri_number) + '">' +
             '<div class="fd-tbc-row-main">' +
-              '<div class="fd-tbc-row-title">№' + escapeHtml(doc.pszri_number) + ' · ' + sanitizeText(doc.title) + '</div>' +
+              '<div class="fd-tbc-row-title">№' + escapeHtml(doc.pszri_number) + ' · ' + sanitizeText(formatDecreeTitle(doc)) + '</div>' +
               '<div class="fd-tbc-row-meta">Мин. класс подписи: ' + escapeHtml(classToRoman(doc.required_min_class)) +
                 (doc.source_ref ? ' · ' + sanitizeText(doc.source_ref) : '') + '</div>' +
             '</div>' +
@@ -557,7 +645,7 @@
         '</div>' +
         '<select class="fd-tbc-select" data-tbc-role="1" aria-label="Выбор чина по Табелю о рангах">' + options + '</select>' +
       '</div>' +
-      // v66.5.1: read-only индикатор ключа агента KYA (пакет «Архимеда» №402).
+      // v66.5.0: read-only индикатор ключа агента KYA (пакет «Архимеда» №402).
       '<div class="kya-line" id="fd-kya-line" data-kya-indicator="1"></div>' +
       '<div class="fd-tbc-meta">' +
         rightPill +
@@ -679,7 +767,7 @@
 
   if (typeof window !== "undefined") {
     window.FrontierTabelCabinet = {
-      version: "66.5.1",
+      version: "66.5.0",
       ranks: RANK_CATALOG.slice(),
       getRoleById: getRoleById,
       deriveCorrespondenceFromShowcase: deriveCorrespondenceFromShowcase,
@@ -689,6 +777,8 @@
       renderCabinetHtml: renderCabinetHtml,
       mountCabinet: mountCabinet,
       openReader: openReader,
+      formatDecreeTitle: formatDecreeTitle,
+      formatDecreeTextForDisplay: formatDecreeTextForDisplay,
       closeReader: closeReader,
       setReaderOrtho: setReaderOrtho,
       getReaderState: getReaderState,

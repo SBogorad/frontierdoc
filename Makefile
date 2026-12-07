@@ -111,6 +111,7 @@ verify-release:
 	python3 scripts/verify_v66_5_1_catalog_detail_parity.py --self-test
 	python3 scripts/verify_v66_5_1_catalog_detail_parity.py --repo-root .
 	node scripts/test_v66_5_1_proactive_ui_e2e.mjs --repo-root . --self-test
+	node scripts/test_v66_5_1_tabel_reader_ux_polish.mjs --repo-root . --self-test
 	@echo "[2.12.1/5] каталог инвариантов безопасности (Hermes, mise + heavy)"
 	python3 scripts/verify_no_parallel_mix_same_worktree.py --root . -- scripts/heavy_or_run.sh --pool cpu python3 scripts/verify_security_invariants.py
 	@echo "[3/5] корпус паритета"

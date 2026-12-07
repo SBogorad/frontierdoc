@@ -515,6 +515,7 @@ python3 scripts/verify_v66_5_1_deploy_preflight.py --repo-root .
 python3 scripts/verify_v66_5_1_catalog_detail_parity.py --self-test
 python3 scripts/verify_v66_5_1_catalog_detail_parity.py --repo-root .
 node scripts/test_v66_5_1_proactive_ui_e2e.mjs --repo-root . --self-test
+node scripts/test_v66_5_1_tabel_reader_ux_polish.mjs --repo-root . --self-test
 # Ставка 2 Hermes (4e4f4a8): каталог инвариантов безопасности <-> негативные тесты.
 # Внутри есть `mix run`, поэтому через семафор heavy (правило: без параллельных mix).
 python3 scripts/verify_no_parallel_mix_same_worktree.py --root "$ROOT_DIR" -- scripts/heavy_or_run.sh --pool cpu python3 scripts/verify_security_invariants.py
