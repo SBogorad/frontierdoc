@@ -196,6 +196,17 @@ defmodule FrontierDoc.Security.Invariants do
       negative_markers: ["sheet_missing", "column_missing", "duplicate_column"]
     },
     %{
+      id: "S16-09",
+      title: "Все 35 элементов каталога BPMN имеют detail-эндпоинт",
+      statement:
+        "Каждый id из /api/bpms/historical/catalog (28 актов + 7 профилей) возвращает HTTP 200, валидный XML и x-bpmn-sha256 на detail-роуте",
+      enforcement: "FrontierDoc.Web.Handlers.HistoricalBpmn",
+      fail_closed: "404/400 при отсутствии маршрута профиля",
+      severity: "high",
+      test_modules: ["FrontierDoc.Web.HistoricalBpmnRouterTest"],
+      negative_markers: ["profile_id", "x-bpmn-sha256", "invalid_pszri_number"]
+    },
+    %{
       id: "AUTH-01",
       title: "Мутации /api/* без токена — 401",
       statement: "При включённой аутентификации запрос без валидного Bearer-токена получает 401",

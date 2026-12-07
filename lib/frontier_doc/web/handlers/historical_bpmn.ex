@@ -28,13 +28,19 @@ defmodule FrontierDoc.Web.Handlers.HistoricalBpmn do
     |> send_resp(200, Builder.catalog_json())
   end
 
-  @doc "Схема BPMN 2.0 для конкретного `pszri_number`."
+  @doc """
+  Схема BPMN 2.0 для указа (`pszri_number`) или профиля Монте-Карло (`profile_id`).
+
+  Идентичность: числовой `id` — указ; нечисловой `id` — профиль каталога.
+  Все 35 элементов каталога (28 актов + 7 профилей) обслуживаются одним
+  detail-роутом (RED->GREEN: CATALOG_PROFILE_DETAIL_ROUTE_MISSING).
+  """
   @spec bpmn(Plug.Conn.t()) :: Plug.Conn.t()
   def bpmn(conn) do
     raw = conn.path_params["pszri_number"]
     conn = fetch_query_params(conn)
 
-    case Builder.build(raw) do
+    case build(raw) do
       {:ok, built} ->
         meta = built.metadata
 
@@ -45,13 +51,33 @@ defmodule FrontierDoc.Web.Handlers.HistoricalBpmn do
         end
 
       {:error, :not_found} ->
-        json_resp(conn, 404, %{error: "not_found", pszri_number: raw})
+        json_resp(conn, 404, %{error: "not_found", id: raw})
 
       {:error, :invalid_number} ->
-        json_resp(conn, 400, %{error: "invalid_pszri_number", pszri_number: raw})
+        json_resp(conn, 400, %{error: "invalid_pszri_number", id: raw})
 
       {:error, reason} ->
         json_resp(conn, 422, %{error: "bpmn_build_failed", reason: inspect(reason)})
+    end
+  end
+
+  # Число — указ; нечисловой id — профиль. Мусорный нечисловой id остаётся
+  # 400, если он не похож на идентификатор профиля.
+  defp build(raw) when is_binary(raw) do
+    case Integer.parse(raw) do
+      {number, ""} ->
+        Builder.build(number)
+
+      _ ->
+        if Regex.match?(~r/^[a-z][a-z0-9_]*$/, raw) do
+          case Builder.build_profile(raw) do
+            {:ok, built} -> {:ok, built}
+            {:error, :not_found} -> {:error, :invalid_number}
+            err -> err
+          end
+        else
+          {:error, :invalid_number}
+        end
     end
   end
 
