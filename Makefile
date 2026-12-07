@@ -21,7 +21,7 @@ reset-demo:
 # Волна 2 (решение №450): проверка релиза из пустого /tmp, подписи, корпуса паритета
 # и герметичной стыковки пакетов. Значения ZIP/APK/папки пакетов — через переменные.
 ZIP ?= $(shell ls -1 frontier_doc_open_enterprise_v*_russian_ui.zip 2>/dev/null | tail -1)
-APK ?= $(shell ls -1 frontierdoc-offline-v*.apk 2>/dev/null | tail -1)
+APK ?= $(if $(filter 1,$(BUILD_APK)),$(shell ls -1 frontierdoc-offline-v*.apk 2>/dev/null | tail -1),)
 V66_PACKS_DIR ?=
 
 # S-01 DocumentRegistry (v66.3.0): пакет Слоя II + формальные инварианты.
@@ -53,7 +53,7 @@ verify-wave2:
 # проскакивать молча). Для быстрой локальной проверки используйте `make verify-wave2`.
 verify-release:
 	@test -n "$(ZIP)" || (echo "VERIFY_RELEASE_FAIL: не найден релизный ZIP" && exit 1)
-	@test -n "$(APK)" || (echo "VERIFY_RELEASE_FAIL: не найден APK" && exit 1)
+	@if [ "$(BUILD_APK)" = "1" ]; then test -n "$(APK)" || (echo "VERIFY_RELEASE_FAIL: BUILD_APK=1, но APK не найден" && exit 1); else echo "[APK-SKIP] BUILD_APK=0 — APK не требуется"; fi
 	@test -n "$(V66_PACKS_DIR)" || (echo "VERIFY_RELEASE_FAIL: задайте V66_PACKS_DIR=<каталог ZIP-пакетов> (релизный прогон не пропускает стыковку)" && exit 1)
 	@echo "[1/5] проверка ZIP из пустого /tmp"
 	@tmp=$$(mktemp -d) && python3 scripts/zip_safe_extract.py --zip "$(ZIP)" --dest "$$tmp" && test -d "$$tmp"/frontier-doc-cursus-publicus && rm -rf "$$tmp"
@@ -70,7 +70,7 @@ verify-release:
 	@echo "[2.5/5] DLP / Clean-Room гейт"
 	python3 scripts/dlp_cleanroom_gate.py --zip "$(ZIP)"
 	python3 scripts/dlp_cleanroom_gate.py --self-test
-	python3 scripts/verify_apk_keystore_permissions.py
+	@if [ "$(BUILD_APK)" = "1" ]; then python3 scripts/verify_apk_keystore_permissions.py; else echo "[APK-SKIP] verify_apk_keystore_permissions"; fi
 	python3 scripts/verify_ui_attribute_duplicates.py --root .
 	node scripts/test_v66_4_1_security_ui_hardening.mjs --repo-root . --self-test
 	@echo "[2.7/5] S-01 DocumentRegistry (пакет Слоя II + инварианты)"

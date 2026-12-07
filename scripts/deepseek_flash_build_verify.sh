@@ -7,6 +7,10 @@
 # ==============================================================================
 set -eu
 
+# dev/v0.1.0: APK по умолчанию НЕ собирается и НЕ проверяется (ранняя альфа,
+# веб-версия /app). Сборка/проверка APK включается только BUILD_APK=1.
+BUILD_APK="${BUILD_APK:-0}"
+
 # ==============================================================================
 # v66.5.0 (Zed, одобрено «Эгидой»): защита замороженного Слоя I (src/).
 # Прерванный конвейер оставлял мутацию mutation_verify.py в src/, и гейт
@@ -365,7 +369,11 @@ python3 scripts/verify_zip_intake_safety.py --self-test
 python3 scripts/zip_safe_extract.py --self-test
 python3 scripts/verify_pack_signatures.py
 python3 scripts/verify_pack_signatures.py --self-test
-python3 scripts/verify_apk_keystore_permissions.py
+if [ "$BUILD_APK" = "1" ]; then
+  python3 scripts/verify_apk_keystore_permissions.py
+else
+  echo "[APK-SKIP] verify_apk_keystore_permissions (BUILD_APK=0)"
+fi
 python3 scripts/verify_apk_keystore_permissions.py --self-test
 python3 scripts/verify_ui_attribute_duplicates.py
 python3 scripts/verify_ui_attribute_duplicates.py --self-test
@@ -445,10 +453,11 @@ python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --self-test
 # не видит порядок defer против inline. Этот тест воспроизводит семантику
 # загрузки детерминированно, без браузера.
 node scripts/test_v66_3_3_app_runtime_marker.mjs --repo-root .
-if [ -f deploy/mobile/android/app/build/outputs/apk/release/app-release.apk ]; then
+if [ "$BUILD_APK" = "1" ] && [ -f deploy/mobile/android/app/build/outputs/apk/release/app-release.apk ]; then
   python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --repo-root . \
     --apk deploy/mobile/android/app/build/outputs/apk/release/app-release.apk
 else
+  echo "[APK-SKIP] APK-часть 14-го контура (BUILD_APK=0)"
   python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --repo-root .
 fi
 node scripts/test_v65_0_layer2_and_mandate_invariants.mjs
@@ -541,6 +550,10 @@ ATT_ARGS="--parent ${FRONTIERDOC_PARENT_SHA256:?задайте SHA-256 роди�
 [ -n "$GLEAM_TEST_COUNT" ] && ATT_ARGS="$ATT_ARGS --gleam-tests $GLEAM_TEST_COUNT"
 [ -n "$ELIXIR_TEST_COUNT" ] && ATT_ARGS="$ATT_ARGS --elixir-tests $ELIXIR_TEST_COUNT"
 ATT_ARGS="$ATT_ARGS --mutation-killed $MUTATION_KILLED --mutation-total $MUTATION_TOTAL"
+if [ "$BUILD_APK" != "1" ]; then
+  ATT_ARGS="$ATT_ARGS --no-apk"
+  echo "[APK-SKIP] аттестация без APK-полей (BUILD_APK=0)"
+fi
 # shellcheck disable=SC2086
 # Вторая проверка непосредственно перед аттестацией: если карту правили после
 # верификации, sidecar снова разойдётся, а аттестация зафиксирует неверные байты.

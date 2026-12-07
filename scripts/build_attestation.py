@@ -141,6 +141,11 @@ def main() -> int:
         default="deploy/mobile/android/app/build/outputs/apk/release/app-release.apk",
         help="Путь к подписанному APK (в аттестацию попадает только SHA-256, не сам файл)",
     )
+    ap.add_argument(
+        "--no-apk",
+        action="store_true",
+        help="BUILD_APK != 1: аттестация web-only, поля APK полностью отсутствуют",
+    )
     args = ap.parse_args()
 
     if not args.parent:
@@ -170,11 +175,16 @@ def main() -> int:
     # APK обязателен: аттестация без хеша APK не описывает поставку, а пустое
     # поле проходило дальше и валило verify_attestation на другом шаге,
     # маскируя причину. На чистом worktree APK нет — отказываем здесь (Oma №595).
-    if not apk.exists():
+    if not args.no_apk and not apk.exists():
         raise SystemExit(
             f"APK_MISSING: нет {apk} — соберите APK (gradle assembleRelease) "
             f"или укажите путь через --apk. Аттестация без APK не описывает поставку."
         )
+    apk_fields = {} if args.no_apk else {
+        "apk_sha256": sha256_file(apk),
+        "apk_bytes": apk.stat().st_size,
+        "apk_name": apk.name,
+    }
 
     tree_hash = source_tree_sha256(ROOT)
     attestation = {
@@ -187,9 +197,7 @@ def main() -> int:
         # Отсутствие APK — явный отказ, а не пустое поле: пустой apk_sha256
         # проходил дальше, и verify_attestation падал уже на другом шаге,
         # маскируя причину. На чистом worktree APK нет (Oma №595).
-        "apk_sha256": sha256_file(apk) if apk.exists() else "",
-        "apk_bytes": apk.stat().st_size if apk.exists() else 0,
-        "apk_name": apk.name if apk.exists() else "",
+        **apk_fields,
         "parent_artifact_sha256": args.parent,
         "builder_agent_id": "zed-deepseek-v4.1-flash@omarchy-linux",
         "gleam_version": tool_version(["gleam", "--version"]),
