@@ -1,6 +1,6 @@
 {
   "schema_version": "ui_feature_wiring_v1",
-  "target_release": "v66.3.2",
+  "target_release": "v66.5.1",
   "owner": "Archimedes + Zed + Aegis",
   "ui_contours": {
     "console_root": {
@@ -93,6 +93,38 @@
         "priv/ui/*.js",
         "ui/src/**/*.gleam"
       ]
+    },
+    {
+      "id": "historical_bpmn_canvas",
+      "since": "v66.5.0",
+      "wave_fix": "v66.5.1 — wire BPMN 2.0 canvas into /app, sw.js PRECACHE, and APK",
+      "script_basename": "historical_bpmn_canvas_v66_5.js",
+      "required_contours": [
+        "app_lustre"
+      ],
+      "apk_asset_candidates": [
+        "assets/public/app/static/historical_bpmn_canvas_v66_5.js",
+        "assets/public/static/historical_bpmn_canvas_v66_5.js",
+        "assets/public/historical_bpmn_canvas_v66_5.js"
+      ],
+      "required_symbols_any": [
+        "FrontierHistoricalBpmnCanvas",
+        "openForDecree"
+      ],
+      "consumer_globs": [
+        "priv/ui/app.html",
+        "priv/ui/*.js",
+        "ui/src/**/*.gleam"
+      ]
     }
+  ],
+  "require_sw_precache": true,
+  "sw_js_path": "priv/ui/sw.js",
+  "sw_js_mobile_mirror": "deploy/mobile/public/app/static/sw.js",
+  "non_script_tag_js_allowlist": [
+    "app.js",
+    "sw.js",
+    "code_literals_v66.js",
+    "board_core.js"
   ]
 }

@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """
-FrontierDoc v66.3.2 — UI & APK Artifact Wiring Gate (Wave 0 / Step 0.2, №746).
-Prevents "module test GREEN != feature wired into shipped /app & APK".
+FrontierDoc v66.5.1 — UI & APK Artifact Wiring Gate (Contour 14 + A3 Unregistered JS Guard + SW PRECACHE Parity).
+Prevents:
+  1. "module test GREEN != feature wired into shipped /app & APK"
+  2. Any unwired .js module left in priv/ui/ or APK assets without <script src=...> (A3)
+  3. Any /app/static/*.js loaded by priv/ui/app.html missing from priv/ui/sw.js PRECACHE (Reverse SW Parity)
 
 Usage:
   python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py [--repo-root .] [--apk path/to/app.apk]
@@ -20,6 +23,8 @@ import zipfile
 from typing import Any
 
 SCRIPT_TAG_RE = re.compile(r'<script\b[^>]*\bsrc\s*=\s*["\']([^"\']+)["\']', re.IGNORECASE)
+APP_STATIC_SCRIPT_RE = re.compile(r'<script\b[^>]*\bsrc\s*=\s*["\'](/app/static/[^"\']+\.js)["\']', re.IGNORECASE)
+PRECACHE_RE = re.compile(r'const\s+PRECACHE\s*=\s*\[([\s\S]*?)\];')
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -34,7 +39,6 @@ DCL = "DOMContentLoaded"
 
 
 def script_tags(html_text: str) -> list[tuple[str, str]]:
-    """Список (attrs, body) для всех <script>."""
     return [(m.group("attrs") or "", m.group("body") or "") for m in FULL_SCRIPT_RE.finditer(html_text)]
 
 
@@ -52,23 +56,14 @@ def loaded_with_defer(html_text: str, script_name: str) -> bool:
 
 
 def check_defer_order(html_text: str, script_name: str) -> list[str]:
-    """Если скрипт подключён с defer, обращение к его глобалу обязано быть
-    внутри DOMContentLoaded (или в type="module"), а не синхронно на верхнем
-    уровне inline-скрипта.
-
-    Дефект item 7 (Orca №757, подтверждён «Эгидой»): s01_context_bridge.js с
-    defer, а inline-IIFE читал window.FrontierS01ContextBridge при разборе
-    документа — раньше defer-скриптов — и делал early-return. Статический
-    контур этого не видел: <script src> есть, символ есть, маркер в коде есть.
-    """
     if not loaded_with_defer(html_text, script_name):
         return []
     errors: list[str] = []
     for attrs, body in script_tags(html_text):
         if "src=" in attrs.lower():
-            continue  # внешний скрипт, не inline
+            continue
         if re.search(r'type\s*=\s*["\']module["\']', attrs, re.IGNORECASE):
-            continue  # module отложен по спецификации
+            continue
         if BRIDGE_SYMBOL not in body:
             continue
         dcl_idx = body.find(DCL)
@@ -90,6 +85,13 @@ def extract_script_basenames(html_text: str) -> list[str]:
     return basenames
 
 
+def extract_sw_precache(sw_text: str) -> set[str]:
+    m = PRECACHE_RE.search(sw_text)
+    if not m:
+        return set()
+    return set(re.findall(r'["\']([^"\']+)["\']', m.group(1)))
+
+
 def verify_repo_and_apk(
     repo_root: pathlib.Path,
     contract_path: pathlib.Path,
@@ -100,6 +102,8 @@ def verify_repo_and_apk(
         "features_checked": 0,
         "contours_checked": 0,
         "apk_checked": False,
+        "a3_priv_ui_js_checked": 0,
+        "sw_precache_checked": 0,
     }
 
     if not contract_path.is_file():
@@ -115,19 +119,57 @@ def verify_repo_and_apk(
 
     contours: dict[str, Any] = contract.get("ui_contours", {})
     features: list[dict[str, Any]] = contract.get("features", [])
+    non_script_allowlist: set[str] = set(contract.get("non_script_tag_js_allowlist", []))
     if not contours or not features:
         return False, ["EMPTY_CONTRACT: ui_contours or features missing"], stats
 
     # 1. Verify repository HTML entry points & consumer symbol/marker wiring
     html_cache: dict[str, str] = {}
+    all_loaded_basenames: set[str] = set()
     for cid, cinfo in contours.items():
         entry_rel = cinfo["entry_html"]
         entry_file = repo_root / entry_rel
         if not entry_file.is_file():
             errors.append(f"MISSING_ENTRY_HTML[{cid}]: {entry_rel}")
             continue
-        html_cache[cid] = entry_file.read_text(encoding="utf-8", errors="replace")
+        html_text = entry_file.read_text(encoding="utf-8", errors="replace")
+        html_cache[cid] = html_text
+        all_loaded_basenames.update(extract_script_basenames(html_text))
         stats["contours_checked"] += 1
+
+    # 1b. A3 Guard: every priv/ui/*.js must be loaded via <script src=...> or in non_script_tag_js_allowlist
+    priv_ui_dir = repo_root / "priv/ui"
+    if priv_ui_dir.is_dir():
+        for js_file in sorted(priv_ui_dir.glob("*.js")):
+            stats["a3_priv_ui_js_checked"] += 1
+            if js_file.name not in all_loaded_basenames and js_file.name not in non_script_allowlist:
+                errors.append(
+                    f"UNWIRED_PRIV_UI_JS: '{js_file.name}' exists in priv/ui/ but is not loaded "
+                    f"via <script src=...> in app.html/index.html and not listed in non_script_tag_js_allowlist"
+                )
+
+    # 1c. Reverse Service Worker PRECACHE parity: every /app/static/*.js in app.html must be in priv/ui/sw.js PRECACHE
+    if contract.get("require_sw_precache") and "app_lustre" in html_cache:
+        sw_rel = contract.get("sw_js_path", "priv/ui/sw.js")
+        sw_path = repo_root / sw_rel
+        if not sw_path.is_file():
+            errors.append(f"MISSING_SW_JS: {sw_rel}")
+        else:
+            sw_bytes = sw_path.read_bytes()
+            precache = extract_sw_precache(sw_bytes.decode("utf-8", errors="replace"))
+            app_static_scripts = sorted(set(APP_STATIC_SCRIPT_RE.findall(html_cache["app_lustre"])))
+            stats["sw_precache_checked"] = len(app_static_scripts)
+            for script_url in app_static_scripts:
+                if script_url not in precache:
+                    errors.append(
+                        f"SW_PRECACHE_MISSING_SCRIPT: '{script_url}' is loaded in priv/ui/app.html "
+                        f"but missing from PRECACHE in {sw_rel}"
+                    )
+            mirror_rel = contract.get("sw_js_mobile_mirror")
+            if mirror_rel:
+                mirror_path = repo_root / mirror_rel
+                if mirror_path.is_file() and sha256_bytes(mirror_path.read_bytes()) != sha256_bytes(sw_bytes):
+                    errors.append(f"SW_JS_MOBILE_DRIFT: {mirror_rel} differs from {sw_rel}")
 
     for feat in features:
         fid = feat["id"]
@@ -145,19 +187,13 @@ def verify_repo_and_apk(
                     f"UNWIRED_SCRIPT[{fid}->{cid}]: '{script_name}' not loaded via <script src=...> in {contours[cid]['entry_html']}"
                 )
             elif BRIDGE_SYMBOL in (feat.get("required_symbols_any") or []):
-                # Проверка порядка defer относится только к функции, чей глобальный
-                # символ читается в inline-коде (мост S-01). Иначе она давала бы
-                # ложные срабатывания на функциях, которые defer-скриптов не
-                # касаются (docgraph_bridge, doc_card).
                 for e in check_defer_order(html_cache[cid], script_name):
                     errors.append(f"{e} [{fid}->{cid}] in {contours[cid]['entry_html']}")
 
-        # Verify JS asset exists in repo priv/ui/
         js_matches = list((repo_root / "priv/ui").rglob(script_name)) if (repo_root / "priv/ui").exists() else []
         if not js_matches or all(p.stat().st_size == 0 for p in js_matches):
             errors.append(f"MISSING_JS_ASSET[{fid}]: '{script_name}' not found (or empty) under priv/ui/")
 
-        # Verify at least one non-self consumer references required symbols & DOM markers
         consumer_texts: list[str] = []
         for pattern in feat.get("consumer_globs", []):
             for p in repo_root.glob(pattern):
@@ -177,7 +213,7 @@ def verify_repo_and_apk(
                     f"MISSING_DOM_MARKER[{fid}]: '{marker}' not referenced in non-self consumers"
                 )
 
-    # 2. Optional APK artifact verification (closes №746 Finding 2 & №747)
+    # 2. Optional APK artifact verification
     if apk_path is not None:
         stats["apk_checked"] = True
         if not apk_path.is_file():
@@ -185,6 +221,7 @@ def verify_repo_and_apk(
         else:
             with zipfile.ZipFile(apk_path, "r") as zf:
                 names = set(zf.namelist())
+                apk_loaded_all: set[str] = set()
                 for cid, cinfo in contours.items():
                     if not cinfo.get("ships_in_apk"):
                         continue
@@ -200,6 +237,7 @@ def verify_repo_and_apk(
                                 f"APK_HTML_BYTE_DRIFT[{cid}]: {apk_entry} differs from {cinfo['entry_html']}"
                             )
                         apk_loaded = extract_script_basenames(apk_html_bytes.decode("utf-8", errors="replace"))
+                        apk_loaded_all.update(apk_loaded)
                         for feat in features:
                             if cid not in feat.get("required_contours", []):
                                 continue
@@ -213,6 +251,18 @@ def verify_repo_and_apk(
                                 errors.append(
                                     f"APK_MISSING_JS_ASSET[{feat['id']}]: none of {candidates} present in APK"
                                 )
+
+                # A3 Guard on APK static JS assets
+                for asset_name in sorted(names):
+                    if (
+                        asset_name.startswith(("assets/public/app/static/", "assets/public/static/"))
+                        and asset_name.endswith(".js")
+                    ):
+                        bname = pathlib.PurePosixPath(asset_name).name
+                        if bname not in apk_loaded_all and bname not in non_script_allowlist:
+                            errors.append(
+                                f"APK_UNWIRED_ASSET_JS: '{asset_name}' in APK is not loaded by <script> and not in non_script_tag_js_allowlist"
+                            )
 
     return len(errors) == 0, errors, stats
 
@@ -228,9 +278,12 @@ def build_synthetic_fixture(root: pathlib.Path, contract: dict[str, Any]) -> pat
         "<!doctype html><html><head>"
         '<script src="/app/static/docgraph_bridge.js"></script>'
         '<script src="/app/static/doc_card_v65_1.js"></script>'
+        '<script src="/app/static/historical_bpmn_canvas_v66_5.js" defer></script>'
         '<script src="/app/static/s01_context_bridge.js"></script>'
         "</head><body data-context-source=\"offline_local\">"
-        "<script>window.FrontierDocGraphBridge; window.renderDocCard; window.FrontierS01ContextBridge.verifyWithS01Context();</script>"
+        "<script>window.FrontierDocGraphBridge; window.renderDocCard; "
+        "window.FrontierHistoricalBpmnCanvas.openForDecree; "
+        "window.FrontierS01ContextBridge.verifyWithS01Context();</script>"
         "</body></html>\n"
     )
     index_html = (
@@ -238,17 +291,33 @@ def build_synthetic_fixture(root: pathlib.Path, contract: dict[str, Any]) -> pat
         '<script src="/static/s01_context_bridge.js"></script>'
         '</head><body data-context-source="server"></body></html>\n'
     )
+    sw_js = (
+        'const CACHE = "frontierdoc-pwa-v66.5.1";\n'
+        "const PRECACHE = [\n"
+        '  "/app/static/docgraph_bridge.js",\n'
+        '  "/app/static/doc_card_v65_1.js",\n'
+        '  "/app/static/historical_bpmn_canvas_v66_5.js",\n'
+        '  "/app/static/s01_context_bridge.js",\n'
+        "];\n"
+    )
     (root / "priv/ui/app.html").write_text(app_html, encoding="utf-8")
     (root / "priv/ui/index.html").write_text(index_html, encoding="utf-8")
-    for js in ("docgraph_bridge.js", "doc_card_v65_1.js", "s01_context_bridge.js"):
+    (root / "priv/ui/sw.js").write_text(sw_js, encoding="utf-8")
+    for js in (
+        "docgraph_bridge.js",
+        "doc_card_v65_1.js",
+        "historical_bpmn_canvas_v66_5.js",
+        "s01_context_bridge.js",
+    ):
         (root / "priv/ui" / js).write_text(f"// {js}\nwindow._ok = true;\n", encoding="utf-8")
 
-    apk_path = root / "synthetic_v66_3_2.apk"
+    apk_path = root / "synthetic_v66_5_1.apk"
     with zipfile.ZipFile(apk_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("assets/public/index.html", app_html)
         zf.writestr("assets/public/app/index.html", app_html)
         zf.writestr("assets/public/app/static/docgraph_bridge.js", "// ok\n")
         zf.writestr("assets/public/app/static/doc_card_v65_1.js", "// ok\n")
+        zf.writestr("assets/public/app/static/historical_bpmn_canvas_v66_5.js", "// ok\n")
         zf.writestr("assets/public/app/static/s01_context_bridge.js", "// ok\n")
     return apk_path
 
@@ -266,7 +335,7 @@ def run_self_test(contract_path: pathlib.Path) -> int:
             print(f"SELF_TEST_FAIL baseline_green: {errs}", file=sys.stderr)
             return 1
 
-        # M1: №746 exact bug — s01_context_bridge.js exists in APK assets, but <script> omitted from app.html & APK index.html
+        # M1: unwired script in HTML
         m1 = tmp / "m1_unwired_script"
         m1_apk = build_synthetic_fixture(m1, contract)
         bad_html = (m1 / "priv/ui/app.html").read_text(encoding="utf-8").replace(
@@ -278,11 +347,12 @@ def run_self_test(contract_path: pathlib.Path) -> int:
             zf.writestr("assets/public/app/index.html", bad_html)
             zf.writestr("assets/public/app/static/docgraph_bridge.js", "// ok\n")
             zf.writestr("assets/public/app/static/doc_card_v65_1.js", "// ok\n")
+            zf.writestr("assets/public/app/static/historical_bpmn_canvas_v66_5.js", "// ok\n")
             zf.writestr("assets/public/app/static/s01_context_bridge.js", "// dead file\n")
         ok, errs, _ = verify_repo_and_apk(m1, m1 / "contracts/ui_feature_wiring_v1.json", m1_apk)
         assert not ok and any("UNWIRED_SCRIPT" in e for e in errs), f"M1 missed: {errs}"
 
-        # M2: №747 exact bug — <script> present, but JS file missing from APK
+        # M2: missing JS asset in APK
         m2 = tmp / "m2_missing_apk_asset"
         m2_apk = build_synthetic_fixture(m2, contract)
         good_html = (m2 / "priv/ui/app.html").read_text(encoding="utf-8")
@@ -291,12 +361,13 @@ def run_self_test(contract_path: pathlib.Path) -> int:
             zf.writestr("assets/public/app/index.html", good_html)
             zf.writestr("assets/public/app/static/docgraph_bridge.js", "// ok\n")
             zf.writestr("assets/public/app/static/doc_card_v65_1.js", "// ok\n")
+            zf.writestr("assets/public/app/static/historical_bpmn_canvas_v66_5.js", "// ok\n")
         ok, errs, _ = verify_repo_and_apk(m2, m2 / "contracts/ui_feature_wiring_v1.json", m2_apk)
         assert not ok and any("APK_MISSING_JS_ASSET" in e for e in errs), f"M2 missed: {errs}"
 
-        # M3: Dead <script> — loaded in HTML, but zero consumer calls
+        # M3: Dead <script>
         m3 = tmp / "m3_dead_script"
-        m3_apk = build_synthetic_fixture(m3, contract)
+        build_synthetic_fixture(m3, contract)
         dead_html = (m3 / "priv/ui/app.html").read_text(encoding="utf-8").replace(
             "window.FrontierS01ContextBridge.verifyWithS01Context();", ""
         )
@@ -304,7 +375,7 @@ def run_self_test(contract_path: pathlib.Path) -> int:
         ok, errs, _ = verify_repo_and_apk(m3, m3 / "contracts/ui_feature_wiring_v1.json", None)
         assert not ok and any("DEAD_SCRIPT_NO_CONSUMER_CALL" in e for e in errs), f"M3 missed: {errs}"
 
-        # M4: APK index.html byte-drift from priv/ui/app.html
+        # M4: APK index.html byte-drift
         m4 = tmp / "m4_apk_drift"
         m4_apk = build_synthetic_fixture(m4, contract)
         drifted_html = (m4 / "priv/ui/app.html").read_text(encoding="utf-8") + "<!-- stale -->\n"
@@ -313,6 +384,7 @@ def run_self_test(contract_path: pathlib.Path) -> int:
             zf.writestr("assets/public/app/index.html", drifted_html)
             zf.writestr("assets/public/app/static/docgraph_bridge.js", "// ok\n")
             zf.writestr("assets/public/app/static/doc_card_v65_1.js", "// ok\n")
+            zf.writestr("assets/public/app/static/historical_bpmn_canvas_v66_5.js", "// ok\n")
             zf.writestr("assets/public/app/static/s01_context_bridge.js", "// ok\n")
         ok, errs, _ = verify_repo_and_apk(m4, m4 / "contracts/ui_feature_wiring_v1.json", m4_apk)
         assert not ok and any("APK_HTML_BYTE_DRIFT" in e for e in errs), f"M4 missed: {errs}"
@@ -325,16 +397,18 @@ def run_self_test(contract_path: pathlib.Path) -> int:
         ok, errs, _ = verify_repo_and_apk(m5, m5 / "contracts/ui_feature_wiring_v1.json", None)
         assert not ok and any("MISSING_DOM_MARKER" in e for e in errs), f"M5 missed: {errs}"
 
-        # M6: item 7 (Orca №757) — мост с defer, но обращение синхронное
+        # M6: defer sync access
         m6 = tmp / "m6_defer_sync_access"
         build_synthetic_fixture(m6, contract)
         bad_app = (
             "<!doctype html><html><head>"
             '<script src="/app/static/docgraph_bridge.js"></script>'
             '<script src="/app/static/doc_card_v65_1.js"></script>'
+            '<script src="/app/static/historical_bpmn_canvas_v66_5.js" defer></script>'
             '<script src="/app/static/s01_context_bridge.js" defer></script>'
             "</head><body data-context-source=\"offline_local\">"
             "<script>window.FrontierDocGraphBridge; window.renderDocCard; "
+            "window.FrontierHistoricalBpmnCanvas.openForDecree; "
             "window.FrontierS01ContextBridge.verifyWithS01Context();</script>"
             "</body></html>\n"
         )
@@ -342,17 +416,18 @@ def run_self_test(contract_path: pathlib.Path) -> int:
         ok, errs, _ = verify_repo_and_apk(m6, m6 / "contracts/ui_feature_wiring_v1.json", None)
         assert not ok and any("DEFER_ORDER_VIOLATION" in e for e in errs), f"M6 missed: {errs}"
 
-        # Позитивный контроль: defer + обращение внутри DOMContentLoaded -> GREEN.
-        # Без него гейт мог бы быть «всегда красным при defer» и не доказывать ничего.
+        # M6 positive control
         m6g = tmp / "m6_defer_domcontentloaded_ok"
         build_synthetic_fixture(m6g, contract)
         good_app = (
             "<!doctype html><html><head>"
             '<script src="/app/static/docgraph_bridge.js"></script>'
             '<script src="/app/static/doc_card_v65_1.js"></script>'
+            '<script src="/app/static/historical_bpmn_canvas_v66_5.js" defer></script>'
             '<script src="/app/static/s01_context_bridge.js" defer></script>'
             "</head><body data-context-source=\"offline_local\">"
             "<script>window.FrontierDocGraphBridge; window.renderDocCard; "
+            "window.FrontierHistoricalBpmnCanvas.openForDecree; "
             "document.addEventListener(\"DOMContentLoaded\", function () {"
             "window.FrontierS01ContextBridge.verifyWithS01Context();});</script>"
             "</body></html>\n"
@@ -361,16 +436,33 @@ def run_self_test(contract_path: pathlib.Path) -> int:
         ok, errs, _ = verify_repo_and_apk(m6g, m6g / "contracts/ui_feature_wiring_v1.json", None)
         assert ok, f"M6 positive control must stay GREEN: {errs}"
 
-    print("V66_3_2_UI_APK_WIRING_GATE_SELF_TEST_PASS baseline=GREEN mutations=6/6(RED_OK) defer_order_positive=GREEN")
+        # M7: A3 guard — unregistered .js dropped into priv/ui/
+        m7 = tmp / "m7_unregistered_priv_ui_js"
+        build_synthetic_fixture(m7, contract)
+        (m7 / "priv/ui/orphan_widget_v66_6.js").write_text("// forgotten script\n", encoding="utf-8")
+        ok, errs, _ = verify_repo_and_apk(m7, m7 / "contracts/ui_feature_wiring_v1.json", None)
+        assert not ok and any("UNWIRED_PRIV_UI_JS" in e for e in errs), f"M7 missed: {errs}"
+
+        # M8: Reverse SW PRECACHE parity — app.html script missing from priv/ui/sw.js PRECACHE
+        m8 = tmp / "m8_missing_sw_precache"
+        build_synthetic_fixture(m8, contract)
+        bad_sw = (m8 / "priv/ui/sw.js").read_text(encoding="utf-8").replace(
+            '  "/app/static/historical_bpmn_canvas_v66_5.js",\n', ""
+        )
+        (m8 / "priv/ui/sw.js").write_text(bad_sw, encoding="utf-8")
+        ok, errs, _ = verify_repo_and_apk(m8, m8 / "contracts/ui_feature_wiring_v1.json", None)
+        assert not ok and any("SW_PRECACHE_MISSING_SCRIPT" in e for e in errs), f"M8 missed: {errs}"
+
+    print("V66_3_2_UI_APK_WIRING_GATE_SELF_TEST_PASS baseline=GREEN mutations=8/8(RED_OK) defer_order_positive=GREEN")
     return 0
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="FrontierDoc v66.3.2 UI & APK Artifact Wiring Gate")
+    parser = argparse.ArgumentParser(description="FrontierDoc v66.5.1 UI & APK Artifact Wiring Gate + A3 + SW PRECACHE")
     parser.add_argument("--repo-root", default=".", help="Repository root (default: .)")
     parser.add_argument("--contract", default="contracts/ui_feature_wiring_v1.json", help="Contract JSON path")
     parser.add_argument("--apk", default=None, help="Optional path to built .apk to inspect")
-    parser.add_argument("--self-test", action="store_true", help="Run 5/5 RED->GREEN mutation self-tests")
+    parser.add_argument("--self-test", action="store_true", help="Run 8/8 RED->GREEN mutation self-tests")
     args = parser.parse_args()
 
     repo_root = pathlib.Path(args.repo_root).resolve()
@@ -390,7 +482,8 @@ def main() -> int:
         return 1
     print(
         f"V66_3_2_UI_APK_WIRING_GATE_PASS features={stats['features_checked']} "
-        f"contours={stats['contours_checked']} apk_checked={stats['apk_checked']}"
+        f"contours={stats['contours_checked']} a3_js={stats['a3_priv_ui_js_checked']} "
+        f"sw_precache={stats['sw_precache_checked']} apk_checked={stats['apk_checked']}"
     )
     return 0
 

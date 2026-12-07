@@ -1,4 +1,4 @@
-/* FrontierDoc v66.5.0 — UI-часть «Кабинет чина по Табелю о рангах» (Задачи №366, №788).
+/* FrontierDoc v66.5.1 — UI-часть «Кабинет чина по Табелю о рангах» (Задачи №366, №788).
  *
  * Выполняет требования Документа №366 (раздел 3), Акта №367 (TBL-01, TBL-02) и ТЗ №788 (раздел 3):
  * - 11 ролей: 6 ролей вертикали МПС (II–XIV классы) + 5 межведомственных/региональных ролей.
@@ -557,7 +557,7 @@
         '</div>' +
         '<select class="fd-tbc-select" data-tbc-role="1" aria-label="Выбор чина по Табелю о рангах">' + options + '</select>' +
       '</div>' +
-      // v66.5.0: read-only индикатор ключа агента KYA (пакет «Архимеда» №402).
+      // v66.5.1: read-only индикатор ключа агента KYA (пакет «Архимеда» №402).
       '<div class="kya-line" id="fd-kya-line" data-kya-indicator="1"></div>' +
       '<div class="fd-tbc-meta">' +
         rightPill +
@@ -679,7 +679,7 @@
 
   if (typeof window !== "undefined") {
     window.FrontierTabelCabinet = {
-      version: "66.5.0",
+      version: "66.5.1",
       ranks: RANK_CATALOG.slice(),
       getRoleById: getRoleById,
       deriveCorrespondenceFromShowcase: deriveCorrespondenceFromShowcase,

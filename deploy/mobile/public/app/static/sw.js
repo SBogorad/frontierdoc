@@ -1,9 +1,9 @@
-/* FrontierDoc PWA Service Worker (v66.5.0)
+/* FrontierDoc PWA Service Worker (v66.5.1)
  * Версионируемый офлайн-кэш. Статика — Cache-First, навигация — Network-First
  * с откатом на кэшированную оболочку, API-снимки — Network-First с откатом
  * на кэш и маркером X-Frontier-Offline-Cache: 1 (ATK-08: только обезличенные
  * агрегаты /api/state, /api/meetings, /api/vacations). */
-const CACHE = "frontierdoc-pwa-v66.5.0";
+const CACHE = "frontierdoc-pwa-v66.5.1";
 
 const PRECACHE = [
   "/app",
@@ -49,11 +49,14 @@ const PRECACHE = [
   "/app/static/icons/icon-512.png",
   "/app/static/board-core/board_core.js",
   "/app/static/board-core/board_core_bg.wasm",
+  "/app/static/docgraph_bridge.js",
+  "/app/static/historical_bpmn_canvas_v66_5.js",
+  "/app/static/s01_context_bridge.js",
 ];
 
 // P1 privacy hardening (#189 п. 5.6): чувствительные /api/* ответы не кэшируются в открытом Cache Storage.
 
-// v66.5.0 (Aegis #342, раздел 5): владелец застрял на устаревшем кэше v58.
+// v66.5.1 (Aegis #342, раздел 5): владелец застрял на устаревшем кэше v58.
 // Причина была не в «лишних» файлах PRECACHE, а в отсутствии инвалидации:
 // статика отдавалась Cache-First без обновления, и обновлённые файлы не
 // попадали в кэш, пока пользователь сам не чистил хранилище.

@@ -36,6 +36,7 @@ import argparse
 import hashlib
 import http.server
 import json
+import os
 import re
 import shutil
 import socketserver
@@ -179,8 +180,11 @@ def verify_static_repo(repo_root: Path, *, allow_known_profile_route_gap: bool =
     return errors, stats
 
 
-def _http_get(url: str, timeout: float = 10.0) -> tuple[int, dict[str, str], bytes]:
-    req = urllib.request.Request(url, headers={"Accept": "application/xml, application/json"})
+def _http_get(url: str, timeout: float = 10.0, bearer_token: str | None = None) -> tuple[int, dict[str, str], bytes]:
+    req_headers = {"Accept": "application/xml, application/json"}
+    if bearer_token:
+        req_headers["Authorization"] = f"Bearer {bearer_token}"
+    req = urllib.request.Request(url, headers=req_headers)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             headers = {k.lower(): v for k, v in resp.headers.items()}
@@ -192,7 +196,7 @@ def _http_get(url: str, timeout: float = 10.0) -> tuple[int, dict[str, str], byt
         return 0, {}, str(exc).encode("utf-8")
 
 
-def verify_live_http(base_url: str, *, include_profiles: bool = True, timeout: float = 10.0) -> tuple[list[str], dict[str, Any]]:
+def verify_live_http(base_url: str, *, include_profiles: bool = True, timeout: float = 10.0, bearer_token: str | None = None) -> tuple[list[str], dict[str, Any]]:
     errors: list[str] = []
     stats: dict[str, Any] = {"base_url": base_url.rstrip("/")}
     root = base_url.rstrip("/")
@@ -201,7 +205,7 @@ def verify_live_http(base_url: str, *, include_profiles: bool = True, timeout: f
     if st != 200:
         errors.append(f"LIVE_HEALTHZ_FAIL:status={st}")
 
-    st, _, body = _http_get(f"{root}/api/bpms/historical/catalog", timeout=timeout)
+    st, _, body = _http_get(f"{root}/api/bpms/historical/catalog", timeout=timeout, bearer_token=bearer_token)
     if st != 200:
         return errors + [f"LIVE_CATALOG_FAIL:status={st}"], stats
 
@@ -241,7 +245,7 @@ def verify_live_http(base_url: str, *, include_profiles: bool = True, timeout: f
     checked = 0
     for kind, item_id, url in targets:
         checked += 1
-        code, headers, payload = _http_get(url, timeout=timeout)
+        code, headers, payload = _http_get(url, timeout=timeout, bearer_token=bearer_token)
         if code != 200:
             errors.append(f"LIVE_DETAIL_HTTP_FAIL:kind={kind} id={item_id} status={code}")
             continue
@@ -259,9 +263,18 @@ def verify_live_http(base_url: str, *, include_profiles: bool = True, timeout: f
     return errors, stats
 
 
-def _run_mock_server(routes: dict[str, tuple[int, bytes, dict[str, str]]]) -> tuple[socketserver.TCPServer, str]:
+def _run_mock_server(
+    routes: dict[str, tuple[int, bytes, dict[str, str]]],
+    required_bearer: str | None = None,
+) -> tuple[socketserver.TCPServer, str]:
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_GET(self) -> None:
+            if required_bearer and self.path != "/healthz":
+                if self.headers.get("Authorization") != f"Bearer {required_bearer}":
+                    self.send_response(401)
+                    self.end_headers()
+                    self.wfile.write(b'{"error":"unauthorized"}')
+                    return
             entry = routes.get(self.path)
             if entry is None:
                 self.send_response(404)
@@ -397,6 +410,19 @@ def run_self_test() -> int:
             s5.shutdown()
             s5.server_close()
 
+        # M6: live HTTP requires Bearer token (401 without token -> 200 with bearer_token)
+        s6, u6 = _run_mock_server(base_routes, required_bearer="test-secret-token")
+        try:
+            e6_no_tok, _ = verify_live_http(u6)
+            e6_with_tok, _ = verify_live_http(u6, bearer_token="test-secret-token")
+            if e6_with_tok:
+                print(f"SELFTEST_BEARER_GREEN_FAIL:{e6_with_tok}", file=sys.stderr)
+                return 1
+            mutations.append(("M6_live_bearer_auth_required", "LIVE_CATALOG_FAIL:status=401", e6_no_tok))
+        finally:
+            s6.shutdown()
+            s6.server_close()
+
         for name, expected, got in mutations:
             if not any(expected in e for e in got):
                 print(f"SELFTEST_MUTATION_MISSED:{name} expected={expected} got={got}", file=sys.stderr)
@@ -418,6 +444,12 @@ def main() -> int:
         action="store_true",
         help="Allow legacy v66.5.0 missing profile detail route (for baseline audit only)",
     )
+    parser.add_argument(
+        "--bearer-token",
+        type=str,
+        default=None,
+        help="Bearer token for Authorization header (or set FRONTIERDOC_BEARER_TOKEN env var)",
+    )
     parser.add_argument("--timeout", type=float, default=10.0, help="HTTP timeout in seconds (default: 10)")
     args = parser.parse_args()
 
@@ -438,7 +470,8 @@ def main() -> int:
         summary.update(s_stats)
 
     if args.base_url:
-        l_errs, l_stats = verify_live_http(args.base_url, timeout=args.timeout)
+        tok = args.bearer_token or os.environ.get("FRONTIERDOC_BEARER_TOKEN")
+        l_errs, l_stats = verify_live_http(args.base_url, timeout=args.timeout, bearer_token=tok)
         all_errors.extend(l_errs)
         summary.update(l_stats)
 

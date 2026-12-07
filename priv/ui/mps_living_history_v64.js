@@ -1,4 +1,4 @@
-/* FrontierDoc v66.5.0 — «Живая история МПС в графе» (ТЗ №316, Акт №342, витрина Нестора №341).
+/* FrontierDoc v66.5.1 — «Живая история МПС в графе» (ТЗ №316, Акт №342, витрина Нестора №341).
  *
  * Реализует внутри существующего раздела «Координация -> Тест-полигон МПС (1885–1913)» (STATIC_ONLY, 0 FAB, 0 новых узлов дерева):
  * 1. Интерактивную векторную SVG-карту (0 внешних библиотек, зум 50–300% / pan / pinch / fullscreen на базе window.FrontierRouteZoom)
@@ -17,7 +17,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "66.5.0";
+  var VERSION = "66.5.1";
 
   var AGENCY_COLORS = {
     mps: { color: "#1d4ed8", label: "МПС" },
@@ -323,7 +323,7 @@
 
     return '<section id="fd-mps-living-history" class="lh-wrap" aria-label="Живая история МПС в графе">' +
       '<div class="lh-top">' +
-      '<strong>Живая история МПС в графе (v66.5.0)</strong>' +
+      '<strong>Живая история МПС в графе (v66.5.1)</strong>' +
       '<span>Граф G: ' + stats.process_vertices + ' вершин / ' + stats.process_edges + ' рёбер · Корпус ссылок: ' + stats.crossref_corpus_edges_total + ' рёбер · Витрина: ' + docs.length + ' указов</span>' +
       '</div>' +
       '<div class="lh-controls">' +
@@ -496,7 +496,7 @@
       })
       .catch(function () {});
 
-    // v66.5.0 (акт #357, п. «D.A.R.E. v2»): 84 метки «Лапласа» лежат в конфиге
+    // v66.5.1 (акт #357, п. «D.A.R.E. v2»): 84 метки «Лапласа» лежат в конфиге
     // config/imperial_showcase_dare_v64.json. Витрина несёт basis_kinds только у
     // 3 указов из 28, поэтому без этого файла указ №37636 и остальные показывались
     // как UNKNOWN. Читаем конфиг и предпочитаем dare_items[].kind.
