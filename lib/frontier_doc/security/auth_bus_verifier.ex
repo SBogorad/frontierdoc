@@ -65,8 +65,10 @@ defmodule FrontierDoc.Security.AuthBusVerifier do
     with :ok <- check_timestamp(req, now),
          {:ok, key} <- find_key(req, keys, now),
          :ok <- check_fingerprint(key),
-         :ok <- check_nonce(req, now),
-         :ok <- check_signature(req, key) do
+         # ADR-009 разд. 6: подпись ДО nonce — фейковый запрос не сжигает чужой nonce.
+         :ok <- check_signature(req, key),
+         :ok <- check_kind(req, key),
+         :ok <- check_nonce(req, now) do
       {:ok,
        %{
          actor_id: key.actor_id,
@@ -134,6 +136,19 @@ defmodule FrontierDoc.Security.AuthBusVerifier do
       _ ->
         :ets.insert(@nonce_table, {key, now_ms})
         :ok
+    end
+  end
+
+  # ADR-009: kind должен входить в allowed_kinds ключа — список больше не декоративный.
+  defp check_kind(req, key) do
+    kind = to_string(fetch(req, :kind))
+
+    cond do
+      # Обратная совместимость: в части старых шинных контрактов поле kind
+      # отсутствует — проверять нечего, список остаётся декоративным только здесь.
+      byte_size(kind) == 0 -> :ok
+      kind in allowed_kinds(key) -> :ok
+      true -> {:error, :kind_not_allowed, 401, "KIND_NOT_ALLOWED"}
     end
   end
 
