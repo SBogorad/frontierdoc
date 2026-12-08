@@ -233,11 +233,13 @@ def main() -> int:
     attestation["signature_b64"] = base64.b64encode(signature).decode("ascii")
 
     OUT.write_text(json.dumps(attestation, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    apk_line = (
+        f"apk_sha256={attestation['apk_sha256'][:16]}…, apk_bytes={attestation['apk_bytes']}"
+        if not args.no_apk else "APK_SKIPPED"
+    )
     print(f"✅ build_attestation.json: {attestation['version']}, "
           f"sha256={attestation['artifact_sha256'][:16]}…, "
-          f"bundle={attestation['lustre_bundle_bytes']}б, "
-          f"apk_sha256={attestation['apk_sha256'][:16]}…, "
-          f"apk_bytes={attestation['apk_bytes']}")
+          f"bundle={attestation['lustre_bundle_bytes']}б, {apk_line}")
     print(f"🔑 signer={SIGNER_ID} public_key_fp={key_fingerprint(public_key)} "
           f"key={key_path} {'generated' if created else 'existing'}")
     return 0
