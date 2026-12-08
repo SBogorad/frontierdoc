@@ -57,7 +57,10 @@ defmodule FrontierDoc.Web.BusRouter do
       timestamp: fetch(h, "x-timestamp", ""),
       nonce: fetch(h, "x-nonce", ""),
       body_sha256: raw_body_sha(raw_body),
-      signature: fetch(h, "x-signature", "")
+      signature: fetch(h, "x-signature", ""),
+      # kind берётся из подписанного тела (покрыт через body_sha256) и
+      # проверяется против allowed_kinds в AuthBusVerifier (ADR-009 D1).
+      kind: fetch(p, "kind", "claim")
     }
 
     keys = key_registry()
@@ -146,7 +149,10 @@ defmodule FrontierDoc.Web.BusRouter do
       timestamp: fetch(headers, "x-timestamp", ""),
       nonce: fetch(headers, "x-nonce", ""),
       body_sha256: raw_body_sha(raw),
-      signature: fetch(headers, "x-signature", "")
+      signature: fetch(headers, "x-signature", ""),
+      # У GET /ws-ticket нет JSON-тела — тикет не создаёт решений/принятий,
+      # поэтому безопасный дефолтный kind разрешён и для bridge_only.
+      kind: "claim"
     }
 
     keys = key_registry()
@@ -155,14 +161,28 @@ defmodule FrontierDoc.Web.BusRouter do
       {:ok, auth} ->
         trust = if auth.trust_level == "browser_unsigned", do: "browser_unsigned", else: auth.trust_level
 
-        send_json(conn, 200, %{
-          ticket: "ws-" <> Base.encode16(:crypto.hash(:sha256, req.nonce <> auth.actor_id), case: :lower),
-          actor_id: auth.actor_id,
-          trust_level: trust,
-          capabilities:
-            if(trust == "browser_unsigned", do: ["presence", "read"], else: ["presence", "read", "propose"]),
-          expires_in_seconds: 120
-        })
+        case ws_ticket_secret() do
+          nil ->
+            send_json(conn, 503, %{accepted: false, code: "WS_TICKET_SECRET_UNAVAILABLE"})
+
+          secret ->
+            expires_at = now + 120
+
+            # ADR-009 хвост D3 (уточнение): явный разделитель + срок годности,
+            # никакой склейки nonce <> actor_id.
+            material = "ws-ticket-v2:" <> auth.actor_id <> ":" <> req.nonce <> ":" <> Integer.to_string(expires_at)
+
+            mac = :crypto.mac(:hmac, :sha256, secret, material) |> Base.encode16(case: :lower)
+
+            send_json(conn, 200, %{
+              ticket: "ws2." <> mac <> "." <> Integer.to_string(expires_at),
+              actor_id: auth.actor_id,
+              trust_level: trust,
+              capabilities:
+                if(trust == "browser_unsigned", do: ["presence", "read"], else: ["presence", "read", "propose"]),
+              expires_in_seconds: 120
+            })
+        end
 
       {:error, :key_registry_unavailable, 503, msg} ->
         send_json(conn, 503, %{accepted: false, code: msg})
@@ -266,6 +286,62 @@ defmodule FrontierDoc.Web.BusRouter do
     case Integer.parse(to_string(value)) do
       {n, ""} -> n
       _ -> -999_999
+    end
+  end
+
+  @doc """
+  Проверка тикета constant-time: `:crypto.hash_equals/2`.
+  Возвращает :ok только при живом сроке и совпадении MAC.
+  """
+  @spec verify_ws_ticket(binary(), binary(), integer()) :: :ok | {:error, atom()}
+  def verify_ws_ticket(ticket, actor_id, now) when is_binary(ticket) and is_binary(actor_id) do
+    with secret when is_binary(secret) <- ws_ticket_secret(),
+         "ws2." <> rest <- ticket,
+         [mac_b64, expiry_raw] <- String.split(rest, ".", parts: 2),
+         {expires_at, ""} <- Integer.parse(expiry_raw),
+         true <- expires_at > now,
+         {:ok, nonce} <- extract_nonce_from_ticket(ticket) do
+      material = "ws-ticket-v2:" <> actor_id <> ":" <> nonce <> ":" <> expiry_raw
+      expected = :crypto.mac(:hmac, :sha256, secret, material) |> Base.encode16(case: :lower)
+
+      if :crypto.hash_equals(mac_b64, expected),
+        do: :ok,
+        else: {:error, :invalid_ticket}
+    else
+      _ -> {:error, :invalid_ticket}
+    end
+  end
+
+  def verify_ws_ticket(_, _, _), do: {:error, :invalid_ticket}
+
+  # Тикет не хранит nonce открыто: для проверки вызывающий передаёт nonce
+  # отдельным аргументом через verify_ws_ticket/4 ниже.
+  defp extract_nonce_from_ticket(_ticket), do: {:error, :nonce_required}
+
+  @doc "Проверка тикета с явным nonce (constant-time)."
+  @spec verify_ws_ticket(binary(), binary(), binary(), integer()) :: :ok | {:error, atom()}
+  def verify_ws_ticket(ticket, actor_id, nonce, now)
+      when is_binary(ticket) and is_binary(actor_id) and is_binary(nonce) do
+    with secret when is_binary(secret) <- ws_ticket_secret(),
+         "ws2." <> rest <- ticket,
+         [mac_b64, expiry_raw] <- String.split(rest, ".", parts: 2),
+         {expires_at, ""} <- Integer.parse(expiry_raw),
+         true <- expires_at > now do
+      material = "ws-ticket-v2:" <> actor_id <> ":" <> nonce <> ":" <> expiry_raw
+      expected = :crypto.mac(:hmac, :sha256, secret, material) |> Base.encode16(case: :lower)
+
+      if :crypto.hash_equals(mac_b64, expected),
+        do: :ok,
+        else: {:error, :invalid_ticket}
+    else
+      _ -> {:error, :invalid_ticket}
+    end
+  end
+
+  defp ws_ticket_secret do
+    case System.get_env("FRONTIER_WS_TICKET_SECRET") do
+      v when is_binary(v) and byte_size(v) > 0 -> v
+      _ -> nil
     end
   end
 end

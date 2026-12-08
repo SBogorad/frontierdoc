@@ -8,6 +8,16 @@ defmodule FrontierDoc.Web.BusRouterTest do
   @path "/tmp/hermes_bus_keys_test.json"
 
   setup do
+    prev_secret = System.get_env("FRONTIER_WS_TICKET_SECRET")
+    System.put_env("FRONTIER_WS_TICKET_SECRET", "bus-router-test-secret")
+
+    on_exit(fn ->
+      case prev_secret do
+        nil -> System.delete_env("FRONTIER_WS_TICKET_SECRET")
+        v -> System.put_env("FRONTIER_WS_TICKET_SECRET", v)
+      end
+    end)
+
     {pub, priv} = :crypto.generate_key(:eddsa, :ed25519)
     pub_b64 = Base.encode64(pub)
     fp = :crypto.hash(:sha256, pub) |> Base.encode16(case: :lower)
