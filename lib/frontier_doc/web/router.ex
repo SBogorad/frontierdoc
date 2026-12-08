@@ -1613,6 +1613,35 @@ defmodule FrontierDoc.Web.Router do
     FrontierDoc.Web.Handlers.Messages.events(conn)
   end
 
+  # ─── v0.2.0 Волна 2: симуляция «Год 1885» (241 акт) ───
+  get "/api/sim/year1885/state" do
+    json_resp(conn, 200, elem(FrontierDoc.Simulation.ImperialYear1885.state(), 1))
+  end
+
+  post "/api/sim/year1885/reset" do
+    json_resp(conn, 200, elem(FrontierDoc.Simulation.ImperialYear1885.reset(), 1))
+  end
+
+  post "/api/sim/year1885/step" do
+    json_resp(conn, 200, elem(FrontierDoc.Simulation.ImperialYear1885.step(), 1))
+  end
+
+  post "/api/sim/year1885/run" do
+    json_resp(conn, 200, elem(FrontierDoc.Simulation.ImperialYear1885.run(), 1))
+  end
+
+  post "/api/sim/year1885/intervene" do
+    params = if is_map(conn.body_params), do: conn.body_params, else: %{}
+
+    case FrontierDoc.Simulation.ImperialYear1885.intervene(
+           Map.get(params, "role", ""),
+           Map.get(params, "text", "")
+         ) do
+      {:ok, result} -> json_resp(conn, 200, result)
+      {:error, reason} -> json_resp(conn, 403, %{error: Atom.to_string(reason)})
+    end
+  end
+
   post "/api/messages/send" do
     FrontierDoc.Web.Handlers.Messages.send(conn)
   end

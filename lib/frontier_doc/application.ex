@@ -68,6 +68,8 @@ defmodule FrontierDoc.Application do
         {FrontierDoc.DogfoodingHub, []},
         # 0.1.0: серверный обмен сообщениями между живыми участниками.
         {FrontierDoc.Messages, []},
+        # v0.2.0: симуляция «Год 1885» (241 акт, r6).
+        {FrontierDoc.Simulation.ImperialYear1885, []},
         {FrontierDoc.WebRtcSignaling, []},
         {Task, fn -> FrontierDoc.Dispatch.SeedDemo.seed!() end}
       ]
