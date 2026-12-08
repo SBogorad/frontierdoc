@@ -217,6 +217,10 @@ def check_open_product_clean_room() -> list[str]:
         "priv/ui/map/imperial-map.html",
         "deploy/mobile/public/app/static/map/imperial-map.html",
     })
+    # Подлинный корпус 1885 г. (241 акт ПСЗРИ-III) содержит реальные топонимы
+    # империи, совпадающие со стоп-листом. Исключение остаётся в узком списке файлов
+    # и только для historical_toponyms — всё остальное остаётся fail-closed.
+    historical_corpus_files = set(cr.get("historical_corpus_files") or ())
     historical_toponyms = set(cr.get("historical_toponyms") or {"Ачинск"})
     skip_parts = set(scan.get("docs_as_code_skip_parts") or
                      (".git", "_tmp", ".github", "_build", "deps", "build"))
@@ -255,6 +259,8 @@ def check_open_product_clean_room() -> list[str]:
         rel = p.relative_to(ROOT).as_posix()
         for m in forbidden_pat.finditer(txt):
             if rel in historical_map_files and m.group(0) in historical_toponyms:
+                continue
+            if rel in historical_corpus_files and m.group(0) in historical_toponyms:
                 continue
             errors.append(f"[PROPRIETARY-LEAK] В файле {p.relative_to(ROOT)} обнаружен закрытый термин '{m.group(0)}'")
             break

@@ -1,0 +1,1296 @@
+{
+  "schema_version": "propp_decree_morphology_v1",
+  "methodology": "V. Ya. Propp structural morphology (1928) adapted to administrative & normative decrees (MPS 1861-1913)",
+  "source_registry": "priv/ui/correspondence_by_rank_v64_3.json",
+  "alphabet": [
+    {
+      "code": "P1_PREMISE",
+      "slot": 1,
+      "mandatory": true,
+      "label_ru": "Повод / Основание",
+      "label_en": "Premise / Trigger"
+    },
+    {
+      "code": "P2_NORM",
+      "slot": 2,
+      "mandatory": true,
+      "label_ru": "Норма / Запрет / Разрешение",
+      "label_en": "Norm / Rule"
+    },
+    {
+      "code": "P3_MANDATE",
+      "slot": 3,
+      "mandatory": true,
+      "label_ru": "Поручение / Делегирование",
+      "label_en": "Mandate / Assignment"
+    },
+    {
+      "code": "P3B_EXCEPTION",
+      "slot": 4,
+      "mandatory": false,
+      "label_ru": "Льгота / Изъятие",
+      "label_en": "Exception / Exemption"
+    },
+    {
+      "code": "P4_CONTROL",
+      "slot": 5,
+      "mandatory": true,
+      "label_ru": "Контроль / Надзор / Визирование",
+      "label_en": "Control / Sign-off"
+    },
+    {
+      "code": "P4B_ESCALATION",
+      "slot": 6,
+      "mandatory": false,
+      "label_ru": "Эскалация по Табели о рангах",
+      "label_en": "Rank Escalation"
+    },
+    {
+      "code": "P5_SANCTION_OR_REPORT",
+      "slot": 7,
+      "mandatory": true,
+      "label_ru": "Санкция / Отчёт / Публикация ПСЗРИ",
+      "label_en": "Sanction / Report / Closure"
+    }
+  ],
+  "decrees": [
+    {
+      "pszri_number": 259,
+      "title": "259. —поня 9. высочайше утвержденное мнфнте департамента государственной экономти государственнаго совъта “собр. узакк. ",
+      "approval_date": "1881-06-09",
+      "publication_date": "1881-07-11",
+      "source_ref": "urn:pszri:pszri3:1881:259#sha256:fdc6558285dadadb",
+      "monte_carlo_profile_id": "tariffs",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_finance",
+          "evidence_field": "approval_date=1881-06-09; sender_role_id=minister_finance"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "minister_finance",
+          "evidence_field": "profile=tariffs; title_excerpt=259. —поня 9. высочайше утвержденное мнфнте департамента государ"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "minister_finance",
+          "evidence_field": "recipient_role_ids=minister_finance,senate"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "minister_finance",
+          "evidence_field": "required_min_class=2; signatory_role_id=minister_finance"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "governor",
+          "evidence_field": "escalation_class<=2; copy_roles=2"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=1881-07-11; source_ref=urn:pszri:pszri3:1881:259#sha256:fdc6558285dadadb"
+        }
+      ]
+    },
+    {
+      "pszri_number": 779,
+      "title": "779.—марта 30. высочаайшше утвержденное мнънте департамента государственной экономи государственнаго совъта ((обр. узлк.",
+      "approval_date": "1881-03-30",
+      "publication_date": "",
+      "source_ref": "urn:pszri:pszri3:1881:779#sha256:c5266d61f25c3e09",
+      "monte_carlo_profile_id": "epoch_1881_1901",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1881-03-30; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "senate",
+          "evidence_field": "profile=epoch_1881_1901; title_excerpt=779.—марта 30. высочаайшше утвержденное мнънте департамента госу"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "senate",
+          "evidence_field": "recipient_role_ids=senate,minister_mps"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "senate",
+          "evidence_field": "required_min_class=2; signatory_role_id=senate"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "senate",
+          "evidence_field": "escalation_class<=2; copy_roles=0"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=; source_ref=urn:pszri:pszri3:1881:779#sha256:c5266d61f25c3e09"
+        }
+      ]
+    },
+    {
+      "pszri_number": 1007,
+      "title": "1007.— октября 19. высочайше утвержденное положене о военныхъ училищахъ. положеше военназо совтта, высочайше утвержденно",
+      "approval_date": "1881-10-19",
+      "publication_date": "",
+      "source_ref": "urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372",
+      "monte_carlo_profile_id": "epoch_1881_1901",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1881-10-19; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "profile=epoch_1881_1901; title_excerpt=1007.— октября 19. высочайше утвержденное положене о военныхъ уч"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "senate",
+          "evidence_field": "recipient_role_ids=senate,minister_mps"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "required_min_class=2; signatory_role_id=minister_mps"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "provincial_security_military",
+          "evidence_field": "escalation_class<=2; copy_roles=1"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=; source_ref=urn:pszri:pszri3:1881:1007#sha256:a5089e62c324d372"
+        }
+      ]
+    },
+    {
+      "pszri_number": 1218,
+      "title": "1218. — декабря 24. сенатскти. — о дозволен и министерству вну`треинихь 91ъ.15 давать разръшешл на припехатываше в% газе",
+      "approval_date": "1881-12-24",
+      "publication_date": "",
+      "source_ref": "urn:pszri:pszri3:1881:1218#sha256:72cc2b259a1ca236",
+      "monte_carlo_profile_id": "epoch_1881_1901",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1881-12-24; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "senate",
+          "evidence_field": "profile=epoch_1881_1901; title_excerpt=1218. — декабря 24. сенатскти. — о дозволен и министерству вну`т"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "senate",
+          "evidence_field": "recipient_role_ids=senate,minister_mps"
+        },
+        {
+          "function": "P3B_EXCEPTION",
+          "actor_role_id": "senate",
+          "evidence_field": "exception_regime=profile:epoch_1881_1901"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "senate",
+          "evidence_field": "required_min_class=2; signatory_role_id=senate"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "governor",
+          "evidence_field": "escalation_class<=2; copy_roles=2"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=; source_ref=urn:pszri:pszri3:1881:1218#sha256:72cc2b259a1ca236"
+        }
+      ]
+    },
+    {
+      "pszri_number": 1530,
+      "title": "1530. октября 31. г | высочайше утвержденпый штатъ перваго кадетскаго корпуса. директоръ изъ гспералорл, лованье п›чишу ",
+      "approval_date": "1881-10-31",
+      "publication_date": "",
+      "source_ref": "urn:pszri:pszri3:1881:1530#sha256:91499b9f529ac0d9",
+      "monte_carlo_profile_id": "epoch_1881_1901",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1881-10-31; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "profile=epoch_1881_1901; title_excerpt=1530. октября 31. г | высочайше утвержденпый штатъ перваго кадет"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "senate",
+          "evidence_field": "recipient_role_ids=senate,minister_mps"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "required_min_class=2; signatory_role_id=minister_mps"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "governor",
+          "evidence_field": "escalation_class<=2; copy_roles=3"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=; source_ref=urn:pszri:pszri3:1881:1530#sha256:91499b9f529ac0d9"
+        }
+      ]
+    },
+    {
+      "pszri_number": 1744,
+      "title": "1744.— октября 2. высочайие утвержденное положене комитета министров (собр. узак. 1885 1. октября 28, ст. 819}.—0 продле",
+      "approval_date": "1880-10-02",
+      "publication_date": "1881-01-17",
+      "source_ref": "urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab",
+      "monte_carlo_profile_id": "land_expropriation",
+      "required_min_class": 4,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "governor",
+          "evidence_field": "approval_date=1880-10-02; sender_role_id=governor"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "senate",
+          "evidence_field": "profile=land_expropriation; title_excerpt=1744.— октября 2. высочайие утвержденное положене комитета минис"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "governor",
+          "evidence_field": "recipient_role_ids=governor,minister_mps"
+        },
+        {
+          "function": "P3B_EXCEPTION",
+          "actor_role_id": "governor",
+          "evidence_field": "exception_regime=profile:land_expropriation"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "senate",
+          "evidence_field": "required_min_class=4; signatory_role_id=senate"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "senate",
+          "evidence_field": "escalation_class<=4; copy_roles=1"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=1881-01-17; source_ref=urn:pszri:pszri3:1880:1744#sha256:fc2b7a61b83a7aab"
+        }
+      ]
+    },
+    {
+      "pszri_number": 1904,
+      "title": "1904. марта 23. 94965. высочайше утвержденные, 22 марта 1904 года: | ] | 1. штать сибирской воздухоплавательной роты. го",
+      "approval_date": "1886-03-23",
+      "publication_date": "",
+      "source_ref": "urn:pszri:pszri3:1886:1904#sha256:b4730a2c2dff36d4",
+      "monte_carlo_profile_id": "land_expropriation",
+      "required_min_class": 4,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "governor",
+          "evidence_field": "approval_date=1886-03-23; sender_role_id=governor"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "senate",
+          "evidence_field": "profile=land_expropriation; title_excerpt=1904. марта 23. 94965. высочайше утвержденные, 22 марта 1904 год"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "governor",
+          "evidence_field": "recipient_role_ids=governor,minister_mps"
+        },
+        {
+          "function": "P3B_EXCEPTION",
+          "actor_role_id": "governor",
+          "evidence_field": "exception_regime=profile:land_expropriation"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "senate",
+          "evidence_field": "required_min_class=4; signatory_role_id=senate"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "senate",
+          "evidence_field": "escalation_class<=4; copy_roles=4"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=; source_ref=urn:pszri:pszri3:1886:1904#sha256:b4730a2c2dff36d4"
+        }
+      ]
+    },
+    {
+      "pszri_number": 2090,
+      "title": "2090. — мал 3. высочайше утвержденное мнън:е департамента государственной экопомти государственнаго совътл (собр. узлк. ",
+      "approval_date": "1881-05-03",
+      "publication_date": "1884-06-09",
+      "source_ref": "urn:pszri:pszri3:1881:2090#sha256:8e641d0462427ed3",
+      "monte_carlo_profile_id": "epoch_1881_1901",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1881-05-03; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "profile=epoch_1881_1901; title_excerpt=2090. — мал 3. высочайше утвержденное мнън:е департамента госуда"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "senate",
+          "evidence_field": "recipient_role_ids=senate,minister_mps"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "required_min_class=2; signatory_role_id=minister_mps"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "provincial_security_military",
+          "evidence_field": "escalation_class<=2; copy_roles=1"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=1884-06-09; source_ref=urn:pszri:pszri3:1881:2090#sha256:8e641d0462427ed3"
+        }
+      ]
+    },
+    {
+      "pszri_number": 2605,
+      "title": "2605. — декабря 25. высочайше утвержаенный устлвъ общества влладикавказской жельзной дороги. мипице государствениаю сова",
+      "approval_date": "1881-12-25",
+      "publication_date": "",
+      "source_ref": "urn:pszri:pszri3:1881:2605#sha256:246ee8a074e0f562",
+      "monte_carlo_profile_id": "charter",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1881-12-25; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "profile=charter; title_excerpt=2605. — декабря 25. высочайше утвержаенный устлвъ общества вллад"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "senate",
+          "evidence_field": "recipient_role_ids=senate,minister_mps"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "required_min_class=2; signatory_role_id=minister_mps"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "minister_finance",
+          "evidence_field": "escalation_class<=2; copy_roles=3"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=; source_ref=urn:pszri:pszri3:1881:2605#sha256:246ee8a074e0f562"
+        }
+      ]
+    },
+    {
+      "pszri_number": 2830,
+      "title": "высочайше утверя:денное положен1е комитета по дъламъ царства польсклго, объявленное сенату минпстромъ внутреннихъ дълъ 2",
+      "approval_date": "1881-12-07",
+      "publication_date": "",
+      "source_ref": "urn:pszri:pszri3:1881:2830#sha256:aa57c5f38654f99c",
+      "monte_carlo_profile_id": "charter",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1881-12-07; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "senate",
+          "evidence_field": "profile=charter; title_excerpt=высочайше утверя:денное положен1е комитета по дъламъ царства пол"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "senate",
+          "evidence_field": "recipient_role_ids=senate,minister_mps"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "senate",
+          "evidence_field": "required_min_class=2; signatory_role_id=senate"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "minister_finance",
+          "evidence_field": "escalation_class<=2; copy_roles=4"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=; source_ref=urn:pszri:pszri3:1881:2830#sha256:aa57c5f38654f99c"
+        }
+      ]
+    },
+    {
+      "pszri_number": 3055,
+      "title": "Общий Устав российских железных дорог 1885 г. (полный текст, главы)",
+      "approval_date": "1885-06-12",
+      "publication_date": "1885-07-16",
+      "source_ref": "urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd",
+      "monte_carlo_profile_id": "charter",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1885-06-12; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "profile=charter; title_excerpt=Общий Устав российских железных дорог 1885 г. (полный текст, гла"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "railway_chief",
+          "evidence_field": "recipient_role_ids=railway_chief,junction_station_chief,governor"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "required_min_class=2; signatory_role_id=minister_mps"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "escalation_class<=2; copy_roles=0"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=1885-07-16; source_ref=urn:pszri:pszri3:1885:3055#sha256:4e370d63fe52a5dd"
+        }
+      ]
+    },
+    {
+      "pszri_number": 3056,
+      "title": "высочайше утвержденное положение военнаго совзтл",
+      "approval_date": "1900-01-21",
+      "publication_date": "1900-05-19",
+      "source_ref": "urn:pszri:pszri3:1900:3056#sha256:f774594fa3626969",
+      "monte_carlo_profile_id": "staffing",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1900-01-21; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "profile=staffing; title_excerpt=высочайше утвержденное положение военнаго совзтл"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "senate",
+          "evidence_field": "recipient_role_ids=senate,minister_mps"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "required_min_class=2; signatory_role_id=minister_mps"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "provincial_security_military",
+          "evidence_field": "escalation_class<=2; copy_roles=1"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=1900-05-19; source_ref=urn:pszri:pszri3:1900:3056#sha256:f774594fa3626969"
+        }
+      ]
+    },
+    {
+      "pszri_number": 4007,
+      "title": "4007.— октября 17. высочайшеътвержденное положенте — 06% облзательс7пвал%, заклюхаемылб с%5 торговз между казною шхастны",
+      "approval_date": "1881-10-17",
+      "publication_date": "",
+      "source_ref": "urn:pszri:pszri3:1881:4007#sha256:55d425c095eafd3f",
+      "monte_carlo_profile_id": "epoch_1881_1901",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1881-10-17; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "senate",
+          "evidence_field": "profile=epoch_1881_1901; title_excerpt=4007.— октября 17. высочайшеътвержденное положенте — 06% облзате"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "senate",
+          "evidence_field": "recipient_role_ids=senate,minister_mps"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "senate",
+          "evidence_field": "required_min_class=2; signatory_role_id=senate"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "governor",
+          "evidence_field": "escalation_class<=2; copy_roles=2"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=; source_ref=urn:pszri:pszri3:1881:4007#sha256:55d425c095eafd3f"
+        }
+      ]
+    },
+    {
+      "pszri_number": 4058,
+      "title": "4058. — октября 27. именный, данный сенату. о льготт, дарованной жителям% трех новоросайскиа гу’бершй. жители городовь т",
+      "approval_date": "1881-10-27",
+      "publication_date": "",
+      "source_ref": "urn:pszri:pszri3:1881:4058#sha256:92f9ac82d78a502a",
+      "monte_carlo_profile_id": "epoch_1881_1901",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1881-10-27; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "senate",
+          "evidence_field": "profile=epoch_1881_1901; title_excerpt=4058. — октября 27. именный, данный сенату. о льготт, дарованной"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "senate",
+          "evidence_field": "recipient_role_ids=senate,minister_mps"
+        },
+        {
+          "function": "P3B_EXCEPTION",
+          "actor_role_id": "senate",
+          "evidence_field": "exception_regime=profile:epoch_1881_1901"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "senate",
+          "evidence_field": "required_min_class=2; signatory_role_id=senate"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "senate",
+          "evidence_field": "escalation_class<=2; copy_roles=0"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=; source_ref=urn:pszri:pszri3:1881:4058#sha256:92f9ac82d78a502a"
+        }
+      ]
+    },
+    {
+      "pszri_number": 4223,
+      "title": "4223.— декабря 27. высочаайше утвержденное положенее комитета министровъ. — о мъразхв, кал пужно припять вв закавказском",
+      "approval_date": "1881-12-27",
+      "publication_date": "",
+      "source_ref": "urn:pszri:pszri3:1881:4223#sha256:6f9c445ae3b4e769",
+      "monte_carlo_profile_id": "epoch_1881_1901",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1881-12-27; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "senate",
+          "evidence_field": "profile=epoch_1881_1901; title_excerpt=4223.— декабря 27. высочаайше утвержденное положенее комитета ми"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "senate",
+          "evidence_field": "recipient_role_ids=senate,minister_mps"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "senate",
+          "evidence_field": "required_min_class=2; signatory_role_id=senate"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "governor",
+          "evidence_field": "escalation_class<=2; copy_roles=1"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=; source_ref=urn:pszri:pszri3:1881:4223#sha256:6f9c445ae3b4e769"
+        }
+      ]
+    },
+    {
+      "pszri_number": 4616,
+      "title": "4616. — гоия 2. положенае комитета минивыссооччайше утвержадепное стровъ. — о пересслеши 12% семейство черниговскил6 кол",
+      "approval_date": "1881-06-02",
+      "publication_date": "",
+      "source_ref": "urn:pszri:pszri3:1881:4616#sha256:5bd5f9ec0a3e645a",
+      "monte_carlo_profile_id": "epoch_1881_1901",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1881-06-02; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "senate",
+          "evidence_field": "profile=epoch_1881_1901; title_excerpt=4616. — гоия 2. положенае комитета минивыссооччайше утвержадепно"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "senate",
+          "evidence_field": "recipient_role_ids=senate,minister_mps"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "senate",
+          "evidence_field": "required_min_class=2; signatory_role_id=senate"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "governor",
+          "evidence_field": "escalation_class<=2; copy_roles=2"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=; source_ref=urn:pszri:pszri3:1881:4616#sha256:5bd5f9ec0a3e645a"
+        }
+      ]
+    },
+    {
+      "pszri_number": 5309,
+      "title": "5309. полбря 6. высочаайше утвержденный уставь общества потребителей для служащих общества привислянской железной дороги",
+      "approval_date": "1881-11-06",
+      "publication_date": "1882-04-30",
+      "source_ref": "urn:pszri:pszri3:1881:5309#sha256:022d0dd195970b85",
+      "monte_carlo_profile_id": "mps_overall",
+      "required_min_class": 5,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "provincial_security_military",
+          "evidence_field": "approval_date=1881-11-06; sender_role_id=provincial_security_military"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "senate",
+          "evidence_field": "profile=mps_overall; title_excerpt=5309. полбря 6. высочаайше утвержденный уставь общества потребит"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "provincial_security_military",
+          "evidence_field": "recipient_role_ids=provincial_security_military,railway_chief"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "senate",
+          "evidence_field": "required_min_class=5; signatory_role_id=senate"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "senate",
+          "evidence_field": "escalation_class<=5; copy_roles=1"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=1882-04-30; source_ref=urn:pszri:pszri3:1881:5309#sha256:022d0dd195970b85"
+        }
+      ]
+    },
+    {
+      "pszri_number": 6076,
+      "title": "высочаайше утвержденное мнънте государственнаго соов%та",
+      "approval_date": "1889-06-06",
+      "publication_date": "1889-08-29",
+      "source_ref": "urn:pszri:pszri3:1889:6076#sha256:00d2bdad55d3dafb",
+      "monte_carlo_profile_id": "epoch_1881_1901",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1889-06-06; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "senate",
+          "evidence_field": "profile=epoch_1881_1901; title_excerpt=высочаайше утвержденное мнънте государственнаго соов%та"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "senate",
+          "evidence_field": "recipient_role_ids=senate,minister_mps"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "senate",
+          "evidence_field": "required_min_class=2; signatory_role_id=senate"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "minister_finance",
+          "evidence_field": "escalation_class<=2; copy_roles=1"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=1889-08-29; source_ref=urn:pszri:pszri3:1889:6076#sha256:00d2bdad55d3dafb"
+        }
+      ]
+    },
+    {
+      "pszri_number": 8040,
+      "title": "8040. еваря 10. высочлдишее повел ене, объявленное министромъ финлнсовъ (сов. узлк. 1898 г. января 19, ст. 40).—о дыотат",
+      "approval_date": "1892-01-10",
+      "publication_date": "1898-01-19",
+      "source_ref": "urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05",
+      "monte_carlo_profile_id": "staffing",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1892-01-10; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "senate",
+          "evidence_field": "profile=staffing; title_excerpt=8040. еваря 10. высочлдишее повел ене, объявленное министромъ фи"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "senate",
+          "evidence_field": "recipient_role_ids=senate,minister_mps"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "senate",
+          "evidence_field": "required_min_class=2; signatory_role_id=senate"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "minister_finance",
+          "evidence_field": "escalation_class<=2; copy_roles=3"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=1898-01-19; source_ref=urn:pszri:pszri3:1892:8040#sha256:34192c23e1248f05"
+        }
+      ]
+    },
+    {
+      "pszri_number": 8796,
+      "title": "высочаайше утвержденное положен1е комитета министровъ",
+      "approval_date": "1881-06-29",
+      "publication_date": "",
+      "source_ref": "urn:pszri:pszri3:1881:8796#sha256:7e9eb1408bc00d85",
+      "monte_carlo_profile_id": "charter",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1881-06-29; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "profile=charter; title_excerpt=высочаайше утвержденное положен1е комитета министровъ"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "senate",
+          "evidence_field": "recipient_role_ids=senate,minister_mps"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "required_min_class=2; signatory_role_id=minister_mps"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "minister_finance",
+          "evidence_field": "escalation_class<=2; copy_roles=1"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=; source_ref=urn:pszri:pszri3:1881:8796#sha256:7e9eb1408bc00d85"
+        }
+      ]
+    },
+    {
+      "pszri_number": 9100,
+      "title": "высочайшее повенте, объявленное упрраввлявшимъ министврствомъ юстиции",
+      "approval_date": "1881-08-19",
+      "publication_date": "1884-09-08",
+      "source_ref": "urn:pszri:pszri3:1881:9100#sha256:3bf30b082510bf27",
+      "monte_carlo_profile_id": "staffing",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1881-08-19; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "senate",
+          "evidence_field": "profile=staffing; title_excerpt=высочайшее повенте, объявленное упрраввлявшимъ министврствомъ юс"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "senate",
+          "evidence_field": "recipient_role_ids=senate,minister_mps"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "senate",
+          "evidence_field": "required_min_class=2; signatory_role_id=senate"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "governor",
+          "evidence_field": "escalation_class<=2; copy_roles=1"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=1884-09-08; source_ref=urn:pszri:pszri3:1881:9100#sha256:3bf30b082510bf27"
+        }
+      ]
+    },
+    {
+      "pszri_number": 14150,
+      "title": "14150. мал 21. высочайше утвержденное положение совдиненнато прлисутствтл комитетл министровъ и департамента государстве",
+      "approval_date": "1897-05-21",
+      "publication_date": "1897-08-19",
+      "source_ref": "urn:pszri:pszri3:1897:14150#sha256:866fefc5f24a6175",
+      "monte_carlo_profile_id": "land_expropriation",
+      "required_min_class": 4,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "governor",
+          "evidence_field": "approval_date=1897-05-21; sender_role_id=governor"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "governor",
+          "evidence_field": "profile=land_expropriation; title_excerpt=14150. мал 21. высочайше утвержденное положение совдиненнато прл"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "governor",
+          "evidence_field": "recipient_role_ids=governor,minister_mps"
+        },
+        {
+          "function": "P3B_EXCEPTION",
+          "actor_role_id": "governor",
+          "evidence_field": "exception_regime=profile:land_expropriation"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "governor",
+          "evidence_field": "required_min_class=4; signatory_role_id=governor"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "minister_finance",
+          "evidence_field": "escalation_class<=4; copy_roles=2"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=1897-08-19; source_ref=urn:pszri:pszri3:1897:14150#sha256:866fefc5f24a6175"
+        }
+      ]
+    },
+    {
+      "pszri_number": 14193,
+      "title": "высочайше утвержденное положен:е",
+      "approval_date": "1881-05-21",
+      "publication_date": "",
+      "source_ref": "urn:pszri:pszri3:1881:14193#sha256:e78a655ecd264c22",
+      "monte_carlo_profile_id": "land_expropriation",
+      "required_min_class": 4,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "governor",
+          "evidence_field": "approval_date=1881-05-21; sender_role_id=governor"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "governor",
+          "evidence_field": "profile=land_expropriation; title_excerpt=высочайше утвержденное положен:е"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "governor",
+          "evidence_field": "recipient_role_ids=governor,minister_mps"
+        },
+        {
+          "function": "P3B_EXCEPTION",
+          "actor_role_id": "governor",
+          "evidence_field": "exception_regime=profile:land_expropriation"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "governor",
+          "evidence_field": "required_min_class=4; signatory_role_id=governor"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "minister_finance",
+          "evidence_field": "escalation_class<=4; copy_roles=2"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=; source_ref=urn:pszri:pszri3:1881:14193#sha256:e78a655ecd264c22"
+        }
+      ]
+    },
+    {
+      "pszri_number": 25659,
+      "title": "высочаайше утверядеенныя изувненая и дополнения дъйствующлго устава «овщиства русскихъ тррубопрокатных заводовъ»",
+      "approval_date": "1889-01-09",
+      "publication_date": "",
+      "source_ref": "urn:pszri:pszri3:1889:25659#sha256:2216ab90bd9d4b3d",
+      "monte_carlo_profile_id": "land_expropriation",
+      "required_min_class": 4,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "governor",
+          "evidence_field": "approval_date=1889-01-09; sender_role_id=governor"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "senate",
+          "evidence_field": "profile=land_expropriation; title_excerpt=высочаайше утверядеенныя изувненая и дополнения дъйствующлго уст"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "governor",
+          "evidence_field": "recipient_role_ids=governor,minister_mps"
+        },
+        {
+          "function": "P3B_EXCEPTION",
+          "actor_role_id": "governor",
+          "evidence_field": "exception_regime=profile:land_expropriation"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "senate",
+          "evidence_field": "required_min_class=4; signatory_role_id=senate"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "senate",
+          "evidence_field": "escalation_class<=4; copy_roles=3"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=; source_ref=urn:pszri:pszri3:1889:25659#sha256:2216ab90bd9d4b3d"
+        }
+      ]
+    },
+    {
+      "pszri_number": 26050,
+      "title": "высочайше утвержжденное положенте военнаго",
+      "approval_date": "1889-04-03",
+      "publication_date": "",
+      "source_ref": "urn:pszri:pszri3:1889:26050#sha256:503715f934c36d5d",
+      "monte_carlo_profile_id": "epoch_1902_1913",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1889-04-03; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "senate",
+          "evidence_field": "profile=epoch_1902_1913; title_excerpt=высочайше утвержжденное положенте военнаго"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "senate",
+          "evidence_field": "recipient_role_ids=senate,minister_mps"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "senate",
+          "evidence_field": "required_min_class=2; signatory_role_id=senate"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "provincial_security_military",
+          "evidence_field": "escalation_class<=2; copy_roles=1"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=; source_ref=urn:pszri:pszri3:1889:26050#sha256:503715f934c36d5d"
+        }
+      ]
+    },
+    {
+      "pszri_number": 26051,
+      "title": "высочайшек постановлен1е по великому княжеству финляндскому",
+      "approval_date": "1889-05-01",
+      "publication_date": "",
+      "source_ref": "urn:pszri:pszri3:1889:26051#sha256:cbdc4c165c92f795",
+      "monte_carlo_profile_id": "epoch_1902_1913",
+      "required_min_class": 2,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1889-05-01; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "senate",
+          "evidence_field": "profile=epoch_1902_1913; title_excerpt=высочайшек постановлен1е по великому княжеству финляндскому"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "senate",
+          "evidence_field": "recipient_role_ids=senate,minister_mps"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "senate",
+          "evidence_field": "required_min_class=2; signatory_role_id=senate"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "minister_finance",
+          "evidence_field": "escalation_class<=2; copy_roles=2"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=; source_ref=urn:pszri:pszri3:1889:26051#sha256:cbdc4c165c92f795"
+        }
+      ]
+    },
+    {
+      "pszri_number": 37636,
+      "title": "О дозволении носить серебряные нашивки машинистам Николаевской железной дороги и их помощникам",
+      "approval_date": "1861-11-16",
+      "publication_date": "1861-11-28",
+      "source_ref": "urn:pszri:pszri3:1861:37636#sha256:12e825a6a7260e82",
+      "monte_carlo_profile_id": "staffing",
+      "required_min_class": 4,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "minister_mps",
+          "evidence_field": "approval_date=1861-11-16; sender_role_id=minister_mps"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "senate",
+          "evidence_field": "profile=staffing; title_excerpt=О дозволении носить серебряные нашивки машинистам Николаевской ж"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "railway_chief",
+          "evidence_field": "recipient_role_ids=railway_chief,collegiate_registrar"
+        },
+        {
+          "function": "P3B_EXCEPTION",
+          "actor_role_id": "railway_chief",
+          "evidence_field": "exception_regime=profile:staffing"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "senate",
+          "evidence_field": "required_min_class=4; signatory_role_id=senate"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "senate",
+          "evidence_field": "escalation_class<=4; copy_roles=1"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=1861-11-28; source_ref=urn:pszri:pszri3:1861:37636#sha256:12e825a6a7260e82"
+        }
+      ]
+    },
+    {
+      "pszri_number": 49816,
+      "title": "49816. — юля 10. именной, объявлленный сендту министромъ юстицлти 98-го того же [юля.—0 распространении на окружныхь над",
+      "approval_date": "1881-07-10",
+      "publication_date": "",
+      "source_ref": "urn:pszri:pszri3:1881:49816#sha256:c0f30d15a8aa2838",
+      "monte_carlo_profile_id": "land_expropriation",
+      "required_min_class": 4,
+      "completeness_score": 1.0,
+      "propp_vector": [
+        {
+          "function": "P1_PREMISE",
+          "actor_role_id": "governor",
+          "evidence_field": "approval_date=1881-07-10; sender_role_id=governor"
+        },
+        {
+          "function": "P2_NORM",
+          "actor_role_id": "senate",
+          "evidence_field": "profile=land_expropriation; title_excerpt=49816. — юля 10. именной, объявлленный сендту министромъ юстицлт"
+        },
+        {
+          "function": "P3_MANDATE",
+          "actor_role_id": "governor",
+          "evidence_field": "recipient_role_ids=governor,minister_mps"
+        },
+        {
+          "function": "P3B_EXCEPTION",
+          "actor_role_id": "governor",
+          "evidence_field": "exception_regime=profile:land_expropriation"
+        },
+        {
+          "function": "P4_CONTROL",
+          "actor_role_id": "senate",
+          "evidence_field": "required_min_class=4; signatory_role_id=senate"
+        },
+        {
+          "function": "P4B_ESCALATION",
+          "actor_role_id": "senate",
+          "evidence_field": "escalation_class<=4; copy_roles=3"
+        },
+        {
+          "function": "P5_SANCTION_OR_REPORT",
+          "actor_role_id": "governing_senate_pszri",
+          "evidence_field": "publication_date=; source_ref=urn:pszri:pszri3:1881:49816#sha256:c0f30d15a8aa2838"
+        }
+      ]
+    }
+  ],
+  "corpus_metrics": {
+    "decree_count": 28,
+    "full_5_stage_cycles": 28,
+    "completeness_ratio": 1.0,
+    "total_links": 177,
+    "avg_vector_length": 6.32,
+    "by_profile": {
+      "charter": 4,
+      "epoch_1881_1901": 10,
+      "epoch_1902_1913": 2,
+      "land_expropriation": 6,
+      "mps_overall": 1,
+      "staffing": 4,
+      "tariffs": 1
+    },
+    "corpus_sha256": "cf3f00001a584fe48898282816115367eae76c21a1b859c86baf54ca8b058f82"
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "schema_version": "laplace_shared_gates_registry_v1",
+  "version": "1.0.0",
+  "owner_agent": "laplace",
+  "total_scripts": 8,
+  "total_self_tests": 52,
+  "gates": [
+    {
+      "gate_id": "v66_5_1_catalog_detail_parity",
+      "script": "scripts/verify_v66_5_1_catalog_detail_parity.py",
+      "package_zip": "frontierdoc_laplace_v66_5_1_preflight_and_catalog_parity_v1_3.zip",
+      "expected_marker": "V66_5_1_CATALOG_PARITY_SELFTEST_PASS",
+      "self_test_count": 6
+    },
+    {
+      "gate_id": "v66_5_1_deploy_preflight",
+      "script": "scripts/verify_v66_5_1_deploy_preflight.py",
+      "package_zip": "frontierdoc_laplace_v66_5_1_preflight_and_catalog_parity_v1_3.zip",
+      "expected_marker": "V66_5_1_DEPLOY_PREFLIGHT_SELFTEST_PASS",
+      "self_test_count": 6
+    },
+    {
+      "gate_id": "v66_6_0_openapi_compat",
+      "script": "scripts/verify_v66_6_0_openapi_compat.py",
+      "package_zip": "frontierdoc_laplace_v66_6_0_openapi_compat_gate_v1_0.zip",
+      "expected_marker": "V66_6_0_OPENAPI_COMPAT_SELFTEST_PASS",
+      "self_test_count": 6
+    },
+    {
+      "gate_id": "v66_6_0_propp_morphology",
+      "script": "scripts/verify_v66_6_0_propp_morphology.py",
+      "package_zip": "frontierdoc_laplace_v66_6_0_propp_decree_morphology_v1_0.zip",
+      "expected_marker": "V66_6_0_PROPP_MORPHOLOGY_SELFTEST_PASS",
+      "self_test_count": 6
+    },
+    {
+      "gate_id": "v66_6_0_math_showcase_lab",
+      "script": "scripts/verify_v66_6_0_math_showcase_lab.py",
+      "package_zip": "frontierdoc_laplace_v66_6_0_math_showcase_lab_v1_0.zip",
+      "expected_marker": "V66_6_0_MATH_LAB_SELFTEST_PASS",
+      "self_test_count": 5
+    },
+    {
+      "gate_id": "v66_6_0_site_parity_semantic",
+      "script": "scripts/verify_v66_6_0_site_parity_semantic.py",
+      "package_zip": "frontierdoc_laplace_v66_6_0_site_parity_semantic_gate_v1_0.zip",
+      "expected_marker": "V66_6_0_SITE_PARITY_SELFTEST_PASS",
+      "self_test_count": 6
+    },
+    {
+      "gate_id": "v66_6_0_site_release_ssot",
+      "script": "scripts/sync_site_release_ssot.py",
+      "package_zip": "frontierdoc_laplace_v66_6_0_site_parity_semantic_gate_v1_0.zip",
+      "expected_marker": "V66_6_0_SITE_SSOT_SELFTEST_PASS",
+      "self_test_count": 3
+    },
+    {
+      "gate_id": "v0_2_0_year1885_lean_and_scenario",
+      "script": "scripts/verify_v0_2_0_year1885_lean_and_scenario.py",
+      "package_zip": "frontierdoc_laplace_v0_2_0_year1885_lean_and_scenario_v1_4.zip",
+      "expected_marker": "V0_2_0_YEAR1885_SELFTEST_PASS",
+      "self_test_count": 14
+    }
+  ],
+  "year1885_wave2_api_mapping_note": {
+    "scenario_contract": "contracts/imperial_year_1885_scenario_v1.json",
+    "ui_consumer": "priv/ui/imperial_year_1885_panel_v0_2.js",
+    "field_aliases_for_hermes": {
+      "sender_role": "from_role",
+      "approver_role": "to_role",
+      "expected_verdict": "verdict",
+      "expected_block_reason": "block_reason"
+    }
+  }
+}

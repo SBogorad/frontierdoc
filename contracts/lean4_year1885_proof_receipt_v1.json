@@ -1,0 +1,21 @@
+{
+  "schema_version": "lean4_year1885_proof_receipt_v1",
+  "module": "formal/ImperialYear1885SimulationInvariants.lean",
+  "lean_version": "4.9.0",
+  "lake_build_executed": true,
+  "lake_build_exit": 0,
+  "theorem_count": 8,
+  "required_theorems": [
+    "class_hierarchy_enforced",
+    "no_self_approval",
+    "year_schedule_acyclic",
+    "propp_formula_completeness",
+    "negative_cases_blocked_fail_closed",
+    "merkle_year_chain_continuity",
+    "desk_routing_invariant_1811",
+    "strict_year1885_pszri_bounds"
+  ],
+  "sorry_count": 0,
+  "lean_module_sha256": "98c90e67a24c4ca1c8392f33ec63e2414ecb8bd313ed8abed3f1a669c710b6ff",
+  "spec_digest_sha256": "a06c2be64f6067e2e8a9c324f015feb06b3dd75dfe02e5073a4f74099368e512"
+}

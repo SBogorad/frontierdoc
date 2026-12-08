@@ -112,6 +112,18 @@ verify-release:
 	python3 scripts/verify_v66_5_1_catalog_detail_parity.py --repo-root .
 	node scripts/test_v66_5_1_proactive_ui_e2e.mjs --repo-root . --self-test
 	node scripts/test_v66_5_1_tabel_reader_ux_polish.mjs --repo-root . --self-test
+	@echo "[2.12.3/5] v0.1.0: панель «Написать / Входящие» (задача №894)"
+	node scripts/test_v0_1_0_messaging_panel.mjs --repo-root . --self-test
+
+	@echo "[2.12.4/5] Лаплас: общий раннер 8 гейтов и пакеты Слоя II"
+	python3 -O scripts/run_all_laplace_gates.py --self-test
+	# ВРЕМЕННО: self-test требует корневой manifest.json (ignore --repo-mode);
+	# убрать после добавления --self-test --repo-mode в минорном пакете Лапласа.
+	python3 -O scripts/verify_v0_2_0_year1885_lean_and_scenario.py --self-test
+	python3 -O scripts/verify_v66_6_0_math_showcase_lab.py --self-test
+	python3 -O scripts/verify_v66_6_0_openapi_compat.py --self-test
+	python3 -O scripts/verify_v66_6_0_propp_morphology.py --self-test
+	python3 -O scripts/verify_v66_6_0_site_parity_semantic.py --self-test
 	@echo "[2.12.1/5] каталог инвариантов безопасности (Hermes, mise + heavy)"
 	python3 scripts/verify_no_parallel_mix_same_worktree.py --root . -- scripts/heavy_or_run.sh --pool cpu python3 scripts/verify_security_invariants.py
 	@echo "[3/5] корпус паритета"

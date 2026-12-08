@@ -1,0 +1,474 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "FrontierDoc Enterprise Открытая СЭД, МЭДО/ФНС/B2B-Клиринг, Архив ЭПК, ECM & BPMS API",
+    "version": "66.5.0",
+    "description": "TypeSpec-derived strict contract for Schemathesis property-based fuzzing across 32 Gleam frontiers (109 normative codes)"
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "summary": "OTP 27 & Merkle chain healthcheck",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/demo/reset": {
+      "post": {
+        "summary": "Reset demo state to 6 seed documents",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/audit/export": {
+      "get": {
+        "summary": "Export signed Merkle audit bundle",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/state": {
+      "get": {
+        "summary": "Get ETS state, Merkle chain status and passive v53 telemetry",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/meetings/preflight": {
+      "get": {
+        "summary": "М6: спокойное решение о нулевом совещании по кворуму, повторным подтверждениям, повестке, переработке и отдаче (параметры: meeting_id, confirmed, required, duplicates, agenda, elapsed_seconds, reglament_seconds, grade_codes, linked_resolutions_effect_rub)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "summary": "M6 preflight: JSON body meeting_id, duration_minutes (1..480), confirmed, required, duplicates, agenda, participants[{grade_code,status}], optional linked_resolutions_effect_rub; returns call_needed, reason_codes and anonymous cost fields",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Invalid request"
+          }
+        }
+      }
+    },
+    "/api/legal/nlvk/watchdog": {
+      "get": {
+        "summary": "NLVK validity watchdog: 5 anomaly classes, UTC, read-only",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/legal/nlvk/shadow_rehearsal": {
+      "post": {
+        "summary": "Shadow rehearsal Diff(A, B) on 120-document Golden Corpus (fail-closed promotion gate)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Invalid rules"
+          }
+        }
+      }
+    },
+    "/api/agent/draft": {
+      "post": {
+        "summary": "Draft with Gleam self-repair loop",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/dispatch": {
+      "post": {
+        "summary": "Verify across Gleam frontiers, sign with Ed25519, and broadcast",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/acknowledge": {
+      "post": {
+        "summary": "Acknowledge or dispute document in province",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/legal_hold": {
+      "post": {
+        "summary": "Toggle MoReq2010 M09 Legal Hold freeze",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/revoke": {
+      "post": {
+        "summary": "Revoke parent document and cascade suspend DAG descendants",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "423": {
+            "description": "Locked by Legal Hold"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/simulate": {
+      "get": {
+        "summary": "Run DES simulation for 24h SLA and DAG budgets",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/federation/sync": {
+      "get": {
+        "summary": "Verify federated Merkle roots across 6 nodes",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/cqrs/stream": {
+      "get": {
+        "summary": "Replay CQRS event stream up to sequence N",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/ocel2": {
+      "get": {
+        "summary": "Export OCEL 2.0 event graph",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/bpms/evaluate": {
+      "get": {
+        "summary": "Frontier 13: BPMN 2.0 gateway determinism and annuity shield",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/convoy/evaluate": {
+      "get": {
+        "summary": "Frontier 14: Autonomous wagon convoy kinematics and M2M clearing",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/otp/supervision": {
+      "get": {
+        "summary": "Frontier 15: BEAM mailbox backpressure, supervisor restarts, and hot code swap",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/iot/atomvm": {
+      "get": {
+        "summary": "Frontier 16: FFI boundary guard, AtomVM ESP32 64KB telemetry, and multi-target parity",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/enterprise/sap_sandbox": {
+      "get": {
+        "summary": "Frontier 17: SAP Logon replacement SLA, GOST/MChD 003 Gleamler NIF, and 3-tier AI sandbox",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/easd/workflow": {
+      "get": {
+        "summary": "Frontier 18: CORP Открытая СЭД registration card, document editor, approval sheet, and resolution control",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/easd/distribution_gate": {
+      "get": {
+        "summary": "Frontier 19: Exemplar hash match, distribution list completeness, and restricted access recipient gate",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/easd/crew_briefing": {
+      "get": {
+        "summary": "Frontier 20: CORP shift crew briefing admission lock, 72h offline sync, and facility technological act acknowledgment",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/easd/smart_normative": {
+      "get": {
+        "summary": "Frontier 21: SMART order supersede cascade, text-to-JSON parameter verification, and cross-ref integrity",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/workload/feasibility": {
+      "get": {
+        "summary": "Frontier 22: Human WIP capacity feasibility, anti-rubber-stamping 100+ tasks detector, and context-switch bound",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/workload/goal_seek": {
+      "get": {
+        "summary": "Frontier 23: Goal-Seek calm corridor [264..384 min] solver, MChD 003 AI batch safety, and Pareto task conservation",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/edo/medo_etran_clearing": {
+      "get": {
+        "summary": "Frontier 24: FNS UPD 5.03 (Order 970@) + CPRR MChD 003, CORP B2B_CLEARING ELS subaccount 4.1 prepay, and MEDO FOIV gateway",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/governance": {
+      "get": {
+        "summary": "Frontier 25: Состояние Админ-панели СЭД, живых Feature Flags в :ets, матрицы замещения и Номенклатуры дел",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/feature_flags": {
+      "post": {
+        "summary": "Frontier 25: Верификация переключения Feature Flags и правил замещения И.О. с сохранением в :ets",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/easd/core_services": {
+      "get": {
+        "summary": "Прикладные сервисные функции СЭД (Слой II: Лист ознакомления, штрих-код ГОСТ, парсер протоколов, Протокол разногласий и Golden Corpus Shadow Mode)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "summary": "Выполнение прикладной функции СЭД и бенчмарка Golden Corpus без создания избыточных фронтиров",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/easd/ux_redline_hierarchy": {
+      "get": {
+        "summary": "Состояние Redline-Diff SMART-параметров, дерева Матрёшка резолюций и конструктора маршрутов (Фронтир №27)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "summary": "Верификация Redline-Diff, иерархии поручений и маршрутов согласования через Фронтир №27",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/easd/structured_authoring": {
+      "get": {
+        "summary": "Frontier 28: Zero-Formatting Structured Content Authoring AST and SemanticTemplateEngine",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "summary": "Verify semantic AST without manual formatting via Frontier 28",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/simulation/monte_carlo_twin": {
+      "get": {
+        "summary": "Frontier 29 (Laplace): Process Twin DO/POSLE delta, blast radius, and 10,000-run Monte-Carlo P99 & 10M+ AI swarm stability gate",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "summary": "Run pre-signing Monte-Carlo simulation and process twin verification via Frontier 29",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/simulation/counterfactual_patch": {
+      "get": {
+        "summary": "Frontier 30 (Aegis & Laplace): Inverse Counterfactual Process Patch Synthesizer and 30-day Time-Travel Wave simulator",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "summary": "Synthesize and verify counterfactual process patch and 30-day wave stability via Frontier 30",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/security/ten_attack_vectors": {
+      "get": {
+        "summary": "Frontiers 31 & 32: 10 real-world adversarial attack-vector gates (ATK-01..ATK-10) and honest 50k pilot cost model",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "summary": "Verify operation against all 10 adversarial attack vectors (Frontiers 31 & 32)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/storage/longevity_20yr": {
+      "get": {
+        "summary": "Frontier #7 20-Year Longevity Bitemporal & OAIS Capsule",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/easd/archival_epk": {
+      "get": {
+        "summary": "Frontier 26: Архивное делопроизводство, экспертиза ценности ЭПК, описи дел и акты о выделении к уничтожению (Типовой регламент СЭД разд. 6)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/events/stream": {
+      "get": {
+        "summary": "Dual-App Server (:4000) <-> Client (:4001) SSE real-time synchronization stream",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  }
+}

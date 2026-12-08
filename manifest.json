@@ -1,0 +1,56 @@
+{
+  "schema_version": "frontierdoc_pkg_manifest_v1",
+  "package_id": "laplace_v0_2_0_year1885_lean_and_scenario",
+  "version": "1.5.0",
+  "target_release": "v0.2.0",
+  "owner_agent": "Laplace",
+  "target_layer": "Layer II",
+  "zero_src_edits": true,
+  "build_apk": 0,
+  "license": "MIT",
+  "source_corpus": {
+    "report": "893. Нестор — аудит заготовки 1885 и строгая выборка ПСЗРИ-III №2643–3435.md",
+    "archive": "imperial_year1885_archive_v1.zip",
+    "archive_sha256": "babb31c108700aed2b2f22b87e3f81d1104a0288a65e61f0ca3996c35eb52ce0",
+    "json_sha256": "9e692c1aa3702e70d94ab95fe6743b57c490176da1f9448d949f3e1acaca7b7e",
+    "authentic_acts_1885": 241,
+    "synthetic_acts": 0
+  },
+  "supersedes": [
+    "frontierdoc_laplace_v0_2_0_year1885_lean_and_scenario_v1_0.zip",
+    "frontierdoc_laplace_v0_2_0_year1885_lean_and_scenario_v1_1.zip",
+    "frontierdoc_laplace_v0_2_0_year1885_lean_and_scenario_v1_2.zip",
+    "frontierdoc_laplace_v0_2_0_year1885_lean_and_scenario_v1_3.zip",
+    "frontierdoc_laplace_v0_2_0_year1885_lean_and_scenario_v1_4.zip",
+    "frontierdoc_laplace_v0_2_0_year1885_lean_and_scenario_v1_5_pre.zip",
+    "frontierdoc_laplace_v0_2_0_year1885_lean_and_scenario_v1_5_pre_r2.zip"
+  ],
+  "verify_cmd": "python3 -O scripts/verify_v0_2_0_year1885_lean_and_scenario.py --self-test && python3 -O scripts/ingest_nestor_1885_to_scenario.py --self-test && python3 -O scripts/verify_v0_2_0_year1885_lean_and_scenario.py --repo-root .",
+  "files": [
+    {
+      "path": "contracts/imperial_year_1885_scenario_v1.json",
+      "bytes": 1059010,
+      "sha256": "595e7fac6891b6a989c32b28f4d4f0730a6cac93da36c74803fcda746424121d"
+    },
+    {
+      "path": "docs/v0_2_0_year1885_wave1_handoff.md",
+      "bytes": 5242,
+      "sha256": "656f6d45dd5b9fb72d2478d336e9b2258d5e2a6f9ca746fac96887e0efd278e4"
+    },
+    {
+      "path": "formal/ImperialYear1885SimulationInvariants.lean",
+      "bytes": 14574,
+      "sha256": "98c90e67a24c4ca1c8392f33ec63e2414ecb8bd313ed8abed3f1a669c710b6ff"
+    },
+    {
+      "path": "scripts/ingest_nestor_1885_to_scenario.py",
+      "bytes": 17925,
+      "sha256": "933e3c7e7a21611f1f2ec7c69dfdef7baa7c2a995c67ef28500d6e5d433d3551"
+    },
+    {
+      "path": "scripts/verify_v0_2_0_year1885_lean_and_scenario.py",
+      "bytes": 31215,
+      "sha256": "aab8712a2373c3a17f497b3d149decfd26614e58b81894729668e4a986e0a892"
+    }
+  ]
+}
