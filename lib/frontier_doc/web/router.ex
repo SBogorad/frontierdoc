@@ -876,6 +876,36 @@ defmodule FrontierDoc.Web.Router do
           "TypeSpec-derived strict contract for Schemathesis property-based fuzzing across 32 Gleam frontiers (109 normative codes)"
       },
       paths: %{
+        "/api/messages/send" => %{
+          "post" => %{
+            "summary" => "0.1.0: отправить сообщение от участника к участнику",
+            "requestBody" => %{
+              "required" => true,
+              "content" => %{
+                "application/json" => %{
+                  "schema" => %{"type" => "object", "required" => ["from", "to", "subject", "body"]}
+                }
+              }
+            },
+            "responses" => %{
+              "201" => %{"description" => "created"},
+              "403" => %{"description" => "actor mismatch"},
+              "422" => %{"description" => "invalid payload"}
+            }
+          }
+        },
+        "/api/messages/inbox" => %{
+          "get" => %{
+            "summary" => "0.1.0: входящие/исходящие (?participant=&direction=&since=)",
+            "responses" => %{"200" => %{"description" => "OK"}, "422" => %{"description" => "missing participant"}}
+          }
+        },
+        "/api/messages/{id}/ack" => %{
+          "post" => %{
+            "summary" => "0.1.0: подтвердить/ответить",
+            "responses" => %{"200" => %{"description" => "updated"}, "404" => %{"description" => "not found"}}
+          }
+        },
         "/healthz" => %{
           "get" => %{
             "summary" => "OTP 27 & Merkle chain healthcheck",
@@ -1576,6 +1606,23 @@ defmodule FrontierDoc.Web.Router do
 
   get "/api/v1/dogfooding/events/stream" do
     FrontierDoc.Web.Handlers.V1Dogfooding.events_stream(conn)
+  end
+
+  # ─── 0.1.0: обмен сообщениями между двумя живыми участниками ───
+  get "/api/messages/events" do
+    FrontierDoc.Web.Handlers.Messages.events(conn)
+  end
+
+  post "/api/messages/send" do
+    FrontierDoc.Web.Handlers.Messages.send(conn)
+  end
+
+  get "/api/messages/inbox" do
+    FrontierDoc.Web.Handlers.Messages.inbox(conn)
+  end
+
+  post "/api/messages/:id/ack" do
+    FrontierDoc.Web.Handlers.Messages.ack(conn)
   end
 
   # SDP проверяется внутри relay_sdp/3 через V57TrustGuard.verify_sdp_envelope/3

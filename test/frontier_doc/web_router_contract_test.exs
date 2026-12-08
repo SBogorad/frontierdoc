@@ -91,7 +91,11 @@ defmodule FrontierDoc.Web.RouterContractTest do
     {"get", "/api/v1/dogfooding/events/stream"},
     {"get", "/api/v1/webrtc/rooms/:room_id/events"},
     {"post", "/api/v1/webrtc/rooms/:room_id/sdp/offer"},
-    {"post", "/api/v1/webrtc/rooms/:room_id/sdp/answer"}
+    {"post", "/api/v1/webrtc/rooms/:room_id/sdp/answer"},
+    {"get", "/api/messages/events"},
+    {"post", "/api/messages/send"},
+    {"get", "/api/messages/inbox"},
+    {"post", "/api/messages/:id/ack"}
   ]
 
   # Эталон сгенерирован из 2c9406f той же нормализацией, что и plug_names/1.

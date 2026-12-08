@@ -66,6 +66,8 @@ defmodule FrontierDoc.Application do
         {DynamicSupervisor, strategy: :one_for_one, name: FrontierDoc.AgentSupervisor},
         {FrontierDoc.Dispatch.DocumentActor, []},
         {FrontierDoc.DogfoodingHub, []},
+        # 0.1.0: серверный обмен сообщениями между живыми участниками.
+        {FrontierDoc.Messages, []},
         {FrontierDoc.WebRtcSignaling, []},
         {Task, fn -> FrontierDoc.Dispatch.SeedDemo.seed!() end}
       ]
