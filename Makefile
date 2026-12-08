@@ -117,9 +117,7 @@ verify-release:
 
 	@echo "[2.12.4/5] Лаплас: общий раннер 8 гейтов и пакеты Слоя II"
 	python3 -O scripts/run_all_laplace_gates.py --self-test
-	# ВРЕМЕННО: self-test требует корневой manifest.json (ignore --repo-mode);
-	# убрать после добавления --self-test --repo-mode в минорном пакете Лапласа.
-	python3 -O scripts/verify_v0_2_0_year1885_lean_and_scenario.py --self-test
+	python3 -O scripts/verify_v0_2_0_year1885_lean_and_scenario.py --self-test --repo-mode
 	python3 -O scripts/verify_v66_6_0_math_showcase_lab.py --self-test
 	python3 -O scripts/verify_v66_6_0_openapi_compat.py --self-test
 	python3 -O scripts/verify_v66_6_0_propp_morphology.py --self-test

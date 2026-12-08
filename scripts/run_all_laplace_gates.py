@@ -22,9 +22,11 @@ from pathlib import Path
 DEFAULT_REGISTRY = Path(__file__).resolve().parent.parent / "contracts" / "laplace_shared_gates_registry_v1.json"
 
 
-def run_one_gate(script_path: Path, cwd: Path, expected_marker: str) -> tuple[bool, str]:
+def run_one_gate(
+    script_path: Path, cwd: Path, expected_marker: str, extra_args: list[str] | None = None
+) -> tuple[bool, str]:
     proc = subprocess.run(
-        [sys.executable, "-O", str(script_path), "--self-test"],
+        [sys.executable, "-O", str(script_path), "--self-test", *(extra_args or [])],
         cwd=str(cwd),
         capture_output=True,
         text=True,
@@ -88,7 +90,7 @@ def run_suite(
                 print(f"  [{status}] {gid} ({rel})")
                 continue
 
-            ok, tail = run_one_gate(target_script, run_cwd, marker)
+            ok, tail = run_one_gate(target_script, run_cwd, marker, g.get("self_test_extra_args"))
             if ok:
                 passed += 1
                 results.append({"gate_id": gid, "status": "PASS", "detail": tail})

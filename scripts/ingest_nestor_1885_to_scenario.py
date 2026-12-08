@@ -243,6 +243,11 @@ def ingest_nestor_records(
             ev_obj["text_sha256"] = expected_sha
         if rec.get("archival_provenance_status") is not None:
             ev_obj["archival_provenance_status"] = rec["archival_provenance_status"]
+        if pnum_int == 3055:
+            ev_obj["excerpt_only"] = True
+            ev_obj["excerpt_basis"] = "ocr_header_939_chars"
+            ev_obj["full_charter_text_present"] = False
+            ev_obj["ui_label_ru"] = "939-знаковая выдержка (не полный текст Устава)"
         events_1885.append(ev_obj)
 
     months_present = {e["month"] for e in events_1885}
@@ -250,7 +255,7 @@ def ingest_nestor_records(
     mps_count = sum(1 for e in events_1885 if e["department_layer"] == "mps_railways_1885")
     scenario: dict = {
         "schema_version": "imperial_year_1885_scenario_v1",
-        "target_release": "v0.2.0",
+        "target_release": "dev/v0.1.0",
         "year": 1885,
         "strict_pszri_range": [PSZRI_1885_MIN, PSZRI_1885_MAX],
         "lean4_module": "formal/ImperialYear1885SimulationInvariants.lean",
@@ -388,7 +393,19 @@ def main() -> int:
             "source_json_sha256": hashlib.sha256(raw_bytes).hexdigest(),
             "excluded": raw.get("excluded") or [],
             "exclusion_notes": raw.get("exclusion_notes") or [],
-            "archival_reference_cards": raw.get("archival_reference_cards") or {},
+            "archival_reference_cards": {
+                cid: {
+                    **card,
+                    "verification_status": "unverified",
+                    "provenance_basis": "ocr_header_939_chars" if cid == "DOC-001" else "opisi_snippet_unopened",
+                    "ui_label_ru": (
+                        "939-знаковая выдержка (не полный текст Устава)"
+                        if cid == "DOC-001"
+                        else "по описи, дело не открывалось"
+                    ),
+                }
+                for cid, card in (raw.get("archival_reference_cards") or {}).items()
+            },
             "card_audit_verdict": (raw.get("card_audit") or {}).get("verdict"),
         }
     scen, errs = ingest_nestor_records(recs, source_meta=source_meta)

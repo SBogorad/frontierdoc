@@ -533,10 +533,7 @@ python3 scripts/verify_no_parallel_mix_same_worktree.py --root "$ROOT_DIR" -- sc
 
 # Лаплас: общий раннер 8 гейтов и пакеты Слоя II (0 правок в src/)
 python3 -O scripts/run_all_laplace_gates.py --self-test
-# ВРЕМЕННО: run_self_test() вызывает verify_manifest(allow_missing=False) и игнорирует
-# --repo-mode; корневой manifest.json нужен только для этого self-test. Лаплас в минорном
-# обновлении добавит --self-test --repo-mode, после чего файл из корня можно убрать.
-python3 -O scripts/verify_v0_2_0_year1885_lean_and_scenario.py --self-test
+python3 -O scripts/verify_v0_2_0_year1885_lean_and_scenario.py --self-test --repo-mode
 python3 -O scripts/verify_v66_6_0_math_showcase_lab.py --self-test
 python3 -O scripts/verify_v66_6_0_openapi_compat.py --self-test
 python3 -O scripts/verify_v66_6_0_propp_morphology.py --self-test

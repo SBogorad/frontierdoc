@@ -387,7 +387,7 @@ def verify_receipt(receipt_path: Path, lean_meta: dict) -> list[str]:
     return errors
 
 
-def run_self_test(repo_root: Path) -> int:
+def run_self_test(repo_root: Path, repo_mode: bool = False) -> int:
     lean_path = repo_root / "formal" / "ImperialYear1885SimulationInvariants.lean"
     scen_path = repo_root / "contracts" / "imperial_year_1885_scenario_v1.json"
 
@@ -400,7 +400,7 @@ def run_self_test(repo_root: Path) -> int:
     if scen_errs:
         print(f"BASELINE_SCENARIO_FAIL: {scen_errs[:5]}")
         return 1
-    man_errs = verify_manifest(repo_root, allow_missing=False)
+    man_errs = verify_manifest(repo_root, allow_missing=repo_mode)
     if man_errs:
         print(f"BASELINE_MANIFEST_FAIL: {man_errs}")
         return 1
@@ -591,7 +591,7 @@ def main() -> int:
 
     repo_root = Path(args.repo_root).resolve()
     if args.self_test:
-        return run_self_test(repo_root)
+        return run_self_test(repo_root, repo_mode=args.repo_mode)
 
     dynamic_n = not args.legacy_24
     strict_1885 = not args.legacy_24

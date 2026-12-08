@@ -59,7 +59,10 @@
       "script": "scripts/verify_v0_2_0_year1885_lean_and_scenario.py",
       "package_zip": "frontierdoc_laplace_v0_2_0_year1885_lean_and_scenario_v1_4.zip",
       "expected_marker": "V0_2_0_YEAR1885_SELFTEST_PASS",
-      "self_test_count": 14
+      "self_test_count": 14,
+      "self_test_extra_args": [
+        "--repo-mode"
+      ]
     }
   ],
   "year1885_wave2_api_mapping_note": {

@@ -1,6 +1,6 @@
 {
   "schema_version": "imperial_year_1885_scenario_v1",
-  "target_release": "v0.2.0",
+  "target_release": "dev/v0.1.0",
   "year": 1885,
   "strict_pszri_range": [
     2643,
@@ -7120,7 +7120,11 @@
       "title_ascii_ocr": "поня 12. высочайие утвержденные: 1. положение о бовьтиь по жедтьзнодорожнызиб оълаз5 и и, общей уставе российскио жельзныхь дороле. — миъие тосударстве",
       "source_ref": "urn:pszri:pszri3:1885:3055#sha256:7f7d1602aedf1ad48a98fba9a4a9aec8e219cf666701e20b0b2b73586f7a2c6d",
       "text_sha256": "7f7d1602aedf1ad48a98fba9a4a9aec8e219cf666701e20b0b2b73586f7a2c6d",
-      "archival_provenance_status": "text_verified_from_corpus_v6"
+      "archival_provenance_status": "text_verified_from_corpus_v6",
+      "excerpt_only": true,
+      "excerpt_basis": "ocr_header_939_chars",
+      "full_charter_text_present": false,
+      "ui_label_ru": "939-знаковая выдержка (не полный текст Устава)"
     },
     {
       "seq": 123,
@@ -14048,91 +14052,130 @@
         "archive": "—",
         "layer": "МПС/Верховная власть",
         "status": "unverified_text",
-        "note": "Скан ПСЗ/НЭБ не открывался; в корпусе 939 знаков (ocr-выжимка)"
+        "note": "Скан ПСЗ/НЭБ не открывался; в корпусе 939 знаков (ocr-выжимка)",
+        "verification_status": "unverified",
+        "provenance_basis": "ocr_header_939_chars",
+        "ui_label_ru": "939-знаковая выдержка (не полный текст Устава)"
       },
       "DOC-002": {
         "pszri": "Журнал МПС, 1885, №24",
         "archive": "—",
         "layer": "МПС",
         "status": "unverified",
-        "note": "Выпуск НЭБ не открывался"
+        "note": "Выпуск НЭБ не открывался",
+        "verification_status": "unverified",
+        "provenance_basis": "opisi_snippet_unopened",
+        "ui_label_ru": "по описи, дело не открывалось"
       },
       "DOC-003": {
         "pszri": "ПСЗ-III, т. IV, №2640 (1885)",
         "archive": "—",
         "layer": "Минфин/МПС",
         "status": "unverified",
-        "note": "Роспись 1885 в т.IV №2640; цифры 1884 — отдельный справочный слой \"База 1884 г.\""
+        "note": "Роспись 1885 в т.IV №2640; цифры 1884 — отдельный справочный слой \"База 1884 г.\"",
+        "verification_status": "unverified",
+        "provenance_basis": "opisi_snippet_unopened",
+        "ui_label_ru": "по описи, дело не открывалось"
       },
       "CASE-B-01": {
         "pszri": "—",
         "archive": "РГИА Ф.219 оп.1 ч.13",
         "layer": "МПС/ж/д",
         "status": "unverified",
-        "note": "Опись не открывалась"
+        "note": "Опись не открывалась",
+        "verification_status": "unverified",
+        "provenance_basis": "opisi_snippet_unopened",
+        "ui_label_ru": "по описи, дело не открывалось"
       },
       "CASE-C-01": {
         "pszri": "—",
         "archive": "РГИА Ф.472 оп.44 д.9",
         "layer": "Мин. имп. двора (не МПС)",
         "status": "unverified",
-        "note": "Карточка prlib.ru не открывалась"
+        "note": "Карточка prlib.ru не открывалась",
+        "verification_status": "unverified",
+        "provenance_basis": "opisi_snippet_unopened",
+        "ui_label_ru": "по описи, дело не открывалось"
       },
       "CASE-E-01": {
         "pszri": "—",
         "archive": "ЦГИА СПб Ф.964 оп.1 д.2",
         "layer": "Полиция СПб (не МПС)",
         "status": "unverified",
-        "note": "Опись не открывалась"
+        "note": "Опись не открывалась",
+        "verification_status": "unverified",
+        "provenance_basis": "opisi_snippet_unopened",
+        "ui_label_ru": "по описи, дело не открывалось"
       },
       "CASE-F-01": {
         "pszri": "—",
         "archive": "ЦГИА СПб Ф.1784 оп.1 д.13",
         "layer": "Податная инспекция (не МПС)",
         "status": "unverified",
-        "note": "Опись не открывалась"
+        "note": "Опись не открывалась",
+        "verification_status": "unverified",
+        "provenance_basis": "opisi_snippet_unopened",
+        "ui_label_ru": "по описи, дело не открывалось"
       },
       "CASE-F-02": {
         "pszri": "—",
         "archive": "ЦГИА СПб Ф.1784 оп.1 д.11",
         "layer": "Податная инспекция (не МПС)",
         "status": "unverified",
-        "note": "Опись не открывалась"
+        "note": "Опись не открывалась",
+        "verification_status": "unverified",
+        "provenance_basis": "opisi_snippet_unopened",
+        "ui_label_ru": "по описи, дело не открывалось"
       },
       "CASE-G-01": {
         "pszri": "—",
         "archive": "ЦГИА СПб Ф.256 оп.13 д.82",
         "layer": "Строительное отделение (не МПС)",
         "status": "unverified",
-        "note": "Опись не открывалась"
+        "note": "Опись не открывалась",
+        "verification_status": "unverified",
+        "provenance_basis": "opisi_snippet_unopened",
+        "ui_label_ru": "по описи, дело не открывалось"
       },
       "CASE-H-01": {
         "pszri": "—",
         "archive": "ЦГИА СПб Ф.256 оп.13 д.80",
         "layer": "Строительное отделение (не МПС)",
         "status": "unverified",
-        "note": "Опись не открывалась"
+        "note": "Опись не открывалась",
+        "verification_status": "unverified",
+        "provenance_basis": "opisi_snippet_unopened",
+        "ui_label_ru": "по описи, дело не открывалось"
       },
       "CASE-I-01": {
         "pszri": "—",
         "archive": "ЦГИА СПб Ф.256 оп.13 д.81",
         "layer": "Строительное отделение (не МПС)",
         "status": "unverified",
-        "note": "Опись не открывалась"
+        "note": "Опись не открывалась",
+        "verification_status": "unverified",
+        "provenance_basis": "opisi_snippet_unopened",
+        "ui_label_ru": "по описи, дело не открывалось"
       },
       "CASE-J-01": {
         "pszri": "—",
         "archive": "ЦГИА СПб Ф.139 оп.4 д.8",
         "layer": "Образование (не МПС)",
         "status": "unverified",
-        "note": "Опись не открывалась"
+        "note": "Опись не открывалась",
+        "verification_status": "unverified",
+        "provenance_basis": "opisi_snippet_unopened",
+        "ui_label_ru": "по описи, дело не открывалось"
       },
       "CASE-K-01": {
         "pszri": "—",
         "archive": "ЦГИА СПб Ф.110 оп.1 д.25–26",
         "layer": "Кадры (не МПС)",
         "status": "unverified",
-        "note": "Опись не открывалась"
+        "note": "Опись не открывалась",
+        "verification_status": "unverified",
+        "provenance_basis": "opisi_snippet_unopened",
+        "ui_label_ru": "по описи, дело не открывалось"
       }
     },
     "card_audit_verdict": null
