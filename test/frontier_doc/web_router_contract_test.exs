@@ -103,7 +103,22 @@ defmodule FrontierDoc.Web.RouterContractTest do
     {"post", "/api/sim/year1885/intervene"},
     {"post", "/api/messages/send"},
     {"get", "/api/messages/inbox"},
-    {"post", "/api/messages/:id/ack"}
+    {"post", "/api/messages/:id/ack"},
+    {"get", "/api/s01/documents"},
+    {"get", "/api/s01/documents/:doc_id"},
+    {"patch", "/api/s01/documents/:doc_id/body"},
+    {"post", "/api/s01/documents/:doc_id/attachments"},
+    {"post", "/api/s01/documents/:doc_id/revoke"},
+    {"post", "/api/s01/documents/:doc_id/register"},
+    {"post", "/api/s01/documents/:doc_id/branches/:branch_id/resolve"},
+    {"post", "/api/s01/documents/:doc_id/branches/:branch_id/discard"},
+    {"delete", "/api/s01/documents/:doc_id"},
+    {"post", "/api/s01/documents/:doc_id/restore"},
+    {"patch", "/api/s01/documents/:doc_id/agent-processing"},
+    {"post", "/api/s16/graph/import"},
+    {"patch", "/api/s16/graph/nodes/:code"},
+    {"get", "/api/s16/graph/state"},
+    {"post", "/api/s16/analyze"}
   ]
 
   # Эталон сгенерирован из 2c9406f той же нормализацией, что и plug_names/1.

@@ -15,7 +15,7 @@ defmodule FrontierDoc.S01Registry.Domain.DocumentRegistry do
   @spec execute(doc(), binary(), binary(), map(), binary()) ::
           {:ok, non_neg_integer(), doc(), audit_event()}
           | {:error, non_neg_integer(), binary(), doc()}
-  def execute(doc, "revoke_signature", _actor_role, payload, now_utc) do
+  def execute(doc, "revoke_signature", actor_role, payload, now_utc) do
     case Map.get(payload, "reason") do
       reason when is_binary(reason) and byte_size(reason) > 0 ->
         updated =
@@ -24,36 +24,36 @@ defmodule FrontierDoc.S01Registry.Domain.DocumentRegistry do
           |> Map.put("version", next_version(doc))
           |> Map.put("signed_by_human_mchd_003", false)
 
-        {:ok, 200, updated, audit("signature_revoked", doc, now_utc)}
+        {:ok, 200, updated, audit("signature_revoked", doc, now_utc, actor_role, Map.get(payload, "viewer_role"))}
 
       _ ->
         {:error, 422, "REVOKE_REASON_REQUIRED", doc}
     end
   end
 
-  def execute(doc, command, _actor_role, _payload, _now_utc)
+  def execute(doc, command, actor_role, _payload, _now_utc)
       when command in ["edit_body", "add_attachment"] do
     case signed?(doc) do
       true -> {:error, 409, "SIGNED_DOCUMENT_IMMUTABLE", doc}
-      false -> {:ok, 200, doc, audit("document_updated", doc, "inject:now")}
+      false -> {:ok, 200, doc, audit("document_updated", doc, "inject:now", actor_role, nil)}
     end
   end
 
-  def execute(doc, _command, _actor_role, _payload, now_utc) do
-    {:ok, 200, doc, audit("document_updated", doc, now_utc)}
+  def execute(doc, _command, actor_role, _payload, now_utc) do
+    {:ok, 200, doc, audit("document_updated", doc, now_utc, actor_role, nil)}
   end
 
   @doc "Registers a document strictly after a human MCHD-003 signature, including registrar agents."
   @spec register(doc(), binary(), binary()) ::
           {:ok, non_neg_integer(), doc(), audit_event()}
           | {:error, non_neg_integer(), binary(), doc()}
-  def register(%{"status" => "signed", "signed_by_human_mchd_003" => true} = doc, _actor_role, now_utc) do
+  def register(%{"status" => "signed", "signed_by_human_mchd_003" => true} = doc, actor_role, now_utc) do
     updated =
       doc
       |> Map.put("status", "registered")
       |> Map.put("registration_number", "REG-" <> to_string(Map.get(doc, "doc_id", "unknown")))
 
-    {:ok, 200, updated, audit("document_registered", doc, now_utc)}
+    {:ok, 200, updated, audit("document_registered", doc, now_utc, actor_role, nil)}
   end
 
   def register(doc, _actor_role, _now_utc) do
@@ -184,15 +184,32 @@ defmodule FrontierDoc.S01Registry.Domain.DocumentRegistry do
     end
   end
 
-  @doc "Records a read and lists the participant-visible read log."
+  @doc "Records a read through the durable AuditPort adapter (ETS), visible across processes."
   @spec record_and_list_reads(binary(), binary(), binary(), binary()) ::
           {:ok, [%{actor_token: binary(), viewer_role: binary(), ts: binary()}]}
   def record_and_list_reads(doc_id, reader_token, viewer_role, now_utc) do
-    key = {:s01_read_log, doc_id}
-    entry = %{actor_token: reader_token, viewer_role: viewer_role, ts: now_utc}
-    previous = Process.get(key, [])
-    Process.put(key, previous ++ [entry])
-    {:ok, previous ++ [entry]}
+    ensure_read_log_table()
+
+    entry = %{
+      actor_token: reader_token,
+      viewer_role: viewer_role,
+      ts: now_utc,
+      doc_id: doc_id
+    }
+
+    :ets.insert(:s01_read_log, {System.unique_integer([:positive, :monotonic]), doc_id, entry})
+
+    {:ok,
+     :ets.select(:s01_read_log, [
+       {{:_, :"$1", :"$2"}, [{:==, :"$1", doc_id}], [:"$2"]}
+     ])}
+  end
+
+  defp ensure_read_log_table do
+    case :ets.whereis(:s01_read_log) do
+      :undefined -> :ets.new(:s01_read_log, [:set, :public, :named_table, {:keypos, 1}])
+      _table -> :ok
+    end
   end
 
   defp signed?(doc) do
@@ -201,7 +218,13 @@ defmodule FrontierDoc.S01Registry.Domain.DocumentRegistry do
 
   defp next_version(doc), do: (Map.get(doc, "version") || Map.get(doc, "base_version") || 1) + 1
 
-  defp audit(type, doc, ts) do
-    %{type: type, doc_id: Map.get(doc, "doc_id"), ts: ts}
+  defp audit(type, doc, ts, actor_role, viewer_role) do
+    %{
+      type: type,
+      doc_id: Map.get(doc, "doc_id"),
+      ts: ts,
+      actor_token: actor_role,
+      viewer_role: viewer_role
+    }
   end
 end

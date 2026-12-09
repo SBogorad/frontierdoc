@@ -1792,6 +1792,69 @@ defmodule FrontierDoc.Web.Router do
     v57_relay_sdp(conn, "answer")
   end
 
+  # ─── dev/v0.1.0: S-01 DocumentRegistry + S-16 ProcessGraph (15 маршрутов) ───
+  alias FrontierDoc.Web.Handlers.S01S16Api
+
+  get "/api/s01/documents" do
+    S01S16Api.documents(conn, conn.query_params)
+  end
+
+  get "/api/s01/documents/:doc_id" do
+    S01S16Api.document(conn, conn.path_params)
+  end
+
+  patch "/api/s01/documents/:doc_id/body" do
+    S01S16Api.update_body(conn, Map.merge(conn.path_params, conn.body_params))
+  end
+
+  post "/api/s01/documents/:doc_id/attachments" do
+    S01S16Api.add_attachment(conn, Map.merge(conn.path_params, conn.body_params))
+  end
+
+  post "/api/s01/documents/:doc_id/revoke" do
+    S01S16Api.revoke(conn, Map.merge(conn.path_params, conn.body_params))
+  end
+
+  post "/api/s01/documents/:doc_id/register" do
+    S01S16Api.register(conn, conn.path_params)
+  end
+
+  post "/api/s01/documents/:doc_id/branches/:branch_id/resolve" do
+    S01S16Api.resolve_branch(conn, Map.merge(conn.path_params, conn.body_params))
+  end
+
+  post "/api/s01/documents/:doc_id/branches/:branch_id/discard" do
+    S01S16Api.discard_branch(conn, conn.path_params)
+  end
+
+  delete "/api/s01/documents/:doc_id" do
+    S01S16Api.delete_document(conn, conn.path_params)
+  end
+
+  post "/api/s01/documents/:doc_id/restore" do
+    S01S16Api.restore(conn, conn.path_params)
+  end
+
+  patch "/api/s01/documents/:doc_id/agent-processing" do
+    S01S16Api.agent_processing(conn, Map.merge(conn.path_params, conn.body_params))
+  end
+
+  post "/api/s16/graph/import" do
+    S01S16Api.graph_import(conn, conn.body_params)
+  end
+
+  patch "/api/s16/graph/nodes/:code" do
+    S01S16Api.graph_node(conn, Map.merge(conn.path_params, conn.body_params))
+  end
+
+  get "/api/s16/graph/state" do
+    S01S16Api.graph_state(conn, conn.query_params)
+  end
+
+  post "/api/s16/analyze" do
+    S01S16Api.analyze(conn, conn.body_params)
+  end
+
   match _ do
     send_resp(conn, 404, "Not found")
   end

@@ -68,6 +68,8 @@ defmodule FrontierDoc.Application do
         {FrontierDoc.DogfoodingHub, []},
         # 0.1.0: серверный обмен сообщениями между живыми участниками.
         {FrontierDoc.Messages, []},
+        # dev/v0.1.0: S-01/S-16 HTTP-контур (15 маршрутов).
+        {FrontierDoc.Web.S01S16Store, []},
         # v0.2.0: симуляция «Год 1885» (241 акт, r6).
         {FrontierDocHistorical.Year1885, []},
         {FrontierDoc.WebRtcSignaling, []},
