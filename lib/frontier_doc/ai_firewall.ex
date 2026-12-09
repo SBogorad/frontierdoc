@@ -88,7 +88,13 @@ defmodule FrontierDoc.AiFirewall do
           |> Enum.zip(9..1//-1)
           |> Enum.reduce(0, fn {c, weight}, acc -> acc + (c - ?0) * weight end)
 
-        check = rem(sum, 100)
+        check =
+          cond do
+            sum < 100 -> sum
+            sum in [100, 101] -> 0
+            true -> rem(sum, 101)
+          end
+
         check = if check == 100, do: 0, else: check
         check == String.to_integer(String.slice(digits, 9, 2))
 
@@ -100,8 +106,9 @@ defmodule FrontierDoc.AiFirewall do
   def valid_snils_checksum?(_other), do: false
 
   @passport_patterns [
-    ~r/(?<!\d)\d{2}\s?\d{2}\s?(?:№|номер|number|no\.)?\s*\d{6}(?!\d)/iu,
-    ~r/\b(?:паспорт|серия)\b[\s\S]{0,18}?\d{2}\s?\d{2}\s*(?:№|номер)?\s*\d{6}/iu
+    ~r/(?<!\d)\d{2}\s?\d{2}\s?(?:№|номер)?\s*\d{6}(?!\d)/u,
+    ~r/\b(?:паспорт|серия)\b[\s\S]{0,18}?\d{2}\s?\d{2}\s*(?:№|номер)?\s*\d{6}/iu,
+    ~r/\b(?:passport|series)\b[\s\S]{0,18}?\d{2}\s?\d{2}\s*(?:number|no\.?|№)?\s*\d{6}/iu
   ]
 
   @fio_short ~r/\b[А-ЯЁA-Z][а-яёa-z]{2,}(?:-|\s)[А-ЯЁA-Z]\.[А-ЯЁA-Z]\.(?:\s|$)/u

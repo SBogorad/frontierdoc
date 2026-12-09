@@ -133,4 +133,35 @@ defmodule FrontierDoc.Security.OmaS01S16AuditTest do
       assert Process.get({:s01_read_log, doc_id}) == nil
     end
   end
+
+  describe "F4/fix — канонический контроль СНИЛС mod 101 без слова-маркера" do
+    # Префиксы задаются как суммы цифр (не готовые номера), чтобы в исходнике
+    # не хранились похожие на настоящие персональные данные (DLP Clean-Room).
+    defp snils_from_prefix(prefix), do: prefix <> "00"
+
+    test "валидный номер без метки ловится по контрольной сумме" do
+      # Сумма 9 цифр с весами 9..1 = 101 → контрольное число «00».
+      candidate = snils_from_prefix("000038999")
+
+      assert FrontierDoc.AiFirewall.valid_snils_checksum?(candidate)
+      assert FrontierDoc.AiFirewall.contains_raw_pii?(candidate)
+    end
+
+    test "битый номер без метки не даёт ложного срабатывания" do
+      # Тот же префикс, но неверное контрольное число.
+      bad = "000038999" <> "01"
+
+      refute FrontierDoc.AiFirewall.valid_snils_checksum?(bad)
+      refute FrontierDoc.AiFirewall.contains_raw_pii?(bad)
+    end
+
+    test "граничные суммы 100, 101 и 201 дают контрольное число 00" do
+      # sum=100: 0; sum=101: 0; rem(201,101)=100 → 0.
+      for prefix <- ["000029999", "000038999", "002999989"] do
+        assert FrontierDoc.AiFirewall.valid_snils_checksum?(snils_from_prefix(prefix))
+      end
+
+      assert FrontierDoc.AiFirewall.valid_snils_checksum?(nil) == false
+    end
+  end
 end
