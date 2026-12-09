@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Proactive verifier + --self-test (8/8 RED_OK) for FrontierDoc v0.2.0 (UI v1.1)
+ * Proactive verifier + --self-test (13/13 RED_OK) for FrontierDoc dev/v0.1.0 (UI v1.1.1-r3)
  * «Год 1885 — Симуляция» (priv/ui/imperial_year_1885_panel_v0_2.js).
  */
 import fs from "node:fs";
@@ -17,7 +17,18 @@ function parseArgs(argv) {
   return out;
 }
 
-function loadPanelFromSource(jsCode) {
+function makeMemoryStorage(initial = {}) {
+  const map = new Map(Object.entries(initial));
+  return {
+    get length() { return map.size; },
+    key(i) { return Array.from(map.keys())[i] ?? null; },
+    getItem(k) { return map.has(k) ? map.get(k) : null; },
+    setItem(k, v) { map.set(String(k), String(v)); },
+    removeItem(k) { map.delete(k); }
+  };
+}
+
+function loadPanelFromSource(jsCode, extraGlobals = {}) {
   const sandbox = {
     window: {},
     globalThis: {},
@@ -32,7 +43,9 @@ function loadPanelFromSource(jsCode) {
     String,
     Boolean,
     Error,
-    encodeURIComponent
+    encodeURIComponent,
+    decodeURIComponent,
+    ...extraGlobals
   };
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
@@ -105,7 +118,7 @@ function verifySource(jsCode, scenarioContract, appHtml, swJs) {
   }
 
   // Aegis Req 1: Act #3055 excerpt_only + 939-знаковая выдержка + no unverified Art.1 verbatim quote
-  if (!html.includes("excerpt_only") || !html.includes("939-знаковая выдержка (не полный текст Устава)")) {
+  if (!html.includes("excerpt_only") || !html.includes("ocr_header_939_chars") || !html.includes("939-знаковая выдержка (не полный текст Устава)")) {
     errors.push("AEGIS_REQ1_FAIL: Act #3055 must display excerpt_only and '939-знаковая выдержка (не полный текст Устава)'");
   }
   if (html.includes("Перевозка пассажиров и грузов по железным дорогам")) {
@@ -138,7 +151,7 @@ function verifySource(jsCode, scenarioContract, appHtml, swJs) {
   // 4. Aegis Req 2: archival_reference_cards tab
   api.setStateForTest({ stream_filter: "archival_refs", lean4_modal_open: false, bpmn_modal_open: false });
   const refsHtml = api.renderPanelHtml();
-  if (!refsHtml.includes("по описи, дело не открывалось")) {
+  if (!refsHtml.includes("по описи, дело не открывалось") || !refsHtml.includes('data-provenance-basis="opisi_snippet_unopened"')) {
     errors.push("AEGIS_REQ2_OPIS_FAIL: missing 'по описи, дело не открывалось' in archival_reference_cards");
   }
   if (!/data-ref-layer="1884"[^>]*><div class="fy85-item-meta">[^<]*<strong>[^<]*№2640[^<]*<\/strong><span class="fy85-badge fy85-badge-bad">FLAG_UNVERIFIED<\/span>/.test(refsHtml)) {
@@ -165,6 +178,88 @@ function verifySource(jsCode, scenarioContract, appHtml, swJs) {
   const escaped = api.escapeHtml(xssPayload);
   if (escaped.includes("<img") || !escaped.includes("&lt;img")) {
     errors.push("XSS_UNESCAPED: escapeHtml failed to neutralize HTML tags");
+  }
+
+  // 7b. Live VPS Fix #1: Bearer token discovery from /app sessionStorage/localStorage + credentials: same-origin
+  const authApi = loadPanelFromSource(jsCode, {
+    sessionStorage: makeMemoryStorage({ frontierdoc_token: "Bearer vps_live_token_1885" }),
+    localStorage: makeMemoryStorage({})
+  });
+  const hdrs = authApi.getAuthHeaders();
+  if (hdrs.Authorization !== "Bearer vps_live_token_1885") {
+    errors.push(`VPS_BEARER_TOKEN_FAIL: expected 'Bearer vps_live_token_1885', got '${hdrs.Authorization || ""}'`);
+  }
+  if (!jsCode.includes('credentials: "same-origin"')) {
+    errors.push("VPS_CREDENTIALS_MISSING: fetch must include credentials: 'same-origin'");
+  }
+
+  // 7c. Live VPS Fix #2: Exact Hermes 13a6462 /api/sim/year1885/state keys + wrapped envelope + fallback provenance/receipt
+  if (scenarioContract && Array.isArray(scenarioContract.events)) {
+    const hermesApi = loadPanelFromSource(jsCode);
+    const fakeStateSha = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+    const okHermes = hermesApi.hydrateFromServerPayload({
+      schema_version: "imperial_year_1885_sim_v1",
+      total_events: 241,
+      delivered: 241,
+      blocked: 0,
+      cursor: 241,
+      month: 12,
+      months: { "1": 16, "2": 25, "3": 20, "4": 18, "5": 24, "6": 25, "7": 19, "8": 16, "9": 11, "10": 9, "11": 29, "12": 29 },
+      events: scenarioContract.events,
+      state_sha256: fakeStateSha
+    });
+    const hSt = hermesApi.getState();
+    if (
+      !okHermes ||
+      hSt.mode !== "live_api" ||
+      hSt.events.length !== 241 ||
+      hSt.delivered_count !== 241 ||
+      hSt.blocked_count !== 0 ||
+      hSt.current_month !== 12 ||
+      hSt.total_months !== 12 ||
+      hSt.merkle_root !== fakeStateSha ||
+      !hSt.lean4_receipt ||
+      !String(hSt.lean4_receipt.spec_digest || hSt.lean4_receipt.spec_digest_sha256 || "").includes("a06c2be64f60")
+    ) {
+      errors.push(
+        `HERMES_13A6462_STATE_FAIL: mode=${hSt.mode} len=${hSt.events.length} del=${hSt.delivered_count} blk=${hSt.blocked_count} mo=${hSt.current_month}/${hSt.total_months} sha=${hSt.merkle_root}`
+      );
+    }
+    const hermesHtml = hermesApi.renderPanelHtml();
+    if (!hermesHtml.includes("Сервер /api/sim/year1885 (241 актов)") || hermesHtml.includes("Офлайн-превью")) {
+      errors.push("HERMES_13A6462_RENDER_FALLBACK: live 241-act payload must render live_api mode, not offline preview");
+    }
+
+    const envApi = loadPanelFromSource(jsCode);
+    const okWrapped = envApi.hydrateFromServerPayload({
+      ok: true,
+      state: {
+        current_month: 0,
+        total_months: 12,
+        acts: scenarioContract.events,
+        summary: { delivered: 241, blocked: 0 }
+      }
+    });
+    const envSt = envApi.getState();
+    if (!okWrapped || envSt.mode !== "live_api" || envSt.events.length !== 241) {
+      errors.push(`VPS_ENVELOPE_UNWRAP_FAIL: expected live_api with 241 events from wrapped state.acts, got mode=${envSt.mode} len=${envSt.events.length}`);
+    }
+  }
+
+  // 7d. Live VPS Fix #3: Inline BPMN zoom controls MUST be visible when bpmn_modal_open === false
+  api.setStateForTest({ stream_filter: "all", lean4_modal_open: false, bpmn_modal_open: false, bpmn_zoom: 100 });
+  const defaultPanelHtml = api.renderPanelHtml();
+  if (
+    !defaultPanelHtml.includes('data-bpmn-inline="1"') ||
+    !defaultPanelHtml.includes('data-action="bpmn-zoom-in"') ||
+    !defaultPanelHtml.includes('data-action="bpmn-zoom-out"') ||
+    !defaultPanelHtml.includes('data-action="bpmn-fullscreen"')
+  ) {
+    errors.push("VPS_INLINE_BPMN_ZOOM_HIDDEN: BPMN zoom controls must be visible directly in panel without opening modal");
+  }
+  const defaultPrimary = defaultPanelHtml.match(/data-primary-action="1"/g) || [];
+  if (defaultPrimary.length === 0 || defaultPrimary.length > 5) {
+    errors.push(`ACTION_BUDGET_DEFAULT: expected 1..5 primary actions with inline BPMN, got ${defaultPrimary.length}`);
   }
 
   // 8. Optional app.html + sw.js wiring check
@@ -198,7 +293,7 @@ function runSelfTest(jsCode, scenarioContract) {
     },
     {
       name: "M5_DROP_UNVERIFIED_OPIS_CAPTION",
-      run: () => verifySource(jsCode.replace('var UNVERIFIED_OPIS_CAPTION = "по описи, дело не открывалось";', 'var UNVERIFIED_OPIS_CAPTION = "проверено";'), scenarioContract, null, null)
+      run: () => verifySource(jsCode.replace('escapeHtml(cardUiLabel)', '"проверено"').replace('var UNVERIFIED_OPIS_CAPTION = "по описи, дело не открывалось";', 'var UNVERIFIED_OPIS_CAPTION = "проверено";'), scenarioContract, null, null)
     },
     {
       name: "M6_DROP_2640_FLAG_UNVERIFIED",
@@ -211,6 +306,26 @@ function runSelfTest(jsCode, scenarioContract) {
     {
       name: "M8_BREAK_XSS_ESCAPE",
       run: () => verifySource(jsCode.replace('.replace(/</g, "&lt;")', '.replace(/zzz/g, "zzz")'), scenarioContract, null, null)
+    },
+    {
+      name: "M9_DROP_R6_PROVENANCE_BASIS",
+      run: () => verifySource(jsCode.replace('data-provenance-basis=\\"" + escapeHtml(basis)', 'data-provenance-basis=\\"broken"'), scenarioContract, null, null)
+    },
+    {
+      name: "M10_BREAK_SESSION_BEARER_TOKEN",
+      run: () => verifySource(jsCode.replace("var fromSession = readTokenFromStorage(global.sessionStorage);", 'var fromSession = "";'), scenarioContract, null, null)
+    },
+    {
+      name: "M11_BREAK_NESTED_STATE_UNWRAP",
+      run: () => verifySource(jsCode.replace("if (payload.state && typeof payload.state === \"object\" && !Array.isArray(payload.state)) return payload.state;", "/* broken unwrap */"), scenarioContract, null, null)
+    },
+    {
+      name: "M12_HIDE_INLINE_BPMN_ZOOM",
+      run: () => verifySource(jsCode.replace("verdictHtml +\n        renderInlineBpmnBlockHtml(selected)", "verdictHtml"), scenarioContract, null, null)
+    },
+    {
+      name: "M13_BREAK_STATE_SHA256_KEY",
+      run: () => verifySource(jsCode.replace("root.state_sha256 || payload.state_sha256 || ", ""), scenarioContract, null, null)
     }
   ];
 
@@ -251,7 +366,7 @@ function main() {
     process.exit(1);
   }
   const evLabel = scenarioContract ? `${scenarioContract.events.length} authentic acts (19 MPS + 222 other)` : "offline authentic seed";
-  console.log(`V0_2_0_YEAR1885_UI_V1_1_VERIFY_PASS: ${evLabel}, 8/8 Lean 4, Aegis #893 rules (3055 excerpt_only + RGIA/TsGIA opis + 2640->1884 FLAG_UNVERIFIED), /api/messages, BPMN 40-300% fullscreen, <=5 actions, DESIGN.md clean.`);
+  console.log(`DEV_V0_1_0_YEAR1885_UI_V1_1_1_R3_VERIFY_PASS: ${evLabel}, 8/8 Lean 4, Aegis #893 rules (3055 excerpt_only + RGIA/TsGIA opis + 2640->1884 FLAG_UNVERIFIED), /api/messages, BPMN 40-300% fullscreen, <=5 actions, DESIGN.md clean.`);
 
   if (args.selfTest) {
     runSelfTest(jsCode, scenarioContract);

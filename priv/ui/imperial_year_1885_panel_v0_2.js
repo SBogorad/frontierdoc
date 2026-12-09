@@ -1,4 +1,4 @@
-/* FrontierDoc / УКЛАД dev/v0.1.0 (внутренняя пред-альфа, UI v1.1) — «Год 1885 — Симуляция» (Layer II UI)
+/* FrontierDoc / УКЛАД dev/v0.1.0 (внутренняя пред-альфа, UI v1.1.1, r6-aligned) — «Год 1885 — Симуляция» (Layer II UI)
  * 0 edits in src/ (ADR-001), BUILD_APK=0, Clean-Room MIT.
  * DESIGN.md / Calm UI 4+-1 compliant (ADR-003): flat light theme, no shadows/gradients/pure-black/CDN, <= 5 primary actions.
  * Dynamic N-event v1.5 contract (241 authentic 1885 acts, 0% synthetics, 12 months + 0-act month support),
@@ -84,6 +84,9 @@
       archive: "—",
       layer: "МПС/Верховная власть",
       status: "unverified_text",
+      verification_status: "unverified",
+      provenance_basis: "ocr_header_939_chars",
+      ui_label_ru: "939-знаковая выдержка (не полный текст Устава)",
       note: "Скан ПСЗ/НЭБ не открывался; в корпусе 939 знаков (ocr-выжимка)"
     },
     "DOC-002": {
@@ -224,6 +227,10 @@
       bpmn_path: "priv/ui/bpmn/pszri_3055.bpmn",
       verdict: "delivered",
       block_reason: null,
+      excerpt_only: true,
+      excerpt_basis: "ocr_header_939_chars",
+      full_charter_text_present: false,
+      ui_label_ru: "939-знаковая выдержка (не полный текст Устава)",
       body: "Июня 12. Высочайше утверждённые: 1. Положение о Совете по железнодорожным делам и 2. Общий устав российских железных дорог (в корпусе доступна только 939-знаковая OCR-выдержка)."
     }
   ];
@@ -283,6 +290,11 @@
     return /№\s*3055\b/.test(ref);
   }
 
+  function isExcerptOnlyEvent(ev) {
+    if (!ev) return false;
+    return Boolean(ev.excerpt_only) || ev.excerpt_basis === "ocr_header_939_chars" || isAct3055(ev);
+  }
+
   function normalizeEvent(raw, fallbackIdx) {
     var e = raw || {};
     var id = e.seq != null ? e.seq : (e.id != null ? e.id : (fallbackIdx + 1));
@@ -318,6 +330,10 @@
       title: e.title || ("Акт 1885 г. (" + archiveRef + ")"),
       provenance_marker: e.provenance_marker || e.origin_marker || ORIGIN_HISTORICAL,
       archival_provenance_status: e.archival_provenance_status || "text_verified_from_corpus_v6",
+      excerpt_only: Boolean(e.excerpt_only) || (pszriNum === 3055),
+      excerpt_basis: e.excerpt_basis || (pszriNum === 3055 ? "ocr_header_939_chars" : null),
+      full_charter_text_present: e.full_charter_text_present != null ? Boolean(e.full_charter_text_present) : (pszriNum !== 3055),
+      ui_label_ru: e.ui_label_ru || (pszriNum === 3055 ? EXCERPT_3055_LABEL : null),
       text_sha256: e.text_sha256 || null,
       bpmn_path: e.bpmn_path || "priv/ui/bpmn/profile_epoch_1881_1901.bpmn",
       propp_complete: e.propp_complete !== false,
@@ -400,6 +416,7 @@
     messages: [],
     messages_cursor: 0,
     messages_live: false,
+    last_api_error: "",
     status_notice: "",
     compose: {
       to_role: "railway_chief",
@@ -477,23 +494,107 @@
     return true;
   }
 
-  function hydrateFromServerPayload(payload) {
+  function extractServerEnvelope(payload) {
+    if (!payload || typeof payload !== "object") return null;
+    if (payload.state && typeof payload.state === "object" && !Array.isArray(payload.state)) return payload.state;
+    if (payload.data && typeof payload.data === "object" && !Array.isArray(payload.data)) return payload.data;
+    if (payload.simulation && typeof payload.simulation === "object" && !Array.isArray(payload.simulation)) return payload.simulation;
+    if (payload.result && typeof payload.result === "object" && !Array.isArray(payload.result)) return payload.result;
+    return payload;
+  }
+
+  function extractEventsArray(root, payload) {
+    var candidates = [
+      root && root.events,
+      root && root.acts,
+      root && root.all_events,
+      root && root.scenario_events,
+      root && root.timeline,
+      root && root.items,
+      root && root.history,
+      root && root.scenario && root.scenario.events,
+      payload && payload.events,
+      payload && payload.acts,
+      payload && payload.all_events,
+      payload && payload.timeline,
+      payload && payload.items,
+      payload && payload.scenario && payload.scenario.events
+    ];
+    for (var i = 0; i < candidates.length; i++) {
+      if (Array.isArray(candidates[i]) && candidates[i].length > 0) return candidates[i];
+    }
+    for (var j = 0; j < candidates.length; j++) {
+      if (Array.isArray(candidates[j])) return candidates[j];
+    }
+    return null;
+  }
+
+  function hydrateFromServerPayload(payload, opts) {
     if (!payload || typeof payload !== "object") return false;
-    var events = Array.isArray(payload.events) ? payload.events : [];
+    var root = extractServerEnvelope(payload) || payload;
+    var events = extractEventsArray(root, payload);
+    var allowEmpty = Boolean(opts && opts.allowEmpty);
+    if (!events || (!allowEmpty && events.length === 0)) {
+      return false;
+    }
     var normalized = events.map(function (e, i) { return normalizeEvent(e, i); });
     var summary = computeMerkleChain(normalized);
-    uiState.mode = "live_api";
-    uiState.current_month = Number(payload.current_month != null ? payload.current_month : 12);
-    uiState.total_months = Number(payload.total_months || 12);
-    uiState.delivered_count = payload.delivered_count != null ? Number(payload.delivered_count) : summary.delivered;
-    uiState.blocked_count = payload.blocked_count != null ? Number(payload.blocked_count) : summary.blocked;
-    uiState.merkle_root = payload.merkle_root || summary.root;
-    uiState.events = normalized;
-    if (payload.source_provenance && typeof payload.source_provenance === "object") {
-      sourceProvenance = Object.assign({}, sourceProvenance, payload.source_provenance);
+    var srvSummary = (root && root.summary && typeof root.summary === "object")
+      ? root.summary
+      : ((payload.summary && typeof payload.summary === "object") ? payload.summary : {});
+    var rawMonth = root.current_month != null ? root.current_month
+      : (root.month != null ? root.month
+      : (payload.current_month != null ? payload.current_month
+      : (payload.month != null ? payload.month : 12)));
+    var parsedMonth = Number(rawMonth);
+    if (!Number.isFinite(parsedMonth) || (parsedMonth === 0 && normalized.length > 0 && !allowEmpty)) {
+      parsedMonth = 12;
     }
-    if (payload.lean4_receipt && typeof payload.lean4_receipt === "object") {
-      uiState.lean4_receipt = Object.assign({}, DEFAULT_LEAN4_RECEIPT, payload.lean4_receipt);
+
+    var rawMonthsObj = (root.months && typeof root.months === "object")
+      ? root.months
+      : ((payload.months && typeof payload.months === "object") ? payload.months : null);
+    var monthsLen = rawMonthsObj
+      ? (Array.isArray(rawMonthsObj) ? rawMonthsObj.length : Object.keys(rawMonthsObj).length)
+      : 0;
+    var rawTotalMonths = root.total_months != null ? root.total_months
+      : (payload.total_months != null ? payload.total_months : (monthsLen || 12));
+
+    uiState.mode = "live_api";
+    uiState.last_api_error = "";
+    uiState.current_month = parsedMonth;
+    uiState.total_months = Number(rawTotalMonths) || 12;
+    var rawDelivered = root.delivered != null ? root.delivered
+      : (root.delivered_count != null ? root.delivered_count
+      : (srvSummary.delivered != null ? srvSummary.delivered
+      : (srvSummary.delivered_count != null ? srvSummary.delivered_count
+      : (payload.delivered != null ? payload.delivered : payload.delivered_count))));
+    var rawBlocked = root.blocked != null ? root.blocked
+      : (root.blocked_count != null ? root.blocked_count
+      : (srvSummary.blocked != null ? srvSummary.blocked
+      : (srvSummary.blocked_count != null ? srvSummary.blocked_count
+      : (payload.blocked != null ? payload.blocked : payload.blocked_count))));
+    uiState.delivered_count = rawDelivered != null ? Number(rawDelivered) : summary.delivered;
+    uiState.blocked_count = rawBlocked != null ? Number(rawBlocked) : summary.blocked;
+    uiState.merkle_root = root.state_sha256 || payload.state_sha256 || root.merkle_root || payload.merkle_root || root.root || root.chain_head || root.merkle_head || summary.root;
+    uiState.events = normalized;
+    if (normalized.length >= 10) {
+      corpusEvents = normalized.slice();
+    }
+    var prov = root.source_provenance || root.provenance || payload.source_provenance || payload.provenance;
+    if (prov && typeof prov === "object") {
+      sourceProvenance = Object.assign({}, sourceProvenance, prov);
+    } else if (!sourceProvenance || !sourceProvenance.archival_reference_cards) {
+      sourceProvenance = {
+        archival_reference_cards: DEFAULT_ARCHIVAL_CARDS,
+        exclusion_notes: DEFAULT_EXCLUSION_NOTES
+      };
+    }
+    var receipt = root.lean4_receipt || root.receipt || payload.lean4_receipt || payload.receipt;
+    if (receipt && typeof receipt === "object") {
+      uiState.lean4_receipt = Object.assign({}, DEFAULT_LEAN4_RECEIPT, receipt);
+    } else if (!uiState.lean4_receipt || (!uiState.lean4_receipt.spec_digest && !uiState.lean4_receipt.spec_digest_sha256)) {
+      uiState.lean4_receipt = Object.assign({}, DEFAULT_LEAN4_RECEIPT);
     }
     if (normalized.length > 0 && !findEventById(uiState.selected_event_id)) {
       var act3055 = normalized.find(isAct3055);
@@ -502,10 +603,128 @@
     return true;
   }
 
+  function stripBearerPrefix(raw) {
+    if (typeof raw !== "string") return "";
+    var s = raw.trim();
+    if (!s) return "";
+    if (/^Bearer\s+/i.test(s)) s = s.replace(/^Bearer\s+/i, "").trim();
+    if (s === "null" || s === "undefined") return "";
+    return s;
+  }
+
+  function extractTokenFromValue(raw) {
+    if (typeof raw !== "string") return "";
+    var trimmed = raw.trim();
+    if (!trimmed) return "";
+    if (trimmed[0] === "{" && trimmed[trimmed.length - 1] === "}") {
+      try {
+        var parsed = JSON.parse(trimmed);
+        if (parsed && typeof parsed === "object") {
+          var cand = parsed.api_token || parsed.token || parsed.access_token || parsed.bearer || parsed.bearer_token || parsed.auth_token || "";
+          return stripBearerPrefix(String(cand || ""));
+        }
+      } catch (_e) {}
+    }
+    return stripBearerPrefix(trimmed);
+  }
+
+  function readTokenFromStorage(store) {
+    if (!store || typeof store.getItem !== "function") return "";
+    var preferredKeys = [
+      "frontierdoc_api_token",
+      "frontierdoc_token",
+      "fdoc_token",
+      "fd_api_token",
+      "fd_token",
+      "uklad_token",
+      "api_token",
+      "auth_token",
+      "bearer_token",
+      "access_token",
+      "session_token",
+      "token"
+    ];
+    for (var i = 0; i < preferredKeys.length; i++) {
+      try {
+        var val = store.getItem(preferredKeys[i]);
+        var tok = extractTokenFromValue(val);
+        if (tok) return tok;
+      } catch (_e) {}
+    }
+    try {
+      var len = typeof store.length === "number" ? store.length : 0;
+      for (var k = 0; k < len; k++) {
+        var key = typeof store.key === "function" ? store.key(k) : null;
+        if (!key || !/(token|bearer|auth)/i.test(key) || /csrf/i.test(key)) continue;
+        var v = store.getItem(key);
+        var extracted = extractTokenFromValue(v);
+        if (extracted) return extracted;
+      }
+    } catch (_e2) {}
+    return "";
+  }
+
+  function resolveApiToken() {
+    try {
+      var direct = [
+        global.FRONTIERDOC_API_TOKEN,
+        global.__FRONTIERDOC_TOKEN__,
+        global.__API_TOKEN__,
+        global.FD_API_TOKEN,
+        global.apiToken,
+        global.authToken
+      ];
+      for (var i = 0; i < direct.length; i++) {
+        var t = stripBearerPrefix(direct[i]);
+        if (t) return t;
+      }
+      if (typeof global.getAuthToken === "function") {
+        var fnTok = stripBearerPrefix(global.getAuthToken());
+        if (fnTok) return fnTok;
+      }
+      if (typeof global.getApiToken === "function") {
+        var fnTok2 = stripBearerPrefix(global.getApiToken());
+        if (fnTok2) return fnTok2;
+      }
+    } catch (_e0) {}
+
+    var fromSession = readTokenFromStorage(global.sessionStorage);
+    if (fromSession) return fromSession;
+    var fromLocal = readTokenFromStorage(global.localStorage);
+    if (fromLocal) return fromLocal;
+
+    try {
+      if (global.location && typeof global.location.search === "string" && global.location.search.indexOf("token") !== -1) {
+        var m = global.location.search.match(/[?&](?:api_token|token|bearer)=([^&]+)/i);
+        if (m && m[1]) {
+          var qTok = stripBearerPrefix(decodeURIComponent(m[1]));
+          if (qTok) return qTok;
+        }
+      }
+    } catch (_e1) {}
+
+    try {
+      if (typeof document !== "undefined" && typeof document.querySelector === "function") {
+        var meta = document.querySelector("meta[name='frontierdoc-api-token'], meta[name='api-token']");
+        if (meta && meta.getAttribute) {
+          var mTok = stripBearerPrefix(meta.getAttribute("content") || "");
+          if (mTok) return mTok;
+        }
+        var inp = document.querySelector("[data-api-token], input[id*='token' i], input[name*='token' i]");
+        if (inp) {
+          var iTok = stripBearerPrefix((inp.getAttribute && inp.getAttribute("data-api-token")) || inp.value || "");
+          if (iTok) return iTok;
+        }
+      }
+    } catch (_e2) {}
+
+    return "";
+  }
+
   function getAuthHeaders(extra) {
     var headers = Object.assign({ "Accept": "application/json" }, extra || {});
     try {
-      var token = (global.localStorage && (global.localStorage.getItem("frontierdoc_api_token") || global.localStorage.getItem("api_token"))) || global.FRONTIERDOC_API_TOKEN || "";
+      var token = resolveApiToken();
       if (token) headers["Authorization"] = "Bearer " + token;
     } catch (_e) {}
     return headers;
@@ -516,7 +735,7 @@
       return Promise.reject(new Error("fetch_unavailable"));
     }
     var headers = getAuthHeaders(extraHeaders);
-    var opts = { method: method || "GET", headers: headers };
+    var opts = { method: method || "GET", headers: headers, credentials: "same-origin" };
     if (bodyObj !== undefined) {
       headers["Content-Type"] = "application/json";
       opts.body = JSON.stringify(bodyObj);
@@ -780,6 +999,11 @@
       ".fy85-bpmn-viewport{flex:1;min-height:360px;overflow:hidden;border:1px solid #E5E2DC;border-radius:6px;background:#FAF9F6;position:relative;touch-action:none;cursor:grab;}",
       ".fy85-bpmn-viewport:active{cursor:grabbing;}",
       ".fy85-bpmn-stage{transform-origin:0 0;display:inline-block;padding:16px;}",
+      ".fy85-bpmn-inline{margin:10px 0;border:1px solid #E5E2DC;border-radius:6px;background:#FAF9F6;padding:8px 10px;}",
+      ".fy85-bpmn-inline-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;font-size:12px;}",
+      ".fy85-bpmn-inline-viewport{height:190px;min-height:190px;overflow:hidden;border:1px solid #E5E2DC;border-radius:5px;background:#FFFFFF;position:relative;touch-action:none;cursor:grab;}",
+      ".fy85-bpmn-inline-viewport:active{cursor:grabbing;}",
+      ".fy85-btn-sm{padding:4px 8px;font-size:12px;}",
       ".fy85-modal-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #E5E2DC;padding-bottom:10px;margin-bottom:12px;}",
       ".fy85-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;}",
       ".fy85-table th,.fy85-table td{border:1px solid #E5E2DC;padding:6px 8px;text-align:left;vertical-align:top;}",
@@ -823,17 +1047,9 @@
     );
   }
 
-  function renderBpmnModalHtml(selected) {
-    if (!uiState.bpmn_modal_open) return "";
-    var ev = selected || uiState.events[0] || AUTHENTIC_OFFLINE_SEED[0];
-    var zoom = clampBpmnZoom(uiState.bpmn_zoom);
-    var scale = (zoom / 100).toFixed(2);
-    var panX = Math.round(uiState.bpmn_pan_x || 0);
-    var panY = Math.round(uiState.bpmn_pan_y || 0);
+  function renderBpmnSvg(ev) {
     var deskText = ev.passed_desk ? "2. Стол (пройден)" : (ev.urgency === "секретное" ? "2. Секретно (минуя стол)" : "2. К сведению");
-    var modalCls = "fy85-modal fy85-bpmn-modal" + (uiState.bpmn_fullscreen ? " fy85-bpmn-fullscreen" : "");
-
-    var svg = [
+    return [
       "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"960\" height=\"260\" viewBox=\"0 0 960 260\" role=\"img\" aria-label=\"Схема BPMN 1811\">",
       "<rect x=\"1\" y=\"1\" width=\"958\" height=\"258\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#D8D4CC\" />",
       "<text x=\"16\" y=\"24\" font-size=\"13\" font-weight=\"700\" fill=\"#1A1917\">Регламент министерств 1811 г. · " + escapeHtml(ev.archive_ref) + " (" + escapeHtml(ev.doc_kind) + " · " + escapeHtml(ev.urgency) + ")</text>",
@@ -860,25 +1076,61 @@
       "<text x=\"0\" y=\"152\" font-size=\"11\" fill=\"#5C5954\">Файл BPMN: " + escapeHtml(ev.bpmn_path) + " · Слой: " + escapeHtml(ev.source_layer_ru) + " · Вердикт: " + escapeHtml(ev.verdict) + "</text>",
       "</g></svg>"
     ].join("");
+  }
+
+  function renderBpmnZoomToolbarHtml(zoom, inModal) {
+    var btnCls = inModal ? "fy85-btn" : "fy85-btn fy85-btn-sm";
+    return (
+      "<div class=\"fy85-actions\" data-bpmn-toolbar=\"" + (inModal ? "modal" : "inline") + "\">" +
+      "<button type=\"button\" class=\"" + btnCls + "\" data-action=\"bpmn-zoom-out\" aria-label=\"Уменьшить схему BPMN\">−</button>" +
+      "<span class=\"fy85-pill fy85-mono\" data-bpmn-zoom-label=\"1\">" + escapeHtml(String(zoom)) + "%</span>" +
+      "<button type=\"button\" class=\"" + btnCls + "\" data-action=\"bpmn-zoom-in\" aria-label=\"Увеличить схему BPMN\">+</button>" +
+      "<button type=\"button\" class=\"" + btnCls + "\" data-action=\"bpmn-zoom-reset\">100%</button>" +
+      "<button type=\"button\" class=\"" + btnCls + "\" data-action=\"bpmn-fit\">По экрану</button>" +
+      "<button type=\"button\" class=\"" + btnCls + "\" data-action=\"bpmn-fullscreen\">" + (uiState.bpmn_modal_open && uiState.bpmn_fullscreen ? "Свернуть" : "Во весь экран") + "</button>" +
+      (inModal ? "<button type=\"button\" class=\"fy85-btn\" data-action=\"close-bpmn-modal\">Закрыть</button>" : "") +
+      "</div>"
+    );
+  }
+
+  function renderInlineBpmnBlockHtml(selected) {
+    var ev = selected || uiState.events[0] || AUTHENTIC_OFFLINE_SEED[0];
+    var zoom = clampBpmnZoom(uiState.bpmn_zoom);
+    var scale = (zoom / 100).toFixed(2);
+    var panX = Math.round(uiState.bpmn_pan_x || 0);
+    var panY = Math.round(uiState.bpmn_pan_y || 0);
+    return (
+      "<div class=\"fy85-bpmn-inline\" data-bpmn-inline=\"1\">" +
+      "<div class=\"fy85-bpmn-inline-head\">" +
+      "<strong>Схема BPMN 2.0 (Регламент 1811)</strong>" +
+      renderBpmnZoomToolbarHtml(zoom, false) +
+      "</div>" +
+      "<div class=\"fy85-bpmn-inline-viewport\" data-bpmn-viewport=\"1\">" +
+      "<div class=\"fy85-bpmn-stage\" style=\"transform:translate(" + panX + "px," + panY + "px) scale(" + scale + ");\">" +
+      renderBpmnSvg(ev) +
+      "</div></div></div>"
+    );
+  }
+
+  function renderBpmnModalHtml(selected) {
+    if (!uiState.bpmn_modal_open) return "";
+    var ev = selected || uiState.events[0] || AUTHENTIC_OFFLINE_SEED[0];
+    var zoom = clampBpmnZoom(uiState.bpmn_zoom);
+    var scale = (zoom / 100).toFixed(2);
+    var panX = Math.round(uiState.bpmn_pan_x || 0);
+    var panY = Math.round(uiState.bpmn_pan_y || 0);
+    var modalCls = "fy85-modal fy85-bpmn-modal" + (uiState.bpmn_fullscreen ? " fy85-bpmn-fullscreen" : "");
 
     return (
       "<div class=\"fy85-modal-backdrop\" data-action=\"close-bpmn-modal\">" +
       "<div class=\"" + modalCls + "\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Схема BPMN 2.0\">" +
       "<div class=\"fy85-modal-head\">" +
       "<div><strong>Схема BPMN 2.0 · " + escapeHtml(ev.archive_ref) + "</strong></div>" +
-      "<div class=\"fy85-actions\">" +
-      "<button type=\"button\" class=\"fy85-btn\" data-action=\"bpmn-zoom-out\">−</button>" +
-      "<span class=\"fy85-pill fy85-mono\" data-bpmn-zoom-label=\"1\">" + escapeHtml(String(zoom)) + "%</span>" +
-      "<button type=\"button\" class=\"fy85-btn\" data-action=\"bpmn-zoom-in\">+</button>" +
-      "<button type=\"button\" class=\"fy85-btn\" data-action=\"bpmn-zoom-reset\">100%</button>" +
-      "<button type=\"button\" class=\"fy85-btn\" data-action=\"bpmn-fit\">По экрану</button>" +
-      "<button type=\"button\" class=\"fy85-btn\" data-action=\"bpmn-fullscreen\">" + (uiState.bpmn_fullscreen ? "Свернуть" : "Во весь экран") + "</button>" +
-      "<button type=\"button\" class=\"fy85-btn\" data-action=\"close-bpmn-modal\">Закрыть</button>" +
-      "</div>" +
+      renderBpmnZoomToolbarHtml(zoom, true) +
       "</div>" +
       "<div class=\"fy85-bpmn-viewport\" data-bpmn-viewport=\"1\">" +
       "<div class=\"fy85-bpmn-stage\" style=\"transform:translate(" + panX + "px," + panY + "px) scale(" + scale + ");\">" +
-      svg +
+      renderBpmnSvg(ev) +
       "</div></div>" +
       "</div></div>"
     );
@@ -901,17 +1153,20 @@
 
     var regularHtml = regularCards.map(function (entry) {
       var c = entry.card;
-      var st = String(c.status || "unverified");
-      var is3055Card = entry.id === "DOC-001" || /3055/.test(String(c.pszri || ""));
+      var st = String(c.verification_status || c.status || "unverified");
+      var basis = String(c.provenance_basis || (entry.id === "DOC-001" ? "ocr_header_939_chars" : "opisi_snippet_unopened"));
+      var is3055Card = entry.id === "DOC-001" || basis === "ocr_header_939_chars" || /3055/.test(String(c.pszri || ""));
+      var cardUiLabel = c.ui_label_ru || (basis === "opisi_snippet_unopened" ? UNVERIFIED_OPIS_CAPTION : EXCERPT_3055_LABEL);
       var statusBadge = "<span class=\"fy85-badge fy85-badge-warn\">" + escapeHtml(st) + "</span>";
+      var basisBadge = " <span class=\"fy85-badge fy85-pill-mode fy85-mono\">" + escapeHtml(basis) + "</span>";
       var excerptTag = is3055Card
         ? " <span class=\"fy85-badge fy85-badge-warn\">" + escapeHtml(EXCERPT_3055_TAG) + "</span>"
         : "";
       return (
-        "<div class=\"fy85-ref-card\">" +
-        "<div class=\"fy85-item-meta\"><strong>" + escapeHtml(entry.id) + " · " + escapeHtml(c.layer || "") + "</strong><span>" + statusBadge + excerptTag + "</span></div>" +
+        "<div class=\"fy85-ref-card\" data-provenance-basis=\"" + escapeHtml(basis) + "\">" +
+        "<div class=\"fy85-item-meta\"><strong>" + escapeHtml(entry.id) + " · " + escapeHtml(c.layer || "") + "</strong><span>" + statusBadge + basisBadge + excerptTag + "</span></div>" +
         "<div><strong>Источник / шифр:</strong> " + escapeHtml(c.pszri !== "—" ? c.pszri : c.archive) + (c.archive && c.archive !== "—" && c.pszri !== "—" ? (" · " + escapeHtml(c.archive)) : "") + "</div>" +
-        "<div class=\"fy85-item-route\"><strong>Статус проверки:</strong> " + escapeHtml(UNVERIFIED_OPIS_CAPTION) + (is3055Card ? (" · " + escapeHtml(EXCERPT_3055_LABEL)) : "") + "</div>" +
+        "<div class=\"fy85-item-route\"><strong>Статус проверки:</strong> " + escapeHtml(cardUiLabel) + (basis === "opisi_snippet_unopened" && cardUiLabel !== UNVERIFIED_OPIS_CAPTION ? (" · " + escapeHtml(UNVERIFIED_OPIS_CAPTION)) : "") + "</div>" +
         "<div class=\"fy85-item-route\">" + escapeHtml(c.note || "") + "</div>" +
         "</div>"
       );
@@ -1046,7 +1301,7 @@
         var urgBadge = ev.urgency !== "текущее"
           ? "<span class=\"fy85-badge fy85-badge-urgent\">" + escapeHtml(ev.urgency) + "</span>"
           : "";
-        var exBadge = isAct3055(ev)
+        var exBadge = isExcerptOnlyEvent(ev)
           ? "<span class=\"fy85-badge fy85-badge-warn\">" + escapeHtml(EXCERPT_3055_TAG) + "</span>"
           : "";
         return (
@@ -1069,10 +1324,10 @@
       var sFrom = ROLE_MAP[selected.from_role] || { title: selected.from_role, rank_roman: "" };
       var sTo = ROLE_MAP[selected.to_role] || { title: selected.to_role, rank_roman: "" };
       var deskLabel = selected.passed_desk ? "Пройден (Регламент 1811)" : (selected.urgency === "секретное" ? "Секретно (напрямую министру)" : (selected.is_for_info_only ? "К сведению" : "Нарушение обхода стола"));
-      var excerptNotice = isAct3055(selected)
+      var excerptNotice = isExcerptOnlyEvent(selected)
         ? (
-            "<div class=\"fy85-verdict fy85-verdict-warn\" data-excerpt-3055=\"1\">" +
-            "<div><strong>" + escapeHtml(EXCERPT_3055_TAG) + ":</strong> " + escapeHtml(EXCERPT_3055_LABEL) + "</div>" +
+            "<div class=\"fy85-verdict fy85-verdict-warn\" data-excerpt-3055=\"1\" data-excerpt-basis=\"" + escapeHtml(selected.excerpt_basis || "ocr_header_939_chars") + "\">" +
+            "<div><strong>" + escapeHtml(EXCERPT_3055_TAG) + "</strong> (<span class=\"fy85-mono\">" + escapeHtml(selected.excerpt_basis || "ocr_header_939_chars") + "</span>): " + escapeHtml(selected.ui_label_ru || EXCERPT_3055_LABEL) + "</div>" +
             "<div>" + escapeHtml(EXCERPT_3055_ART1_NOTE) + "</div>" +
             "</div>"
           )
@@ -1097,7 +1352,7 @@
         "<span class=\"fy85-badge fy85-badge-mps\">" + escapeHtml(selected.source_layer_ru) + "</span>" +
         "<span class=\"fy85-badge fy85-pill-mode\">" + escapeHtml(selected.archive_ref) + "</span>" +
         "<span class=\"fy85-badge " + (selected.urgency !== "текущее" ? "fy85-badge-urgent" : "fy85-pill-mode") + "\">Срочность: " + escapeHtml(selected.urgency) + "</span>" +
-        (isAct3055(selected) ? "<span class=\"fy85-badge fy85-badge-warn\">" + escapeHtml(EXCERPT_3055_TAG) + "</span>" : "") +
+        (isExcerptOnlyEvent(selected) ? "<span class=\"fy85-badge fy85-badge-warn\">" + escapeHtml(EXCERPT_3055_TAG) + "</span>" : "") +
         "</div>" +
         "<h3 class=\"fy85-doc-title\">" + escapeHtml(selected.title) + "</h3>" +
         excerptNotice +
@@ -1108,6 +1363,7 @@
         "</div>" +
         "<div class=\"fy85-doc-body\">" + escapeHtml(selected.body) + "</div>" +
         verdictHtml +
+        renderInlineBpmnBlockHtml(selected) +
         "<div class=\"fy85-actions\">" +
         "<button type=\"button\" class=\"fy85-btn fy85-btn-primary\" data-primary-action=\"1\" data-action=\"open-bpmn\" data-decree=\"" + escapeHtml(String(selected.pszri_number || "3055")) + "\">Открыть схему BPMN</button>" +
         "</div>";
@@ -1122,7 +1378,7 @@
     var leanLabel = "Проверено Lean 4: " + rc.passed_count + "/" + rc.total_count + " теорем PASS";
 
     return (
-      "<section class=\"fy85-root\" id=\"frontier-year1885-panel\" data-release=\"dev/v0.1.0\" data-ui-version=\"1.1.0\">" +
+      "<section class=\"fy85-root\" id=\"frontier-year1885-panel\" data-release=\"dev/v0.1.0\" data-ui-version=\"1.1.1\">" +
       "<header class=\"fy85-header\">" +
       "<div>" +
       "<h2 class=\"fy85-title\">Год 1885 — Симуляция (v1.5)</h2>" +
@@ -1244,7 +1500,7 @@
     uiState.status_notice = "";
     return apiRequest(API_BASE, "/reset", "POST", {}).then(function (data) {
       uiState.interventions = [];
-      hydrateFromServerPayload(data);
+      hydrateFromServerPayload(data, { allowEmpty: true });
       broadcastSnapshot();
       render();
     }).catch(function () {
@@ -1384,9 +1640,10 @@
       if (!dragState) return;
       uiState.bpmn_pan_x = dragState.origX + (ev.clientX - dragState.startX);
       uiState.bpmn_pan_y = dragState.origY + (ev.clientY - dragState.startY);
-      var stage = host.querySelector(".fy85-bpmn-stage");
-      if (stage) {
-        stage.style.transform = "translate(" + Math.round(uiState.bpmn_pan_x) + "px," + Math.round(uiState.bpmn_pan_y) + "px) scale(" + (clampBpmnZoom(uiState.bpmn_zoom) / 100).toFixed(2) + ")";
+      var stages = host.querySelectorAll(".fy85-bpmn-stage");
+      var tf = "translate(" + Math.round(uiState.bpmn_pan_x) + "px," + Math.round(uiState.bpmn_pan_y) + "px) scale(" + (clampBpmnZoom(uiState.bpmn_zoom) / 100).toFixed(2) + ")";
+      for (var si = 0; si < stages.length; si++) {
+        stages[si].style.transform = tf;
       }
     });
     host.addEventListener("pointerup", function () { dragState = null; });
@@ -1481,7 +1738,12 @@
         uiState.bpmn_pan_y = 0;
         render();
       } else if (action === "bpmn-fullscreen") {
-        uiState.bpmn_fullscreen = !uiState.bpmn_fullscreen;
+        if (!uiState.bpmn_modal_open) {
+          uiState.bpmn_modal_open = true;
+          uiState.bpmn_fullscreen = true;
+        } else {
+          uiState.bpmn_fullscreen = !uiState.bpmn_fullscreen;
+        }
         render();
       } else if (action === "refresh-messages") {
         fetchMessagesInbox(render);
@@ -1501,18 +1763,49 @@
     initCrossTabSync(render);
     render();
 
-    apiRequest(API_BASE, "/state", "GET").then(function (data) {
-      if (hydrateFromServerPayload(data)) render();
-    }).catch(function () {
-      tryLoadStaticScenario(render);
-    });
+    function loadLiveState() {
+      return apiRequest(API_BASE, "/state", "GET").then(function (data) {
+        if (hydrateFromServerPayload(data)) {
+          render();
+          return true;
+        }
+        tryLoadStaticScenario(render);
+        return false;
+      }).catch(function (err) {
+        var msg = (err && err.message) ? String(err.message) : "";
+        if (msg === "http_401" || msg === "http_403") {
+          uiState.last_api_error = msg.toUpperCase();
+        }
+        tryLoadStaticScenario(render);
+        return false;
+      });
+    }
+
+    loadLiveState();
     fetchMessagesInbox(render);
+
+    if (typeof global.addEventListener === "function") {
+      global.addEventListener("storage", function () {
+        if (uiState.mode !== "live_api" && resolveApiToken()) {
+          loadLiveState();
+          fetchMessagesInbox(render);
+        }
+      });
+    }
+    if (typeof global.setTimeout === "function") {
+      global.setTimeout(function () {
+        if (uiState.mode !== "live_api" && resolveApiToken()) {
+          loadLiveState();
+          fetchMessagesInbox(render);
+        }
+      }, 700);
+    }
 
     return { render: render, getState: function () { return uiState; } };
   }
 
   global.FrontierImperialYear1885Panel = {
-    version: "1.1.0",
+    version: "1.1.1-r3",
     target_release: "dev/v0.1.0",
     roles: ROLES,
     months: MONTHS,
@@ -1521,6 +1814,9 @@
     clampBpmnZoom: clampBpmnZoom,
     evaluateFrontierGate: evaluateFrontierGate,
     loadScenarioContract: loadScenarioContract,
+    resolveApiToken: resolveApiToken,
+    getAuthHeaders: getAuthHeaders,
+    extractServerEnvelope: extractServerEnvelope,
     hydrateFromServerPayload: hydrateFromServerPayload,
     buildOfflineState: buildOfflineState,
     getMonthCounts: getMonthCounts,
