@@ -1,0 +1,265 @@
+{
+  "schema_version": "s16_process_graph_acceptance_v1",
+  "module": "S-16 ProcessGraph",
+  "tz_reference": "TZ-39",
+  "aegis_directive": "2026-12-08-dev-v0.1.0-aegis-task-laplace-archimedes-s01-s16-tdd",
+  "target_branch": "dev/v0.1.0",
+  "release_tag_freeze": "BY_OWNER_ONLY",
+  "build_apk": 0,
+  "layer1_src_frozen": true,
+  "ui_in_v1": false,
+  "license": "MIT",
+  "legal_frame": {
+    "ai_is_legal_subject": false,
+    "legally_binding_signature": "human_with_mchd_003",
+    "statutory_priority": ["63-FZ", "152-FZ"],
+    "pii_mode": "tokenized_only"
+  },
+  "hexagonal_ports": {
+    "domain_module": "FrontierDoc.S16ProcessGraph.Domain.ProcessGraph",
+    "ports": [
+      "FrontierDoc.S16ProcessGraph.Ports.GraphStorePort",
+      "FrontierDoc.S16ProcessGraph.Ports.DocumentAccessPort",
+      "FrontierDoc.S16ProcessGraph.Ports.EffectGeneratorPort",
+      "FrontierDoc.S16ProcessGraph.Ports.DlpGatePort",
+      "FrontierDoc.S16ProcessGraph.Ports.AuditPort"
+    ],
+    "time_injection": "explicit_now_utc_param"
+  },
+  "lean_satellite": {
+    "file": "formal/S16ProcessGraphInvariants.lean",
+    "namespace": "FrontierDoc.S16ProcessGraph",
+    "theorem_count": 6
+  },
+  "reference_graphs": {
+    "cyclic_diamond_graph": {
+      "description": "Contains predecessor P-PRE->P-A (must NOT be traversed), cycle P-A->P-B->P-C->P-A, and diamond P-A->{P-B,P-C}->P-D.",
+      "nodes": [
+        {"code": "P-PRE", "name": "Predecessor Process", "origin": "import"},
+        {"code": "P-A", "name": "Direct Target Process A", "origin": "import"},
+        {"code": "P-B", "name": "Downstream Process B", "origin": "import"},
+        {"code": "P-C", "name": "Downstream Process C", "origin": "import"},
+        {"code": "P-D", "name": "Convergent Diamond Process D", "origin": "import"}
+      ],
+      "edges": [
+        {"src": "P-PRE", "dst": "P-A", "decay": 0.9, "origin": "import"},
+        {"src": "P-A", "dst": "P-B", "decay": 0.8, "origin": "import"},
+        {"src": "P-A", "dst": "P-C", "decay": 0.6, "origin": "import"},
+        {"src": "P-B", "dst": "P-C", "decay": 0.7, "origin": "import"},
+        {"src": "P-C", "dst": "P-A", "decay": 0.9, "origin": "import"},
+        {"src": "P-B", "dst": "P-D", "decay": 0.75, "origin": "import"},
+        {"src": "P-C", "dst": "P-D", "decay": 0.5, "origin": "import"}
+      ],
+      "seed_codes": ["P-A"],
+      "expected_scope": [
+        {"code": "P-A", "confidence": 1.0, "path_codes": ["P-A"]},
+        {"code": "P-B", "confidence": 0.8, "path_codes": ["P-A", "P-B"]},
+        {"code": "P-C", "confidence": 0.6, "path_codes": ["P-A", "P-C"]},
+        {"code": "P-D", "confidence": 0.6, "path_codes": ["P-A", "P-B", "P-D"]}
+      ],
+      "excluded_codes": ["P-PRE"]
+    }
+  },
+  "test_cases": [
+    {
+      "id": "S16-T1",
+      "tz_section": "TZ-39 §17.1-17.3",
+      "title": "Idempotent import by external code (0 duplicates) and import overwrites manual edits",
+      "lean_theorems": [
+        "s16_import_deduplicates_and_overwrites_manual"
+      ],
+      "hexagonal_port": "FrontierDoc.S16ProcessGraph.Ports.GraphStorePort",
+      "red_cases": [
+        {
+          "case_id": "S16-T1-RED-DUPLICATE-CODE-CHECK",
+          "description": "Re-importing an existing external code must never produce 2 nodes with the same code.",
+          "import_batch": [
+            {"code": "P-100", "name": "Procurement Intake"},
+            {"code": "P-100", "name": "Procurement Intake (Updated)"}
+          ],
+          "expected_unique_count": 1,
+          "expected_duplicates": 0
+        }
+      ],
+      "green_case": {
+        "case_id": "S16-T1-GREEN-MANUAL-THEN-IMPORT-OVERWRITE",
+        "steps": [
+          {"action": "import", "code": "P-100", "name": "Procurement v1", "expected_origin": "import"},
+          {"action": "manual_edit", "code": "P-100", "name": "Procurement Manual", "expected_origin": "manual"},
+          {"action": "import", "code": "P-100", "name": "Procurement v2", "expected_origin": "import"}
+        ],
+        "expected_final_node": {
+          "code": "P-100",
+          "name": "Procurement v2",
+          "origin": "import"
+        },
+        "expected_node_count": 1
+      }
+    },
+    {
+      "id": "S16-T2",
+      "tz_section": "TZ-39 §17.6, §9",
+      "title": "Forward-only traversal on cyclic + diamond graph with cycle break, uniqueness, and confidence decay",
+      "lean_theorems": [
+        "s16_forward_traversal_preserves_uniqueness"
+      ],
+      "hexagonal_port": "FrontierDoc.S16ProcessGraph.Domain.ProcessGraph",
+      "graph_ref": "cyclic_diamond_graph",
+      "red_cases": [
+        {
+          "case_id": "S16-T2-RED-NO-BACKWARD-NO-DUPLICATES",
+          "forbidden_codes_in_scope": ["P-PRE"],
+          "max_occurrences_per_code": 1,
+          "cycle_must_terminate": true
+        }
+      ],
+      "green_case": {
+        "case_id": "S16-T2-GREEN-EXACT-ORDERED-SCOPE",
+        "expected_ordered_codes": ["P-A", "P-B", "P-C", "P-D"],
+        "expected_confidences": [1.0, 0.8, 0.6, 0.6],
+        "tie_break_rule": "lexicographic_code_asc"
+      }
+    },
+    {
+      "id": "S16-T3",
+      "tz_section": "TZ-39 §17.8, §17.11-12",
+      "title": "Three distinguishable states (has_links / no_links / not_analyzed), live recomputation, no snapshots/events",
+      "lean_theorems": [
+        "s16_three_states_distinct_and_failure_is_not_analyzed",
+        "s16_stateless_no_events_and_no_org_forecast"
+      ],
+      "hexagonal_port": "FrontierDoc.S16ProcessGraph.Domain.ProcessGraph",
+      "allowed_states": ["has_links", "no_links", "not_analyzed"],
+      "red_cases": [
+        {
+          "case_id": "S16-T3-RED-PORT-FAILURE-IS-NOT-ANALYZED",
+          "port_error": "effect_port_timeout",
+          "expected_state": "not_analyzed",
+          "forbidden_states": ["no_links", "has_links"],
+          "expected_snapshots_stored": 0,
+          "expected_events_emitted": 0
+        }
+      ],
+      "green_case": {
+        "case_id": "S16-T3-GREEN-LIVE-GRAPH-MUTATION-CHANGES-ANSWER",
+        "query_before_edit_expected_state": "no_links",
+        "graph_edit": {"action": "add_node_and_link", "code": "P-200"},
+        "query_after_edit_expected_state": "has_links",
+        "expected_snapshots_stored": 0,
+        "expected_events_emitted": 0
+      }
+    },
+    {
+      "id": "S16-T4",
+      "tz_section": "TZ-39 §17.7, §10",
+      "title": "Per-process free-text effect on has_links (no fixed scale) and empty effect on no_links",
+      "lean_theorems": [
+        "s16_effects_empty_on_no_links_and_aligned_on_has_links"
+      ],
+      "hexagonal_port": "FrontierDoc.S16ProcessGraph.Ports.EffectGeneratorPort",
+      "red_cases": [
+        {
+          "case_id": "S16-T4-RED-NO-EFFECT-TEXT-ON-NO-LINKS",
+          "result_state": "no_links",
+          "expected_effect_texts_count": 0,
+          "fixed_scale_allowed": false
+        }
+      ],
+      "green_case": {
+        "case_id": "S16-T4-GREEN-FREE-TEXT-PER-PROCESS",
+        "result_state": "has_links",
+        "scope_codes": ["P-A", "P-B"],
+        "expected_effect_texts_count": 2,
+        "fixed_scale_allowed": false,
+        "sample_effects": [
+          {
+            "code": "P-A",
+            "effect_text": "Updates mandatory intake checklist before routing to downstream approval."
+          },
+          {
+            "code": "P-B",
+            "effect_text": "Changes expected input payload schema and SLA notification window."
+          }
+        ]
+      }
+    },
+    {
+      "id": "S16-T5",
+      "tz_section": "TZ-39 §17.9-17.10",
+      "title": "Fail-closed ACL check against S-01 and 152-FZ DLP gate blocking raw PII",
+      "lean_theorems": [
+        "s16_acl_and_dlp_fail_closed"
+      ],
+      "hexagonal_port": "FrontierDoc.S16ProcessGraph.Ports.DlpGatePort",
+      "red_cases": [
+        {
+          "case_id": "S16-T5-RED-NO-S01-ACCESS",
+          "has_s01_access": false,
+          "text": "Tokenized text for <<PII:PERSON_01>>",
+          "expected_http_status": 404,
+          "expected_error_code": "DOCUMENT_ACCESS_DENIED_OR_NOT_FOUND"
+        },
+        {
+          "case_id": "S16-T5-RED-RAW-SNILS",
+          "has_s01_access": true,
+          "text": "Employee SNILS 123-456-789 01 requires update",
+          "expected_http_status": 422,
+          "expected_error_code": "DLP_RAW_PII_REJECTED"
+        },
+        {
+          "case_id": "S16-T5-RED-RAW-PASSPORT",
+          "has_s01_access": true,
+          "text": "Passport series 45 12 number 654321 issued 2020",
+          "expected_http_status": 422,
+          "expected_error_code": "DLP_RAW_PII_REJECTED"
+        },
+        {
+          "case_id": "S16-T5-RED-RAW-FIO",
+          "has_s01_access": true,
+          "text": "Ответственный Иванов Иван Иванович утверждает график",
+          "expected_http_status": 422,
+          "expected_error_code": "DLP_RAW_PII_REJECTED"
+        }
+      ],
+      "green_case": {
+        "case_id": "S16-T5-GREEN-TOKENIZED-TEXT-WITH-ACCESS",
+        "has_s01_access": true,
+        "text": "Ответственный <<PII:PERSON_01>> утверждает график по процессу P-A",
+        "expected_http_status": 200,
+        "expected_dlp_passed": true
+      }
+    },
+    {
+      "id": "S16-T6",
+      "tz_section": "TZ-39 §17.4, §17.14-16",
+      "title": "Audit trail for approval/execution/S-38 stages and strict non-substitution of S-38 org forecast",
+      "lean_theorems": [
+        "s16_stateless_no_events_and_no_org_forecast"
+      ],
+      "hexagonal_port": "FrontierDoc.S16ProcessGraph.Ports.AuditPort",
+      "red_cases": [
+        {
+          "case_id": "S16-T6-RED-NO-ORG-FORECAST-FOR-S38",
+          "stage": "s38_forecast",
+          "expected_org_forecast_present": false,
+          "expected_does_not_substitute_s38": true
+        }
+      ],
+      "green_case": {
+        "case_id": "S16-T6-GREEN-AUDIT-TRAIL-ALL-THREE-STAGES",
+        "stages": ["approval", "execution", "s38_forecast"],
+        "required_audit_fields": [
+          "actor",
+          "ts",
+          "doc_id",
+          "stage",
+          "graph_state_sha256",
+          "result_state",
+          "result_sha256"
+        ],
+        "expected_audit_entries_count": 3,
+        "expected_org_forecast_present": false
+      }
+    }
+  ]
+}

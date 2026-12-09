@@ -1613,6 +1613,15 @@ defmodule FrontierDoc.Web.Router do
     FrontierDoc.Web.Handlers.Messages.events(conn)
   end
 
+  # ADR-010: общий токен-дизайн доступен всегда (не исторический контур).
+  get "/ui/tokens.css" do
+    path = Path.join(Application.app_dir(:frontier_doc, "priv"), "ui/tokens.css")
+
+    conn
+    |> put_resp_content_type("text/css; charset=utf-8")
+    |> send_file(200, path)
+  end
+
   # ADR-010: отдельный showcase-контур, тоже под флагом.
   get "/showcase/1885" do
     case historical_1885_guard(conn) do
@@ -1620,11 +1629,37 @@ defmodule FrontierDoc.Web.Router do
         conn
 
       {:ok, conn} ->
-        html = File.read!(Path.join(Application.app_dir(:frontier_doc, "priv"), "ui/showcase_1885.html"))
+        html = File.read!(Path.join(Application.app_dir(:frontier_doc, "priv"), "historical_1885/showcase_1885.html"))
 
         conn
         |> put_resp_content_type("text/html; charset=utf-8")
         |> send_resp(200, html)
+    end
+  end
+
+  # ADR-010: статические ресурсы исторического контура (fulltexts/pszri_*.json,
+  # tokens.css и др.) — только под флагом, при 0 → 404.
+  get "/historical_1885/*path" do
+    case historical_1885_guard(conn) do
+      {:error, conn} ->
+        conn
+
+      {:ok, conn} ->
+        segments = Enum.drop(conn.path_info, 2)
+
+        case safe_historical_static_path(segments) do
+          {:ok, path} when is_binary(path) and byte_size(path) > 0 ->
+            if File.regular?(path) do
+              conn
+              |> put_resp_content_type(mime_for(path))
+              |> send_file(200, path)
+            else
+              send_resp(conn, 404, "Not Found")
+            end
+
+          :error ->
+            send_resp(conn, 403, "Forbidden historical path")
+        end
     end
   end
 
@@ -1984,6 +2019,30 @@ defmodule FrontierDoc.Web.Router do
   end
 
   defp safe_ui_static_path(_), do: :error
+
+  defp safe_historical_static_path(segments) when is_list(segments) and segments != [] do
+    forbidden =
+      Enum.any?(segments, fn seg ->
+        seg in ["", ".", ".."] or
+          String.contains?(seg, ["..", "/", "\\", <<0>>]) or
+          String.ends_with?(String.downcase(seg), [".ex", ".exs", ".env", ".pem", ".key"])
+      end)
+
+    if forbidden do
+      :error
+    else
+      base = Path.expand(ui_dist_path("../historical_1885"))
+      candidate = Path.expand(Path.join([base | segments]))
+
+      if String.starts_with?(candidate, base <> "/") do
+        {:ok, candidate}
+      else
+        :error
+      end
+    end
+  end
+
+  defp safe_historical_static_path(_), do: :error
 
   defp ui_dist_path(relative) do
     Path.join([Application.app_dir(:frontier_doc, "priv/ui"), relative])
