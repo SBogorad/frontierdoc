@@ -153,6 +153,15 @@
       };
     }
 
+    if (opts && opts.agent_processing_allowed === false) {
+      return {
+        http_status: 403,
+        ok: false,
+        error_code: "AGENT_PROCESSING_FORBIDDEN",
+        message: "Обработка документа ИИ-агентом запрещена владельцем в S-01 (HTTP 403)."
+      };
+    }
+
     var rawSnils = /\b\d{3}-\d{3}-\d{3}\s+\d{2}\b/;
     var rawPassport = /(passport\s+series\s+\d{2}\s+\d{2}\s+number\s+\d{6}|паспорт\s+сери[яи]\s+\d{2}\s+\d{2}\s+номер\s+\d{6}|\b\d{2}\s+\d{2}\s+\d{6}\b)/i;
     var rawFio = /[А-ЯЁ][а-яё]{2,}\s+[А-ЯЁ][а-яё]{2,}\s+[А-ЯЁ][а-яё]{2,}(?:вич|вна|ич|на)(?=$|[\s,.;:!?])/;
@@ -546,8 +555,103 @@
     return { render: render, getState: function () { return uiState; } };
   }
 
+
+  var HTTP_API_CONTRACT_VERSION = "s01_s16_http_api_contract_v1";
+  var ALLOWED_STAGES = ["approval", "execution", "s38_forecast"];
+
+  var S16_ENDPOINTS = {
+    "S16-EP-01": { method: "POST", path: "/api/s16/graph/import" },
+    "S16-EP-02": { method: "PATCH", path: "/api/s16/graph/nodes/:code" },
+    "S16-EP-03": { method: "GET", path: "/api/s16/graph/state" },
+    "S16-EP-04": { method: "POST", path: "/api/s16/analyze" }
+  };
+
+  var S16_ERROR_CODES = {
+    DOCUMENT_ACCESS_DENIED_OR_NOT_FOUND: 404,
+    DLP_RAW_PII_REJECTED: 422,
+    AGENT_PROCESSING_FORBIDDEN: 403,
+    INVALID_STAGE: 422
+  };
+
+  function buildRequestHeaders(token, idempotencyKey) {
+    var h = { "Accept": "application/json", "Content-Type": "application/json" };
+    if (token) h["Authorization"] = "Bearer " + String(token).trim().replace(/^Bearer\s+/i, "");
+    if (idempotencyKey) h["X-Idempotency-Key"] = String(idempotencyKey);
+    return h;
+  }
+
+  function parseApiEnvelope(payload) {
+    if (!payload || typeof payload !== "object") {
+      return { ok: false, schema_version: HTTP_API_CONTRACT_VERSION, data: null, audit_id: null, error: { code: "INVALID_RESPONSE", http_status: 500, message: "Некорректный ответ API", state_unchanged: true } };
+    }
+    if (payload.ok === true) {
+      return { ok: true, schema_version: payload.schema_version || HTTP_API_CONTRACT_VERSION, data: payload.data || {}, audit_id: payload.audit_id || null, error: null };
+    }
+    if (payload.ok === false) {
+      var err = payload.error && typeof payload.error === "object" ? payload.error : {};
+      return {
+        ok: false,
+        schema_version: payload.schema_version || HTTP_API_CONTRACT_VERSION,
+        data: null,
+        audit_id: payload.audit_id || null,
+        error: {
+          code: err.code || "UNKNOWN_ERROR",
+          http_status: Number(err.http_status || 400),
+          message: err.message || "Операция отклонена",
+          state_unchanged: err.state_unchanged !== false
+        }
+      };
+    }
+    return { ok: true, schema_version: payload.schema_version || HTTP_API_CONTRACT_VERSION, data: payload, audit_id: null, error: null };
+  }
+
+  function evaluateStage(stage) {
+    if (ALLOWED_STAGES.indexOf(String(stage)) === -1) {
+      return { http_status: 422, ok: false, error_code: "INVALID_STAGE", message: "Недопустимая стадия анализа S-16 (HTTP 422)." };
+    }
+    return { http_status: 200, ok: true, error_code: null, message: "OK" };
+  }
+
+  function hydrateGraphStateResponse(rawPayload) {
+    var env = parseApiEnvelope(rawPayload);
+    if (!env.ok || !env.data) return env;
+    if (Array.isArray(env.data.nodes) && Array.isArray(env.data.edges)) {
+      uiState.graph.nodes = env.data.nodes.slice();
+      uiState.graph.edges = env.data.edges.slice();
+    }
+    return env;
+  }
+
+  function hydrateAnalyzeResponse(rawPayload) {
+    var env = parseApiEnvelope(rawPayload);
+    if (!env.ok || !env.data) return env;
+    var d = env.data;
+    if (d.state) setAnalysisState(d.state);
+    if (Array.isArray(d.effects)) {
+      for (var i = 0; i < d.effects.length; i++) {
+        uiState.effects_map[d.effects[i].code] = d.effects[i].effect_text;
+      }
+    }
+    uiState.snapshots_stored = d.snapshot_stored ? 1 : 0;
+    uiState.events_emitted = Number(d.events_emitted || 0);
+    uiState.org_forecast_present = Boolean(d.org_forecast_present);
+    if (d.audit && typeof d.audit === "object") {
+      uiState.audit_entries = [d.audit].concat(uiState.audit_entries.slice(0, 9));
+    }
+    return env;
+  }
+
   global.FrontierS16ProcessGraphPanel = {
-    version: "1.0.0",
+    version: "1.0.1-r2",
+    httpApiContractVersion: HTTP_API_CONTRACT_VERSION,
+    endpoints: S16_ENDPOINTS,
+    errorCodes: S16_ERROR_CODES,
+    allowedStages: ALLOWED_STAGES,
+    buildRequestHeaders: buildRequestHeaders,
+    parseApiEnvelope: parseApiEnvelope,
+    evaluateStage: evaluateStage,
+    hydrateGraphStateResponse: hydrateGraphStateResponse,
+    hydrateAnalyzeResponse: hydrateAnalyzeResponse,
     target_release: "dev/v0.1.0",
     escapeHtml: escapeHtml,
     clampZoom: clampZoom,

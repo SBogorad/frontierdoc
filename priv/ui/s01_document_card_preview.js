@@ -274,7 +274,7 @@
     if (uiState.current_actor_role !== "editor") {
       uiState.last_error_code = 403;
       uiState.status_notice = "ОТКАЗ (HTTP 403): отбросить ветку может только редактор документа (S01-T3).";
-      return { ok: false, http_status: 403, code: "EDITOR_ONLY_DISCARD" };
+      return { ok: false, http_status: 403, code: "ONLY_EDITOR_CAN_DISCARD_BRANCH" };
     }
     var br = (uiState.doc.branches || []).find(function (b) { return b.id === branchId; });
     if (!br) return { ok: false, http_status: 404, code: "BRANCH_NOT_FOUND" };
@@ -832,8 +832,109 @@
     return { render: render, getState: function () { return uiState; } };
   }
 
+
+  var HTTP_API_CONTRACT_VERSION = "s01_s16_http_api_contract_v1";
+
+  var S01_ENDPOINTS = {
+    "S01-EP-01": { method: "GET", path: "/api/s01/documents" },
+    "S01-EP-02": { method: "GET", path: "/api/s01/documents/:doc_id" },
+    "S01-EP-03": { method: "PATCH", path: "/api/s01/documents/:doc_id/body" },
+    "S01-EP-04": { method: "POST", path: "/api/s01/documents/:doc_id/attachments" },
+    "S01-EP-05": { method: "POST", path: "/api/s01/documents/:doc_id/revoke" },
+    "S01-EP-06": { method: "POST", path: "/api/s01/documents/:doc_id/register" },
+    "S01-EP-07": { method: "POST", path: "/api/s01/documents/:doc_id/branches/:branch_id/resolve" },
+    "S01-EP-08": { method: "POST", path: "/api/s01/documents/:doc_id/branches/:branch_id/discard" },
+    "S01-EP-09": { method: "DELETE", path: "/api/s01/documents/:doc_id" },
+    "S01-EP-10": { method: "POST", path: "/api/s01/documents/:doc_id/restore" },
+    "S01-EP-11": { method: "PATCH", path: "/api/s01/documents/:doc_id/agent-processing" }
+  };
+
+  var S01_COMPANION_ENDPOINTS = [
+    { method: "GET", path: "/api/s01/documents/:doc_id/agent-text" },
+    { method: "GET", path: "/api/s01/documents/:doc_id/read-log" }
+  ];
+
+  var S01_ERROR_CODES = {
+    SIGNED_DOCUMENT_IMMUTABLE: 409,
+    REVOKE_REASON_REQUIRED: 422,
+    REGISTRATION_REQUIRES_HUMAN_SIGNATURE: 422,
+    ONLY_EDITOR_CAN_DISCARD_BRANCH: 403,
+    DOCUMENT_NOT_FOUND: 404,
+    PHYSICAL_DELETE_FORBIDDEN: 405,
+    AGENT_PROCESSING_FORBIDDEN: 403,
+    IDEMPOTENCY_PAYLOAD_MISMATCH: 409,
+    IDEMPOTENCY_SCOPE_MISMATCH: 409,
+    VERSION_CONFLICT: 409,
+    COMMAND_IN_FLIGHT: 409
+  };
+
+  function buildRequestHeaders(token, idempotencyKey) {
+    var h = { "Accept": "application/json", "Content-Type": "application/json" };
+    if (token) h["Authorization"] = "Bearer " + String(token).trim().replace(/^Bearer\s+/i, "");
+    if (idempotencyKey) h["X-Idempotency-Key"] = String(idempotencyKey);
+    return h;
+  }
+
+  function parseApiEnvelope(payload) {
+    if (!payload || typeof payload !== "object") {
+      return { ok: false, schema_version: HTTP_API_CONTRACT_VERSION, data: null, audit_id: null, error: { code: "INVALID_RESPONSE", http_status: 500, message: "Некорректный ответ API", state_unchanged: true } };
+    }
+    if (payload.ok === true) {
+      return { ok: true, schema_version: payload.schema_version || HTTP_API_CONTRACT_VERSION, data: payload.data || {}, audit_id: payload.audit_id || null, error: null };
+    }
+    if (payload.ok === false) {
+      var err = payload.error && typeof payload.error === "object" ? payload.error : {};
+      return {
+        ok: false,
+        schema_version: payload.schema_version || HTTP_API_CONTRACT_VERSION,
+        data: null,
+        audit_id: payload.audit_id || null,
+        error: {
+          code: err.code || "UNKNOWN_ERROR",
+          http_status: Number(err.http_status || 400),
+          message: err.message || "Операция отклонена",
+          state_unchanged: err.state_unchanged !== false
+        }
+      };
+    }
+    return { ok: true, schema_version: payload.schema_version || HTTP_API_CONTRACT_VERSION, data: payload, audit_id: null, error: null };
+  }
+
+  function hydrateFromApiResponse(rawPayload) {
+    var env = parseApiEnvelope(rawPayload);
+    if (!env.ok || !env.data || typeof env.data !== "object") {
+      if (env.error) uiState.last_error_code = env.error.code;
+      return env;
+    }
+    var d = env.data;
+    if (d.doc_id) uiState.doc.doc_id = d.doc_id;
+    if (d.version !== undefined) uiState.doc.version = d.version;
+    if (d.status) uiState.doc.status = d.status;
+    if (d.signed_by_human_mchd_003 !== undefined) {
+      uiState.doc.signed_by_human_mchd_003 = Boolean(d.signed_by_human_mchd_003);
+      uiState.doc.signed_by_human_mchd = Boolean(d.signed_by_human_mchd_003);
+    }
+    if (d.agent_processing_allowed !== undefined) uiState.doc.agent_processing_allowed = Boolean(d.agent_processing_allowed);
+    if (d.metadata_visible !== undefined) uiState.doc.metadata_visible = Boolean(d.metadata_visible);
+    if (d.route_visible !== undefined) uiState.doc.route_visible = Boolean(d.route_visible);
+    if (d.content_visible !== undefined) uiState.doc.content_visible = Boolean(d.content_visible);
+    if (d.content_redacted_reason !== undefined) uiState.doc.content_redacted_reason = d.content_redacted_reason;
+    if (d.registration_number !== undefined) uiState.doc.registration_number = d.registration_number;
+    if (d.sections_tz37_s7 || d.branch_graph_b10) {
+      loadAcceptanceContract({ ui_card_fixture: d });
+    }
+    return env;
+  }
+
   global.FrontierS01DocumentCardPreview = {
-    version: "1.0.1",
+    version: "1.0.2-r2",
+    httpApiContractVersion: HTTP_API_CONTRACT_VERSION,
+    endpoints: S01_ENDPOINTS,
+    companionEndpoints: S01_COMPANION_ENDPOINTS,
+    errorCodes: S01_ERROR_CODES,
+    buildRequestHeaders: buildRequestHeaders,
+    parseApiEnvelope: parseApiEnvelope,
+    hydrateFromApiResponse: hydrateFromApiResponse,
     target_release: "dev/v0.1.0",
     sections: SIX_SECTIONS,
     escapeHtml: escapeHtml,

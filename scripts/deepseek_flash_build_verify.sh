@@ -540,6 +540,11 @@ python3 -O scripts/verify_dev_v0_1_0_s01_s16_tdd.py --repo-root . --repo-mode --
 python3 -O scripts/verify_dev_v0_1_0_s01_s16_api_contract_and_agents.py --repo-root . --repo-mode
 python3 -O scripts/verify_dev_v0_1_0_s01_s16_api_contract_and_agents.py --repo-root . --self-test --repo-mode
 node scripts/test_dev_v0_1_0_s16_process_graph_ui.mjs
+# S-01/S-16 API r2 (Archimedes): 15 маршрутов + Human Gate #fd-human-gate
+node scripts/test_dev_v0_1_0_s01_s16_http_api_r2.mjs
+# Нестор/Лаплас: чистота корпуса 1885 (241 акт) — fail-closed gate + self-test
+python3 -O scripts/verify_historical_1885_corpus_purity.py --repo-root .
+python3 -O scripts/verify_historical_1885_corpus_purity.py --self-test
 # Релокация витрины 1885 в priv/historical_1885/ (Archimedes v1.0.0, ADR-010)
 node scripts/test_dev_v0_1_0_historical_1885_relocation.mjs
 # Ставка 2 Hermes (4e4f4a8): каталог инвариантов безопасности <-> негативные тесты.

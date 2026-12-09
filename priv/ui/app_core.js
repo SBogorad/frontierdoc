@@ -1,7 +1,9 @@
-/* FrontierDoc / УКЛАД — Клиентский контроллер боевого /app (dev/v0.1.0, ADR-003, ADR-010)
+/* FrontierDoc / УКЛАД — Клиентский контроллер боевого /app r2 (dev/v0.1.0, ADR-003, ADR-010)
  * 0 правок в src/ (ADR-001), BUILD_APK=0, Clean-Room MIT.
- * Функции: Bearer-токен (localStorage.frontierdoc_api_token) без вывода сырых ошибок 401 до входа,
- * двухсторонний обмен /api/messages/*, вкладка карточки S-01.
+ * Контракт: contracts/s01_s16_http_api_contract_v1.json ({ok, schema_version, data, error}).
+ * Включает: Bearer-токен (localStorage.frontierdoc_api_token) без сырых 401 до входа,
+ * Human Gate на реальных полях S-01 (/api/s01/documents/:doc_id, /register),
+ * обмен /api/messages/*, вкладки S-01 и S-16.
  */
 (function (global) {
   "use strict";
@@ -48,10 +50,36 @@
     return clean;
   }
 
-  function buildAuthHeaders(token) {
+  function buildAuthHeaders(token, idempotencyKey) {
     var headers = { "Accept": "application/json" };
     if (token) headers["Authorization"] = "Bearer " + token;
+    if (idempotencyKey) headers["X-Idempotency-Key"] = String(idempotencyKey);
     return headers;
+  }
+
+  function parseApiEnvelope(payload) {
+    if (!payload || typeof payload !== "object") {
+      return { ok: false, schema_version: null, data: null, audit_id: null, error: { code: "INVALID_RESPONSE", http_status: 500, message: "Некорректный ответ сервера", state_unchanged: true } };
+    }
+    if (payload.ok === true) {
+      return { ok: true, schema_version: payload.schema_version || null, data: payload.data || {}, audit_id: payload.audit_id || null, error: null };
+    }
+    if (payload.ok === false) {
+      var err = payload.error && typeof payload.error === "object" ? payload.error : {};
+      return {
+        ok: false,
+        schema_version: payload.schema_version || null,
+        data: null,
+        audit_id: payload.audit_id || null,
+        error: {
+          code: err.code || "UNKNOWN_ERROR",
+          http_status: Number(err.http_status || 400),
+          message: err.message || "Операция отклонена сервером",
+          state_unchanged: err.state_unchanged !== false
+        }
+      };
+    }
+    return { ok: true, schema_version: payload.schema_version || null, data: payload, audit_id: null, error: null };
   }
 
   function renderInboxItemsHtml(items) {
@@ -81,7 +109,16 @@
       activeTab: "messages",
       inbox: [],
       authExpanded: false,
-      s01Mounted: false
+      s01Mounted: false,
+      s16Mounted: false,
+      humanGate: {
+        doc_id: "DOC-S01-2026-0042",
+        version: 2,
+        status: "in_approval",
+        signed_by_human_mchd_003: false,
+        agent_processing_allowed: true,
+        registration_number: null
+      }
     };
 
     var connBadge = document.getElementById("fd-conn-badge");
@@ -92,11 +129,22 @@
     var tokenInput = document.getElementById("fd-token-input");
     var tokenClearBtn = document.getElementById("fd-token-clear-btn");
 
+    var hgStatusBadge = document.getElementById("fd-hg-status-badge");
+    var hgDocEl = document.getElementById("fd-hg-doc");
+    var hgSignedEl = document.getElementById("fd-hg-signed");
+    var hgAgentEl = document.getElementById("fd-hg-agent");
+    var hgNoticeEl = document.getElementById("fd-hg-notice");
+    var hgRegisterBtn = document.getElementById("fd-hg-register-btn");
+    var hgRefreshBtn = document.getElementById("fd-hg-refresh-btn");
+
     var tabMessages = document.getElementById("fd-tab-messages");
     var tabS01 = document.getElementById("fd-tab-s01");
+    var tabS16 = document.getElementById("fd-tab-s16");
     var viewMessages = document.getElementById("fd-view-messages");
     var viewS01 = document.getElementById("fd-view-s01");
+    var viewS16 = document.getElementById("fd-view-s16");
     var s01Host = document.getElementById("fd-s01-host");
+    var s16Host = document.getElementById("fd-s16-host");
 
     var composeForm = document.getElementById("fd-compose-form");
     var composeStatus = document.getElementById("fd-compose-status");
@@ -104,19 +152,101 @@
     var inboxList = document.getElementById("fd-inbox-list");
     var inboxRefreshBtn = document.getElementById("fd-inbox-refresh-btn");
 
+    function renderHumanGate(noticeMsg, isWarn) {
+      var hg = state.humanGate;
+      if (hgStatusBadge) {
+        hgStatusBadge.textContent = String(hg.status || "in_approval");
+        hgStatusBadge.className = "fd-badge " + (hg.status === "registered" || hg.signed_by_human_mchd_003 ? "fd-badge-ok" : "fd-badge-warn");
+      }
+      if (hgDocEl) {
+        hgDocEl.textContent = String(hg.doc_id) + " · v" + String(hg.version) + (hg.registration_number ? (" · " + hg.registration_number) : "");
+      }
+      if (hgSignedEl) {
+        hgSignedEl.textContent = hg.signed_by_human_mchd_003 ? "Подписан человеком (МЧД 003)" : "Не подписан (требуется человек)";
+      }
+      if (hgAgentEl) {
+        hgAgentEl.textContent = hg.agent_processing_allowed ? "Разрешён (ПДн токенизированы)" : "Запрещён владельцем (403 для ИИ)";
+      }
+      if (hgNoticeEl && noticeMsg) {
+        hgNoticeEl.textContent = noticeMsg;
+        hgNoticeEl.className = "fd-notice" + (isWarn ? " fd-notice-warn" : " fd-notice-ok");
+      }
+    }
+
+    function syncHumanGateFromS01() {
+      if (global.FrontierS01DocumentCardPreview && typeof global.FrontierS01DocumentCardPreview.getState === "function") {
+        var s01St = global.FrontierS01DocumentCardPreview.getState();
+        if (s01St && s01St.doc) {
+          state.humanGate.doc_id = s01St.doc.doc_id || state.humanGate.doc_id;
+          state.humanGate.version = s01St.doc.version || state.humanGate.version;
+          state.humanGate.status = s01St.doc.status || state.humanGate.status;
+          state.humanGate.signed_by_human_mchd_003 = Boolean(s01St.doc.signed_by_human_mchd_003 || s01St.doc.signed_by_human_mchd);
+          state.humanGate.agent_processing_allowed = s01St.doc.agent_processing_allowed !== false;
+          state.humanGate.registration_number = s01St.doc.registration_number || null;
+        }
+      }
+      renderHumanGate();
+      if (!state.token || typeof global.fetch !== "function") return Promise.resolve({ ok: false, offline_sync: true });
+      return global.fetch("/api/s01/documents/" + encodeURIComponent(state.humanGate.doc_id), {
+        method: "GET",
+        credentials: "same-origin",
+        headers: buildAuthHeaders(state.token)
+      }).then(function (r) { return r.json(); }).then(function (raw) {
+        var env = parseApiEnvelope(raw);
+        if (env.ok && env.data && env.data.doc_id) {
+          state.humanGate.doc_id = env.data.doc_id;
+          state.humanGate.version = env.data.version;
+          state.humanGate.status = env.data.status;
+          state.humanGate.signed_by_human_mchd_003 = Boolean(env.data.signed_by_human_mchd_003);
+          state.humanGate.agent_processing_allowed = env.data.agent_processing_allowed !== false;
+          renderHumanGate("Состояние S-01 синхронизировано с сервером.", false);
+        }
+        return env;
+      }).catch(function () { return { ok: false }; });
+    }
+
+    function submitHumanGateRegister() {
+      if (!state.humanGate.signed_by_human_mchd_003) {
+        renderHumanGate("Отказ 422 (REGISTRATION_REQUIRES_HUMAN_SIGNATURE): регистрация невозможна до подписи человеком с МЧД 003.", true);
+        return Promise.resolve({ ok: false, error: { code: "REGISTRATION_REQUIRES_HUMAN_SIGNATURE", http_status: 422, state_unchanged: true } });
+      }
+      if (!state.token || typeof global.fetch !== "function") {
+        state.humanGate.status = "registered";
+        renderHumanGate("Подпись человека (МЧД 003) подтверждена; документ готов к регистрации.", false);
+        return Promise.resolve({ ok: true });
+      }
+      var headers = buildAuthHeaders(state.token, "hg-reg-" + Date.now());
+      headers["Content-Type"] = "application/json";
+      return global.fetch("/api/s01/documents/" + encodeURIComponent(state.humanGate.doc_id) + "/register", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: headers,
+        body: JSON.stringify({ expected_version: Number(state.humanGate.version) })
+      }).then(function (r) { return r.json(); }).then(function (raw) {
+        var env = parseApiEnvelope(raw);
+        if (env.ok && env.data) {
+          state.humanGate.version = env.data.version || state.humanGate.version;
+          state.humanGate.status = env.data.status || "registered";
+          state.humanGate.registration_number = env.data.registration_number || state.humanGate.registration_number;
+          renderHumanGate("Документ зарегистрирован (" + (state.humanGate.registration_number || "OK") + ").", false);
+        } else if (env.error) {
+          renderHumanGate("Отказ " + env.error.http_status + " (" + env.error.code + "): " + env.error.message, true);
+        }
+        return env;
+      }).catch(function () {
+        renderHumanGate("Нет связи с /api/s01/documents/:doc_id/register.", true);
+        return { ok: false };
+      });
+    }
+
     function updateAuthUi(noticeText, isWarn) {
       var hasToken = Boolean(state.token);
       if (connBadge) {
         connBadge.textContent = hasToken ? "Подключено" : "Требуется токен";
         connBadge.className = "fd-badge " + (hasToken ? "fd-badge-ok" : "fd-badge-warn");
       }
-      if (tokenClearBtn) {
-        tokenClearBtn.classList.toggle("fd-hidden", !hasToken);
-      }
-      if (authPanel) {
-        var showPanel = !hasToken || state.authExpanded;
-        authPanel.classList.toggle("fd-hidden", !showPanel);
-      }
+      if (tokenClearBtn) tokenClearBtn.classList.toggle("fd-hidden", !hasToken);
+      if (authPanel) authPanel.classList.toggle("fd-hidden", !(!hasToken || state.authExpanded));
       if (authHint && noticeText) {
         authHint.textContent = noticeText;
         authHint.className = "fd-notice" + (isWarn ? " fd-notice-warn" : "");
@@ -127,11 +257,17 @@
       state.activeTab = tabId;
       if (tabMessages) tabMessages.setAttribute("aria-selected", tabId === "messages" ? "true" : "false");
       if (tabS01) tabS01.setAttribute("aria-selected", tabId === "s01" ? "true" : "false");
+      if (tabS16) tabS16.setAttribute("aria-selected", tabId === "s16" ? "true" : "false");
       if (viewMessages) viewMessages.classList.toggle("fd-hidden", tabId !== "messages");
       if (viewS01) viewS01.classList.toggle("fd-hidden", tabId !== "s01");
+      if (viewS16) viewS16.classList.toggle("fd-hidden", tabId !== "s16");
       if (tabId === "s01" && !state.s01Mounted && s01Host && global.FrontierS01DocumentCardPreview) {
         global.FrontierS01DocumentCardPreview.mount(s01Host);
         state.s01Mounted = true;
+      }
+      if (tabId === "s16" && !state.s16Mounted && s16Host && global.FrontierS16ProcessGraphPanel) {
+        global.FrontierS16ProcessGraphPanel.mount(s16Host);
+        state.s16Mounted = true;
       }
     }
 
@@ -144,9 +280,7 @@
         if (inboxList) inboxList.innerHTML = "";
         return Promise.resolve({ ok: false, skipped_unauthenticated: true });
       }
-      if (typeof global.fetch !== "function") {
-        return Promise.resolve({ ok: false });
-      }
+      if (typeof global.fetch !== "function") return Promise.resolve({ ok: false });
       if (inboxStatus) {
         inboxStatus.textContent = "Загрузка входящих...";
         inboxStatus.className = "fd-notice";
@@ -167,7 +301,7 @@
         }
         if (!resp.ok) {
           if (inboxStatus) {
-            inboxStatus.textContent = "Сервер временно недоступен (HTTP " + resp.status + "). Повторите попытку позже.";
+            inboxStatus.textContent = "Сервер временно недоступен (HTTP " + resp.status + ").";
             inboxStatus.className = "fd-notice fd-notice-warn";
           }
           return { ok: false, status: resp.status };
@@ -186,20 +320,14 @@
         });
       }).catch(function () {
         if (inboxStatus) {
-          inboxStatus.textContent = "Нет связи с сервером СЭД. Проверьте соединение и нажмите «Обновить».";
+          inboxStatus.textContent = "Нет связи с сервером СЭД. Нажмите «Обновить» позже.";
           inboxStatus.className = "fd-notice fd-notice-warn";
         }
         return { ok: false };
       });
     }
 
-    if (authToggleBtn) {
-      authToggleBtn.addEventListener("click", function () {
-        state.authExpanded = !state.authExpanded;
-        updateAuthUi();
-      });
-    }
-
+    if (authToggleBtn) authToggleBtn.addEventListener("click", function () { state.authExpanded = !state.authExpanded; updateAuthUi(); });
     if (authForm) {
       authForm.addEventListener("submit", function (ev) {
         ev.preventDefault();
@@ -213,9 +341,9 @@
         state.authExpanded = false;
         updateAuthUi("Токен сохранён. Выполняется подключение...", false);
         loadInbox();
+        syncHumanGateFromS01();
       });
     }
-
     if (tokenClearBtn) {
       tokenClearBtn.addEventListener("click", function () {
         saveToken("");
@@ -227,9 +355,12 @@
       });
     }
 
+    if (hgRegisterBtn) hgRegisterBtn.addEventListener("click", submitHumanGateRegister);
+    if (hgRefreshBtn) hgRefreshBtn.addEventListener("click", syncHumanGateFromS01);
     if (tabMessages) tabMessages.addEventListener("click", function () { switchTab("messages"); });
     if (tabS01) tabS01.addEventListener("click", function () { switchTab("s01"); });
-    if (inboxRefreshBtn) inboxRefreshBtn.addEventListener("click", function () { loadInbox(); });
+    if (tabS16) tabS16.addEventListener("click", function () { switchTab("s16"); });
+    if (inboxRefreshBtn) inboxRefreshBtn.addEventListener("click", loadInbox);
 
     if (composeForm) {
       composeForm.addEventListener("submit", function (ev) {
@@ -249,7 +380,7 @@
           body: bodyEl ? bodyEl.value.trim() : ""
         };
         if (typeof global.fetch !== "function") return;
-        var headers = buildAuthHeaders(state.token);
+        var headers = buildAuthHeaders(state.token, "msg-" + Date.now());
         headers["Content-Type"] = "application/json";
         global.fetch("/api/messages/send", {
           method: "POST",
@@ -265,9 +396,6 @@
               if (subjEl) subjEl.value = "";
               if (bodyEl) bodyEl.value = "";
               loadInbox();
-            } else if (resp.status === 401 || resp.status === 403) {
-              composeStatus.className = "fd-notice fd-notice-warn";
-              composeStatus.textContent = "Токен не принят сервером. Обновите Bearer-токен выше.";
             } else {
               composeStatus.className = "fd-notice fd-notice-warn";
               composeStatus.textContent = "Не удалось отправить сообщение (HTTP " + resp.status + ").";
@@ -284,19 +412,23 @@
     }
 
     updateAuthUi();
+    renderHumanGate();
     if (state.token) {
       loadInbox();
+      syncHumanGateFromS01();
     }
 
     return {
       getState: function () { return state; },
       loadInbox: loadInbox,
+      syncHumanGateFromS01: syncHumanGateFromS01,
+      submitHumanGateRegister: submitHumanGateRegister,
       switchTab: switchTab
     };
   }
 
   global.FrontierAppCore = {
-    version: "1.0.0",
+    version: "1.1.0",
     target_release: "dev/v0.1.0",
     tokenKey: TOKEN_KEY,
     escapeHtml: escapeHtml,
@@ -304,12 +436,12 @@
     readStoredToken: readStoredToken,
     saveToken: saveToken,
     buildAuthHeaders: buildAuthHeaders,
+    parseApiEnvelope: parseApiEnvelope,
     renderInboxItemsHtml: renderInboxItemsHtml,
     initApp: initApp
   };
 
   // PWA (Aegis #342, ADR-010): registration and safe one-time soft reload.
-  // Moved verbatim from the old inline app.html block into the thin core controller.
   // `typeof` guard keeps the thin controller evaluable in a non-browser VM (gates).
   if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
     global.addEventListener("load", function () {

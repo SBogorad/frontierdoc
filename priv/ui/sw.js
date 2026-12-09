@@ -1,12 +1,13 @@
-/* FrontierDoc / УКЛАД — Service Worker боевого /app (dev/v0.1.0, ADR-005, ADR-010)
- * В precache включены строго файлы боевого ядра СЭД (0 путей витрины, чтобы профиль =0 не падал на 404).
+/* FrontierDoc / УКЛАД — Service Worker боевого /app r2 (dev/v0.1.0, ADR-005, ADR-010)
+ * В precache включены строго файлы боевого ядра СЭД (0 путей витрины).
  */
-const CACHE_NAME = "frontierdoc-sed-core-v0-1-0";
+const CACHE_NAME = "frontierdoc-sed-core-v0-1-0-r2";
 const PRECACHE_URLS = [
   "/app",
   "/app/static/tokens.css",
   "/app/static/app_core.js",
-  "/app/static/s01_document_card_preview.js"
+  "/app/static/s01_document_card_preview.js",
+  "/app/static/s16_process_graph_panel.js"
 ];
 
 self.addEventListener("install", function (event) {

@@ -127,6 +127,10 @@ verify-release:
 	python3 -O scripts/verify_dev_v0_1_0_s01_s16_api_contract_and_agents.py --repo-root . --repo-mode
 	python3 -O scripts/verify_dev_v0_1_0_s01_s16_api_contract_and_agents.py --repo-root . --self-test --repo-mode
 	node scripts/test_dev_v0_1_0_s16_process_graph_ui.mjs
+	@echo "[2.12.3e2/5] S-01/S-16 API r2 + Human Gate; корпус 1885 purity gate"
+	node scripts/test_dev_v0_1_0_s01_s16_http_api_r2.mjs
+	python3 -O scripts/verify_historical_1885_corpus_purity.py --repo-root .
+	python3 -O scripts/verify_historical_1885_corpus_purity.py --self-test
 	@echo "[2.12.3f/5] Релокация витрины 1885 в priv/historical_1885/"
 	node scripts/test_dev_v0_1_0_historical_1885_relocation.mjs
 
