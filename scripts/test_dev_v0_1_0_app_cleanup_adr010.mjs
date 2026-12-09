@@ -15,8 +15,8 @@ const PATHS = {
   appCoreJs: path.join(ROOT, "priv", "ui", "app_core.js"),
   s01Js: path.join(ROOT, "priv", "ui", "s01_document_card_preview.js"),
   swJs: path.join(ROOT, "priv", "ui", "sw.js"),
-  showcaseHtml: path.join(ROOT, "priv", "ui", "showcase_1885.html"),
-  panel1885Js: path.join(ROOT, "priv", "ui", "imperial_year_1885_panel_v0_2.js")
+  showcaseHtml: path.join(ROOT, "priv", "historical_1885", "showcase_1885.html"),
+  panel1885Js: path.join(ROOT, "priv", "historical_1885", "imperial_year_1885_panel_v0_2.js")
 };
 
 const FORBIDDEN_IN_ENTERPRISE_APP = [
@@ -120,8 +120,8 @@ function runChecks(files) {
   // 2. DESIGN.md hygiene across ALL 7 files
   for (const [label, content] of [
     ...enterpriseFiles,
-    ["priv/ui/showcase_1885.html", files.showcaseHtml],
-    ["priv/ui/imperial_year_1885_panel_v0_2.js", files.panel1885Js]
+    ["priv/historical_1885/showcase_1885.html", files.showcaseHtml],
+    ["priv/historical_1885/imperial_year_1885_panel_v0_2.js", files.panel1885Js]
   ]) {
     for (const rule of FORBIDDEN_DESIGN) {
       assert.strictEqual(rule.re.test(content), false, `DESIGN.md violation (${rule.name}) in ${label}`);
@@ -169,8 +169,8 @@ function runChecks(files) {
   assert.strictEqual(appCore.buildAuthHeaders(saved).Authorization, "Bearer demo-token-42", "Authorization header must be properly formatted");
 
   // 6. Standalone showcase_1885.html + v1.1.1-r3 runtime on 241 acts
-  assert.ok(files.showcaseHtml.includes('/app/static/tokens.css'), "showcase_1885.html must link /app/static/tokens.css");
-  assert.ok(files.showcaseHtml.includes('/app/static/imperial_year_1885_panel_v0_2.js'), "showcase_1885.html must load imperial_year_1885_panel_v0_2.js");
+  assert.ok(files.showcaseHtml.includes('/ui/tokens.css'), "showcase_1885.html must link /ui/tokens.css");
+  assert.ok(files.showcaseHtml.includes('/historical_1885/imperial_year_1885_panel_v0_2.js'), "showcase_1885.html must load historical panel");
   assert.ok(files.showcaseHtml.includes('id="frontier-year1885-host"'), "showcase_1885.html must provide #frontier-year1885-host");
   assert.ok(files.showcaseHtml.includes("frontierdoc_api_token"), "showcase_1885.html must provide Bearer token input");
 
