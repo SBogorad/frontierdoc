@@ -114,6 +114,8 @@ verify-release:
 	node scripts/test_v66_5_1_tabel_reader_ux_polish.mjs --repo-root . --self-test
 	@echo "[2.12.3/5] v0.1.0: панель «Написать / Входящие» (задача №894)"
 	node scripts/test_v0_1_0_messaging_panel.mjs --repo-root . --self-test
+	@echo "[2.12.3b/5] UI-пакет Архимеда v1.1: панель «Год 1885»"
+	node scripts/test_v0_2_0_imperial_year_1885_ui.mjs --repo-root . --self-test
 
 	@echo "[2.12.4/5] Лаплас: общий раннер 8 гейтов и пакеты Слоя II"
 	python3 -O scripts/run_all_laplace_gates.py --self-test
