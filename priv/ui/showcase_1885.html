@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Год 1885 — исторический контур FrontierDoc</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; padding: 24px; font: 16px/1.5 system-ui, sans-serif; color: #1b1b1b; background: #f7f4ee; }
+  main { max-width: 880px; margin: 0 auto; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #e7efe7; color: #1d4d1d; font-size: 13px; }
+  .card { background: #fff; border: 1px solid #ded9d0; border-radius: 12px; padding: 18px; margin-top: 18px; }
+  code { background: #f0ede7; padding: 2px 5px; border-radius: 4px; }
+  ul { padding-left: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Год Российской империи (1885)</h1>
+  <span class="badge">ADR-010 · исторический контур · отдельный контур</span>
+
+  <section class="card">
+    <h2>Что это</h2>
+    <p>Изолированный исторический контур FrontierDoc: 241 подлинный акт 1885 года из ПСЗРИ-III, том 5,
+       без синтетики, с проверкой Lean 4 и контролем доступа через <code>FRONTIERDOC_HISTORICAL_1885=1</code>.</p>
+  </section>
+
+  <section class="card">
+    <h2>Правила</h2>
+    <ul>
+      <li>0% синтетики; источник — рассекреченные документы МПС 1881–1913 гг.</li>
+      <li>Юридически значимую подпись ставит только человек с МЧД 003.</li>
+      <li>Персональные данные — только в токенизированном виде.</li>
+      <li>Контур по умолчанию выключен: <code>FRONTIERDOC_HISTORICAL_1885=0</code> → 404.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Живой API</h2>
+    <p><code>GET /api/sim/year1885/state</code> — 241 событие, 12 месяцев, слои МПС и прочие ведомства.</p>
+  </section>
+</main>
+</body>
+</html>

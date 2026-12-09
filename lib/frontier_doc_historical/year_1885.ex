@@ -1,4 +1,4 @@
-defmodule FrontierDoc.Simulation.ImperialYear1885 do
+defmodule FrontierDocHistorical.Year1885 do
   @moduledoc """
   v0.2.0 Волна 2: симуляция переписки «Год Российской империи (1885)».
 

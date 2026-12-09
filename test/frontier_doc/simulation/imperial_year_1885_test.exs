@@ -1,4 +1,4 @@
-defmodule FrontierDoc.Simulation.ImperialYear1885Test do
+defmodule FrontierDocHistorical.Year1885Test do
   @moduledoc """
   v0.2.0 Волна 2: симуляция 241 акта 1885 года.
 
@@ -6,7 +6,7 @@ defmodule FrontierDoc.Simulation.ImperialYear1885Test do
   """
   use ExUnit.Case, async: false
 
-  alias FrontierDoc.Simulation.ImperialYear1885, as: Sim
+  alias FrontierDocHistorical.Year1885, as: Sim
 
   setup do
     Sim.reset()
