@@ -21,6 +21,24 @@ const PRECACHE = [
   "/app/static/layer2_v65_workspace_panel.js",
   "/app/static/historical_bpmn_canvas_v66_5.js",
   "/app/static/mps_monte_carlo_profiles_v62.json"
+  "/app/static/day_without_routine_panel.js",
+  "/app/static/first_run_onboarding.js",
+  "/app/static/initiative_v63_panel.js",
+  "/app/static/meeting_cycle_panel.js",
+  "/app/static/merkle_journal_panel.js",
+  "/app/static/mps_living_history_v64.js",
+  "/app/static/mps_time_machine.js",
+  "/app/static/mps_time_machine_player.js",
+  "/app/static/offline_shim.js",
+  "/app/static/potential_guard.js",
+  "/app/static/route_studio.js",
+  "/app/static/route_studio_zoom.js",
+  "/app/static/rule_inspector_panel.js",
+  "/app/static/selftest.js",
+  "/app/static/v57_dogfooding_webrtc_panel.js",
+  "/app/static/v57_trust_guard.js",
+  "/app/static/workspace_ia_nav.js",
+  "/app/static/sync_settings_panel.js",
 ];
 
 self.addEventListener("install", function (event) {
