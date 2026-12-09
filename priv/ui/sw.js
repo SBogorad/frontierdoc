@@ -2,7 +2,7 @@
  * В precache включены строго файлы боевого ядра СЭД (0 путей витрины).
  */
 const CACHE_NAME = "frontierdoc-sed-core-v0-1-0-r2";
-// v66.5.1 deploy-preflight: версия кэша обязана совпадать с VERSION.
+// deploy-preflight: версия кэша обязана совпадать с VERSION.
 const CACHE = "frontierdoc-pwa-v0.1.0";
 const PRECACHE = [
   "/app",
