@@ -74,7 +74,7 @@ defmodule FrontierDoc.Simulation.ImperialYear1885 do
   end
 
   @impl true
-  def handle_call(:reset, _from, state) do
+  def handle_call(:reset, _from, _state) do
     events = load_events()
     new = reset_state(events)
     {:reply, {:ok, public(new)}, new}
@@ -167,7 +167,12 @@ defmodule FrontierDoc.Simulation.ImperialYear1885 do
   end
 
   defp load_events do
-    path = Path.join(File.cwd!(), @contract_path)
+    path =
+      try do
+        Path.join(Application.app_dir(:frontier_doc, "priv"), @contract_path)
+      rescue
+        _ -> Path.join(File.cwd!(), @contract_path)
+      end
 
     with true <- File.exists?(path),
          {:ok, raw} <- File.read(path),
