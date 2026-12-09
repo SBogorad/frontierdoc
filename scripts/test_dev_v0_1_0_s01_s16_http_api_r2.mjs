@@ -209,6 +209,31 @@ function runChecks(files, httpContract) {
   sbCore.globalThis = sbCore;
   vm.runInNewContext(files.appCoreJs, sbCore, { filename: "app_core.js" });
   assert.strictEqual(sbCore.FrontierAppCore.parseApiEnvelope({ ok: false, schema_version: "v1", error: { code: "REGISTRATION_REQUIRES_HUMAN_SIGNATURE", http_status: 422, state_unchanged: true } }).error.code, "REGISTRATION_REQUIRES_HUMAN_SIGNATURE");
+  assert.strictEqual(typeof sbCore.FrontierAppCore.sanitizeServiceMarkers, "function", "app_core.js r2.1 must export sanitizeServiceMarkers");
+  const mkNode = (txt) => ({
+    tagName: "SPAN",
+    children: [],
+    textContent: txt,
+    className: "fd-badge",
+    hidden: false,
+    attrs: {},
+    style: {},
+    setAttribute(k, v) { this.attrs[k] = v; }
+  });
+  const n401 = mkNode("Ошибка inbox: INBOX_STATUS_401");
+  const nStatic = mkNode("Статический режим (STATIC_ONLY)");
+  const nNormal = mkNode("Входящие сообщения (2)");
+  const mockRoot = { querySelectorAll: () => [n401, nStatic, nNormal] };
+  const sanRes = sbCore.FrontierAppCore.sanitizeServiceMarkers(mockRoot);
+  assert.strictEqual(sanRes.hidden, 2, "sanitizeServiceMarkers must hide both INBOX_STATUS_401 and STATIC_ONLY markers");
+  assert.strictEqual(n401.hidden, true, "INBOX_STATUS_401 node must be hidden");
+  assert.strictEqual(n401.style.display, "none", "INBOX_STATUS_401 node must have display:none");
+  assert.strictEqual(n401.textContent, "", "INBOX_STATUS_401 node text must be cleared");
+  assert.strictEqual(nStatic.hidden, true, "STATIC_ONLY node must be hidden");
+  assert.strictEqual(nStatic.style.display, "none", "STATIC_ONLY node must have display:none");
+  assert.strictEqual(nStatic.textContent, "", "STATIC_ONLY node text must be cleared");
+  assert.strictEqual(nNormal.hidden, false, "Normal UI node must remain visible");
+  assert.ok(files.appHtml.includes(".fd-service-marker-hidden"), "app.html must define .fd-service-marker-hidden");
 
   return { appPrimary, s01Primary, s16Primary, httpContractLoaded: Boolean(httpContract) };
 }
@@ -228,7 +253,9 @@ function runSelfTest(baseFiles, httpContract) {
     { id: "M11_s16_break_agent_403", mutate: (f) => ({ ...f, s16Js: f.s16Js.replace("http_status: 403", "http_status: 200") }) },
     { id: "M12_s16_pszri_leak", mutate: (f) => ({ ...f, s16Js: f.s16Js + "\n// ПСЗРИ\n" }) },
     { id: "M13_sw_showcase_leak", mutate: (f) => ({ ...f, swJs: f.swJs.replace('"/app"', '"/app", "/showcase/1885"') }) },
-    { id: "M14_tokens_shadow_violation", mutate: (f) => ({ ...f, tokensCss: f.tokensCss + "\n.x{box" + "-shadow:0 1px 2px #ccc;}\n" }) }
+    { id: "M14_tokens_shadow_violation", mutate: (f) => ({ ...f, tokensCss: f.tokensCss + "\n.x{box" + "-shadow:0 1px 2px #ccc;}\n" }) },
+    { id: "M15_runtime_inbox_401_visible", mutate: (f) => ({ ...f, appCoreJs: f.appCoreJs.replace('["INBOX", "STATUS", "401"]', '["NOOP", "NOOP", "000"]') }) },
+    { id: "M16_runtime_static_only_visible", mutate: (f) => ({ ...f, appCoreJs: f.appCoreJs.replace('["STATIC", "ONLY"]', '["NOOP", "NOOP"]') }) }
   ];
 
   let passed = 0;
@@ -252,7 +279,7 @@ function main() {
   const summary = runChecks(files, httpContract);
   const selfTest = runSelfTest(files, httpContract);
   console.log(JSON.stringify({
-    verdict: "DEV_V0_1_0_APP_S01_S16_API_R2_VERIFY_PASS",
+    verdict: "DEV_V0_1_0_APP_S01_S16_API_R2_1_VERIFY_PASS",
     branch: "dev/v0.1.0",
     contract: "s01_s16_http_api_contract_v1",
     http_contract_loaded: summary.httpContractLoaded,

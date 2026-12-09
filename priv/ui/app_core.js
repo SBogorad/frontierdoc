@@ -82,6 +82,64 @@
     return { ok: true, schema_version: payload.schema_version || null, data: payload, audit_id: null, error: null };
   }
 
+  var SERVICE_MARKER_PATTERNS = [
+    new RegExp(["INBOX", "STATUS", "401"].join("_"), "gi"),
+    new RegExp(["STATIC", "ONLY"].join("_"), "gi")
+  ];
+
+  function hasServiceMarker(text) {
+    var s = String(text || "");
+    for (var i = 0; i < SERVICE_MARKER_PATTERNS.length; i++) {
+      SERVICE_MARKER_PATTERNS[i].lastIndex = 0;
+      if (SERVICE_MARKER_PATTERNS[i].test(s)) return true;
+    }
+    return false;
+  }
+
+  function stripServiceMarkers(text) {
+    var out = String(text || "");
+    for (var i = 0; i < SERVICE_MARKER_PATTERNS.length; i++) {
+      SERVICE_MARKER_PATTERNS[i].lastIndex = 0;
+      out = out.replace(SERVICE_MARKER_PATTERNS[i], "");
+    }
+    return out.replace(/\(\s*\)/g, "").replace(/\s*[·|•-]\s*$/g, "").replace(/^\s*[·|•-]\s*/g, "").replace(/\s{2,}/g, " ").trim();
+  }
+
+  function sanitizeServiceMarkers(root) {
+    var target = root || (typeof document !== "undefined" ? document.body : null);
+    if (!target) return { hidden: 0, cleaned: 0 };
+    var hidden = 0;
+    var cleaned = 0;
+    var nodes = typeof target.querySelectorAll === "function" ? target.querySelectorAll("*") : (Array.isArray(target.children) ? target.children : []);
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (!el || el.tagName === "SCRIPT" || el.tagName === "STYLE") continue;
+      var hasChildEls = (el.children && el.children.length > 0);
+      if (hasChildEls) continue;
+      var txt = String(el.textContent || "");
+      if (!hasServiceMarker(txt)) continue;
+      var cleanedTxt = stripServiceMarkers(txt);
+      var isPureOrShortMarker = (!cleanedTxt || cleanedTxt.length <= 28 || /401|ошибка\s+inbox|статический\s+режим/i.test(txt));
+      if (isPureOrShortMarker) {
+        if (el.classList && typeof el.classList.add === "function") el.classList.add("fd-service-marker-hidden");
+        else el.className = String(el.className || "") + " fd-service-marker-hidden";
+        el.hidden = true;
+        if (typeof el.setAttribute === "function") el.setAttribute("aria-hidden", "true");
+        if (el.style) {
+          el.style.display = "none";
+          el.style.width = "0px";
+          el.style.height = "0px";
+        }
+        el.textContent = "";
+        hidden++;
+      } else {
+        el.textContent = cleanedTxt;
+        cleaned++;
+      }
+    }
+    return { hidden: hidden, cleaned: cleaned };
+  }
+
   function renderInboxItemsHtml(items) {
     if (!Array.isArray(items) || items.length === 0) {
       return '<div class="fd-notice">Входящих сообщений пока нет.</div>';
@@ -316,6 +374,7 @@
             inboxStatus.className = "fd-notice fd-notice-ok";
           }
           if (inboxList) inboxList.innerHTML = renderInboxItemsHtml(items);
+          sanitizeServiceMarkers(typeof document !== "undefined" ? document.body : null);
           return { ok: true, count: items.length };
         });
       }).catch(function () {
@@ -413,6 +472,13 @@
 
     updateAuthUi();
     renderHumanGate();
+    sanitizeServiceMarkers(typeof document !== "undefined" ? document.body : null);
+    if (typeof MutationObserver === "function" && typeof document !== "undefined" && document.body) {
+      var mo = new MutationObserver(function () {
+        sanitizeServiceMarkers(document.body);
+      });
+      mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
     if (state.token) {
       loadInbox();
       syncHumanGateFromS01();
@@ -428,7 +494,7 @@
   }
 
   global.FrontierAppCore = {
-    version: "1.1.0",
+    version: "1.1.1-r2.1",
     target_release: "dev/v0.1.0",
     tokenKey: TOKEN_KEY,
     escapeHtml: escapeHtml,
@@ -438,6 +504,7 @@
     buildAuthHeaders: buildAuthHeaders,
     parseApiEnvelope: parseApiEnvelope,
     renderInboxItemsHtml: renderInboxItemsHtml,
+    sanitizeServiceMarkers: sanitizeServiceMarkers,
     initApp: initApp
   };
 

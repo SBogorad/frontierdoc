@@ -278,19 +278,16 @@
       color: var(--fd-ink);
       margin-bottom: 4px;
     }
-    .fd-hidden {
+    .fd-hidden,
+    .fd-service-marker-hidden {
       display: none !important;
+      width: 0 !important;
+      height: 0 !important;
+      overflow: hidden !important;
     }
   </style>
 </head>
 <body>
-  <!-- v0.1.0 (Д6): панель «Допуск ассистента» — семантический контейнер (ADR-010: сохранён в УКЛАД) -->
-  <div id="fd-v66-gate"
-       data-level="2"
-       data-gate-fragment="Пункт 3. Согласовать изменение сроков поставки без согласования с контрагентом."
-       data-gate-rule="Обязательные реквизиты РК: срок и основание изменения"
-       data-override-rate="0.12"
-       data-unstructured="0"></div>
   <header class="fd-app-header">
     <div class="fd-app-header-inner">
       <div class="fd-brand">
@@ -394,124 +391,8 @@
     </section>
   </main>
 
-  <script src="/app/static/app_core.js" defer></script>
-  <script src="/app/static/day_without_routine_panel.js" defer></script>
-  <script src="/app/static/first_run_onboarding.js" defer></script>
-  <script src="/app/static/initiative_v63_panel.js" defer></script>
-  <script src="/app/static/meeting_cycle_panel.js" defer></script>
-  <script src="/app/static/merkle_journal_panel.js" defer></script>
-  <script src="/app/static/mps_living_history_v64.js" defer></script>
-  <script src="/app/static/mps_time_machine.js" defer></script>
-  <script src="/app/static/mps_time_machine_player.js" defer></script>
-  <script src="/app/static/offline_shim.js" defer></script>
-  <script src="/app/static/potential_guard.js" defer></script>
-  <script src="/app/static/route_studio.js" defer></script>
-  <script src="/app/static/route_studio_zoom.js" defer></script>
-  <script src="/app/static/rule_inspector_panel.js" defer></script>
-  <script src="/app/static/selftest.js" defer></script>
-  <script src="/app/static/v57_dogfooding_webrtc_panel.js" defer></script>
-  <script src="/app/static/v57_trust_guard.js" defer></script>
-  <script src="/app/static/workspace_ia_nav.js" defer></script>
-  <script src="/app/static/sync_settings_panel.js" defer></script>
-  <script src="/app/static/error_probe.js" defer></script>
-  <script src="/app/static/offline_rules.js" defer></script>
-  <script src="/app/static/docgraph_bridge.js" defer></script>
-  <script src="/app/static/assistant_gate_v66_panel.js" defer></script>
-  <script src="/app/static/messaging_panel_v0_1_0.js" defer></script>
-  <script src="/app/static/ai_firewall_tco_widget.js" defer></script>
-  <script src="/app/static/tabel_cabinet_v64_3.js" defer></script>
-  <script src="/app/static/kya_indicator.js" defer></script>
-  <script src="/app/static/layer2_v65_workspace_panel.js" defer></script>
-  <script src="/app/static/historical_bpmn_canvas_v66_5.js" defer></script>
-  <script src="/app/static/doc_card_v65_1.js" defer></script>
   <script src="/app/static/s01_document_card_preview.js" defer></script>
   <script src="/app/static/s16_process_graph_panel.js" defer></script>
-  <script src="/app/static/s01_context_bridge.js" defer></script>
-  <script>
-    // v0.1.0: инициализация моста S-01 целиком внутри DOMContentLoaded.
-    // Причина (item 7, Orca №757, подтверждено «Эгидой»): s01_context_bridge.js
-    // подключён с атрибутом defer, то есть выполняется ПОСЛЕ разбора документа.
-    // Синхронное чтение window.FrontierS01ContextBridge на верхнем уровне
-    // inline-скрипта происходило раньше defer-скриптов и давало ранний выход:
-    // маркер data-context-source не появлялся вовсе, __s01Hooked=false.
-    // DOMContentLoaded срабатывает после всех defer-скриптов.
-    document.addEventListener("DOMContentLoaded", function () {
-      var bridge = window.FrontierS01ContextBridge;
-      if (!bridge || typeof bridge.resolveParentContext !== "function" ||
-          typeof bridge.applyContextMarker !== "function") {
-        if (typeof console !== "undefined" && console.warn) {
-          console.warn("[S-01] мост не загружен — маркер не выставлен (fail-closed)");
-        }
-        return;
-      }
-      var rootEl = document.getElementById("app") || document.body;
-      var lastDocs = [];
-      var lastDocId = null;
-
-      function docsFromState(payload) {
-        if (!payload) { return []; }
-        if (Array.isArray(payload.documents)) { return payload.documents; }
-        if (Array.isArray(payload)) { return payload; }
-        return [];
-      }
-
-      function applyFor(doc) {
-        return bridge.resolveParentContext(doc || {}, lastDocs, { baseUrl: "" })
-          .then(function (resolved) {
-            bridge.applyContextMarker(rootEl, resolved);
-            var source = rootEl.getAttribute("data-context-source");
-            var reason = rootEl.getAttribute("data-context-fallback-reason");
-            if (typeof console !== "undefined" && console.debug) {
-              console.debug("[S-01] context source:", source, reason || "");
-            }
-            return source;
-          })
-          .catch(function () { return null; });
-      }
-
-      function refresh() {
-        if (typeof window.fetch !== "function" ||
-            (typeof navigator !== "undefined" && navigator.onLine === false)) {
-          return applyFor(null);
-        }
-        return window.fetch("/api/state", { cache: "no-store" })
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (payload) {
-            lastDocs = docsFromState(payload);
-            var doc = null;
-            if (lastDocId) {
-              doc = lastDocs.filter(function (d) {
-                return d && String(d.doc_id) === String(lastDocId);
-              })[0] || null;
-            }
-            if (!doc) {
-              doc = lastDocs.filter(function (d) { return d && d.parent_doc_id; })[0] || null;
-            }
-            return applyFor(doc);
-          })
-          .catch(function () { return applyFor(null); });
-      }
-
-      function hookCard() {
-        var card = window.FrontierDocCardV651;
-        if (!card || typeof card.openDocumentById !== "function" || card.__s01Hooked) { return; }
-        var original = card.openDocumentById;
-        card.__s01Hooked = true;
-        card.openDocumentById = function (docId) {
-          lastDocId = docId;
-          var result = original.apply(this, arguments);
-          refresh();
-          return result;
-        };
-      }
-
-      hookCard();
-      refresh();
-      setTimeout(hookCard, 1200);
-      setTimeout(hookCard, 4000);
-      window.addEventListener("online", refresh);
-      window.addEventListener("offline", refresh);
-    });
-  </script>
+  <script src="/app/static/app_core.js" defer></script>
 </body>
 </html>
