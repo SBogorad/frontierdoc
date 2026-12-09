@@ -7,12 +7,14 @@ defmodule FrontierDoc.Web.Year1885SimRouterTest do
   import Plug.Test, only: [conn: 2, conn: 3]
   import Plug.Conn, only: [put_req_header: 3]
 
-  alias FrontierDoc.Simulation.ImperialYear1885, as: Sim
   alias FrontierDoc.Web.Router
+  alias FrontierDocHistorical.Year1885, as: Sim
 
   @token "y1885-token"
 
   setup do
+    prev_flag = System.get_env("FRONTIERDOC_HISTORICAL_1885")
+    System.put_env("FRONTIERDOC_HISTORICAL_1885", "1")
     prev = System.get_env("FRONTIERDOC_API_TOKENS")
     prev_app = Application.get_env(:frontier_doc, :require_api_auth)
     System.put_env("FRONTIERDOC_API_TOKENS", @token <> ":tester")
@@ -20,6 +22,11 @@ defmodule FrontierDoc.Web.Year1885SimRouterTest do
     Sim.reset()
 
     on_exit(fn ->
+      case prev_flag do
+        nil -> System.delete_env("FRONTIERDOC_HISTORICAL_1885")
+        v -> System.put_env("FRONTIERDOC_HISTORICAL_1885", v)
+      end
+
       case prev do
         nil -> System.delete_env("FRONTIERDOC_API_TOKENS")
         v -> System.put_env("FRONTIERDOC_API_TOKENS", v)

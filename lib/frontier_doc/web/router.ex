@@ -1613,32 +1613,90 @@ defmodule FrontierDoc.Web.Router do
     FrontierDoc.Web.Handlers.Messages.events(conn)
   end
 
-  # ─── v0.2.0 Волна 2: симуляция «Год 1885» (241 акт) ───
+  # ADR-010: отдельный showcase-контур, тоже под флагом.
+  get "/showcase/1885" do
+    case historical_1885_guard(conn) do
+      {:error, conn} ->
+        conn
+
+      {:ok, conn} ->
+        html = File.read!(Path.join(Application.app_dir(:frontier_doc, "priv"), "ui/showcase_1885.html"))
+
+        conn
+        |> put_resp_content_type("text/html; charset=utf-8")
+        |> send_resp(200, html)
+    end
+  end
+
+  # ADR-010: исторический контур выключен по умолчанию (fail-closed 404).
+  defp historical_1885_enabled? do
+    System.get_env("FRONTIERDOC_HISTORICAL_1885") == "1"
+  end
+
+  defp historical_1885_guard(conn) do
+    if historical_1885_enabled?() do
+      {:ok, conn}
+    else
+      {:error, conn |> send_resp(404, "not found") |> halt()}
+    end
+  end
+
+  # ─── v0.2.0 / ADR-010: исторический контур «Год 1885» под флагом ───
   get "/api/sim/year1885/state" do
-    json_resp(conn, 200, elem(FrontierDoc.Simulation.ImperialYear1885.state(), 1))
+    case historical_1885_guard(conn) do
+      {:ok, conn} ->
+        json_resp(conn, 200, elem(FrontierDocHistorical.Year1885.state(), 1))
+
+      {:error, conn} ->
+        conn
+    end
   end
 
   post "/api/sim/year1885/reset" do
-    json_resp(conn, 200, elem(FrontierDoc.Simulation.ImperialYear1885.reset(), 1))
+    case historical_1885_guard(conn) do
+      {:ok, conn} ->
+        json_resp(conn, 200, elem(FrontierDocHistorical.Year1885.reset(), 1))
+
+      {:error, conn} ->
+        conn
+    end
   end
 
   post "/api/sim/year1885/step" do
-    json_resp(conn, 200, elem(FrontierDoc.Simulation.ImperialYear1885.step(), 1))
+    case historical_1885_guard(conn) do
+      {:ok, conn} ->
+        json_resp(conn, 200, elem(FrontierDocHistorical.Year1885.step(), 1))
+
+      {:error, conn} ->
+        conn
+    end
   end
 
   post "/api/sim/year1885/run" do
-    json_resp(conn, 200, elem(FrontierDoc.Simulation.ImperialYear1885.run(), 1))
+    case historical_1885_guard(conn) do
+      {:ok, conn} ->
+        json_resp(conn, 200, elem(FrontierDocHistorical.Year1885.run(), 1))
+
+      {:error, conn} ->
+        conn
+    end
   end
 
   post "/api/sim/year1885/intervene" do
-    params = if is_map(conn.body_params), do: conn.body_params, else: %{}
+    case historical_1885_guard(conn) do
+      {:ok, conn} ->
+        params = if is_map(conn.body_params), do: conn.body_params, else: %{}
 
-    case FrontierDoc.Simulation.ImperialYear1885.intervene(
-           Map.get(params, "role", ""),
-           Map.get(params, "text", "")
-         ) do
-      {:ok, result} -> json_resp(conn, 200, result)
-      {:error, reason} -> json_resp(conn, 403, %{error: Atom.to_string(reason)})
+        case FrontierDocHistorical.Year1885.intervene(
+               Map.get(params, "role", ""),
+               Map.get(params, "text", "")
+             ) do
+          {:ok, result} -> json_resp(conn, 200, result)
+          {:error, reason} -> json_resp(conn, 403, %{error: Atom.to_string(reason)})
+        end
+
+      {:error, conn} ->
+        conn
     end
   end
 

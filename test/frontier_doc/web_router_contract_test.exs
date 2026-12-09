@@ -93,6 +93,7 @@ defmodule FrontierDoc.Web.RouterContractTest do
     {"post", "/api/v1/webrtc/rooms/:room_id/sdp/offer"},
     {"post", "/api/v1/webrtc/rooms/:room_id/sdp/answer"},
     {"get", "/api/messages/events"},
+    {"get", "/showcase/1885"},
     {"get", "/api/sim/year1885/state"},
     {"post", "/api/sim/year1885/reset"},
     {"post", "/api/sim/year1885/step"},
