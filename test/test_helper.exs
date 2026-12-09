@@ -2,10 +2,6 @@
 # приложения (mix test поднимает :frontier_doc раньше, чем этот файл).
 # Здесь только старт ExUnit и уборка temp-директории после прогона.
 
-# Общие тестовые хелперы (test/support не входит в elixirc_paths mix.exs, а
-# mix.exs вне зоны Hermes): подключаем явно, до старта тестов.
-for file <- Path.wildcard("test/support/*.ex"), do: Code.require_file(file)
-
 ExUnit.start(
   exclude: [
     # Живой PostgreSQL требует DATABASE_URL и применённой миграции; точечный
