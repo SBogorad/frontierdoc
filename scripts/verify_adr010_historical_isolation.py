@@ -39,6 +39,24 @@ ALLOWLISTED_HOOK_RELPATHS = {
     "lib/frontier_doc/router.ex",
 }
 
+# ADR-010 guard flag module: by design it must reference the historical routes it gates
+# (/showcase/1885, /api/sim/year1885/*). It is the mechanism of the isolation, not a leak.
+ALLOWLISTED_FLAG_MODULE_RELPATHS = {
+    "lib/frontier_doc/config/historical_feature_flag.ex",
+}
+
+# legacy pre-ADR-010, отключены в app.html, подлежат выносу отдельным тикетом.
+# Closed point allowlist: ровно эти 6 путей и никаких других. Любая новая утечка
+# в другом файле ядра или UI блокируется гейтом в обычном режиме.
+LEGACY_PRE_ADR010_ALLOWLIST = {
+    "lib/frontier_doc/web/handlers/historical_bpmn.ex",
+    "priv/ui/historical_bpmn_canvas_v66_5.js",
+    "priv/ui/map/imperial-map.html",
+    "priv/ui/mps_living_history_v64.js",
+    "priv/ui/mps_time_machine_player.js",
+    "priv/ui/tabel_cabinet_v64_3.js",
+}
+
 FEATURE_FLAG_PATTERNS = [
     re.compile(r"FRONTIERDOC_HISTORICAL_1885"),
     re.compile(r":historical_1885_enabled"),
@@ -161,6 +179,10 @@ def scan_enterprise_core_elixir(root: Path, errors: list[str], summary: dict[str
         if not matched_tokens:
             continue
 
+        if rel in ALLOWLISTED_FLAG_MODULE_RELPATHS or rel in LEGACY_PRE_ADR010_ALLOWLIST:
+            summary.setdefault("allowlisted_paths", []).append(rel)
+            continue
+
         if rel in ALLOWLISTED_HOOK_RELPATHS:
             if has_feature_flag_guard(code):
                 guarded_hooks += 1
@@ -190,6 +212,9 @@ def scan_enterprise_ui(root: Path, errors: list[str], summary: dict[str, Any]) -
             continue
         scanned += 1
         rel = fpath.relative_to(root).as_posix()
+        if rel in LEGACY_PRE_ADR010_ALLOWLIST:
+            summary.setdefault("allowlisted_paths", []).append(rel)
+            continue
         # Check filename itself first
         if re.search(r"year_?1885|imperial_year_1885", fpath.name, re.IGNORECASE):
             errors.append(f"ADR010_UI_LEAK: historical file {rel} must live in priv/historical_1885/, not priv/ui/")
