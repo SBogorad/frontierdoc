@@ -10,7 +10,6 @@ defmodule FrontierDoc.S01Registry.S01AcceptanceTddTest do
   use ExUnit.Case, async: true
 
   @moduletag :s01_s16_tdd
-  @moduletag :tdd_red_pending
 
   @contract_path Path.expand("../../../contracts/s01_document_registry_acceptance_v1.json", __DIR__)
   @domain_mod FrontierDoc.S01Registry.Domain.DocumentRegistry

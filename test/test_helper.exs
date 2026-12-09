@@ -6,10 +6,7 @@ ExUnit.start(
   exclude: [
     # Живой PostgreSQL требует DATABASE_URL и применённой миграции; точечный
     # прогон с FRONTIER_STORAGE=postgres. В обычном hermetic-контуре не runner.
-    postgres: true,
-    # ADR-010 TDD-каркас «Лапласа» сознательно RED до миграции после живого показа;
-    # запускается отдельно: mix test --only adr010_isolation
-    tdd_red_pending: true
+    postgres: true
   ]
 )
 

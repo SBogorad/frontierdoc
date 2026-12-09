@@ -14,7 +14,7 @@
   var API_BASE = "/api/sim/year1885";
   var MESSAGES_API_BASE = "/api/messages";
   var SCENARIO_FALLBACK_URLS = [
-    "/app/static/imperial_year_1885_scenario_v1.json",
+    "/historical_1885/imperial_year_1885_scenario_v1.json",
     "/contracts/imperial_year_1885_scenario_v1.json"
   ];
   var BPMN_ZOOM_MIN = 40;

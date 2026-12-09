@@ -11,7 +11,6 @@ defmodule FrontierDoc.Adr010HistoricalIsolationTest do
   use ExUnit.Case, async: false
 
   @moduletag :adr010_isolation
-  @moduletag :tdd_red_pending
 
   @plugin_flag_mod FrontierDoc.Config.HistoricalFeatureFlag
 

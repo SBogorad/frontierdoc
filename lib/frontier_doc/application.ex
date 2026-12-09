@@ -68,8 +68,9 @@ defmodule FrontierDoc.Application do
         {FrontierDoc.DogfoodingHub, []},
         # 0.1.0: серверный обмен сообщениями между живыми участниками.
         {FrontierDoc.Messages, []},
-        # v0.2.0: симуляция «Год 1885» (241 акт, r6).
-        {FrontierDocHistorical.Year1885, []},
+        # ADR-010: исторический контур поднимается только при включённом флаге
+        # FRONTIERDOC_HISTORICAL_1885=1 (в тестовом окружении — всегда, тесты
+        # управляют флагом на уровне роутера и own setup).
         {FrontierDoc.WebRtcSignaling, []},
         {Task, fn -> FrontierDoc.Dispatch.SeedDemo.seed!() end}
       ]
@@ -78,16 +79,24 @@ defmodule FrontierDoc.Application do
     # В релизе модуля Mix нет, поэтому определяем режим без него.
     test_env? = Application.get_env(:frontier_doc, :env) == :test
 
+    historical_children =
+      if test_env? or System.get_env("FRONTIERDOC_HISTORICAL_1885") == "1" do
+        [{FrontierDocHistorical.Year1885, []}]
+      else
+        []
+      end
+
     children =
       if test_env? do
-        base_children
+        historical_children ++ base_children
       else
         Logger.info("Запуск веб-пульта FrontierDoc v13 (Cursus Publicus) на http://localhost:#{port}")
         # Слушаем 0.0.0.0: стенд должен быть доступен с других машин
         # (LAN / Tailscale / VPS), а не только с localhost.
         ip = {0, 0, 0, 0}
 
-        base_children ++
+        historical_children ++
+          base_children ++
           [
             {Bandit, plug: FrontierDoc.Web.Router, scheme: :http, port: port, ip: ip}
           ]

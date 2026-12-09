@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Имперский УКЛАД — 1885 · Витрина ПСЗРИ-III (241 подлинный акт)</title>
-  <link rel="stylesheet" href="/app/static/tokens.css">
+  <!-- Односторонняя зависимость от нейтральных дизайн-токенов ядра СЭД (ADR-010). -->
+  <link rel="stylesheet" href="/ui/tokens.css">
   <style>
     .fd-showcase-header {
       width: 100%;
@@ -92,7 +93,7 @@
     <div class="fd-showcase-header-inner">
       <div class="fd-showcase-brand">
         <h1 class="fd-showcase-title">Имперский УКЛАД — 1885</h1>
-        <span class="fd-showcase-badge">Витрина ПСЗРИ-III · 241 акт · dev/v0.1.0</span>
+        <span class="fd-showcase-badge">Витрина ПСЗРИ-III · 241 акт · ADR-010 · dev/v0.1.0</span>
       </div>
       <form id="fd-showcase-token-form" class="fd-showcase-token-form" autocomplete="off">
         <input id="fd-showcase-token-input" class="fd-showcase-token-input" type="password" placeholder="Bearer-токен для живого API">
@@ -122,6 +123,6 @@
       });
     })();
   </script>
-  <script src="/app/static/imperial_year_1885_panel_v0_2.js" defer></script>
+  <script src="/historical_1885/imperial_year_1885_panel_v0_2.js" defer></script>
 </body>
 </html>

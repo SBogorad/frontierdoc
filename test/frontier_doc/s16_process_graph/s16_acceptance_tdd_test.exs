@@ -11,7 +11,6 @@ defmodule FrontierDoc.S16ProcessGraph.S16AcceptanceTddTest do
   use ExUnit.Case, async: true
 
   @moduletag :s01_s16_tdd
-  @moduletag :tdd_red_pending
 
   @contract_path Path.expand("../../../contracts/s16_process_graph_acceptance_v1.json", __DIR__)
   @domain_mod FrontierDoc.S16ProcessGraph.Domain.ProcessGraph
