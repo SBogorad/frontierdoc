@@ -24,6 +24,7 @@ defmodule FrontierDoc.Security.AuthBusVerifier do
   @timestamp_window 60
   @nonce_ttl_ms 120_000
   @nonce_table :auth_bus_nonces
+  @sweep_every 64
 
   @type reason :: atom()
 
@@ -37,6 +38,9 @@ defmodule FrontierDoc.Security.AuthBusVerifier do
       fetch(req, :actor_id),
       fetch(req, :timestamp),
       fetch(req, :nonce),
+      # `kind` не добавляем отдельной строкой: он уже покрыт подписью через
+      # body_sha256 (BusRouter кладёт kind в JSON-тело). Дублирование ломало бы
+      # совместимость со старыми подписями v1.
       fetch(req, :body_sha256)
     ]
     |> Enum.join("\n")
@@ -65,8 +69,10 @@ defmodule FrontierDoc.Security.AuthBusVerifier do
     with :ok <- check_timestamp(req, now),
          {:ok, key} <- find_key(req, keys, now),
          :ok <- check_fingerprint(key),
-         :ok <- check_nonce(req, now),
-         :ok <- check_signature(req, key) do
+         # ADR-009 разд. 6: подпись ДО nonce — фейковый запрос не сжигает чужой nonce.
+         :ok <- check_signature(req, key),
+         :ok <- check_kind(req, key),
+         :ok <- check_nonce(req, now) do
       {:ok,
        %{
          actor_id: key.actor_id,
@@ -133,7 +139,40 @@ defmodule FrontierDoc.Security.AuthBusVerifier do
 
       _ ->
         :ets.insert(@nonce_table, {key, now_ms})
+        maybe_sweep_nonces(now_ms)
         :ok
+    end
+  end
+
+  # ADR-009 хвост D2: обычный путь (валидная подпись) тоже растит ETS.
+  # Периодически удаляем просроченные записи — дешёвый sweep без таймера.
+  defp maybe_sweep_nonces(now_ms) do
+    # Одноментный atom-ключ не совпадает с pattern {{:_,:_},:"$1"} —
+    # иначе sweep выметал бы собственный счётчик.
+    case :ets.update_counter(@nonce_table, :sweep_counter, {2, 1}, {:sweep_counter, 0}) do
+      n when n >= @sweep_every ->
+        :ets.select_delete(
+          @nonce_table,
+          [{{{:_, :_}, :"$1"}, [{:"=<", :"$1", now_ms - @nonce_ttl_ms}], [true]}]
+        )
+
+        :ets.insert(@nonce_table, {:sweep_counter, 0})
+
+      _ ->
+        :ok
+    end
+  rescue
+    _ -> :ok
+  end
+
+  # ADR-009: kind должен входить в allowed_kinds ключа — список больше не декоративный.
+  defp check_kind(req, key) do
+    kind = to_string(fetch(req, :kind))
+
+    if byte_size(kind) > 0 and kind in allowed_kinds(key) do
+      :ok
+    else
+      {:error, :kind_not_allowed, 401, "KIND_NOT_ALLOWED"}
     end
   end
 

@@ -32,7 +32,8 @@ defmodule FrontierDoc.Security.AuthBusVerifierTest do
       actor_id: key.actor_id,
       timestamp: Integer.to_string(@now),
       nonce: "nonce-" <> Integer.to_string(:erlang.unique_integer([:positive])),
-      body_sha256: String.duplicate("c", 64)
+      body_sha256: String.duplicate("c", 64),
+      kind: "claim"
     }
 
     req = Map.merge(req, opts)

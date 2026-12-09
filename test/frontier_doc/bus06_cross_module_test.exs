@@ -30,7 +30,8 @@ defmodule FrontierDoc.Security.Bus06CrossModuleTest do
       actor_id: entry.actor_id,
       timestamp: Integer.to_string(@now),
       nonce: "x-" <> Integer.to_string(:erlang.unique_integer([:positive])),
-      body_sha256: String.duplicate("c", 64)
+      body_sha256: String.duplicate("c", 64),
+      kind: "claim"
     }
 
     sig = :crypto.sign(:eddsa, :none, Auth.canonical_string(req), [priv, :ed25519])
