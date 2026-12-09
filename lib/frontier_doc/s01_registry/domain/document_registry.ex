@@ -199,10 +199,14 @@ defmodule FrontierDoc.S01Registry.Domain.DocumentRegistry do
 
     :ets.insert(:s01_read_log, {System.unique_integer([:positive, :monotonic]), doc_id, entry})
 
-    {:ok,
-     :ets.select(:s01_read_log, [
-       {{:_, :"$1", :"$2"}, [{:==, :"$1", doc_id}], [:"$2"]}
-     ])}
+    entries =
+      :ets.select(:s01_read_log, [
+        {{:"$1", :"$2", :"$3"}, [{:==, :"$2", doc_id}], [{{:"$1", :"$3"}}]}
+      ])
+      |> Enum.sort_by(fn {key, _entry} -> key end)
+      |> Enum.map(fn {_key, entry} -> entry end)
+
+    {:ok, entries}
   end
 
   defp ensure_read_log_table do

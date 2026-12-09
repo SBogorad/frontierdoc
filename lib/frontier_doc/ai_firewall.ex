@@ -100,7 +100,7 @@ defmodule FrontierDoc.AiFirewall do
   def valid_snils_checksum?(_other), do: false
 
   @passport_patterns [
-    ~r/(?<!\d)\d{2}\s?\d{2}\s?(?:№|номер)?\s*\d{6}(?!\d)/u,
+    ~r/(?<!\d)\d{2}\s?\d{2}\s?(?:№|номер|number|no\.)?\s*\d{6}(?!\d)/iu,
     ~r/\b(?:паспорт|серия)\b[\s\S]{0,18}?\d{2}\s?\d{2}\s*(?:№|номер)?\s*\d{6}/iu
   ]
 
