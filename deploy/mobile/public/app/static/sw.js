@@ -20,7 +20,7 @@ const PRECACHE = [
   "/app/static/kya_indicator.js",
   "/app/static/layer2_v65_workspace_panel.js",
   "/app/static/historical_bpmn_canvas_v66_5.js",
-  "/app/static/mps_monte_carlo_profiles_v62.json"
+  "/app/static/mps_monte_carlo_profiles_v62.json",
   "/app/static/day_without_routine_panel.js",
   "/app/static/first_run_onboarding.js",
   "/app/static/initiative_v63_panel.js",
