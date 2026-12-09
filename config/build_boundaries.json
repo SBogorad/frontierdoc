@@ -19,9 +19,11 @@
     ],
     "guard_script_exemptions_justification": "Скрипты-сканеры и их конфигурация обязаны содержать сами шаблоны проверки: build_boundaries.json перечисляет разрешённые исторические топонимы, поэтому содержит эти слова. Исключение узкое — только по имени файла; файл не является продуктовой поверхностью (config/) и его размер/содержимое видны в диффе.",
     "historical_corpus_files": [
-      "contracts/imperial_year_1885_scenario_v1.json"
+      "contracts/imperial_year_1885_scenario_v1.json",
+      "priv/contracts/imperial_year_1885_scenario_v1.json",
+      "priv/historical_1885/imperial_year_1885_scenario_v1.json"
     ],
-    "historical_corpus_justification": "Подлинные тексты ПСЗРИ-III 1885 г. (241 акт) в контракте Слоя II содержат реальный топоним Imperial Russia «Ачинск» — город/депо, совпадающий со стоп-листом корпоративных брендов, но не являющийся брендом. Пакет «Лапласа» frontierdoc_laplace_v0_2_0_year1885_lean_and_scenario_v1_5.zip, SHA-256 004e61a4…; исключение узкое: только этот файл и только historical_toponyms."
+    "historical_corpus_justification": "Подлинные тексты ПСЗРИ-III 1885 г. (241 акт) в контракте Слоя II содержат реальный топоним Imperial Russia «Ачинск» — город/депо, совпадающий со стоп-листом корпоративных брендов, но не являющийся брендом. Пакет «Лапласа» frontierdoc_laplace_v0_2_0_year1885_lean_and_scenario_v1_5.zip, SHA-256 004e61a4…; исключение узкое: только этот файл и только historical_toponyms. dev/v0.1.0: в контур добавлены две копии корпуса 1885 (priv/contracts/ — зеркало Hermes и priv/historical_1885/ — релокация Архимеда, ADR-010); тот же подлинный топоним «Ачинск», узкое исключение распространено ровно на эти два пути."
   },
   "generated_paths": {
     "cap_synced_root": "deploy/mobile/android/app/src/main/assets",
