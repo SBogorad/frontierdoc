@@ -1,0 +1,421 @@
+{
+  "schema_version": "s01_document_registry_acceptance_v1",
+  "module": "S-01 DocumentRegistry",
+  "tz_reference": "TZ-37",
+  "aegis_directive": "2026-12-08-dev-v0.1.0-aegis-task-laplace-archimedes-s01-s16-tdd",
+  "target_branch": "dev/v0.1.0",
+  "release_tag_freeze": "BY_OWNER_ONLY",
+  "build_apk": 0,
+  "layer1_src_frozen": true,
+  "license": "MIT",
+  "legal_frame": {
+    "ai_is_legal_subject": false,
+    "legally_binding_signature": "human_with_mchd_003",
+    "statutory_priority": ["63-FZ", "152-FZ"],
+    "pii_mode": "tokenized_only"
+  },
+  "hexagonal_ports": {
+    "domain_module": "FrontierDoc.S01Registry.Domain.DocumentRegistry",
+    "ports": [
+      "FrontierDoc.S01Registry.Ports.StoragePort",
+      "FrontierDoc.S01Registry.Ports.MandatePort",
+      "FrontierDoc.S01Registry.Ports.AuditPort",
+      "FrontierDoc.S01Registry.Ports.SignatureVerifierPort"
+    ],
+    "time_injection": "explicit_now_utc_param"
+  },
+  "lean_satellite": {
+    "file": "formal/S01DocumentRegistryInvariants.lean",
+    "namespace": "FrontierDoc.S01DocumentRegistry",
+    "theorem_count": 6
+  },
+  "test_cases": [
+    {
+      "id": "S01-T1",
+      "tz_section": "TZ-37 §17.7, §8.2",
+      "title": "Signed document immutability and revocation with mandatory reason",
+      "lean_theorems": [
+        "s01_signed_direct_edit_rejected_and_preserves_state",
+        "s01_revoke_requires_reason_and_increments_version"
+      ],
+      "hexagonal_port": "FrontierDoc.S01Registry.Domain.DocumentRegistry",
+      "initial_state": {
+        "doc_id": "doc-s01-001",
+        "version": 1,
+        "status": "signed",
+        "signed_by_human_mchd_003": true,
+        "body_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "attachments_sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "red_cases": [
+        {
+          "case_id": "S01-T1-RED-EDIT-BODY",
+          "command": "edit_body",
+          "actor_role": "author",
+          "payload": {
+            "new_body": "Direct mutation attempt on signed document"
+          },
+          "expected_http_status": 409,
+          "expected_error_code": "SIGNED_DOCUMENT_IMMUTABLE",
+          "expected_state_unchanged": true
+        },
+        {
+          "case_id": "S01-T1-RED-EDIT-ATTACHMENT",
+          "command": "add_attachment",
+          "actor_role": "editor",
+          "payload": {
+            "attachment_name": "extra_appendix.pdf",
+            "attachment_sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          },
+          "expected_http_status": 409,
+          "expected_error_code": "SIGNED_DOCUMENT_IMMUTABLE",
+          "expected_state_unchanged": true
+        },
+        {
+          "case_id": "S01-T1-RED-REVOKE-EMPTY-REASON",
+          "command": "revoke_signature",
+          "actor_role": "human_signer_mchd_003",
+          "payload": {
+            "reason": ""
+          },
+          "expected_http_status": 422,
+          "expected_error_code": "REVOKE_REASON_REQUIRED",
+          "expected_state_unchanged": true
+        }
+      ],
+      "green_case": {
+        "case_id": "S01-T1-GREEN-REVOKE-WITH-REASON",
+        "command": "revoke_signature",
+        "actor_role": "human_signer_mchd_003",
+        "payload": {
+          "reason": "Clerical correction in paragraph 2.1 per protocol #14",
+          "now_utc": "2026-12-08T10:00:00Z"
+        },
+        "expected_http_status": 200,
+        "expected_status": "draft",
+        "expected_version": 2,
+        "expected_signed_by_human_mchd_003": false,
+        "expected_audit_event": "signature_revoked"
+      }
+    },
+    {
+      "id": "S01-T2",
+      "tz_section": "TZ-37 §17.6, §8.4",
+      "title": "Registration strictly after human MCHD 003 signature (including registrar agent)",
+      "lean_theorems": [
+        "s01_registration_requires_human_mchd_signature"
+      ],
+      "hexagonal_port": "FrontierDoc.S01Registry.Ports.SignatureVerifierPort",
+      "red_cases": [
+        {
+          "case_id": "S01-T2-RED-REGISTER-DRAFT",
+          "initial_status": "draft",
+          "signed_by_human_mchd_003": false,
+          "actor_role": "registrar_agent",
+          "command": "register_document",
+          "expected_http_status": 422,
+          "expected_error_code": "REGISTRATION_REQUIRES_HUMAN_SIGNATURE",
+          "expected_state_unchanged": true
+        },
+        {
+          "case_id": "S01-T2-RED-REGISTER-IN-APPROVAL",
+          "initial_status": "in_approval",
+          "signed_by_human_mchd_003": false,
+          "actor_role": "registrar_agent",
+          "command": "register_document",
+          "expected_http_status": 422,
+          "expected_error_code": "REGISTRATION_REQUIRES_HUMAN_SIGNATURE",
+          "expected_state_unchanged": true
+        }
+      ],
+      "green_case": {
+        "case_id": "S01-T2-GREEN-REGISTER-AFTER-MCHD-SIGN",
+        "initial_status": "signed",
+        "signed_by_human_mchd_003": true,
+        "mchd_id": "mchd-003-valid-2026-0001",
+        "actor_role": "registrar_agent",
+        "actor_mandate": "registrar_register_signed",
+        "command": "register_document",
+        "now_utc": "2026-12-08T10:15:00Z",
+        "expected_http_status": 200,
+        "expected_status": "registered",
+        "expected_registration_number_present": true,
+        "expected_audit_event": "document_registered"
+      }
+    },
+    {
+      "id": "S01-T3",
+      "tz_section": "TZ-37 §17.2-17.4",
+      "title": "Co-author branching, field-level conflict detection, merge resolution, editor-only discard",
+      "lean_theorems": [
+        "s01_branch_discard_restricted_to_editor_and_resolve_clears_conflict"
+      ],
+      "hexagonal_port": "FrontierDoc.S01Registry.Domain.DocumentRegistry",
+      "initial_state": {
+        "doc_id": "doc-s01-003",
+        "base_version": 1,
+        "branches": [
+          {
+            "branch_id": "br-coauthor-a",
+            "author_token": "<<PII:PERSON_01>>",
+            "edited_field": "content.clause_2",
+            "value": "Term is 10 business days"
+          },
+          {
+            "branch_id": "br-coauthor-b",
+            "author_token": "<<PII:PERSON_02>>",
+            "edited_field": "content.clause_2",
+            "value": "Term is 15 calendar days"
+          }
+        ]
+      },
+      "red_cases": [
+        {
+          "case_id": "S01-T3-RED-COAUTHOR-DISCARD-BRANCH",
+          "command": "discard_branch",
+          "actor_role": "coauthor",
+          "target_branch_id": "br-coauthor-b",
+          "expected_http_status": 403,
+          "expected_error_code": "ONLY_EDITOR_CAN_DISCARD_BRANCH",
+          "expected_state_unchanged": true
+        }
+      ],
+      "green_case": {
+        "case_id": "S01-T3-GREEN-CONFLICT-DETECT-RESOLVE-AND-EDITOR-DISCARD",
+        "expected_auto_conflict": {
+          "conflict_detected": true,
+          "conflict_field": "content.clause_2",
+          "flagged_branches": ["br-coauthor-a", "br-coauthor-b"]
+        },
+        "resolve_command": {
+          "command": "resolve_conflict",
+          "actor_role": "editor",
+          "resolved_value": "Term is 12 business days",
+          "now_utc": "2026-12-08T10:30:00Z"
+        },
+        "expected_after_resolve": {
+          "http_status": 200,
+          "new_version": 2,
+          "conflict_cleared_in_branches": ["br-coauthor-a", "br-coauthor-b"],
+          "has_conflict": false
+        },
+        "editor_discard_command": {
+          "command": "discard_branch",
+          "actor_role": "editor",
+          "target_branch_id": "br-coauthor-b",
+          "expected_http_status": 200,
+          "expected_branch_status": "discarded"
+        }
+      }
+    },
+    {
+      "id": "S01-T4",
+      "tz_section": "TZ-37 §17.5, §10.1",
+      "title": "ACL leak test: zero search hits and 404 (not 403) on direct ID without mandate",
+      "lean_theorems": [
+        "s01_acl_invisible_404_and_archive_no_physical_delete"
+      ],
+      "hexagonal_port": "FrontierDoc.S01Registry.Ports.MandatePort",
+      "red_cases": [
+        {
+          "case_id": "S01-T4-RED-DIRECT-ID-WITHOUT-MANDATE",
+          "command": "get_by_id",
+          "doc_id": "doc-s01-004-restricted",
+          "actor_role": "outsider",
+          "has_mandate": false,
+          "expected_http_status": 404,
+          "forbidden_http_statuses": [200, 403],
+          "expected_error_code": "DOCUMENT_NOT_FOUND"
+        },
+        {
+          "case_id": "S01-T4-RED-SEARCH-WITHOUT-MANDATE",
+          "command": "search_documents",
+          "query": "restricted",
+          "actor_role": "outsider",
+          "has_mandate": false,
+          "expected_http_status": 200,
+          "expected_result_count": 0
+        }
+      ],
+      "green_case": {
+        "case_id": "S01-T4-GREEN-AUTHORIZED-ACCESS",
+        "command": "get_by_id",
+        "doc_id": "doc-s01-004-restricted",
+        "actor_role": "editor",
+        "has_mandate": true,
+        "expected_http_status": 200,
+        "expected_content_visible": true
+      }
+    },
+    {
+      "id": "S01-T5",
+      "tz_section": "TZ-37 §17.8, §13",
+      "title": "No physical delete, archive visibility split (archivist metadata-only), restore creates new version",
+      "lean_theorems": [
+        "s01_acl_invisible_404_and_archive_no_physical_delete"
+      ],
+      "hexagonal_port": "FrontierDoc.S01Registry.Ports.StoragePort",
+      "initial_state": {
+        "doc_id": "doc-s01-005-archived",
+        "version": 3,
+        "status": "archived"
+      },
+      "red_cases": [
+        {
+          "case_id": "S01-T5-RED-PHYSICAL-DELETE",
+          "command": "physical_delete",
+          "actor_role": "editor",
+          "expected_http_status": 405,
+          "expected_error_code": "PHYSICAL_DELETE_FORBIDDEN",
+          "expected_state_unchanged": true
+        },
+        {
+          "case_id": "S01-T5-RED-ARCHIVED-IN-NORMAL-SEARCH",
+          "command": "search_documents",
+          "actor_role": "editor",
+          "has_mandate": true,
+          "include_archived": false,
+          "expected_http_status": 200,
+          "expected_result_count": 0
+        }
+      ],
+      "green_case": {
+        "case_id": "S01-T5-GREEN-ARCHIVIST-METADATA-AND-RESTORE",
+        "archivist_read": {
+          "command": "get_by_id",
+          "actor_role": "archivist",
+          "has_mandate": false,
+          "expected_http_status": 200,
+          "expected_metadata_visible": true,
+          "expected_route_visible": true,
+          "expected_content_visible": false,
+          "expected_content_redacted_reason": "MANDATE_REQUIRED"
+        },
+        "restore_command": {
+          "command": "restore_from_archive",
+          "actor_role": "archivist",
+          "now_utc": "2026-12-08T11:00:00Z",
+          "expected_http_status": 200,
+          "expected_status": "draft",
+          "expected_version": 4
+        }
+      }
+    },
+    {
+      "id": "S01-T6",
+      "tz_section": "TZ-37 §17.10, §15",
+      "title": "agent_processing_allowed toggle audit, fail-closed agent read block, and participant read log",
+      "lean_theorems": [
+        "s01_agent_processing_false_blocks_agent_read"
+      ],
+      "hexagonal_port": "FrontierDoc.S01Registry.Ports.AuditPort",
+      "initial_state": {
+        "doc_id": "doc-s01-006",
+        "version": 1,
+        "status": "in_approval",
+        "agent_processing_allowed": true
+      },
+      "red_cases": [
+        {
+          "case_id": "S01-T6-RED-AGENT-READ-WHEN-DISABLED",
+          "precondition": {
+            "agent_processing_allowed": false
+          },
+          "command": "agent_read_text",
+          "actor_role": "analysis_agent",
+          "has_mandate": true,
+          "expected_http_status": 403,
+          "expected_error_code": "AGENT_PROCESSING_FORBIDDEN"
+        }
+      ],
+      "green_case": {
+        "case_id": "S01-T6-GREEN-TOGGLE-HISTORY-AND-READ-LOG",
+        "toggle_command": {
+          "command": "set_agent_processing_allowed",
+          "actor_role": "editor",
+          "value": false,
+          "now_utc": "2026-12-08T11:10:00Z",
+          "expected_history_entry": {
+            "field": "agent_processing_allowed",
+            "from": true,
+            "to": false
+          }
+        },
+        "read_log_check": {
+          "reader_token": "<<PII:PERSON_03>>",
+          "viewer_role": "author",
+          "now_utc": "2026-12-08T11:12:00Z",
+          "expected_read_log_recorded": true,
+          "expected_visible_to_participants": true
+        }
+      }
+    }
+  ],
+  "ui_card_fixture": {
+    "purpose": "Shared fixture for Archimedes S-01 Calm UI card prototype (TZ-37 §7 & B-10)",
+    "doc_id": "doc-s01-preview-001",
+    "version": 2,
+    "status": "in_approval",
+    "agent_processing_allowed": true,
+    "sections_tz37_s7": [
+      {
+        "id": "preparation",
+        "title_ru": "Подготовка",
+        "author_token": "<<PII:PERSON_01>>",
+        "department": "Отдел нормативного регулирования",
+        "created_at": "2026-12-08T09:00:00Z"
+      },
+      {
+        "id": "recipients",
+        "title_ru": "Адресаты",
+        "items": ["Подразделение эксплуатации", "Юридическая служба"]
+      },
+      {
+        "id": "information_systems",
+        "title_ru": "Информационные системы",
+        "items": ["S-01 DocumentRegistry", "S-16 ProcessGraph"]
+      },
+      {
+        "id": "content",
+        "title_ru": "Содержание",
+        "clauses": [
+          {"field": "content.clause_1", "text": "Утвердить регламент обработки заявок в новой редакции."},
+          {"field": "content.clause_2", "text": "Срок согласования — 10 рабочих дней.", "has_conflict": true}
+        ]
+      },
+      {
+        "id": "attachments",
+        "title_ru": "Вложения",
+        "items": [
+          {"name": "reglament_appendix_a.pdf", "sha256": "4444444444444444444444444444444444444444444444444444444444444444"}
+        ]
+      },
+      {
+        "id": "document_relations",
+        "title_ru": "Взаимосвязь документов",
+        "items": [
+          {"relation": "supersedes", "target_doc_id": "doc-s01-legacy-2025"}
+        ]
+      }
+    ],
+    "branch_graph_b10": {
+      "base_version": 1,
+      "branches": [
+        {"id": "br-main", "label": "Основная ветка", "status": "active", "conflict_fields": []},
+        {"id": "br-coauthor-a", "label": "Ветка соавтора A", "status": "conflict", "conflict_fields": ["content.clause_2"]},
+        {"id": "br-coauthor-b", "label": "Ветка соавтора B", "status": "discarded", "conflict_fields": ["content.clause_2"]}
+      ],
+      "merges": [
+        {"from": "br-coauthor-a", "to": "br-main", "result_version": 2, "status": "pending_resolution"}
+      ]
+    },
+    "route_and_resolutions": [
+      {"step": 1, "role": "Согласующий (юрист)", "state": "approved", "resolution": "Замечаний нет"},
+      {"step": 2, "role": "Подписант (МЧД 003)", "state": "pending", "resolution": null}
+    ],
+    "read_log": [
+      {"actor_token": "<<PII:PERSON_01>>", "ts": "2026-12-08T09:05:00Z", "version": 1},
+      {"actor_token": "<<PII:PERSON_03>>", "ts": "2026-12-08T09:42:00Z", "version": 2}
+    ]
+  }
+}

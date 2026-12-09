@@ -119,6 +119,9 @@ verify-release:
 	@echo "[2.12.3c/5] ADR-010: app cleanup + historical isolation gate (self-test)"
 	node scripts/test_dev_v0_1_0_app_cleanup_adr010.mjs
 	python3 scripts/verify_adr010_historical_isolation.py --self-test --repo-mode
+	@echo "[2.12.3d/5] S-01/S-16 TDD: гейт «Лапласа» + живой Lean"
+	python3 -O scripts/verify_dev_v0_1_0_s01_s16_tdd.py --repo-root . --self-test --repo-mode
+	python3 -O scripts/verify_dev_v0_1_0_s01_s16_tdd.py --repo-root . --repo-mode --require-lake
 
 	@echo "[2.12.4/5] Лаплас: общий раннер 8 гейтов и пакеты Слоя II"
 	python3 -O scripts/run_all_laplace_gates.py --self-test
