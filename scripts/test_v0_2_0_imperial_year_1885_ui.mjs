@@ -1,0 +1,261 @@
+#!/usr/bin/env node
+/**
+ * Proactive verifier + --self-test (8/8 RED_OK) for FrontierDoc v0.2.0 (UI v1.1)
+ * «Год 1885 — Симуляция» (priv/ui/imperial_year_1885_panel_v0_2.js).
+ */
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+
+function parseArgs(argv) {
+  const out = { repoRoot: ".", scenarioPath: null, selfTest: false };
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--repo-root" && argv[i + 1]) out.repoRoot = argv[++i];
+    if (argv[i] === "--scenario-path" && argv[i + 1]) out.scenarioPath = argv[++i];
+    if (argv[i] === "--self-test") out.selfTest = true;
+  }
+  return out;
+}
+
+function loadPanelFromSource(jsCode) {
+  const sandbox = {
+    window: {},
+    globalThis: {},
+    console,
+    Date,
+    Math,
+    JSON,
+    Promise,
+    Object,
+    Array,
+    Number,
+    String,
+    Boolean,
+    Error,
+    encodeURIComponent
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(jsCode, sandbox);
+  return sandbox.FrontierImperialYear1885Panel;
+}
+
+function verifySource(jsCode, scenarioContract, appHtml, swJs) {
+  const errors = [];
+
+  // 1. DESIGN.md hygiene
+  if (/box-shadow/i.test(jsCode)) errors.push("DESIGN_VIOLATION: box-shadow found");
+  if (/linear-gradient|radial-gradient/i.test(jsCode)) errors.push("DESIGN_VIOLATION: gradient found");
+  if (/#000000\b/i.test(jsCode)) errors.push("DESIGN_VIOLATION: pure black #000000 found");
+  if (/https?:\/\/(cdn\.|unpkg\.|fonts\.googleapis)/i.test(jsCode)) errors.push("DESIGN_VIOLATION: external CDN found");
+
+  const api = loadPanelFromSource(jsCode);
+  if (!api) {
+    errors.push("API_MISSING: FrontierImperialYear1885Panel not exported");
+    return errors;
+  }
+  if (!Array.isArray(api.roles) || api.roles.length !== 5) {
+    errors.push("ROLES_COUNT: expected 5 Tabel o rangakh roles");
+  }
+  if (!Array.isArray(api.months) || api.months.length !== 12) {
+    errors.push("MONTHS_COUNT: expected 12 months");
+  }
+
+  // 2. Load full 241-act contract if available
+  if (scenarioContract) {
+    const loaded = api.loadScenarioContract(scenarioContract);
+    if (!loaded) errors.push("SCENARIO_LOAD_FAIL: loadScenarioContract returned false");
+    const st = api.buildOfflineState(12, []);
+    if (st.events.length !== 241) errors.push(`EVENTS_COUNT: expected 241, got ${st.events.length}`);
+    if (st.delivered_count !== 241) errors.push(`DELIVERED_COUNT: expected 241, got ${st.delivered_count}`);
+    if (st.blocked_count !== 0) errors.push(`BLOCKED_COUNT: expected 0, got ${st.blocked_count}`);
+
+    // Layer split: 19 MPS + 222 other
+    const mps = st.events.filter((e) => e.department_layer === "mps_railways_1885");
+    const other = st.events.filter((e) => e.department_layer === "other_ministries_1885");
+    if (mps.length !== 19) errors.push(`MPS_LAYER_COUNT: expected 19, got ${mps.length}`);
+    if (other.length !== 222) errors.push(`OTHER_LAYER_COUNT: expected 222, got ${other.length}`);
+
+    // Zero-act months check in MPS layer (months 10 & 11 = 0 acts)
+    const mpsCounts = api.getMonthCounts(mps);
+    if (mpsCounts[10] !== 0 || mpsCounts[11] !== 0) {
+      errors.push(`ZERO_ACT_MONTHS_FAIL: expected 0 MPS acts in Oct/Nov, got ${mpsCounts[10]}/${mpsCounts[11]}`);
+    }
+  }
+
+  // 3. Render main view on Act #3055 + Lean 4 modal (8/8) + BPMN modal
+  api.setStateForTest({
+    current_month: 12,
+    selected_month_only: false,
+    layer_filter: "all",
+    stream_filter: "all",
+    selected_event_id: 122,
+    lean4_modal_open: true,
+    bpmn_modal_open: true,
+    bpmn_zoom: 120,
+    bpmn_fullscreen: true
+  });
+  const html = api.renderPanelHtml();
+
+  // Action budget <= 5
+  const primaryActions = html.match(/data-primary-action="1"/g) || [];
+  if (primaryActions.length === 0 || primaryActions.length > 5) {
+    errors.push(`ACTION_BUDGET: expected 1..5 primary actions, got ${primaryActions.length}`);
+  }
+
+  // Aegis Req 1: Act #3055 excerpt_only + 939-знаковая выдержка + no unverified Art.1 verbatim quote
+  if (!html.includes("excerpt_only") || !html.includes("939-знаковая выдержка (не полный текст Устава)")) {
+    errors.push("AEGIS_REQ1_FAIL: Act #3055 must display excerpt_only and '939-знаковая выдержка (не полный текст Устава)'");
+  }
+  if (html.includes("Перевозка пассажиров и грузов по железным дорогам")) {
+    errors.push("AEGIS_REQ1_UNVERIFIED_QUOTE: forbidden unverified Art. 1 quote found");
+  }
+
+  // Lean 4 8/8 theorems
+  const requiredTheorems = [
+    "class_hierarchy_enforced",
+    "no_self_approval",
+    "year_schedule_acyclic",
+    "propp_formula_completeness",
+    "negative_cases_blocked_fail_closed",
+    "merkle_year_chain_continuity",
+    "desk_routing_invariant_1811",
+    "strict_year1885_pszri_bounds"
+  ];
+  for (const th of requiredTheorems) {
+    if (!html.includes(th)) errors.push(`LEAN4_THEOREM_MISSING: ${th}`);
+  }
+
+  // BPMN zoom 40%-300% + fullscreen
+  if (api.clampBpmnZoom(10) !== 40 || api.clampBpmnZoom(500) !== 300 || api.clampBpmnZoom(145) !== 145) {
+    errors.push("BPMN_ZOOM_CLAMP_FAIL: expected 40..300% bounds");
+  }
+  if (!html.includes("fy85-bpmn-fullscreen") || !html.includes("120%")) {
+    errors.push("BPMN_MODAL_FAIL: fullscreen class or zoom indicator missing");
+  }
+
+  // 4. Aegis Req 2: archival_reference_cards tab
+  api.setStateForTest({ stream_filter: "archival_refs", lean4_modal_open: false, bpmn_modal_open: false });
+  const refsHtml = api.renderPanelHtml();
+  if (!refsHtml.includes("по описи, дело не открывалось")) {
+    errors.push("AEGIS_REQ2_OPIS_FAIL: missing 'по описи, дело не открывалось' in archival_reference_cards");
+  }
+  if (!/data-ref-layer="1884"[^>]*><div class="fy85-item-meta">[^<]*<strong>[^<]*№2640[^<]*<\/strong><span class="fy85-badge fy85-badge-bad">FLAG_UNVERIFIED<\/span>/.test(refsHtml)) {
+    errors.push("AEGIS_REQ2_2640_FAIL: Act #2640 must be in 1884 reference layer with FLAG_UNVERIFIED");
+  }
+
+  // 5. Two-way /api/messages/* wiring check
+  if (!jsCode.includes("/api/messages") || !jsCode.includes("/inbox?participant=") || !jsCode.includes("/ack")) {
+    errors.push("MESSAGES_API_MISSING: /api/messages/{send,inbox,ack} integration incomplete");
+  }
+
+  // 6. Reglament 1811 gate check (desk bypass blocked for regular, allowed for secret)
+  const deskBlocked = api.evaluateFrontierGate("minister_mps", "railway_chief", "предписание", "текущее", false, false, true);
+  if (deskBlocked.verdict !== "blocked" || deskBlocked.block_reason !== "DESK_BYPASS_FORBIDDEN") {
+    errors.push("GATE_DESK_BYPASS_FAIL: expected DESK_BYPASS_FORBIDDEN");
+  }
+  const secretAllowed = api.evaluateFrontierGate("minister_mps", "railway_chief", "предписание", "секретное", false, false, true);
+  if (secretAllowed.verdict !== "delivered") {
+    errors.push("GATE_SECRET_FASTTRACK_FAIL: secret dispatch should be allowed fast-track");
+  }
+
+  // 7. XSS escaping check
+  const xssPayload = '<img src=x onerror="alert(1)">';
+  const escaped = api.escapeHtml(xssPayload);
+  if (escaped.includes("<img") || !escaped.includes("&lt;img")) {
+    errors.push("XSS_UNESCAPED: escapeHtml failed to neutralize HTML tags");
+  }
+
+  // 8. Optional app.html + sw.js wiring check
+  if (appHtml !== null && !appHtml.includes("/app/static/imperial_year_1885_panel_v0_2.js")) {
+    errors.push("WIRING_APP_HTML_MISSING: script tag not found in priv/ui/app.html");
+  }
+  if (swJs !== null && !swJs.includes("/app/static/imperial_year_1885_panel_v0_2.js")) {
+    errors.push("WIRING_SW_JS_MISSING: asset not found in priv/ui/sw.js PRECACHE");
+  }
+
+  return errors;
+}
+
+function runSelfTest(jsCode, scenarioContract) {
+  const mutations = [
+    {
+      name: "M1_DESIGN_BOX_SHADOW",
+      run: () => verifySource(jsCode.replace(".fy85-root{", ".fy85-root{box-shadow:0 2px 8px #000000;"), scenarioContract, null, null)
+    },
+    {
+      name: "M2_ACTION_BUDGET_OVERFLOW",
+      run: () => verifySource(jsCode.replace("Сбросить</button>", 'Сбросить</button><button type=\\"button\\" data-primary-action=\\"1\\">Лишнее действие 6</button>'), scenarioContract, null, null)
+    },
+    {
+      name: "M3_DROP_LEAN4_THEOREM_8",
+      run: () => verifySource(jsCode.replace("strict_year1885_pszri_bounds", "removed_theorem_8"), scenarioContract, null, null)
+    },
+    {
+      name: "M4_DROP_3055_EXCERPT_ONLY",
+      run: () => verifySource(jsCode.replace('var EXCERPT_3055_TAG = "excerpt_only";', 'var EXCERPT_3055_TAG = "full_text";'), scenarioContract, null, null)
+    },
+    {
+      name: "M5_DROP_UNVERIFIED_OPIS_CAPTION",
+      run: () => verifySource(jsCode.replace('var UNVERIFIED_OPIS_CAPTION = "по описи, дело не открывалось";', 'var UNVERIFIED_OPIS_CAPTION = "проверено";'), scenarioContract, null, null)
+    },
+    {
+      name: "M6_DROP_2640_FLAG_UNVERIFIED",
+      run: () => verifySource(jsCode.replaceAll("FLAG_UNVERIFIED", "VERIFIED_1885"), scenarioContract, null, null)
+    },
+    {
+      name: "M7_BREAK_BPMN_ZOOM_CLAMP",
+      run: () => verifySource(jsCode.replace("var BPMN_ZOOM_MAX = 300;", "var BPMN_ZOOM_MAX = 900;"), scenarioContract, null, null)
+    },
+    {
+      name: "M8_BREAK_XSS_ESCAPE",
+      run: () => verifySource(jsCode.replace('.replace(/</g, "&lt;")', '.replace(/zzz/g, "zzz")'), scenarioContract, null, null)
+    }
+  ];
+
+  let redOk = 0;
+  for (const m of mutations) {
+    const errs = m.run();
+    if (errs.length > 0) {
+      redOk++;
+      console.log(`  [RED_OK] ${m.name} -> caught ${errs[0]}`);
+    } else {
+      console.error(`  [RED_FAIL] ${m.name} -> mutation NOT caught!`);
+    }
+  }
+  if (redOk !== mutations.length) {
+    throw new Error(`Self-test failed: ${redOk}/${mutations.length} RED_OK`);
+  }
+  console.log(`self-test: ${redOk}/${mutations.length} RED_OK`);
+}
+
+function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const root = path.resolve(args.repoRoot);
+  const panelPath = path.join(root, "priv/ui/imperial_year_1885_panel_v0_2.js");
+  const appPath = path.join(root, "priv/ui/app.html");
+  const swPath = path.join(root, "priv/ui/sw.js");
+  const scenarioFile = args.scenarioPath
+    ? path.resolve(args.scenarioPath)
+    : path.join(root, "contracts/imperial_year_1885_scenario_v1.json");
+
+  const jsCode = fs.readFileSync(panelPath, "utf-8");
+  const appHtml = fs.existsSync(appPath) ? fs.readFileSync(appPath, "utf-8") : null;
+  const swJs = fs.existsSync(swPath) ? fs.readFileSync(swPath, "utf-8") : null;
+  const scenarioContract = fs.existsSync(scenarioFile) ? JSON.parse(fs.readFileSync(scenarioFile, "utf-8")) : null;
+
+  const errs = verifySource(jsCode, scenarioContract, appHtml, swJs);
+  if (errs.length > 0) {
+    console.error("GREEN check FAILED:", errs);
+    process.exit(1);
+  }
+  const evLabel = scenarioContract ? `${scenarioContract.events.length} authentic acts (19 MPS + 222 other)` : "offline authentic seed";
+  console.log(`V0_2_0_YEAR1885_UI_V1_1_VERIFY_PASS: ${evLabel}, 8/8 Lean 4, Aegis #893 rules (3055 excerpt_only + RGIA/TsGIA opis + 2640->1884 FLAG_UNVERIFIED), /api/messages, BPMN 40-300% fullscreen, <=5 actions, DESIGN.md clean.`);
+
+  if (args.selfTest) {
+    runSelfTest(jsCode, scenarioContract);
+  }
+}
+
+main();

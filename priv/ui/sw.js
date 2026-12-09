@@ -52,7 +52,8 @@ const PRECACHE = [
   "/app/static/docgraph_bridge.js",
   "/app/static/historical_bpmn_canvas_v66_5.js",
   "/app/static/s01_context_bridge.js",
-  "/app/static/messaging_panel_v0_1_0.js",
+  "/app/static/messaging_panel_v0_1_0.js",,
+  '/app/static/imperial_year_1885_panel_v0_2.js'
 ];
 
 // P1 privacy hardening (#189 п. 5.6): чувствительные /api/* ответы не кэшируются в открытом Cache Storage.
