@@ -1645,7 +1645,9 @@ defmodule FrontierDoc.Web.Router do
         conn
 
       {:ok, conn} ->
-        segments = Enum.drop(conn.path_info, 2)
+        # Префикс `/historical_1885` — один сегмент path_info (в отличие от
+        # `/app/static`, где сегментов два).
+        segments = Enum.drop(conn.path_info, 1)
 
         case safe_historical_static_path(segments) do
           {:ok, path} when is_binary(path) and byte_size(path) > 0 ->
