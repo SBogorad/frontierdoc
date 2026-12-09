@@ -1367,6 +1367,8 @@ defmodule FrontierDoc.Web.Router do
         })
 
       {:ok, record} ->
+        record = normalize_dispatch_record(record)
+
         json_resp(conn, 200, %{
           result: "broadcasted",
           allowed: true,
@@ -1377,6 +1379,8 @@ defmodule FrontierDoc.Web.Router do
         })
 
       {:quarantine, record} ->
+        record = normalize_dispatch_record(record)
+
         codes =
           record
           |> Map.get(:violations, [])

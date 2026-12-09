@@ -109,6 +109,22 @@ defmodule FrontierDoc.Web.RouterHelpers do
   end
 
   @doc """
+  Одна запись `/api/dispatch`: нормализует `mandate.actor_kind` перед `Jason.encode!`.
+  Без этого `actor_kind=ai_agent` давал 500 (Protocol.UndefinedError для кортежа).
+  """
+  def normalize_dispatch_record(record) when is_map(record) do
+    case Map.get(record, :mandate) do
+      %{actor_kind: kind} = mandate ->
+        Map.put(record, :mandate, Map.put(mandate, :actor_kind, normalize_actor_kind(kind)))
+
+      _ ->
+        record
+    end
+  end
+
+  def normalize_dispatch_record(other), do: other
+
+  @doc """
   Требуется ли аутентификация API — ЕДИНЫЙ источник истины для
   `FrontierDoc.Web.Router` и `FrontierDoc.Web.AclPlug` (v66.5.1, хвост №810).
 

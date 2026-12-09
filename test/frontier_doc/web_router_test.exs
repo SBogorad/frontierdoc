@@ -74,6 +74,30 @@ defmodule FrontierDoc.WebRouterTest do
     assert resp2["document"]["deliveries"]["PROV-GALLIA"]["status"] == "acknowledged"
   end
 
+  test "POST /api/dispatch с actor_kind=ai_agent отдаёт валидный JSON, а не 500" do
+    payload = %{
+      "role_id" => "caesar",
+      "actor_kind" => "ai_agent",
+      "doc_id" => "WEB-DOC-AI-JSON",
+      "title" => "Черновик цифрового референта без юридической силы",
+      "amount_sesterces" => 150_000,
+      "evectio_valid" => true,
+      "target_units" => ["PROV-GALLIA"]
+    }
+
+    conn =
+      conn(:post, "/api/dispatch", Jason.encode!(payload))
+      |> put_req_header("content-type", "application/json")
+      |> Router.call(@opts)
+
+    refute conn.status == 500, "кортеж {:ai_agent, ...} ушёл в Jason.encode!: #{conn.resp_body}"
+    assert conn.status in [200, 403, 422]
+    resp = Jason.decode!(conn.resp_body)
+    assert is_map(resp)
+    assert is_map(resp["document"])
+    assert resp["document"]["mandate"]["actor_kind"] == "ai_agent"
+  end
+
   test "GET /api/ocel2 экспортирует объектно-центричный граф событий OCEL 2.0 с хешами Меркла без висячих ссылок" do
     conn = conn(:get, "/api/ocel2") |> Router.call(@opts)
     assert conn.status == 200
