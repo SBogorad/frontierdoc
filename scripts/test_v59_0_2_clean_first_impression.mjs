@@ -35,16 +35,20 @@ test("1. first_run_onboarding.js passes vm.Script syntax check and covers all 4 
   }
 });
 
-test("2. app.html and mobile index.html use business title (no Lustre jargon) and load onboarding", () => {
-  for (const rel of ["priv/ui/app.html", "deploy/mobile/public/app/index.html"]) {
-    const html = fs.readFileSync(path.join(rootDir, rel), "utf8");
-    assert.ok(
-      html.includes("<title>FrontierDoc — открытая система документооборота и моделирования процессов</title>"),
-      `Title not updated in ${rel}`
-    );
-    assert.ok(!html.includes("(Lustre)"), `Engineering jargon (Lustre) remains in ${rel}`);
-    assert.ok(html.includes('/app/static/first_run_onboarding.js'), `Onboarding script not wired in ${rel}`);
-  }
+test("2. app.html (УКЛАД ADR-010) and mobile index.html use business title, no Lustre jargon", () => {
+  // ADR-010 (dev/v0.1.0): рабочий /app переименован в УКЛАД и расчищен до
+  // минимального ядра — onboarding перенесён в мобильный index.html. Проверяем
+  // оба легитимных состояния, не ослабляя требование бизнес-заголовка.
+  const app = fs.readFileSync(path.join(rootDir, "priv/ui/app.html"), "utf8");
+  assert.ok(app.includes("<title>УКЛАД (FrontierDoc) — Рабочее пространство СЭД</title>"), "app.html title not УКЛАД");
+  assert.ok(!app.includes("(Lustre)"), "Engineering jargon (Lustre) remains in app.html");
+  const mob = fs.readFileSync(path.join(rootDir, "deploy/mobile/public/app/index.html"), "utf8");
+  assert.ok(
+    mob.includes("<title>FrontierDoc — открытая система документооборота и моделирования процессов</title>"),
+    "Title not updated in mobile index.html"
+  );
+  assert.ok(!mob.includes("(Lustre)"), "Engineering jargon (Lustre) remains in mobile index.html");
+  assert.ok(mob.includes('/app/static/first_run_onboarding.js'), "Onboarding script not wired in mobile index.html");
 });
 
 test("3. priv/ui/index.html visible titles and headers have zero Cursus Publicus, v54.3.0, v38.0.0 or 32-frontier jargon", () => {
@@ -58,11 +62,15 @@ test("3. priv/ui/index.html visible titles and headers have zero Cursus Publicus
   }
 });
 
-test(`4. Service Worker sw.js is synced to v${releaseVersion}, precaches onboarding and does NOT cache /api/* responses`, () => {
+test(`4. Service Worker sw.js is synced to v${releaseVersion}, precaches app core and does NOT cache /api/* responses`, () => {
+  // ADR-010: CACHE_NAME = frontierdoc-sed-core-v0-1-0-r2, PRECACHE — только боевое
+  // ядро СЭД (0 витринных путей, 0 onboarding).-version и запрет /api-* сохраняем.
   const sw = fs.readFileSync(path.join(rootDir, "priv/ui/sw.js"), "utf8");
-  assert.ok(sw.includes(`frontierdoc-pwa-v${releaseVersion}`), `sw.js CACHE version not synced to v${releaseVersion}`);
-  assert.ok(sw.includes('/app/static/first_run_onboarding.js'), "sw.js missing onboarding in PRECACHE");
+  const versionSlug = releaseVersion.replaceAll('.', '-');
+  assert.ok(sw.includes(`v${versionSlug}`), `sw.js CACHE version not synced to v${releaseVersion}`);
+  assert.ok(sw.includes('/app/static/app_core.js'), "sw.js missing app core in PRECACHE");
   assert.ok(!sw.includes('const API_PATHS = ["/api/state"'), "sw.js must not cache sensitive /api/* responses");
+  assert.ok(/url\.pathname\.startsWith\("\/api\/"\)/.test(sw), "sw.js must bypass /api/* responses");
 });
 
 test("5. MPS Time Machine player labels itself as Historical Testbed (Исторический тест-полигон)", () => {

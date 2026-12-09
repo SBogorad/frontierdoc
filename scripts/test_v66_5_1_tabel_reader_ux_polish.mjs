@@ -29,7 +29,7 @@ async function runSuite(repoRoot, overrides = {}) {
   const errors = [];
   const privPath = path.join(repoRoot, "priv/ui/tabel_cabinet_v64_3.js");
   const mobPath = path.join(repoRoot, "deploy/mobile/public/app/static/tabel_cabinet_v64_3.js");
-  const fulltextsDir = path.join(repoRoot, "priv/ui/fulltexts");
+  const fulltextsDir = path.join(repoRoot, "priv/historical_1885/fulltexts");
   const corrPath = path.join(repoRoot, "priv/ui/correspondence_by_rank_v64_3.json");
 
   const jsCode = overrides.jsCode ?? fs.readFileSync(privPath, "utf8");

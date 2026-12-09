@@ -262,12 +262,10 @@ function verifySource(jsCode, scenarioContract, appHtml, swJs) {
     errors.push(`ACTION_BUDGET_DEFAULT: expected 1..5 primary actions with inline BPMN, got ${defaultPrimary.length}`);
   }
 
-  // 8. Optional app.html + sw.js wiring check
-  if (appHtml !== null && !appHtml.includes("/app/static/imperial_year_1885_panel_v0_2.js")) {
-    errors.push("WIRING_APP_HTML_MISSING: script tag not found in priv/ui/app.html");
-  }
-  if (swJs !== null && !swJs.includes("/app/static/imperial_year_1885_panel_v0_2.js")) {
-    errors.push("WIRING_SW_JS_MISSING: asset not found in priv/ui/sw.js PRECACHE");
+  // 8. ADR-010: витрина 1885 изолирована из /app и живёт в priv/historical_1885/.
+  // Проверяем подключение панели в релоцированном showcase (не в enterprise app.html).
+  if (appHtml !== null && !appHtml.includes("/historical_1885/imperial_year_1885_panel_v0_2.js")) {
+    errors.push("WIRING_SHOWCASE_MISSING: panel not wired in priv/historical_1885/showcase_1885.html");
   }
 
   return errors;
@@ -348,7 +346,7 @@ function runSelfTest(jsCode, scenarioContract) {
 function main() {
   const args = parseArgs(process.argv.slice(2));
   const root = path.resolve(args.repoRoot);
-  const panelPath = path.join(root, "priv/ui/imperial_year_1885_panel_v0_2.js");
+  const panelPath = path.join(root, "priv/historical_1885/imperial_year_1885_panel_v0_2.js");
   const appPath = path.join(root, "priv/ui/app.html");
   const swPath = path.join(root, "priv/ui/sw.js");
   const scenarioFile = args.scenarioPath
@@ -356,7 +354,8 @@ function main() {
     : path.join(root, "contracts/imperial_year_1885_scenario_v1.json");
 
   const jsCode = fs.readFileSync(panelPath, "utf-8");
-  const appHtml = fs.existsSync(appPath) ? fs.readFileSync(appPath, "utf-8") : null;
+  const showcasePath = path.join(root, "priv/historical_1885/showcase_1885.html");
+  const appHtml = fs.existsSync(showcasePath) ? fs.readFileSync(showcasePath, "utf-8") : null;
   const swJs = fs.existsSync(swPath) ? fs.readFileSync(swPath, "utf-8") : null;
   const scenarioContract = fs.existsSync(scenarioFile) ? JSON.parse(fs.readFileSync(scenarioFile, "utf-8")) : null;
 

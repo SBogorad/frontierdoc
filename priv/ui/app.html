@@ -284,6 +284,13 @@
   </style>
 </head>
 <body>
+  <!-- v0.1.0 (Д6): панель «Допуск ассистента» — семантический контейнер (ADR-010: сохранён в УКЛАД) -->
+  <div id="fd-v66-gate"
+       data-level="2"
+       data-gate-fragment="Пункт 3. Согласовать изменение сроков поставки без согласования с контрагентом."
+       data-gate-rule="Обязательные реквизиты РК: срок и основание изменения"
+       data-override-rate="0.12"
+       data-unstructured="0"></div>
   <header class="fd-app-header">
     <div class="fd-app-header-inner">
       <div class="fd-brand">
@@ -387,6 +394,16 @@
     </section>
   </main>
 
+  <script src="/app/static/error_probe.js" defer></script>
+  <script src="/app/static/offline_rules.js" defer></script>
+  <script src="/app/static/docgraph_bridge.js" defer></script>
+  <script src="/app/static/assistant_gate_v66_panel.js" defer></script>
+  <script src="/app/static/messaging_panel_v0_1_0.js" defer></script>
+  <script src="/app/static/ai_firewall_tco_widget.js" defer></script>
+  <script src="/app/static/tabel_cabinet_v64_3.js" defer></script>
+  <script src="/app/static/kya_indicator.js" defer></script>
+  <script src="/app/static/layer2_v65_workspace_panel.js" defer></script>
+  <script src="/app/static/historical_bpmn_canvas_v66_5.js" defer></script>
   <script src="/app/static/doc_card_v65_1.js" defer></script>
   <script src="/app/static/s01_document_card_preview.js" defer></script>
   <script src="/app/static/s16_process_graph_panel.js" defer></script>
