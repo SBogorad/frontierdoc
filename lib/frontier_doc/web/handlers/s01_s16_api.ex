@@ -1,0 +1,325 @@
+defmodule FrontierDoc.Web.Handlers.S01S16Api do
+  @moduledoc """
+  HTTP-адаптер 15 маршрутов `/api/s01/*` и `/api/s16/*` по
+  `contracts/s01_s16_http_api_contract_v1.json`.
+
+  Domain layer stays pure; the handler owns parsing, envelope and HTTP status
+  mapping. Every refusal returns `state_unchanged: true`.
+  """
+
+  import Plug.Conn
+  import FrontierDoc.Web.RouterHelpers
+
+  alias FrontierDoc.S01Registry.Domain.DocumentRegistry, as: S01
+  alias FrontierDoc.S16ProcessGraph.Domain.ProcessGraph, as: S16
+  alias FrontierDoc.Web.S01S16Store
+
+  @schema "s01_s16_http_api_contract_v1"
+
+  def ok(conn, status, data, audit_id \\ "audit-#{System.unique_integer([:positive])}") do
+    json_resp(conn, status, %{
+      ok: true,
+      schema_version: @schema,
+      data: data,
+      audit_id: audit_id
+    })
+  end
+
+  def fail(conn, status, code, message) do
+    json_resp(conn, status, %{
+      ok: false,
+      schema_version: @schema,
+      error: %{code: code, http_status: status, message: message, state_unchanged: true}
+    })
+  end
+
+  # ── S-01: 11 маршрутов ──────────────────────────────────────────────
+
+  def documents(conn, params) do
+    q = to_string(Map.get(params, "q", ""))
+    archived = Map.get(params, "include_archived", "false") in [true, "true", "1"]
+
+    {:ok, 200, items} =
+      S01.search(q, role(conn), has_mandate: mandate?(conn), include_archived: archived)
+
+    ok(conn, 200, %{items: items, total: length(items)})
+  end
+
+  def document(conn, %{"doc_id" => doc_id}) do
+    case S01S16Store.get_doc(doc_id) do
+      nil -> fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
+      doc -> ok(conn, 200, doc)
+    end
+  end
+
+  def update_body(conn, %{"doc_id" => doc_id} = params) do
+    case {S01S16Store.get_doc(doc_id), Map.get(params, "expected_version")} do
+      {nil, _} ->
+        fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
+
+      {_doc, nil} ->
+        fail(conn, 409, "VERSION_CONFLICT", "expected_version required")
+
+      {doc, _expected} ->
+        case S01.execute(doc, "edit_body", role(conn), params, now()) do
+          {:ok, 200, updated, _audit} ->
+            S01S16Store.put_doc(updated)
+
+            ok(conn, 200, %{
+              doc_id: doc_id,
+              version: Map.get(updated, "version"),
+              status: Map.get(updated, "status"),
+              body_sha256: Map.get(updated, "body_sha256")
+            })
+
+          {:error, status, code, _doc} ->
+            fail(conn, status, code, "command refused")
+        end
+    end
+  end
+
+  def add_attachment(conn, %{"doc_id" => doc_id} = params) do
+    case S01S16Store.get_doc(doc_id) do
+      nil ->
+        fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
+
+      doc ->
+        case S01.execute(doc, "add_attachment", role(conn), params, now()) do
+          {:ok, 200, updated, _audit} ->
+            S01S16Store.put_doc(updated)
+
+            ok(conn, 201, %{
+              doc_id: doc_id,
+              attachment_count: map_size(Map.get(updated, "attachments", %{}))
+            })
+
+          {:error, status, code, _doc} ->
+            fail(conn, status, code, "command refused")
+        end
+    end
+  end
+
+  def revoke(conn, %{"doc_id" => doc_id} = params) do
+    case S01S16Store.get_doc(doc_id) do
+      nil ->
+        fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
+
+      doc ->
+        case S01.execute(doc, "revoke_signature", role(conn), params, now()) do
+          {:ok, 200, updated, audit} ->
+            S01S16Store.put_doc(updated)
+
+            ok(
+              conn,
+              200,
+              %{
+                doc_id: doc_id,
+                status: Map.get(updated, "status"),
+                version: Map.get(updated, "version")
+              },
+              to_string(audit.type)
+            )
+
+          {:error, status, code, _doc} ->
+            fail(conn, status, code, "command refused")
+        end
+    end
+  end
+
+  def register(conn, %{"doc_id" => doc_id}) do
+    case S01S16Store.get_doc(doc_id) do
+      nil ->
+        fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
+
+      doc ->
+        case S01.register(doc, role(conn), now()) do
+          {:ok, 200, updated, _audit} ->
+            S01S16Store.put_doc(updated)
+
+            ok(conn, 200, %{
+              doc_id: doc_id,
+              registration_number: Map.get(updated, "registration_number")
+            })
+
+          {:error, status, code, _doc} ->
+            fail(conn, status, code, "command refused")
+        end
+    end
+  end
+
+  def resolve_branch(conn, %{"doc_id" => doc_id, "branch_id" => branch_id} = params) do
+    case S01S16Store.get_doc(doc_id) do
+      nil ->
+        fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
+
+      doc ->
+        {:ok, 200, merged} =
+          S01.resolve_conflict(doc, role(conn), Map.get(params, "resolved_value", ""), now())
+
+        S01S16Store.put_doc(merged)
+
+        ok(conn, 200, %{
+          doc_id: doc_id,
+          branch_id: branch_id,
+          version: Map.get(merged, "version")
+        })
+    end
+  end
+
+  def discard_branch(conn, %{"doc_id" => doc_id, "branch_id" => branch_id}) do
+    case S01S16Store.get_doc(doc_id) do
+      nil ->
+        fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
+
+      doc ->
+        case S01.discard_branch(doc, branch_id, role(conn)) do
+          {:ok, 200, updated} ->
+            S01S16Store.put_doc(updated)
+
+            ok(conn, 200, %{doc_id: doc_id, branch_id: branch_id, status: "discarded"})
+
+          {:error, status, code, _doc} ->
+            fail(conn, status, code, "command refused")
+        end
+    end
+  end
+
+  def delete_document(conn, %{"doc_id" => doc_id}) do
+    case S01S16Store.get_doc(doc_id) do
+      nil ->
+        fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
+
+      _doc ->
+        fail(conn, 405, "PHYSICAL_DELETE_FORBIDDEN", "physical delete is forbidden")
+    end
+  end
+
+  def restore(conn, %{"doc_id" => doc_id}) do
+    case S01S16Store.get_doc(doc_id) do
+      nil ->
+        fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
+
+      doc ->
+        {:ok, 200, restored} = S01.restore_from_archive(doc, role(conn), now())
+        S01S16Store.put_doc(restored)
+
+        ok(conn, 200, %{
+          doc_id: doc_id,
+          status: Map.get(restored, "status"),
+          version: Map.get(restored, "version")
+        })
+    end
+  end
+
+  def agent_processing(conn, %{"doc_id" => doc_id} = params) do
+    case S01S16Store.get_doc(doc_id) do
+      nil ->
+        fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
+
+      doc ->
+        value = Map.get(params, "allowed", false) in [true, "true", "1"]
+
+        {:ok, 200, updated, _entry} =
+          S01.set_agent_processing_allowed(doc, role(conn), value, now())
+
+        S01S16Store.put_doc(updated)
+        ok(conn, 200, %{doc_id: doc_id, agent_processing_allowed: value})
+    end
+  end
+
+  # ── S-16: 4 маршрута ────────────────────────────────────────────────
+
+  def graph_import(conn, params) do
+    nodes = Map.get(params, "nodes", [])
+    edges = Map.get(params, "edges", [])
+    updated = S16.from_spec(nodes, edges)
+    S01S16Store.put_graph(updated)
+
+    ok(conn, 200, %{
+      node_count: S16.node_count(updated),
+      edge_count: length(updated.edges),
+      graph_state_sha256: graph_digest(updated)
+    })
+  end
+
+  def graph_node(conn, %{"code" => code} = params) do
+    graph = S01S16Store.graph()
+
+    case Map.get(graph.nodes, code) do
+      nil ->
+        fail(conn, 404, "DOCUMENT_NOT_FOUND", "node not found")
+
+      node ->
+        updated =
+          S16.manual_edit_node(graph, code, Map.get(params, "name", Map.get(node, :name)))
+
+        S01S16Store.put_graph(updated)
+
+        ok(conn, 200, %{
+          code: code,
+          origin: "manual",
+          graph_state_sha256: graph_digest(updated)
+        })
+    end
+  end
+
+  def graph_state(conn, _params) do
+    graph = S01S16Store.graph()
+
+    ok(conn, 200, %{
+      nodes: graph.nodes,
+      edges: graph.edges,
+      graph_state_sha256: graph_digest(graph)
+    })
+  end
+
+  def analyze(conn, params) do
+    case Map.get(params, "text") do
+      nil ->
+        analyze_graph(conn, params)
+
+      text ->
+        case S16.evaluate_guarded(has_s01_access: true, text: text) do
+          {:ok, 200, %{dlp_passed: true}} -> analyze_graph(conn, params)
+          {:error, status, code} -> fail(conn, status, code, "DLP gate refused")
+        end
+    end
+  end
+
+  defp analyze_graph(conn, params) do
+    graph = S01S16Store.graph()
+
+    opts = %{
+      doc_id: Map.get(params, "doc_id", "unknown"),
+      stage: Map.get(params, "stage", :approval),
+      seed_codes: Map.get(params, "seed_codes", [])
+    }
+
+    case S16.analyze_with_audit(graph, opts, now()) do
+      {:ok, response, audit} -> ok(conn, 200, Map.put(response, :audit, audit))
+      _ -> fail(conn, 422, "INVALID_ANALYSIS", "analysis refused")
+    end
+  end
+
+  # ── helpers ─────────────────────────────────────────────────────────
+
+  defp role(conn) do
+    case get_req_header(conn, "x-actor") do
+      [value | _] -> value
+      [] -> "anonymous"
+    end
+  end
+
+  defp mandate?(conn) do
+    case get_req_header(conn, "x-mandate") do
+      ["1" | _] -> true
+      _ -> false
+    end
+  end
+
+  defp now, do: DateTime.utc_now() |> DateTime.to_iso8601()
+
+  defp graph_digest(graph) do
+    :crypto.hash(:sha256, :erlang.term_to_binary(graph)) |> Base.encode16()
+  end
+end

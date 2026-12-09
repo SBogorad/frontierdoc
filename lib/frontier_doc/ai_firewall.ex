@@ -64,6 +64,82 @@ defmodule FrontierDoc.AiFirewall do
     ~r/\bИНН\s*[:№]?\s*\d{10}(?:\d{2})?\b/iu
   ]
 
+  # Единая точка правды DLP (152-ФЗ) для всех контуров: S-16 process_graph,
+  # S-01 и выходной барьер. Якоря (?<!\d)/(?!\d) не дают поездку в середине
+  # числа; ФИО различается поconditionally-признаку фамилия+имя+отчество,
+  # а не по трём словам с заглавной (иначе орган власти даёт ложный отказ).
+  # СНИЛС: явная метка ИЛИ корректная контрольная сумма mod 101 (веса 9..1).
+  # Номер договора «111-222-333 44» даёт сумму 72 != 44 и проходит (F4/DLP-G03),
+  # а настоящий СНИЛС без слова-маркера ловится по контрольной сумме.
+  @snils_candidates [
+    ~r/(?<!\d)\d{3}[-\s]\d{3}[-\s]\d{3}[-\s]?\d{2}(?!\d)/u,
+    ~r/(?<!\d)\d{11}(?!\d)/u
+  ]
+
+  @doc "Контрольная сумма СНИЛС по модулю 101 с весами 9..1."
+  @spec valid_snils_checksum?(binary()) :: boolean()
+  def valid_snils_checksum?(digits) when is_binary(digits) do
+    case String.match?(digits, ~r/^\d{11}$/) do
+      true ->
+        sum =
+          digits
+          |> String.to_charlist()
+          |> Enum.take(9)
+          |> Enum.zip(9..1//-1)
+          |> Enum.reduce(0, fn {c, weight}, acc -> acc + (c - ?0) * weight end)
+
+        check = rem(sum, 100)
+        check = if check == 100, do: 0, else: check
+        check == String.to_integer(String.slice(digits, 9, 2))
+
+      false ->
+        false
+    end
+  end
+
+  def valid_snils_checksum?(_other), do: false
+
+  @passport_patterns [
+    ~r/(?<!\d)\d{2}\s?\d{2}\s?(?:№|номер)?\s*\d{6}(?!\d)/u,
+    ~r/\b(?:паспорт|серия)\b[\s\S]{0,18}?\d{2}\s?\d{2}\s*(?:№|номер)?\s*\d{6}/iu
+  ]
+
+  @fio_short ~r/\b[А-ЯЁA-Z][а-яёa-z]{2,}(?:-|\s)[А-ЯЁA-Z]\.[А-ЯЁA-Z]\.(?:\s|$)/u
+  # Третье слово — отчество с характерным окончанием: это отделяет ФИО от
+  # названий органов («Федеральная Налоговая Служба») и заголовков (F4).
+  @fio_full ~r/\b[А-ЯЁA-Z][а-яёa-z]{2,}\s+[А-ЯЁA-Z][а-яёa-z]{2,}\s+[А-ЯЁA-Z][а-яёa-z]{2,}(?:ич|овна|евна|ова|ева|ина|енко|чук|вна)\b/iu
+  @fio_upper ~r/\b[А-ЯЁA-Z]{3,}\s+[А-ЯЁA-Z]{3,}\s+[А-ЯЁA-Z]{3,}(?:ИЧ|ОВНА|ЕВНА|ОВА|ЕВА|ИНА|ЕНКО|ЧУК|ВНА)\b/u
+
+  @doc """
+  Единая проверка на сырые персональные данные (152-ФЗ). Fail-closed на
+  любом не-бинарном входе: nil, атом, число, charlist и map запрещены.
+  """
+  @spec contains_raw_pii?(term()) :: boolean()
+  def contains_raw_pii?(text) when is_binary(text) do
+    # Явно берём только телефон и e-mail из общего списка: старые паттерны
+    # СНИЛС/паспорт из @pii_patterns намеренно НЕ используются здесь — у них
+    # нет контрольной суммы и они дают ложное срабатывание на договоре (F4).
+    [phone, email | _legacy] = @pii_patterns
+    patterns = [phone, email] ++ @passport_patterns ++ [@fio_short, @fio_full, @fio_upper]
+
+    Enum.any?(patterns, fn pattern -> Regex.match?(pattern, text) end) or
+      snils_detected?(text)
+  end
+
+  def contains_raw_pii?(_other), do: true
+
+  defp snils_detected?(text) do
+    marked = Regex.match?(~r/(?i)\b(?:снилс|snils)\b/, text)
+
+    Enum.any?(@snils_candidates, fn pattern ->
+      Regex.scan(pattern, text, capture: :first)
+      |> Enum.any?(fn [match] ->
+        digits = String.replace(match, ~r/\D/, "")
+        marked or valid_snils_checksum?(digits)
+      end)
+    end)
+  end
+
   @spec schema() :: String.t()
   def schema, do: @schema
 

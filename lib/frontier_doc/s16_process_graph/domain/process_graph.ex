@@ -114,7 +114,8 @@ defmodule FrontierDoc.S16ProcessGraph.Domain.ProcessGraph do
   def analyze_with_audit(graph, opts, now_utc) do
     {:ok, response} = analyze_request(graph, opts, now_utc)
 
-    digest = :crypto.hash(:sha256, :erlang.term_to_binary(graph)) |> Base.encode16()
+    digest = :crypto.hash(:sha256, :erlang.term_to_binary(canonical_graph(graph))) |> Base.encode16()
+    {seq, prev_hash} = next_audit_link()
 
     audit = %{
       actor: Map.get(opts, :actor),
@@ -123,10 +124,54 @@ defmodule FrontierDoc.S16ProcessGraph.Domain.ProcessGraph do
       stage: Map.get(opts, :stage),
       graph_state_sha256: digest,
       result_state: response.state,
-      result_sha256: :crypto.hash(:sha256, :erlang.term_to_binary(response)) |> Base.encode16()
+      result_sha256: :crypto.hash(:sha256, :erlang.term_to_binary(response)) |> Base.encode16(),
+      seq: seq,
+      prev_hash: prev_hash
     }
 
+    :ets.insert(:s16_audit_chain, {seq, digest, prev_hash})
     {:ok, %{response | org_forecast_present: false}, audit}
+  end
+
+  # Канонизация: сортируем и узлы, и рёбра перед сериализацией, чтобы тот же
+  # граф, собранный в другом порядке, давал одинаковый graph_state_sha256 (F6).
+  defp canonical_graph(graph) do
+    nodes =
+      graph.nodes
+      |> Enum.sort_by(fn {code, _node} -> code end)
+
+    edges =
+      graph.edges
+      |> Enum.sort_by(fn edge ->
+        {Map.get(edge, "src", ""), Map.get(edge, "dst", ""), Map.get(edge, "decay", 1.0)}
+      end)
+
+    %{nodes: nodes, edges: edges}
+  end
+
+  defp next_audit_link do
+    ensure_audit_table()
+
+    seq =
+      case :ets.select(:s16_audit_chain, [{{:"$1", :_, :_}, [], [:"$1"]}]) do
+        [] -> 1
+        values -> Enum.max(values) + 1
+      end
+
+    prev_hash =
+      case :ets.lookup(:s16_audit_chain, seq - 1) do
+        [{_seq, digest, _prev}] -> digest
+        [] -> "0000000000000000000000000000000000000000000000000000000000000000"
+      end
+
+    {seq, prev_hash}
+  end
+
+  defp ensure_audit_table do
+    case :ets.whereis(:s16_audit_chain) do
+      :undefined -> :ets.new(:s16_audit_chain, [:set, :public, :named_table])
+      _table -> :ok
+    end
   end
 
   @doc "152-FZ DLP and S-01 access gate, fail-closed in both dimensions."
@@ -139,7 +184,7 @@ defmodule FrontierDoc.S16ProcessGraph.Domain.ProcessGraph do
         {:error, 404, "DOCUMENT_ACCESS_DENIED_OR_NOT_FOUND"}
 
       true ->
-        case raw_pii?(Keyword.get(opts, :text, "")) do
+        case FrontierDoc.AiFirewall.contains_raw_pii?(Keyword.get(opts, :text, nil)) do
           true -> {:error, 422, "DLP_RAW_PII_REJECTED"}
           false -> {:ok, 200, %{dlp_passed: true}}
         end
@@ -174,12 +219,4 @@ defmodule FrontierDoc.S16ProcessGraph.Domain.ProcessGraph do
       false -> relax(candidate, graph)
     end
   end
-
-  defp raw_pii?(text) when is_binary(text) do
-    Regex.match?(~r/\b\d{3}-\d{3}-\d{3}\s+\d{2}\b/, text) or
-      Regex.match?(~r/\bseries\s+\d{2}\s+\d{2}\s+number\s+\d{6}\b/i, text) or
-      Regex.match?(~r/[\p{Lu}][\p{Ll}]+\s+[\p{Lu}][\p{Ll}]+\s+[\p{Lu}][\p{Ll}]+/u, text)
-  end
-
-  defp raw_pii?(_other), do: false
 end

@@ -68,6 +68,8 @@ defmodule FrontierDoc.Application do
         {FrontierDoc.DogfoodingHub, []},
         # 0.1.0: серверный обмен сообщениями между живыми участниками.
         {FrontierDoc.Messages, []},
+        # dev/v0.1.0: S-01/S-16 HTTP-контур (15 маршрутов).
+        {FrontierDoc.Web.S01S16Store, []},
         # ADR-010: исторический контур поднимается только при включённом флаге
         # FRONTIERDOC_HISTORICAL_1885=1 (в тестовом окружении — всегда, тесты
         # управляют флагом на уровне роутера и own setup).
