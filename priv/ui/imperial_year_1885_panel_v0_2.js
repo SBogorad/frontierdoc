@@ -917,7 +917,7 @@
     var style = document.createElement("style");
     style.id = "frontier-year1885-styles-v0-2";
     style.textContent = [
-      ".fy85-root{background:#FAF9F6;color:#1A1917;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;border:1px solid #E5E2DC;border-radius:8px;padding:20px;margin:16px 0;box-sizing:border-box;}",
+      ".fy85-root{max-width:100%;overflow-x:hidden;background:#FAF9F6;color:#1A1917;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;border:1px solid #E5E2DC;border-radius:8px;padding:20px;margin:16px 0;box-sizing:border-box;}",
       ".fy85-root *{box-sizing:border-box;}",
       ".fy85-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:14px;border-bottom:1px solid #E5E2DC;margin-bottom:14px;}",
       ".fy85-title{font-family:Georgia,'Times New Roman',serif;font-size:22px;font-weight:700;margin:0 0 4px 0;color:#1A1917;letter-spacing:-0.01em;}",

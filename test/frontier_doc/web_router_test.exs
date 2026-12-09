@@ -731,10 +731,10 @@ defmodule FrontierDoc.WebRouterTest do
   end
 
   test "app.html перезагружается при controllerchange не более одного раза и не теряет открытую форму" do
-    html = File.read!(Path.join([Application.app_dir(:frontier_doc, "priv/ui"), "app.html"]))
-    assert html =~ "addEventListener('controllerchange'"
-    assert html =~ "if (!hadController || reloadedOnce) return;", "защита от цикла перезагрузок"
-    assert html =~ "if (formOpen) return;", "не перезагружать при открытой форме"
-    assert html =~ "reg.update()", "проверка sw.js при загрузке страницы"
+    core = File.read!(Path.join([Application.app_dir(:frontier_doc, "priv/ui"), "app_core.js"]))
+    assert core =~ "addEventListener(\"controllerchange\"", "обработчик переехал в тонкий контроллер"
+    assert core =~ "if (!hadController || reloadedOnce) return;", "защита от цикла перезагрузок"
+    assert core =~ "if (formOpen) return;", "не перезагружать при открытой форме"
+    assert core =~ "reg.update()", "проверка sw.js при загрузке страницы"
   end
 end

@@ -529,6 +529,11 @@ node scripts/test_v66_5_1_tabel_reader_ux_polish.mjs --repo-root . --self-test
 node scripts/test_v0_1_0_messaging_panel.mjs --repo-root . --self-test
 # UI-пакет Архимеда v1.1: панель «Год 1885» (0 правок в src/)
 node scripts/test_v0_2_0_imperial_year_1885_ui.mjs --repo-root . --self-test
+# ADR-010 (Archimedes app_cleanup + Laplace isolation gate): self-test гейтов.
+# Изоляция пока в pre-migration TDD-режиме: рабочий прогон — с --allow-pre-migration,
+# в конвейере проверяем, что гейт ловит нарушения (10/10 RED_OK).
+node scripts/test_dev_v0_1_0_app_cleanup_adr010.mjs
+python3 scripts/verify_adr010_historical_isolation.py --self-test --repo-mode
 # Ставка 2 Hermes (4e4f4a8): каталог инвариантов безопасности <-> негативные тесты.
 # Внутри есть `mix run`, поэтому через семафор heavy (правило: без параллельных mix).
 python3 scripts/verify_no_parallel_mix_same_worktree.py --root "$ROOT_DIR" -- scripts/heavy_or_run.sh --pool cpu python3 scripts/verify_security_invariants.py

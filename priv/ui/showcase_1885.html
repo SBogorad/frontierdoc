@@ -1,45 +1,127 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Год 1885 — исторический контур FrontierDoc</title>
-<style>
-  :root { color-scheme: light; }
-  body { margin: 0; padding: 24px; font: 16px/1.5 system-ui, sans-serif; color: #1b1b1b; background: #f7f4ee; }
-  main { max-width: 880px; margin: 0 auto; }
-  h1 { font-size: 28px; margin: 0 0 8px; }
-  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #e7efe7; color: #1d4d1d; font-size: 13px; }
-  .card { background: #fff; border: 1px solid #ded9d0; border-radius: 12px; padding: 18px; margin-top: 18px; }
-  code { background: #f0ede7; padding: 2px 5px; border-radius: 4px; }
-  ul { padding-left: 20px; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Имперский УКЛАД — 1885 · Витрина ПСЗРИ-III (241 подлинный акт)</title>
+  <link rel="stylesheet" href="/app/static/tokens.css">
+  <style>
+    .fd-showcase-header {
+      width: 100%;
+      background: var(--fd-surface);
+      border-bottom: 1px solid var(--fd-border);
+      padding: var(--fd-space-3) var(--fd-space-5);
+    }
+    .fd-showcase-header-inner {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--fd-space-3);
+      flex-wrap: wrap;
+    }
+    .fd-showcase-brand {
+      display: flex;
+      align-items: center;
+      gap: var(--fd-space-2);
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .fd-showcase-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--fd-ink);
+    }
+    .fd-showcase-badge {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: var(--fd-radius-sm);
+      background: var(--fd-accent-soft);
+      color: var(--fd-accent);
+      border: 1px solid #c2d6ee;
+      white-space: nowrap;
+    }
+    .fd-showcase-token-form {
+      display: flex;
+      align-items: center;
+      gap: var(--fd-space-2);
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .fd-showcase-token-input {
+      width: 220px;
+      max-width: 100%;
+      padding: 5px 9px;
+      border: 1px solid var(--fd-border-strong);
+      border-radius: var(--fd-radius-sm);
+      font-size: 12px;
+      background: var(--fd-surface);
+      color: var(--fd-ink);
+    }
+    .fd-showcase-btn {
+      appearance: none;
+      padding: 5px 10px;
+      border-radius: var(--fd-radius-sm);
+      border: 1px solid var(--fd-border-strong);
+      background: var(--fd-surface-muted);
+      color: var(--fd-ink);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .fd-showcase-main {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: var(--fd-space-4) var(--fd-space-5);
+      min-width: 0;
+    }
+    #frontier-year1885-host {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      overflow-x: hidden;
+    }
+  </style>
 </head>
 <body>
-<main>
-  <h1>Год Российской империи (1885)</h1>
-  <span class="badge">ADR-010 · исторический контур · отдельный контур</span>
+  <header class="fd-showcase-header">
+    <div class="fd-showcase-header-inner">
+      <div class="fd-showcase-brand">
+        <h1 class="fd-showcase-title">Имперский УКЛАД — 1885</h1>
+        <span class="fd-showcase-badge">Витрина ПСЗРИ-III · 241 акт · dev/v0.1.0</span>
+      </div>
+      <form id="fd-showcase-token-form" class="fd-showcase-token-form" autocomplete="off">
+        <input id="fd-showcase-token-input" class="fd-showcase-token-input" type="password" placeholder="Bearer-токен для живого API">
+        <button type="submit" class="fd-showcase-btn">Применить токен</button>
+      </form>
+    </div>
+  </header>
 
-  <section class="card">
-    <h2>Что это</h2>
-    <p>Изолированный исторический контур FrontierDoc: 241 подлинный акт 1885 года из ПСЗРИ-III, том 5,
-       без синтетики, с проверкой Lean 4 и контролем доступа через <code>FRONTIERDOC_HISTORICAL_1885=1</code>.</p>
-  </section>
+  <main id="showcase-1885-root" class="fd-showcase-main">
+    <div id="frontier-year1885-host"></div>
+  </main>
 
-  <section class="card">
-    <h2>Правила</h2>
-    <ul>
-      <li>0% синтетики; источник — рассекреченные документы МПС 1881–1913 гг.</li>
-      <li>Юридически значимую подпись ставит только человек с МЧД 003.</li>
-      <li>Персональные данные — только в токенизированном виде.</li>
-      <li>Контур по умолчанию выключен: <code>FRONTIERDOC_HISTORICAL_1885=0</code> → 404.</li>
-    </ul>
-  </section>
-
-  <section class="card">
-    <h2>Живой API</h2>
-    <p><code>GET /api/sim/year1885/state</code> — 241 событие, 12 месяцев, слои МПС и прочие ведомства.</p>
-  </section>
-</main>
+  <script>
+    (function () {
+      var form = document.getElementById("fd-showcase-token-form");
+      var input = document.getElementById("fd-showcase-token-input");
+      if (!form || !input) return;
+      form.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var clean = String(input.value || "").trim().replace(/^Bearer\s+/i, "").trim();
+        try {
+          if (clean) window.localStorage.setItem("frontierdoc_api_token", clean);
+          else window.localStorage.removeItem("frontierdoc_api_token");
+        } catch (_e) {}
+        input.value = "";
+        try { window.dispatchEvent(new Event("storage")); } catch (_e2) {}
+      });
+    })();
+  </script>
+  <script src="/app/static/imperial_year_1885_panel_v0_2.js" defer></script>
 </body>
 </html>
