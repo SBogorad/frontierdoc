@@ -537,6 +537,10 @@ python3 scripts/verify_adr010_historical_isolation.py --self-test --repo-mode
 # S-01/S-16 TDD-каркас «Лапласа» (RED до реализации доменов Hermes): гейт + живой Lean.
 python3 -O scripts/verify_dev_v0_1_0_s01_s16_tdd.py --repo-root . --self-test --repo-mode
 python3 -O scripts/verify_dev_v0_1_0_s01_s16_tdd.py --repo-root . --repo-mode --require-lake
+# S-01/S-16 API-контракт и агенты (Laplace r1) + UI панель графа процессов (Archimedes v1.0.0).
+python3 -O scripts/verify_dev_v0_1_0_s01_s16_api_contract_and_agents.py --repo-root . --repo-mode
+python3 -O scripts/verify_dev_v0_1_0_s01_s16_api_contract_and_agents.py --repo-root . --self-test --repo-mode
+node scripts/test_dev_v0_1_0_s16_process_graph_ui.mjs
 # Ставка 2 Hermes (4e4f4a8): каталог инвариантов безопасности <-> негативные тесты.
 # Внутри есть `mix run`, поэтому через семафор heavy (правило: без параллельных mix).
 python3 scripts/verify_no_parallel_mix_same_worktree.py --root "$ROOT_DIR" -- scripts/heavy_or_run.sh --pool cpu python3 scripts/verify_security_invariants.py
