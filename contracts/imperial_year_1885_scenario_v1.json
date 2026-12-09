@@ -7122,7 +7122,7 @@
       "text_sha256": "d131ff74c0ff40732511c2543c6911d69c401f82bfac066da0e6222680262083",
       "archival_provenance_status": "text_verified_from_corpus_v6",
       "excerpt_only": true,
-      "excerpt_basis": "ocr_header_939_chars",
+      "excerpt_basis": "normalized_pszri_title_v1",
       "full_charter_text_present": false,
       "ui_label_ru": "939-знаковая выдержка (не полный текст Устава)"
     },
