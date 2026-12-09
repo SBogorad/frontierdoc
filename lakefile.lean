@@ -94,3 +94,19 @@ lean_lib DocumentGraphAndMandateInvariants where
 lean_lib DocumentRegistryInvariants where
   srcDir := "formal"
   roots := #[`DocumentRegistryInvariants]
+
+-- dev/v0.1.0: S-01/S-16域名 и витрина 1885 — живые цели lake build (0 imports, Lean 4.9.0).
+@[default_target]
+lean_lib S01DocumentRegistryInvariants where
+  srcDir := "formal"
+  roots := #[`S01DocumentRegistryInvariants]
+
+@[default_target]
+lean_lib S16ProcessGraphInvariants where
+  srcDir := "formal"
+  roots := #[`S16ProcessGraphInvariants]
+
+@[default_target]
+lean_lib ImperialYear1885SimulationInvariants where
+  srcDir := "formal"
+  roots := #[`ImperialYear1885SimulationInvariants]

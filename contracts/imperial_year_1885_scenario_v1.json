@@ -7118,8 +7118,8 @@
         "strict_year1885_pszri_bounds"
       ],
       "title_ascii_ocr": "Высочайше утверждённое положение об Общем уставе российских железных дорог (ПСЗРИ-III, т. 5, №3055, 1885)",
-      "source_ref": "urn:pszri:pszri3:1885:3055#sha256:7f7d1602aedf1ad48a98fba9a4a9aec8e219cf666701e20b0b2b73586f7a2c6d",
-      "text_sha256": "7f7d1602aedf1ad48a98fba9a4a9aec8e219cf666701e20b0b2b73586f7a2c6d",
+      "source_ref": "urn:pszri:pszri3:1885:3055#sha256:d131ff74c0ff40732511c2543c6911d69c401f82bfac066da0e6222680262083",
+      "text_sha256": "d131ff74c0ff40732511c2543c6911d69c401f82bfac066da0e6222680262083",
       "archival_provenance_status": "text_verified_from_corpus_v6",
       "excerpt_only": true,
       "excerpt_basis": "normalized_pszri_title_v1",
