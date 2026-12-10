@@ -103,11 +103,39 @@ def _check_toolchain_gates(merged_root: str, strict_ci: bool) -> dict:
     return statuses
 
 
+DEV_UI_PACKAGE_BRANCH = "dev/v0.1.0"
+DEV_UI_ALLOWED_PATHS = {"priv/ui/app.html", "priv/ui/sw.js"}
+
+
+def is_allowed_dev_ui_path(manifest: dict, rel: str, allow_dev_ui_packages: bool) -> bool:
+    # Aegis-approved dev/v0.1.0 UI packages legitimately update app.html/sw.js.
+    # Never permits src/ or gleam.toml, and never trusts another branch.
+    return bool(
+        allow_dev_ui_packages
+        and manifest.get("branch") == DEV_UI_PACKAGE_BRANCH
+        and manifest.get("zero_src_edits") is True
+        and rel in DEV_UI_ALLOWED_PATHS
+    )
+
+
+def self_test_dev_ui_scope() -> None:
+    m = {"branch": DEV_UI_PACKAGE_BRANCH, "zero_src_edits": True}
+    assert is_allowed_dev_ui_path(m, "priv/ui/app.html", True)
+    assert is_allowed_dev_ui_path(m, "priv/ui/sw.js", True)
+    assert not is_allowed_dev_ui_path(m, "priv/ui/app.html", False)
+    assert not is_allowed_dev_ui_path(m, "src/frontier_rules/x.gleam", True)
+    assert not is_allowed_dev_ui_path(m, "gleam.toml", True)
+    assert not is_allowed_dev_ui_path({**m, "branch": "release/v66.5.1"}, "priv/ui/app.html", True)
+    assert not is_allowed_dev_ui_path({**m, "zero_src_edits": False}, "priv/ui/app.html", True)
+    print("DRY_RUN_MERGE_DEV_UI_SCOPE_SELF_TEST_PASS")
+
+
 def run_dry_run_merge(
     zip_paths: list,
     require_release_surface: bool = False,
     fixtures_path: str = None,
     strict_ci: bool = False,
+    allow_dev_ui_packages: bool = False,
 ) -> dict:
     hermetic_dir = tempfile.mkdtemp(prefix="fd_dry_run_merge_")
     os.environ["HOME"] = hermetic_dir
@@ -147,7 +175,8 @@ def run_dry_run_merge(
                     if rel == "manifest.json":
                         continue
                     if rel in FROZEN_LAYER1_EXACT or rel.startswith(FROZEN_LAYER1_PREFIXES):
-                        raise AssertionError(f"ADR001_LAYER1_FROZEN_VIOLATION: {rel} in {manifest['package_id']}")
+                        if not is_allowed_dev_ui_path(manifest, rel, allow_dev_ui_packages):
+                            raise AssertionError(f"ADR001_LAYER1_FROZEN_VIOLATION: {rel} in {manifest['package_id']}")
                     if rel in seen_paths:
                         raise AssertionError(f"CONFLICT_PATH: {rel} claimed by both {seen_paths[rel]} and {manifest['package_id']}")
                     seen_paths[rel] = manifest["package_id"]
@@ -186,12 +215,25 @@ def run_dry_run_merge(
 
 def main():
     parser = argparse.ArgumentParser(description="FrontierDoc Wave 2 Hermetic Dry-Run Merge")
-    parser.add_argument("zips", nargs="+", help="ZIP archives to merge in isolated /tmp")
+    parser.add_argument("zips", nargs="*", help="ZIP archives to merge in isolated /tmp")
+    parser.add_argument("--self-test", action="store_true", help="Check the narrow dev/v0.1.0 UI-package allowance")
     parser.add_argument("--require-release-surface", action="store_true", help="Fail if CODEOWNERS or config/release_surface.json is missing")
     parser.add_argument("--golden-fixtures", default=None, help="Path to golden_fixtures_v66.json")
     parser.add_argument("--strict-ci", action="store_true", help="Fail closed if gleam/mix toolchains are missing (default local mode emits SKIPPED_NO_TOOL)")
+    parser.add_argument("--allow-dev-ui-packages", action="store_true", help="Allow dev/v0.1.0 UI packages to update priv/ui/app.html and sw.js only")
     args = parser.parse_args()
-    res = run_dry_run_merge(args.zips, args.require_release_surface, args.golden_fixtures, strict_ci=args.strict_ci)
+    if args.self_test:
+        self_test_dev_ui_scope()
+        return
+    if not args.zips:
+        parser.error("no ZIP archives given")
+    res = run_dry_run_merge(
+        args.zips,
+        args.require_release_surface,
+        args.golden_fixtures,
+        strict_ci=args.strict_ci,
+        allow_dev_ui_packages=args.allow_dev_ui_packages,
+    )
     print(json.dumps(res, indent=2))
     print("V66_DRY_RUN_MERGE_PASS")
 

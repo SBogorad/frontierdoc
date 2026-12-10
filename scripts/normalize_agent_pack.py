@@ -115,6 +115,9 @@ def main(argv: list[str]) -> int:
         ),
         "verify_cmd": vendor_manifest.get("verify_cmd", ""),
         "supersedes": vendor_manifest.get("supersedes", []),
+        # Dev/v0.1.0 dry-run gate needs provenance for its narrow app.html/sw.js allowance.
+        "branch": vendor_manifest.get("branch"),
+        "zero_src_edits": vendor_manifest.get("zero_src_edits"),
         "files": files,
         # Исходный манифест сохраняем для трассировки: гейту он не мешает.
         "vendor_manifest": vendor_manifest,

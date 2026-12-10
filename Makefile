@@ -152,7 +152,8 @@ verify-release:
 	python3 scripts/parity_corpus_verify.py
 	python3 scripts/parity_corpus_runner.py --mode self
 	@echo "[4/5] герметичная стыковка + паритет таргетов Gleam"
-	PATH=/usr/bin:/bin python3 scripts/dry_run_merge.py $$(ls -1 $(V66_PACKS_DIR)/*.zip) --golden-fixtures contracts/golden_fixtures_v66.json
+	python3 scripts/dry_run_merge.py --self-test
+	PATH=/usr/bin:/bin python3 scripts/dry_run_merge.py $$(ls -1 $(V66_PACKS_DIR)/*.zip) --golden-fixtures contracts/golden_fixtures_v66.json --allow-dev-ui-packages
 	python3 scripts/verify_v66_wave2.py --packs-dir $(V66_PACKS_DIR)
 	@echo "[5/5] хост-гейт Волны 2"
 	python3 scripts/verify_v66_wave2.py
