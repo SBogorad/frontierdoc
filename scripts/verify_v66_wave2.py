@@ -190,6 +190,15 @@ def run_dry_run(zips: list[str]) -> dict:
         "--golden-fixtures",
         str(ROOT / "contracts" / "golden_fixtures_v66.json"),
     ]
+    # Aegis-approved dev/v0.1.0 UI packages may update app.html/sw.js only.
+    branch = subprocess.run(
+        ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+        capture_output=True,
+        text=True,
+        cwd=str(ROOT),
+    ).stdout.strip()
+    if branch == "dev/v0.1.0":
+        cmd.append("--allow-dev-ui-packages")
     # Урезаем PATH: внутренний `gleam test` из dry_run_merge.py падает на имени
     # тест-модуля пакета (см. отчёт), поэтому этот барьер честно отрабатывает как
     # SKIPPED_NO_TOOL, а паритет таргетов проверяется ниже через `gleam build`.
