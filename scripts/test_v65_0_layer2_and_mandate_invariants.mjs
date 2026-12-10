@@ -176,13 +176,13 @@ test(`V65-12`, `ADR-010 fail-closed: legacy Слой II не подключён 
   assert.ok(!appHtml.includes(`/app/static/layer2_v65_workspace_panel.js`), `ADR-010: legacy layer2 script must not be wired into app.html`);
   assert.ok(!swJs.includes(`"/app/static/layer2_v65_workspace_panel.js"`), `ADR-010: legacy layer2 script must not be in sw.js PRECACHE`);
   const scriptSrcs = Array.from(appHtml.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g), (m) => m[1]).sort();
-  assert.deepStrictEqual(scriptSrcs, [`/app/static/app_core.js`, `/app/static/s01_document_card_preview.js`, `/app/static/s16_process_graph_panel.js`].sort(), `app.html must wire only the three core scripts`);
+  assert.deepStrictEqual(scriptSrcs, [`/app/static/app_core.js`, `/app/static/lustre/frontierdoc_ui.js`, `/app/static/s01_document_card_preview.js`, `/app/static/s16_process_graph_panel.js`].sort(), `app.html must wire only the four ADR-011 core scripts`);
   assert.ok(appHtml.includes(`id="fd-human-gate"`) && appHtml.includes(`data-human-gate="1"`), `ADR-010: /app must render the core Human Gate`);
   assert.ok(appHtml.includes(`data-hg-field="agent_processing_allowed"`), `ADR-010: core Human Gate must bind agent_processing_allowed`);
   const precache = swJs.match(/const\s+PRECACHE_URLS\s*=\s*\[([\s\S]*?)\];/);
   assert.ok(precache, `sw.js PRECACHE_URLS not found`);
   const precacheUrls = Array.from(precache[1].matchAll(/"([^"]+)"/g), (m) => m[1]).sort();
-  assert.deepStrictEqual(precacheUrls, [`/app`, `/app/static/tokens.css`, `/app/static/app_core.js`, `/app/static/s01_document_card_preview.js`, `/app/static/s16_process_graph_panel.js`].sort(), `sw.js PRECACHE must contain only core URLs`);
+  assert.deepStrictEqual(precacheUrls, [`/app`, `/app/static/tokens.css`, `/app/static/app_core.js`, `/app/static/lustre/frontierdoc_ui.js`, `/app/static/s01_document_card_preview.js`, `/app/static/s16_process_graph_panel.js`].sort(), `sw.js PRECACHE must contain only ADR-011 core URLs`);
   assert.ok(!/турникет|нитка графика/i.test(jsCode + exCode), `Нарушение Clean-Room`);
 });
 
