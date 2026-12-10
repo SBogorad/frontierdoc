@@ -13,6 +13,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 import pathlib
@@ -24,7 +25,7 @@ from typing import Any
 
 SCRIPT_TAG_RE = re.compile(r'<script\b[^>]*\bsrc\s*=\s*["\']([^"\']+)["\']', re.IGNORECASE)
 APP_STATIC_SCRIPT_RE = re.compile(r'<script\b[^>]*\bsrc\s*=\s*["\'](/app/static/[^"\']+\.js)["\']', re.IGNORECASE)
-PRECACHE_RE = re.compile(r'const\s+PRECACHE\s*=\s*\[([\s\S]*?)\];')
+PRECACHE_RE = re.compile(r'\bconst\s+PRECACHE(?:_URLS)?\s*=\s*\[([\s\S]*?)\];')
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -85,11 +86,33 @@ def extract_script_basenames(html_text: str) -> list[str]:
     return basenames
 
 
+def js_allowlist_names(contract: dict[str, Any]) -> set[str]:
+    """ADR-010: JS allowed to stay on disk without a core <script> tag.
+
+    Entries are objects with an explicit ``reason`` in the shipped contract;
+    plain strings remain accepted for older contracts. Unknown names are still
+    rejected by the A3 guard, so this is not a blanket opt-out.
+    """
+    names: set[str] = set()
+    for entry in contract.get("non_script_tag_js_allowlist", []):
+        if isinstance(entry, str):
+            names.add(entry)
+        elif isinstance(entry, dict):
+            name = entry.get("name") or entry.get("basename")
+            if name:
+                names.add(name)
+    return names
+
+
 def extract_sw_precache(sw_text: str) -> set[str]:
-    m = PRECACHE_RE.search(sw_text)
-    if not m:
+    """Read the SW precache array under either the legacy or r2.1 name."""
+    blocks = PRECACHE_RE.findall(sw_text)
+    if not blocks:
         return set()
-    return set(re.findall(r'["\']([^"\']+)["\']', m.group(1)))
+    urls: set[str] = set()
+    for block in blocks:
+        urls.update(re.findall(r'["\']([^"\']+)["\']', block))
+    return urls
 
 
 def verify_repo_and_apk(
@@ -103,6 +126,7 @@ def verify_repo_and_apk(
         "contours_checked": 0,
         "apk_checked": False,
         "a3_priv_ui_js_checked": 0,
+        "features_isolated": 0,
         "sw_precache_checked": 0,
     }
 
@@ -119,7 +143,7 @@ def verify_repo_and_apk(
 
     contours: dict[str, Any] = contract.get("ui_contours", {})
     features: list[dict[str, Any]] = contract.get("features", [])
-    non_script_allowlist: set[str] = set(contract.get("non_script_tag_js_allowlist", []))
+    non_script_allowlist: set[str] = js_allowlist_names(contract)
     if not contours or not features:
         return False, ["EMPTY_CONTRACT: ui_contours or features missing"], stats
 
@@ -175,9 +199,12 @@ def verify_repo_and_apk(
         fid = feat["id"]
         script_name = feat["script_basename"]
         req_contours = feat.get("required_contours", [])
+        isolated = bool(feat.get("adr010_isolated", False))
         stats["features_checked"] += 1
+        if isolated:
+            stats["features_isolated"] += 1
 
-        for cid in req_contours:
+        for cid in ([] if isolated else req_contours):
             if cid not in html_cache:
                 errors.append(f"MISSING_CONTOUR_HTML[{fid}->{cid}]")
                 continue
@@ -201,13 +228,13 @@ def verify_repo_and_apk(
                     consumer_texts.append(p.read_text(encoding="utf-8", errors="replace"))
         joined = "\n".join(consumer_texts)
 
-        symbols_any = feat.get("required_symbols_any", [])
+        symbols_any = [] if isolated else feat.get("required_symbols_any", [])
         if symbols_any and not any(sym in joined for sym in symbols_any):
             errors.append(
                 f"DEAD_SCRIPT_NO_CONSUMER_CALL[{fid}]: none of {symbols_any} referenced in non-self consumers"
             )
 
-        for marker in feat.get("required_dom_markers", []):
+        for marker in ([] if isolated else feat.get("required_dom_markers", [])):
             if marker not in joined:
                 errors.append(
                     f"MISSING_DOM_MARKER[{fid}]: '{marker}' not referenced in non-self consumers"
@@ -239,17 +266,19 @@ def verify_repo_and_apk(
                         apk_loaded = extract_script_basenames(apk_html_bytes.decode("utf-8", errors="replace"))
                         apk_loaded_all.update(apk_loaded)
                         for feat in features:
-                            if cid not in feat.get("required_contours", []):
-                                continue
                             sname = feat["script_basename"]
-                            if sname not in apk_loaded:
-                                errors.append(
-                                    f"APK_UNWIRED_SCRIPT[{feat['id']}]: '{sname}' not loaded by <script> in {apk_entry}"
-                                )
                             candidates = feat.get("apk_asset_candidates", [])
                             if candidates and not any(c in names and zf.getinfo(c).file_size > 0 for c in candidates):
                                 errors.append(
                                     f"APK_MISSING_JS_ASSET[{feat['id']}]: none of {candidates} present in APK"
+                                )
+                            if feat.get("adr010_isolated", False):
+                                continue
+                            if cid not in feat.get("required_contours", []):
+                                continue
+                            if sname not in apk_loaded:
+                                errors.append(
+                                    f"APK_UNWIRED_SCRIPT[{feat['id']}]: '{sname}' not loaded by <script> in {apk_entry}"
                                 )
 
                 # A3 Guard on APK static JS assets
@@ -324,12 +353,22 @@ def build_synthetic_fixture(root: pathlib.Path, contract: dict[str, Any]) -> pat
 
 def run_self_test(contract_path: pathlib.Path) -> int:
     contract = json.loads(contract_path.read_text(encoding="utf-8"))
+    # ADR-010 marks the legacy features isolated in the shipped contract. The
+    # self-test needs one dedicated non-isolated feature to keep M1/M3/M5/M6
+    # exercising real core wiring: clone the s01 bridge as a probe.
+    self_test_contract = copy.deepcopy(contract)
+    probe = copy.deepcopy(
+        next(f for f in self_test_contract["features"] if f["id"] == "s01_ui_context_bridge")
+    )
+    probe["id"] = "selftest_wired_probe"
+    probe["adr010_isolated"] = False
+    self_test_contract["features"].append(probe)
     with tempfile.TemporaryDirectory() as td:
         tmp = pathlib.Path(td)
 
         # Baseline GREEN
         g_dir = tmp / "green"
-        g_apk = build_synthetic_fixture(g_dir, contract)
+        g_apk = build_synthetic_fixture(g_dir, self_test_contract)
         ok, errs, _ = verify_repo_and_apk(g_dir, g_dir / "contracts/ui_feature_wiring_v1.json", g_apk)
         if not ok:
             print(f"SELF_TEST_FAIL baseline_green: {errs}", file=sys.stderr)
@@ -337,7 +376,7 @@ def run_self_test(contract_path: pathlib.Path) -> int:
 
         # M1: unwired script in HTML
         m1 = tmp / "m1_unwired_script"
-        m1_apk = build_synthetic_fixture(m1, contract)
+        m1_apk = build_synthetic_fixture(m1, self_test_contract)
         bad_html = (m1 / "priv/ui/app.html").read_text(encoding="utf-8").replace(
             '<script src="/app/static/s01_context_bridge.js"></script>', ""
         )
@@ -354,7 +393,7 @@ def run_self_test(contract_path: pathlib.Path) -> int:
 
         # M2: missing JS asset in APK
         m2 = tmp / "m2_missing_apk_asset"
-        m2_apk = build_synthetic_fixture(m2, contract)
+        m2_apk = build_synthetic_fixture(m2, self_test_contract)
         good_html = (m2 / "priv/ui/app.html").read_text(encoding="utf-8")
         with zipfile.ZipFile(m2_apk, "w") as zf:
             zf.writestr("assets/public/index.html", good_html)
@@ -367,7 +406,7 @@ def run_self_test(contract_path: pathlib.Path) -> int:
 
         # M3: Dead <script>
         m3 = tmp / "m3_dead_script"
-        build_synthetic_fixture(m3, contract)
+        build_synthetic_fixture(m3, self_test_contract)
         dead_html = (m3 / "priv/ui/app.html").read_text(encoding="utf-8").replace(
             "window.FrontierS01ContextBridge.verifyWithS01Context();", ""
         )
@@ -377,7 +416,7 @@ def run_self_test(contract_path: pathlib.Path) -> int:
 
         # M4: APK index.html byte-drift
         m4 = tmp / "m4_apk_drift"
-        m4_apk = build_synthetic_fixture(m4, contract)
+        m4_apk = build_synthetic_fixture(m4, self_test_contract)
         drifted_html = (m4 / "priv/ui/app.html").read_text(encoding="utf-8") + "<!-- stale -->\n"
         with zipfile.ZipFile(m4_apk, "w") as zf:
             zf.writestr("assets/public/index.html", drifted_html)
@@ -391,7 +430,7 @@ def run_self_test(contract_path: pathlib.Path) -> int:
 
         # M5: Missing DOM marker data-context-source
         m5 = tmp / "m5_missing_marker"
-        build_synthetic_fixture(m5, contract)
+        build_synthetic_fixture(m5, self_test_contract)
         for hp in (m5 / "priv/ui/app.html", m5 / "priv/ui/index.html"):
             hp.write_text(hp.read_text(encoding="utf-8").replace("data-context-source", "data-other"), encoding="utf-8")
         ok, errs, _ = verify_repo_and_apk(m5, m5 / "contracts/ui_feature_wiring_v1.json", None)
@@ -399,7 +438,7 @@ def run_self_test(contract_path: pathlib.Path) -> int:
 
         # M6: defer sync access
         m6 = tmp / "m6_defer_sync_access"
-        build_synthetic_fixture(m6, contract)
+        build_synthetic_fixture(m6, self_test_contract)
         bad_app = (
             "<!doctype html><html><head>"
             '<script src="/app/static/docgraph_bridge.js"></script>'
@@ -418,7 +457,7 @@ def run_self_test(contract_path: pathlib.Path) -> int:
 
         # M6 positive control
         m6g = tmp / "m6_defer_domcontentloaded_ok"
-        build_synthetic_fixture(m6g, contract)
+        build_synthetic_fixture(m6g, self_test_contract)
         good_app = (
             "<!doctype html><html><head>"
             '<script src="/app/static/docgraph_bridge.js"></script>'
@@ -438,14 +477,14 @@ def run_self_test(contract_path: pathlib.Path) -> int:
 
         # M7: A3 guard — unregistered .js dropped into priv/ui/
         m7 = tmp / "m7_unregistered_priv_ui_js"
-        build_synthetic_fixture(m7, contract)
+        build_synthetic_fixture(m7, self_test_contract)
         (m7 / "priv/ui/orphan_widget_v66_6.js").write_text("// forgotten script\n", encoding="utf-8")
         ok, errs, _ = verify_repo_and_apk(m7, m7 / "contracts/ui_feature_wiring_v1.json", None)
         assert not ok and any("UNWIRED_PRIV_UI_JS" in e for e in errs), f"M7 missed: {errs}"
 
         # M8: Reverse SW PRECACHE parity — app.html script missing from priv/ui/sw.js PRECACHE
         m8 = tmp / "m8_missing_sw_precache"
-        build_synthetic_fixture(m8, contract)
+        build_synthetic_fixture(m8, self_test_contract)
         bad_sw = (m8 / "priv/ui/sw.js").read_text(encoding="utf-8").replace(
             '  "/app/static/historical_bpmn_canvas_v66_5.js",\n', ""
         )

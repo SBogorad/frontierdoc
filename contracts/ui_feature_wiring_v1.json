@@ -41,7 +41,9 @@
         "priv/ui/app.html",
         "priv/ui/*.js",
         "ui/src/**/*.gleam"
-      ]
+      ],
+      "adr010_isolated": true,
+      "adr010_isolation_reason": "ADR-010 r2.1 core-only /app: legacy feature intentionally isolated; asset existence and self-test mutations remain enforced"
     },
     {
       "id": "doc_card_full_text_reader",
@@ -64,7 +66,9 @@
         "priv/ui/app.html",
         "priv/ui/*.js",
         "ui/src/**/*.gleam"
-      ]
+      ],
+      "adr010_isolated": true,
+      "adr010_isolation_reason": "ADR-010 r2.1 core-only /app: legacy feature intentionally isolated; asset existence and self-test mutations remain enforced"
     },
     {
       "id": "s01_ui_context_bridge",
@@ -92,7 +96,9 @@
         "priv/ui/index.html",
         "priv/ui/*.js",
         "ui/src/**/*.gleam"
-      ]
+      ],
+      "adr010_isolated": true,
+      "adr010_isolation_reason": "ADR-010 r2.1 core-only /app: legacy feature intentionally isolated; asset existence and self-test mutations remain enforced"
     },
     {
       "id": "historical_bpmn_canvas",
@@ -115,16 +121,136 @@
         "priv/ui/app.html",
         "priv/ui/*.js",
         "ui/src/**/*.gleam"
-      ]
+      ],
+      "adr010_isolated": true,
+      "adr010_isolation_reason": "ADR-010 r2.1 core-only /app: legacy feature intentionally isolated; asset existence and self-test mutations remain enforced"
     }
   ],
   "require_sw_precache": true,
   "sw_js_path": "priv/ui/sw.js",
   "sw_js_mobile_mirror": "deploy/mobile/public/app/static/sw.js",
   "non_script_tag_js_allowlist": [
-    "app.js",
-    "sw.js",
-    "code_literals_v66.js",
-    "board_core.js"
-  ]
+    {
+      "name": "app.js",
+      "reason": "legacy_app_shell_not_core_app"
+    },
+    {
+      "name": "sw.js",
+      "reason": "service_worker_not_script_tag"
+    },
+    {
+      "name": "code_literals_v66.js",
+      "reason": "legacy_helper_isolated"
+    },
+    {
+      "name": "board_core.js",
+      "reason": "wasm_bridge_helper_isolated"
+    },
+    {
+      "name": "ai_firewall_tco_widget.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "assistant_gate_v66_panel.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "day_without_routine_panel.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "doc_card_v65_1.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "error_probe.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "first_run_onboarding.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "historical_bpmn_canvas_v66_5.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "initiative_v63_panel.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "kya_indicator.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "layer2_v65_workspace_panel.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "meeting_cycle_panel.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "merkle_journal_panel.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "mps_living_history_v64.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "mps_time_machine.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "mps_time_machine_player.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "offline_shim.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "potential_guard.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "route_studio.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "route_studio_zoom.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "rule_inspector_panel.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "selftest.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "tabel_cabinet_v64_3.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "v57_dogfooding_webrtc_panel.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "v57_trust_guard.js",
+      "reason": "adr010_legacy_isolated"
+    },
+    {
+      "name": "workspace_ia_nav.js",
+      "reason": "adr010_legacy_isolated"
+    }
+  ],
+  "contract_notes": {
+    "adr010_scope": "ADR-010 / r2.1 core-only /app: active core is app.html + app_core.js + s01_document_card_preview.js + s16_process_graph_panel.js + sw.js",
+    "isolation_policy": "Legacy features keep their asset and self-test coverage but are intentionally disconnected from core /app wiring; adr010_isolated skips only core-wiring/dead-consumer checks.",
+    "allowlist_policy": "non_script_tag_js_allowlist entries carry an explicit reason; unknown unwired JS is still rejected."
+  },
+  "non_script_tag_js_allowlist_comment": "ADR-010 / r2.1 core-only /app: the files below intentionally stay in priv/ui/ without a core <script> tag; every entry has an explicit reason. New/unknown JS is still rejected."
 }
