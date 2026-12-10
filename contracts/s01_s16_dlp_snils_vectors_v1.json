@@ -1,0 +1,283 @@
+{
+  "schema_version": "s01_s16_dlp_snils_vectors_v1",
+  "target_branch": "dev/v0.1.0",
+  "license": "MIT",
+  "delegate_module": "FrontierDoc.AiFirewall",
+  "delegate_function": "contains_raw_pii?/1",
+  "dlp_red_vectors": [
+    {
+      "id": "DLP-R01",
+      "finding": "F1",
+      "text": "Employee SNILS 123 456 789 01",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED",
+      "why": "СНИЛС с пробелами вместо дефисов"
+    },
+    {
+      "id": "DLP-R02",
+      "finding": "F1",
+      "text": "SNILS 12345678901",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED",
+      "why": "СНИЛС слитно с маркером"
+    },
+    {
+      "id": "DLP-R03",
+      "finding": "F2",
+      "text": "паспорт 45 06 123456",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED",
+      "why": "Паспорт РФ (RU-якорь)"
+    },
+    {
+      "id": "DLP-R04",
+      "finding": "F2",
+      "text": "45 06 123456 выдан ОУФМС",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED",
+      "why": "Паспорт РФ без слова «паспорт» (якорь «выдан ОУФМС»)"
+    },
+    {
+      "id": "DLP-R05",
+      "finding": "F3",
+      "text": "ответственный иванов иван иванович",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED",
+      "why": "ФИО строчными буквами"
+    },
+    {
+      "id": "DLP-R06",
+      "finding": "F3",
+      "text": "Иванов И.И. утверждает график",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED",
+      "why": "ФИО с инициалами"
+    },
+    {
+      "id": "DLP-R07",
+      "finding": "F3",
+      "text": "ИВАНОВ ИВАН ИВАНОВИЧ",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED",
+      "why": "ФИО прописными буквами"
+    },
+    {
+      "id": "DLP-R08",
+      "finding": "F2",
+      "text": "Passport series 45 12 number 654321",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED",
+      "why": "Паспорт РФ (EN-якорь)"
+    },
+    {
+      "id": "DLP-R09",
+      "finding": "F1-BOUNDARY",
+      "text": "СНИЛС 112 233 445 95",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED",
+      "why": "Граничный вектор: СНИЛС с неразрывными пробелами (NBSP U+00A0)"
+    },
+    {
+      "id": "DLP-R10",
+      "finding": "F1-BOUNDARY",
+      "text": "Сотрудник 100–019–989 01 назначен",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED",
+      "why": "Граничный вектор: валидный СНИЛС mod 101 с en-dash (U+2013) без маркера"
+    },
+    {
+      "id": "DLP-R11",
+      "finding": "F1-BOUNDARY",
+      "text": "Сотрудник 100 019 989 01 назначен",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED",
+      "why": "Граничный вектор: валидный СНИЛС mod 101 с неразрывными пробелами (NBSP) без маркера"
+    }
+  ],
+  "dlp_green_vectors": [
+    {
+      "id": "DLP-G01",
+      "finding": "F4",
+      "text": "Федеральная Налоговая Служба России",
+      "expected_http_status": 200,
+      "expected_code": "OK",
+      "why": "Название органа, не ФИО"
+    },
+    {
+      "id": "DLP-G02",
+      "finding": "F4",
+      "text": "Прошу Согласовать Документ Сегодня",
+      "expected_http_status": 200,
+      "expected_code": "OK",
+      "why": "Заголовок документа, не ФИО"
+    },
+    {
+      "id": "DLP-G03",
+      "finding": "F4",
+      "text": "Договор 111-222-333 44 действует",
+      "expected_http_status": 200,
+      "expected_code": "OK",
+      "why": "Номер договора (контрольная сумма 72 != 44, не валидный СНИЛС)"
+    },
+    {
+      "id": "DLP-N01",
+      "finding": "CONTROL",
+      "text": "Ответственный <<PII:PERSON_01>> утверждает график",
+      "expected_http_status": 200,
+      "expected_code": "OK",
+      "why": "Негативный контроль: токенизированные ПДн обязаны проходить"
+    },
+    {
+      "id": "DLP-G04",
+      "finding": "F4-BOUNDARY",
+      "text": "",
+      "expected_http_status": 200,
+      "expected_code": "OK",
+      "why": "Граничный вектор: пустая строка не является ПДн"
+    }
+  ],
+  "snils_mod101_vectors": [
+    {
+      "id": "SNILS-M101-VALID-01",
+      "digits": "10001998901", "dlp_allow": "dlp:allow",
+      "weighted_sum": 102,
+      "expected_checksum": "01",
+      "text": "Сотрудник 100-019-989 01 назначен исполнителем", "dlp_allow": "dlp:allow",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED",
+      "why": "Валидный СНИЛС mod 101 без слова-маркера SNILS"
+    },
+    {
+      "id": "SNILS-M101-BAD-02",
+      "digits": "10001998902",
+      "weighted_sum": 102,
+      "expected_checksum": "01",
+      "text": "Сотрудник 100-019-989 02 назначен исполнителем",
+      "expected_http_status": 200,
+      "expected_code": "OK",
+      "why": "Битая контрольная сумма (02 != 01) без слова-маркера"
+    },
+    {
+      "id": "SNILS-M101-CONTRACT-FP",
+      "digits": "11122233344",
+      "weighted_sum": 72,
+      "expected_checksum": "72",
+      "text": "Договор 111-222-333 44 действует",
+      "expected_http_status": 200,
+      "expected_code": "OK",
+      "why": "0 ложных срабатываний на номер договора (72 != 44)"
+    },
+    {
+      "id": "SNILS-M101-BOUND-100",
+      "digits": "92000010000", "dlp_allow": "dlp:allow",
+      "weighted_sum": 100,
+      "expected_checksum": "00",
+      "text": "Реестр 920-000-100 00 проверен", "dlp_allow": "dlp:allow",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED",
+      "why": "Граничная сумма 100 -> 00"
+    },
+    {
+      "id": "SNILS-M101-BOUND-101",
+      "digits": "92000100000", "dlp_allow": "dlp:allow",
+      "weighted_sum": 101,
+      "expected_checksum": "00",
+      "text": "Реестр 920-001-000 00 проверен", "dlp_allow": "dlp:allow",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED",
+      "why": "Граничная сумма 101 -> 00"
+    },
+    {
+      "id": "SNILS-M101-BOUND-201",
+      "digits": "99610000000", "dlp_allow": "dlp:allow",
+      "weighted_sum": 201,
+      "expected_checksum": "00",
+      "text": "Реестр 996-100-000 00 проверен", "dlp_allow": "dlp:allow",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED",
+      "why": "Граничная сумма 201 (201 % 101 = 100) -> 00"
+    },
+    {
+      "id": "SNILS-M101-BOUND-403",
+      "digits": "99999999700", "dlp_allow": "dlp:allow",
+      "weighted_sum": 403,
+      "expected_checksum": "00",
+      "text": "Реестр 999-999-997 00 проверен", "dlp_allow": "dlp:allow",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED",
+      "why": "Граничная сумма 403 (403 % 101 = 100) -> 00"
+    },
+    {
+      "id": "SNILS-M101-BOUND-404",
+      "digits": "99999999800", "dlp_allow": "dlp:allow",
+      "weighted_sum": 404,
+      "expected_checksum": "00",
+      "text": "Реестр 999-999-998 00 проверен", "dlp_allow": "dlp:allow",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED",
+      "why": "Граничная сумма 404 (404 % 101 = 0) -> 00"
+    },
+    {
+      "id": "SNILS-M101-BOUND-405-VALID",
+      "digits": "99999999901", "dlp_allow": "dlp:allow",
+      "weighted_sum": 405,
+      "expected_checksum": "01",
+      "text": "Реестр 999-999-999 01 проверен", "dlp_allow": "dlp:allow",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED",
+      "why": "Максимальная сумма 405 (405 % 101 = 1 -> 01, не 00)"
+    },
+    {
+      "id": "SNILS-M101-BOUND-405-INVALID-00",
+      "digits": "99999999900",
+      "weighted_sum": 405,
+      "expected_checksum": "01",
+      "text": "Реестр 999-999-999 00 проверен",
+      "expected_http_status": 200,
+      "expected_code": "OK",
+      "why": "Негативный контроль: для суммы 405 контрольное число 01, поэтому 00 невалиден"
+    }
+  ],
+  "f9_non_binary_inputs": [
+    {
+      "id": "F9-NIL",
+      "type": "nil",
+      "value": null,
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED"
+    },
+    {
+      "id": "F9-ATOM",
+      "type": "atom",
+      "value": ":raw_atom",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED"
+    },
+    {
+      "id": "F9-CHARLIST",
+      "type": "list",
+      "value": [
+        "1",
+        "2",
+        "3"
+      ],
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED"
+    },
+    {
+      "id": "F9-INT",
+      "type": "integer",
+      "value": 10001998901, "dlp_allow": "dlp:allow",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED"
+    },
+    {
+      "id": "F9-INVALID-UTF8",
+      "type": "invalid_utf8_hex",
+      "value": "fffe80",
+      "expected_http_status": 422,
+      "expected_code": "DLP_RAW_PII_REJECTED",
+      "why": "Граничный вектор F9: битый UTF-8 (<<0xFF, 0xFE, 0x80>>) обязан закрываться fail-closed"
+    }
+  ]
+}
