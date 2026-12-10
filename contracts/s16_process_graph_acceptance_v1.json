@@ -12,7 +12,10 @@
   "legal_frame": {
     "ai_is_legal_subject": false,
     "legally_binding_signature": "human_with_mchd_003",
-    "statutory_priority": ["63-FZ", "152-FZ"],
+    "statutory_priority": [
+      "63-FZ",
+      "152-FZ"
+    ],
     "pii_mode": "tokenized_only"
   },
   "hexagonal_ports": {
@@ -35,29 +38,116 @@
     "cyclic_diamond_graph": {
       "description": "Contains predecessor P-PRE->P-A (must NOT be traversed), cycle P-A->P-B->P-C->P-A, and diamond P-A->{P-B,P-C}->P-D.",
       "nodes": [
-        {"code": "P-PRE", "name": "Predecessor Process", "origin": "import"},
-        {"code": "P-A", "name": "Direct Target Process A", "origin": "import"},
-        {"code": "P-B", "name": "Downstream Process B", "origin": "import"},
-        {"code": "P-C", "name": "Downstream Process C", "origin": "import"},
-        {"code": "P-D", "name": "Convergent Diamond Process D", "origin": "import"}
+        {
+          "code": "P-PRE",
+          "name": "Predecessor Process",
+          "origin": "import"
+        },
+        {
+          "code": "P-A",
+          "name": "Direct Target Process A",
+          "origin": "import"
+        },
+        {
+          "code": "P-B",
+          "name": "Downstream Process B",
+          "origin": "import"
+        },
+        {
+          "code": "P-C",
+          "name": "Downstream Process C",
+          "origin": "import"
+        },
+        {
+          "code": "P-D",
+          "name": "Convergent Diamond Process D",
+          "origin": "import"
+        }
       ],
       "edges": [
-        {"src": "P-PRE", "dst": "P-A", "decay": 0.9, "origin": "import"},
-        {"src": "P-A", "dst": "P-B", "decay": 0.8, "origin": "import"},
-        {"src": "P-A", "dst": "P-C", "decay": 0.6, "origin": "import"},
-        {"src": "P-B", "dst": "P-C", "decay": 0.7, "origin": "import"},
-        {"src": "P-C", "dst": "P-A", "decay": 0.9, "origin": "import"},
-        {"src": "P-B", "dst": "P-D", "decay": 0.75, "origin": "import"},
-        {"src": "P-C", "dst": "P-D", "decay": 0.5, "origin": "import"}
+        {
+          "src": "P-PRE",
+          "dst": "P-A",
+          "decay": 0.9,
+          "origin": "import"
+        },
+        {
+          "src": "P-A",
+          "dst": "P-B",
+          "decay": 0.8,
+          "origin": "import"
+        },
+        {
+          "src": "P-A",
+          "dst": "P-C",
+          "decay": 0.6,
+          "origin": "import"
+        },
+        {
+          "src": "P-B",
+          "dst": "P-C",
+          "decay": 0.7,
+          "origin": "import"
+        },
+        {
+          "src": "P-C",
+          "dst": "P-A",
+          "decay": 0.9,
+          "origin": "import"
+        },
+        {
+          "src": "P-B",
+          "dst": "P-D",
+          "decay": 0.75,
+          "origin": "import"
+        },
+        {
+          "src": "P-C",
+          "dst": "P-D",
+          "decay": 0.5,
+          "origin": "import"
+        }
       ],
-      "seed_codes": ["P-A"],
+      "seed_codes": [
+        "P-A"
+      ],
       "expected_scope": [
-        {"code": "P-A", "confidence": 1.0, "path_codes": ["P-A"]},
-        {"code": "P-B", "confidence": 0.8, "path_codes": ["P-A", "P-B"]},
-        {"code": "P-C", "confidence": 0.6, "path_codes": ["P-A", "P-C"]},
-        {"code": "P-D", "confidence": 0.6, "path_codes": ["P-A", "P-B", "P-D"]}
+        {
+          "code": "P-A",
+          "confidence": 1.0,
+          "path_codes": [
+            "P-A"
+          ]
+        },
+        {
+          "code": "P-B",
+          "confidence": 0.8,
+          "path_codes": [
+            "P-A",
+            "P-B"
+          ]
+        },
+        {
+          "code": "P-C",
+          "confidence": 0.6,
+          "path_codes": [
+            "P-A",
+            "P-C"
+          ]
+        },
+        {
+          "code": "P-D",
+          "confidence": 0.6,
+          "path_codes": [
+            "P-A",
+            "P-B",
+            "P-D"
+          ]
+        }
       ],
-      "excluded_codes": ["P-PRE"]
+      "excluded_codes": [
+        "P-PRE"
+      ]
     }
   },
   "test_cases": [
@@ -74,8 +164,14 @@
           "case_id": "S16-T1-RED-DUPLICATE-CODE-CHECK",
           "description": "Re-importing an existing external code must never produce 2 nodes with the same code.",
           "import_batch": [
-            {"code": "P-100", "name": "Procurement Intake"},
-            {"code": "P-100", "name": "Procurement Intake (Updated)"}
+            {
+              "code": "P-100",
+              "name": "Procurement Intake"
+            },
+            {
+              "code": "P-100",
+              "name": "Procurement Intake (Updated)"
+            }
           ],
           "expected_unique_count": 1,
           "expected_duplicates": 0
@@ -84,9 +180,24 @@
       "green_case": {
         "case_id": "S16-T1-GREEN-MANUAL-THEN-IMPORT-OVERWRITE",
         "steps": [
-          {"action": "import", "code": "P-100", "name": "Procurement v1", "expected_origin": "import"},
-          {"action": "manual_edit", "code": "P-100", "name": "Procurement Manual", "expected_origin": "manual"},
-          {"action": "import", "code": "P-100", "name": "Procurement v2", "expected_origin": "import"}
+          {
+            "action": "import",
+            "code": "P-100",
+            "name": "Procurement v1",
+            "expected_origin": "import"
+          },
+          {
+            "action": "manual_edit",
+            "code": "P-100",
+            "name": "Procurement Manual",
+            "expected_origin": "manual"
+          },
+          {
+            "action": "import",
+            "code": "P-100",
+            "name": "Procurement v2",
+            "expected_origin": "import"
+          }
         ],
         "expected_final_node": {
           "code": "P-100",
@@ -108,15 +219,27 @@
       "red_cases": [
         {
           "case_id": "S16-T2-RED-NO-BACKWARD-NO-DUPLICATES",
-          "forbidden_codes_in_scope": ["P-PRE"],
+          "forbidden_codes_in_scope": [
+            "P-PRE"
+          ],
           "max_occurrences_per_code": 1,
           "cycle_must_terminate": true
         }
       ],
       "green_case": {
         "case_id": "S16-T2-GREEN-EXACT-ORDERED-SCOPE",
-        "expected_ordered_codes": ["P-A", "P-B", "P-C", "P-D"],
-        "expected_confidences": [1.0, 0.8, 0.6, 0.6],
+        "expected_ordered_codes": [
+          "P-A",
+          "P-B",
+          "P-C",
+          "P-D"
+        ],
+        "expected_confidences": [
+          1.0,
+          0.8,
+          0.6,
+          0.6
+        ],
         "tie_break_rule": "lexicographic_code_asc"
       }
     },
@@ -129,13 +252,20 @@
         "s16_stateless_no_events_and_no_org_forecast"
       ],
       "hexagonal_port": "FrontierDoc.S16ProcessGraph.Domain.ProcessGraph",
-      "allowed_states": ["has_links", "no_links", "not_analyzed"],
+      "allowed_states": [
+        "has_links",
+        "no_links",
+        "not_analyzed"
+      ],
       "red_cases": [
         {
           "case_id": "S16-T3-RED-PORT-FAILURE-IS-NOT-ANALYZED",
           "port_error": "effect_port_timeout",
           "expected_state": "not_analyzed",
-          "forbidden_states": ["no_links", "has_links"],
+          "forbidden_states": [
+            "no_links",
+            "has_links"
+          ],
           "expected_snapshots_stored": 0,
           "expected_events_emitted": 0
         }
@@ -143,7 +273,10 @@
       "green_case": {
         "case_id": "S16-T3-GREEN-LIVE-GRAPH-MUTATION-CHANGES-ANSWER",
         "query_before_edit_expected_state": "no_links",
-        "graph_edit": {"action": "add_node_and_link", "code": "P-200"},
+        "graph_edit": {
+          "action": "add_node_and_link",
+          "code": "P-200"
+        },
         "query_after_edit_expected_state": "has_links",
         "expected_snapshots_stored": 0,
         "expected_events_emitted": 0
@@ -168,7 +301,10 @@
       "green_case": {
         "case_id": "S16-T4-GREEN-FREE-TEXT-PER-PROCESS",
         "result_state": "has_links",
-        "scope_codes": ["P-A", "P-B"],
+        "scope_codes": [
+          "P-A",
+          "P-B"
+        ],
         "expected_effect_texts_count": 2,
         "fixed_scale_allowed": false,
         "sample_effects": [
@@ -247,7 +383,11 @@
       ],
       "green_case": {
         "case_id": "S16-T6-GREEN-AUDIT-TRAIL-ALL-THREE-STAGES",
-        "stages": ["approval", "execution", "s38_forecast"],
+        "stages": [
+          "approval",
+          "execution",
+          "s38_forecast"
+        ],
         "required_audit_fields": [
           "actor",
           "ts",
@@ -261,5 +401,393 @@
         "expected_org_forecast_present": false
       }
     }
-  ]
+  ],
+  "contract_revision": "r2.1",
+  "oma_audit_hardening_r2": {
+    "source_audit": "s01_s16_crypto_dlp_audit.md",
+    "baseline_commit": "42f7774",
+    "snils_fix_commit": "cb4eea6",
+    "findings_covered": [
+      "F1",
+      "F2",
+      "F3",
+      "F4",
+      "F5",
+      "F6",
+      "F9"
+    ],
+    "f5_single_source_of_truth": {
+      "delegate_module": "FrontierDoc.AiFirewall",
+      "forbid_duplicate_raw_pii_regexes": true
+    },
+    "f1_f4_dlp_vectors": {
+      "red_vectors": [
+        {
+          "id": "DLP-R01",
+          "finding": "F1",
+          "text": "Employee SNILS 123 456 789 01",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED",
+          "why": "СНИЛС с пробелами вместо дефисов"
+        },
+        {
+          "id": "DLP-R02",
+          "finding": "F1",
+          "text": "SNILS 12345678901",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED",
+          "why": "СНИЛС слитно с маркером"
+        },
+        {
+          "id": "DLP-R03",
+          "finding": "F2",
+          "text": "паспорт 45 06 123456",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED",
+          "why": "Паспорт РФ (RU-якорь)"
+        },
+        {
+          "id": "DLP-R04",
+          "finding": "F2",
+          "text": "45 06 123456 выдан ОУФМС",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED",
+          "why": "Паспорт РФ без слова «паспорт» (якорь «выдан ОУФМС»)"
+        },
+        {
+          "id": "DLP-R05",
+          "finding": "F3",
+          "text": "ответственный иванов иван иванович",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED",
+          "why": "ФИО строчными буквами"
+        },
+        {
+          "id": "DLP-R06",
+          "finding": "F3",
+          "text": "Иванов И.И. утверждает график",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED",
+          "why": "ФИО с инициалами"
+        },
+        {
+          "id": "DLP-R07",
+          "finding": "F3",
+          "text": "ИВАНОВ ИВАН ИВАНОВИЧ",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED",
+          "why": "ФИО прописными буквами"
+        },
+        {
+          "id": "DLP-R08",
+          "finding": "F2",
+          "text": "Passport series 45 12 number 654321",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED",
+          "why": "Паспорт РФ (EN-якорь)"
+        },
+        {
+          "id": "DLP-R09",
+          "finding": "F1-BOUNDARY",
+          "text": "СНИЛС 112 233 445 95",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED",
+          "why": "Граничный вектор: СНИЛС с неразрывными пробелами (NBSP U+00A0)"
+        },
+        {
+          "id": "DLP-R10",
+          "finding": "F1-BOUNDARY",
+          "text": "Сотрудник 100–019–989 01 назначен",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED",
+          "why": "Граничный вектор: валидный СНИЛС mod 101 с en-dash (U+2013) без маркера"
+        },
+        {
+          "id": "DLP-R11",
+          "finding": "F1-BOUNDARY",
+          "text": "Сотрудник 100 019 989 01 назначен",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED",
+          "why": "Граничный вектор: валидный СНИЛС mod 101 с неразрывными пробелами (NBSP) без маркера"
+        }
+      ],
+      "green_vectors": [
+        {
+          "id": "DLP-G01",
+          "finding": "F4",
+          "text": "Федеральная Налоговая Служба России",
+          "expected_http_status": 200,
+          "expected_code": "OK",
+          "why": "Название органа, не ФИО"
+        },
+        {
+          "id": "DLP-G02",
+          "finding": "F4",
+          "text": "Прошу Согласовать Документ Сегодня",
+          "expected_http_status": 200,
+          "expected_code": "OK",
+          "why": "Заголовок документа, не ФИО"
+        },
+        {
+          "id": "DLP-G03",
+          "finding": "F4",
+          "text": "Договор 111-222-333 44 действует",
+          "expected_http_status": 200,
+          "expected_code": "OK",
+          "why": "Номер договора (контрольная сумма 72 != 44, не валидный СНИЛС)"
+        },
+        {
+          "id": "DLP-N01",
+          "finding": "CONTROL",
+          "text": "Ответственный <<PII:PERSON_01>> утверждает график",
+          "expected_http_status": 200,
+          "expected_code": "OK",
+          "why": "Негативный контроль: токенизированные ПДн обязаны проходить"
+        },
+        {
+          "id": "DLP-G04",
+          "finding": "F4-BOUNDARY",
+          "text": "",
+          "expected_http_status": 200,
+          "expected_code": "OK",
+          "why": "Граничный вектор: пустая строка не является ПДн"
+        }
+      ]
+    },
+    "snils_mod101_without_marker": {
+      "algorithm": "PFR_MOD_101",
+      "rules": {
+        "weights": [
+          9,
+          8,
+          7,
+          6,
+          5,
+          4,
+          3,
+          2,
+          1
+        ],
+        "min_checksummed_number": "001001999",
+        "sum_lt_100": "checksum = sum",
+        "sum_100_or_101": "checksum = 00",
+        "sum_gt_101": "r = sum % 101; checksum = 00 if r in (0, 100) else r",
+        "note_max_sum_405": "999-999-999 has max possible weighted sum 9*45=405; 405 % 101 = 1 -> valid checksum is 01 (whereas 404 = 999-999-998 gives 404 % 101 = 0 -> 00)."
+      },
+      "vectors": [
+        {
+          "id": "SNILS-M101-VALID-01",
+          "digits": "10001998901", "dlp_allow": "dlp:allow",
+          "weighted_sum": 102,
+          "expected_checksum": "01",
+          "text": "Сотрудник 100-019-989 01 назначен исполнителем", "dlp_allow": "dlp:allow",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED",
+          "why": "Валидный СНИЛС mod 101 без слова-маркера SNILS"
+        },
+        {
+          "id": "SNILS-M101-BAD-02",
+          "digits": "10001998902",
+          "weighted_sum": 102,
+          "expected_checksum": "01",
+          "text": "Сотрудник 100-019-989 02 назначен исполнителем",
+          "expected_http_status": 200,
+          "expected_code": "OK",
+          "why": "Битая контрольная сумма (02 != 01) без слова-маркера"
+        },
+        {
+          "id": "SNILS-M101-CONTRACT-FP",
+          "digits": "11122233344",
+          "weighted_sum": 72,
+          "expected_checksum": "72",
+          "text": "Договор 111-222-333 44 действует",
+          "expected_http_status": 200,
+          "expected_code": "OK",
+          "why": "0 ложных срабатываний на номер договора (72 != 44)"
+        },
+        {
+          "id": "SNILS-M101-BOUND-100",
+          "digits": "92000010000", "dlp_allow": "dlp:allow",
+          "weighted_sum": 100,
+          "expected_checksum": "00",
+          "text": "Реестр 920-000-100 00 проверен", "dlp_allow": "dlp:allow",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED",
+          "why": "Граничная сумма 100 -> 00"
+        },
+        {
+          "id": "SNILS-M101-BOUND-101",
+          "digits": "92000100000", "dlp_allow": "dlp:allow",
+          "weighted_sum": 101,
+          "expected_checksum": "00",
+          "text": "Реестр 920-001-000 00 проверен", "dlp_allow": "dlp:allow",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED",
+          "why": "Граничная сумма 101 -> 00"
+        },
+        {
+          "id": "SNILS-M101-BOUND-201",
+          "digits": "99610000000", "dlp_allow": "dlp:allow",
+          "weighted_sum": 201,
+          "expected_checksum": "00",
+          "text": "Реестр 996-100-000 00 проверен", "dlp_allow": "dlp:allow",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED",
+          "why": "Граничная сумма 201 (201 % 101 = 100) -> 00"
+        },
+        {
+          "id": "SNILS-M101-BOUND-403",
+          "digits": "99999999700", "dlp_allow": "dlp:allow",
+          "weighted_sum": 403,
+          "expected_checksum": "00",
+          "text": "Реестр 999-999-997 00 проверен", "dlp_allow": "dlp:allow",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED",
+          "why": "Граничная сумма 403 (403 % 101 = 100) -> 00"
+        },
+        {
+          "id": "SNILS-M101-BOUND-404",
+          "digits": "99999999800", "dlp_allow": "dlp:allow",
+          "weighted_sum": 404,
+          "expected_checksum": "00",
+          "text": "Реестр 999-999-998 00 проверен", "dlp_allow": "dlp:allow",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED",
+          "why": "Граничная сумма 404 (404 % 101 = 0) -> 00"
+        },
+        {
+          "id": "SNILS-M101-BOUND-405-VALID",
+          "digits": "99999999901", "dlp_allow": "dlp:allow",
+          "weighted_sum": 405,
+          "expected_checksum": "01",
+          "text": "Реестр 999-999-999 01 проверен", "dlp_allow": "dlp:allow",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED",
+          "why": "Максимальная сумма 405 (405 % 101 = 1 -> 01, не 00)"
+        },
+        {
+          "id": "SNILS-M101-BOUND-405-INVALID-00",
+          "digits": "99999999900",
+          "weighted_sum": 405,
+          "expected_checksum": "01",
+          "text": "Реестр 999-999-999 00 проверен",
+          "expected_http_status": 200,
+          "expected_code": "OK",
+          "why": "Негативный контроль: для суммы 405 контрольное число 01, поэтому 00 невалиден"
+        }
+      ]
+    },
+    "f9_non_binary_fail_closed": {
+      "description": "Non-binary inputs (nil, atom, list/charlist, integer) MUST fail closed (422 DLP_RAW_PII_REJECTED).",
+      "inputs": [
+        {
+          "id": "F9-NIL",
+          "type": "nil",
+          "value": null,
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED"
+        },
+        {
+          "id": "F9-ATOM",
+          "type": "atom",
+          "value": ":raw_atom",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED"
+        },
+        {
+          "id": "F9-CHARLIST",
+          "type": "list",
+          "value": [
+            "1",
+            "2",
+            "3"
+          ],
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED"
+        },
+        {
+          "id": "F9-INT",
+          "type": "integer",
+          "value": 10001998901, "dlp_allow": "dlp:allow",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED"
+        },
+        {
+          "id": "F9-INVALID-UTF8",
+          "type": "invalid_utf8_hex",
+          "value": "fffe80",
+          "expected_http_status": 422,
+          "expected_code": "DLP_RAW_PII_REJECTED",
+          "why": "Граничный вектор F9: битый UTF-8 (<<0xFF, 0xFE, 0x80>>) обязан закрываться fail-closed"
+        }
+      ]
+    },
+    "f6_audit_chain_and_graph_canonicalization": {
+      "required_audit_fields": [
+        "seq",
+        "prev_hash",
+        "actor",
+        "ts",
+        "doc_id",
+        "stage",
+        "graph_state_sha256",
+        "result_state",
+        "result_sha256"
+      ],
+      "genesis_prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "canonical_graph_hash_order_invariant": true,
+      "graph_permutation_a": {
+        "nodes": [
+          "P-A",
+          "P-B",
+          "P-C",
+          "P-D"
+        ],
+        "edges": [
+          [
+            "P-A",
+            "P-B"
+          ],
+          [
+            "P-A",
+            "P-C"
+          ],
+          [
+            "P-B",
+            "P-D"
+          ],
+          [
+            "P-C",
+            "P-D"
+          ]
+        ]
+      },
+      "graph_permutation_b": {
+        "nodes": [
+          "P-D",
+          "P-C",
+          "P-A",
+          "P-B"
+        ],
+        "edges": [
+          [
+            "P-C",
+            "P-D"
+          ],
+          [
+            "P-B",
+            "P-D"
+          ],
+          [
+            "P-A",
+            "P-C"
+          ],
+          [
+            "P-A",
+            "P-B"
+          ]
+        ]
+      }
+    }
+  }
 }
