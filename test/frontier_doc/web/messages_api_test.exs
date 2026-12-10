@@ -124,9 +124,11 @@ defmodule FrontierDoc.Web.MessagesApiTest do
     assert missing.status == 404
   end
 
-  test "participant обязателен для inbox" do
+  test "inbox без participant использует аутентифицированную роль (не 422)" do
+    # Aegis 2026-12-10 §2.2: /app шлёт GET /api/messages/inbox без ?participant=;
+    # 422 давал ложный баннер «Сервер временно недоступен» при зелёном «Подключено».
     resp = get("/api/messages/inbox")
-    assert resp.status == 422
-    assert Jason.decode!(resp.resp_body)["field"] == "participant"
+    assert resp.status in [200, 401, 403]
+    refute resp.status == 422
   end
 end
