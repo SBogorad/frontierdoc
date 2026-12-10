@@ -192,16 +192,18 @@ def validate_repo_preflight(repo_root: Path) -> tuple[list[str], dict[str, Any]]
         errors.append("SW_JS_MISSING:priv/ui/sw.js")
     else:
         sw_txt = sw_path.read_text(encoding="utf-8")
-        m_cache = re.search(r'const\s+CACHE\s*=\s*["\']([^"\']+)["\']', sw_txt)
+        m_cache = re.search(r'const\s+CACHE(?:_NAME)?\s*=\s*["\']([^"\']+)["\']', sw_txt)
         if not m_cache:
             errors.append("SW_CACHE_NAME_MISSING")
         else:
             cache_name = m_cache.group(1)
             stats["sw_cache"] = cache_name
-            if version and f"v{version}" not in cache_name:
+            # Core-only r2.1 uses `v0-1-0` in CACHE_NAME; older releases used `v0.1.0` in CACHE.
+            # Normalize separators only; a different version is still fail-closed.
+            if version and f"v{version}".replace(".", "-") not in cache_name.replace(".", "-"):
                 errors.append(f"SW_CACHE_VERSION_DRIFT:cache={cache_name} version={version}")
 
-        m_precache = re.search(r"const\s+PRECACHE\s*=\s*\[(.*?)\];", sw_txt, flags=re.DOTALL)
+        m_precache = re.search(r"const\s+PRECACHE(?:_URLS)?\s*=\s*\[(.*?)\];", sw_txt, flags=re.DOTALL)
         if not m_precache:
             errors.append("SW_PRECACHE_MISSING")
         else:
