@@ -13,10 +13,10 @@
   "mutation_total": 93,
   "mutation_score": "93/93",
   "lustre_bundle_bytes": 229380,
-  "built_at_utc": "2026-12-10T04:52:16Z",
+  "built_at_utc": "2026-12-10T04:59:26Z",
   "hash_algorithm": "sha256",
   "signer_id": "zed",
   "signature_alg": "ed25519",
   "accepted_by_human_owner": null,
-  "signature_b64": "9map1+sY+XktP8rdegJ6zAtfh3yXuobIU5gi85B6ZddeiTuslq3poG8awSpF5S5N/XjghSu+XTbgfauSWx07Bg=="
+  "signature_b64": "HWQM6S7i+Uo32hBw0B0D6/ltizOF+QksW+Hfaxy0Zxcgp921PrZB0U4QigGG0Fz59I4mAqFU/KWKyMHATIGaCg=="
 }
