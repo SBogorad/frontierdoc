@@ -70,6 +70,8 @@ defmodule FrontierDoc.Application do
         {FrontierDoc.Messages, []},
         # dev/v0.1.0: S-01/S-16 HTTP-контур (15 маршрутов).
         {FrontierDoc.Web.S01S16Store, []},
+        # ADR-012 Stage 1: auth/groups/AI ACL/promotion gate state.
+        {FrontierDoc.Stage1.Store, []},
         # ADR-010: исторический контур поднимается только при включённом флаге
         # FRONTIERDOC_HISTORICAL_1885=1 (в тестовом окружении — всегда, тесты
         # управляют флагом на уровне роутера и own setup).

@@ -1,6 +1,6 @@
 {
   "schema_version": "gates_registry_v1",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "owner_agent": "laplace",
   "ratchet_baseline_commit": "44ca1dea48162980f60f5cbd41e123939ee8586d",
   "replaces_legacy_registries": [
@@ -1911,6 +1911,43 @@
         "expected_error_token": "RATCHET_GATE_REMOVED",
         "mutation_applied_check": true
       }
+    },
+    {
+      "gate_id": "laplace_cms_assistant_acl_and_promotion_r1",
+      "script": "scripts/verify_cms_assistant_acl_and_promotion_gates.py",
+      "status": "required_active",
+      "tier": "fast",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_cms_assistant_acl_and_promotion_gates.py",
+        "--repo-root",
+        ".",
+        "--require-lean"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL",
+        "PYTHONUTF8"
+      ],
+      "shared_runner": false,
+      "package_zip": "frontierdoc_laplace_dev_v0_1_0_cms_ai_acl_promotion_r2_1.zip",
+      "expected_marker": "CMS_ASSISTANT_ACL_PROMOTION_GATE_PASS",
+      "self_test_count": 13,
+      "negative_control": {
+        "status": "MEASURED",
+        "command": [
+          "python3",
+          "-O",
+          "scripts/verify_cms_assistant_acl_and_promotion_gates.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "ACL_LEAK_CROSS_GROUP"
+      },
+      "notes": "r2.1: 13/13 RED_OK (added M13 S-01 archive POST /api/s01/documents/:doc_id/archive vs preserved S01-EP-09 DELETE 405 PHYSICAL_DELETE_FORBIDDEN guard); 74 total gates unchanged."
     }
   ],
   "year1885_wave2_api_mapping_note": {

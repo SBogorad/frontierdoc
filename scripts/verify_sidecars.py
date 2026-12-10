@@ -27,7 +27,7 @@ from ui_asset_resolver import is_historical_rel, ui_asset  # noqa: E402
 # Все данные карты и витрины, у которых есть sidecar. Список шире карты
 # намеренно: рассинхрон возможен у любого файла, а не только у HTML.
 REQUIRED_ARTIFACTS = (
-    "priv/ui/app.js",
+    "priv/ui/lustre/frontierdoc_ui.js",  # ADR-011
     # Витрина: 12 файлов site/ уезжали в ZIP без контроля. Проверяем, что
     # они в поставке — потеря витрины не должна быть тихой (Oma №598).
     "site/index.md",
@@ -60,7 +60,7 @@ def check_tree(root: Path, skipped: list[str] | None = None) -> list[str]:
     problems: list[str] = []
     skipped = skipped if skipped is not None else []
     # Обязательные артефакты проверяются и здесь: гейт sidecar на ZIP был
-    # зелёным на архиве без priv/ui/app.js, потому что смотрел только карту
+    # зелёным на архиве без Lustre-бандла, потому что смотрел только карту
     # и данные (Oma №594). Без бандла SPA отдаёт 404.
     for rel in REQUIRED_ARTIFACTS:
         payload = ui_asset(root, rel)

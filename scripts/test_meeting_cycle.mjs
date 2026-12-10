@@ -5,6 +5,7 @@
 
 import assert from "node:assert/strict";
 import { uiAssetPath } from "./ui_asset_resolver.mjs";
+import { adr011Retired } from "./adr011_retired.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -13,6 +14,11 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
+if (true) process.exit(adr011Retired({
+  script: "test_meeting_cycle.mjs",
+  legacySources: ["ui/src/meeting_cycle_core.mjs"],
+  canonicalCoverage: "contracts/s01_s16_http_api_contract_v1.json + scripts/verify_dev_v0_1_0_s01_s16_api_contract_and_agents.py + formal/FrontierDocInvariants.lean"
+}));
 const require = createRequire(import.meta.url);
 
 const guard = require(uiAssetPath(rootDir, "priv/ui/potential_guard.js"));

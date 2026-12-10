@@ -1,0 +1,100 @@
+{
+  "schema_version": "promotion_gate_v1",
+  "version": "1.0.0",
+  "stage_status": "contract_hook_stage1",
+  "full_panel_target": "stage_3_plus",
+  "directive_ref": "2026-12-11-dev-v0.1.0-aegis-directive-product-cms-live-ai-assistants",
+  "target_branch": "dev/v0.1.0",
+  "baseline_commit": "26bea77e0e49b0164ed267da4e791e04c54614d5",
+  "layer1_src_frozen": true,
+  "license": "MIT",
+  "states": [
+    "draft_group_project",
+    "promotion_requested",
+    "panel_review_in_progress",
+    "panel_passed_awaiting_human_signoff",
+    "promotion_blocked",
+    "promoted_to_corporate_sed"
+  ],
+  "endpoints_hook": [
+    {
+      "method": "POST",
+      "path": "/api/promotion-gate/requests",
+      "purpose": "Submit small-group project snapshot for corporate promotion review"
+    },
+    {
+      "method": "GET",
+      "path": "/api/promotion-gate/requests/:request_id",
+      "purpose": "Read validator verdicts, hard-veto status, and human sign-off requirement"
+    },
+    {
+      "method": "POST",
+      "path": "/api/promotion-gate/requests/:request_id/human-signoff",
+      "purpose": "Explicit human owner sign-off (63-FZ / MChD 003) after all hard-veto validators pass"
+    }
+  ],
+  "validators": [
+    {
+      "validator_id": "legal_63fz_mchd003",
+      "domain": "63-FZ & MChD 003 legal compliance",
+      "hard_veto": true,
+      "required": true,
+      "checks": [
+        "human_signatory_only",
+        "mchd003_mandate_present",
+        "workflow_route_intact"
+      ]
+    },
+    {
+      "validator_id": "privacy_152fz_dlp",
+      "domain": "152-FZ personal data tokenization & DLP",
+      "hard_veto": true,
+      "required": true,
+      "checks": [
+        "zero_raw_pii_in_ai_artifacts",
+        "dlp_cleanroom_pass"
+      ]
+    },
+    {
+      "validator_id": "infosec_acl_isolation",
+      "domain": "Information security & ACL boundary audit",
+      "hard_veto": true,
+      "required": true,
+      "checks": [
+        "zero_cross_group_acl_leaks",
+        "no_unapproved_external_endpoints"
+      ]
+    },
+    {
+      "validator_id": "s16_process_graph_integrity",
+      "domain": "S-16 process map linkage & lightweight snapshot",
+      "hard_veto": false,
+      "required": true,
+      "checks": [
+        "lightweight_snapshot_attached",
+        "zero_unconfirmed_ai_links_on_critical_path"
+      ]
+    },
+    {
+      "validator_id": "t4_resource_quotas",
+      "domain": "T4 resource/quota impact & process owner",
+      "hard_veto": false,
+      "required": true,
+      "checks": [
+        "process_owner_assigned",
+        "t4_quota_within_bounds"
+      ]
+    }
+  ],
+  "decision_rules": {
+    "hard_veto_cannot_be_overridden": true,
+    "all_required_validators_must_report": true,
+    "ai_cannot_promote_autonomously": true,
+    "human_signoff_required_for_promotion": true,
+    "allowed_verdicts": [
+      "PASS",
+      "WARN",
+      "BLOCK"
+    ]
+  }
+}

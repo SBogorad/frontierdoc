@@ -203,6 +203,24 @@ defmodule FrontierDoc.S01Registry.Domain.DocumentRegistry do
       String.contains?(to_string(Map.get(doc, "title", "")), query)
   end
 
+  @doc "Archives a document without physical deletion (S01-EP-10)."
+  @spec archive_document(doc(), binary(), binary()) ::
+          {:ok, non_neg_integer(), doc(), audit_event()}
+          | {:error, non_neg_integer(), binary(), doc()}
+  def archive_document(doc, actor_role, now_utc) do
+    case signed?(doc) do
+      true -> {:error, 409, "SIGNED_DOCUMENT_IMMUTABLE", doc}
+      false ->
+        updated =
+          doc
+          |> Map.put("status", "archived")
+          |> Map.put("version", next_version(doc))
+          |> Map.put("archived_at", now_utc)
+
+        {:ok, 200, updated, audit("document_archived", doc, now_utc, actor_role, nil)}
+    end
+  end
+
   @doc "Restores an archived document as a new draft version."
   @spec restore_from_archive(doc(), binary(), binary()) :: {:ok, non_neg_integer(), doc()}
   def restore_from_archive(doc, _actor_role, now_utc) do

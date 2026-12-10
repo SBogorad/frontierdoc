@@ -154,7 +154,8 @@ def main() -> int:
             "не задан родительский артефакт: укажите --parent или FRONTIERDOC_PARENT_SHA256"
         )
 
-    bundle = ROOT / "priv" / "ui" / "app.js"
+    # ADR-011: canonical browser bundle is packages/ui_lustre/ -> priv/ui/lustre/
+    bundle = ROOT / "priv" / "ui" / "lustre" / "frontierdoc_ui.js"
     apk = Path(args.apk).expanduser()
     if not apk.is_absolute():
         apk = ROOT / apk

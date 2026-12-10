@@ -80,7 +80,9 @@ defmodule FrontierDoc.Web.AclPlug do
   def call(conn, _opts) do
     path = "/" <> Enum.join(conn.path_info, "/")
 
-    if RouterHelpers.auth_required?() do
+    if FrontierDoc.Stage1.Auth.stage1_path?(conn) do
+      conn
+    else if RouterHelpers.auth_required?() do
       case protected_min_level(path) do
         level when is_integer(level) ->
           enforce(conn, level, @admin_role, "admin_route")
@@ -94,6 +96,7 @@ defmodule FrontierDoc.Web.AclPlug do
       end
     else
       conn
+    end
     end
   end
 

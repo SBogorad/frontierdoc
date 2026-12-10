@@ -187,6 +187,10 @@ def verify_repo_and_apk(
             app_static_scripts = sorted(set(APP_STATIC_SCRIPT_RE.findall(html_cache["app_lustre"])))
             stats["sw_precache_checked"] = len(app_static_scripts)
             for script_url in app_static_scripts:
+                # ADR-011: /app/static/lustre/* is served network-first by
+                # priv/ui/sw.js (fetch handler), never precached.
+                if script_url.startswith("/app/static/lustre/"):
+                    continue
                 if script_url not in precache:
                     errors.append(
                         f"SW_PRECACHE_MISSING_SCRIPT: '{script_url}' is loaded in priv/ui/app.html "
@@ -199,11 +203,18 @@ def verify_repo_and_apk(
                     # v0.1.0 dev cleanup bumps the service-worker cache generation in
                     # priv/ui/sw.js before the APK mirror is rebuilt (BUILD_APK=0).
                     # Ignore only those two known lines; every other byte must match.
-                    norm = lambda b: re.sub(
-                        r'(CACHE_NAME\s*=\s*")[A-Za-z0-9._-]+(")|r2-\d+',
-                        r'\1CACHE_VERSION_NORMALIZED\2',
-                        b.decode("utf-8", errors="replace"),
-                    )
+                    def norm(b: bytes) -> str:
+                        text = b.decode("utf-8", errors="replace")
+                        # ADR-011: ignore descriptive header comments and any
+                        # cache generation token; compare the actual PRECACHE
+                        # list and fetch strategy byte-for-byte.
+                        text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+                        text = re.sub(
+                            r'(CACHE_NAME\s*=\s*")[A-Za-z0-9._-]+(")|r\d+-\d+',
+                            r"\1CACHE_VERSION_NORMALIZED\2",
+                            text,
+                        )
+                        return text
                     if norm(mirror_path.read_bytes()) != norm(sw_bytes):
                         errors.append(f"SW_JS_MOBILE_DRIFT: {mirror_rel} differs from {sw_rel}")
 
@@ -311,7 +322,7 @@ def verify_repo_and_apk(
 def build_synthetic_fixture(root: pathlib.Path, contract: dict[str, Any]) -> pathlib.Path:
     (root / "contracts").mkdir(parents=True)
     (root / "priv/ui").mkdir(parents=True)
-    (root / "ui/src").mkdir(parents=True)
+    (root / "packages/ui_lustre/src").mkdir(parents=True)  # ADR-011 canonical UI source
     (root / "contracts/ui_feature_wiring_v1.json").write_text(
         json.dumps(contract, indent=2), encoding="utf-8"
     )

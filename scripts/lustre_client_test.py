@@ -54,7 +54,8 @@ def main() -> int:
         errors.append(f"/app вернул {status}")
 
     # 2. Бандлы с правильным MIME (иначе браузер не загрузит ES-модуль)
-    for path in ("/app/static/app.js",):
+    # ADR-011: canonical Lustre bundle path.
+    for path in ("/app/static/lustre/frontierdoc_ui.js",):
         status, headers = head(path)
         ctype = headers.get("content-type", "")
         if status != 200:

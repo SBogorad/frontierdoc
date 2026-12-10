@@ -13,7 +13,7 @@ STATIC = APP / "static"
 FILES = [
     "app.html",
     "app.css",
-    "app.js",
+    # ADR-011: legacy app.js retired; Lustre bundle is copied separately below.
     "mps_monte_carlo_profiles_v62.json",
     "imperial_showcase_texts_v64.json",
     "imperial_showcase_dare_v64.json",
@@ -29,6 +29,12 @@ FILES = [
 ]
 
 def main() -> None:
+    # ADR-011: canonical Lustre bundle -> /app/static/lustre/frontierdoc_ui.js.
+    lustre_src = SRC / "lustre" / "frontierdoc_ui.js"
+    if not lustre_src.exists():
+        raise SystemExit(f"нет ассета: {lustre_src} (запустите scripts/build_lustre_ui.sh)")
+    (STATIC / "lustre").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(lustre_src, STATIC / "lustre" / "frontierdoc_ui.js")
     for directory in (STATIC, STATIC / "icons"):
         directory.mkdir(parents=True, exist_ok=True)
     html = (SRC / "app.html").read_text(encoding="utf-8")

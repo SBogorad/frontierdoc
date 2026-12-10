@@ -7,12 +7,18 @@
 
 import assert from "node:assert/strict";
 import { uiAssetPath } from "./ui_asset_resolver.mjs";
+import { adr011Retired } from "./adr011_retired.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
+if (true) process.exit(adr011Retired({
+  script: "test_v642_ui_design.mjs",
+  legacySources: ["ui/src/frontier_ui.gleam"],
+  canonicalCoverage: "DESIGN.md + packages/ui_lustre/src/frontierdoc_ui.gleam + scripts/build_lustre_ui.sh (--warnings-as-errors)"
+}));
 
 let passed = 0;
 function test(name, fn) {

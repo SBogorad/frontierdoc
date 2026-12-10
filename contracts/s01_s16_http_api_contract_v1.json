@@ -10,7 +10,10 @@
   "legal_frame": {
     "ai_is_legal_subject": false,
     "legally_binding_signature": "human_with_mchd_003",
-    "statutory_priority": ["63-FZ", "152-FZ"],
+    "statutory_priority": [
+      "63-FZ",
+      "152-FZ"
+    ],
     "pii_mode": "tokenized_only"
   },
   "common_envelope": {
@@ -36,8 +39,19 @@
   "s01_document_registry": {
     "base_path": "/api/s01",
     "tdd_contract_ref": "contracts/s01_document_registry_acceptance_v1.json",
-    "document_statuses": ["draft", "in_approval", "signed", "registered", "archived"],
-    "branch_statuses": ["active", "conflict", "merged", "discarded"],
+    "document_statuses": [
+      "draft",
+      "in_approval",
+      "signed",
+      "registered",
+      "archived"
+    ],
+    "branch_statuses": [
+      "active",
+      "conflict",
+      "merged",
+      "discarded"
+    ],
     "ui_card_projection": {
       "root_key": "ui_card_fixture",
       "required_fields": [
@@ -58,32 +72,130 @@
         "attachments",
         "document_relations"
       ],
-      "branch_graph_b10_fields": ["base_version", "branches", "merges"],
-      "branch_item_fields": ["id", "label", "status", "conflict_fields"],
+      "branch_graph_b10_fields": [
+        "base_version",
+        "branches",
+        "merges"
+      ],
+      "branch_item_fields": [
+        "id",
+        "label",
+        "status",
+        "conflict_fields"
+      ],
       "version_type": "integer"
     },
     "error_codes": [
-      {"code": "SIGNED_DOCUMENT_IMMUTABLE", "http_status": 409, "tdd_ids": ["S01-T1"], "state_unchanged": true},
-      {"code": "REVOKE_REASON_REQUIRED", "http_status": 422, "tdd_ids": ["S01-T1"], "state_unchanged": true},
-      {"code": "REGISTRATION_REQUIRES_HUMAN_SIGNATURE", "http_status": 422, "tdd_ids": ["S01-T2"], "state_unchanged": true},
-      {"code": "ONLY_EDITOR_CAN_DISCARD_BRANCH", "http_status": 403, "tdd_ids": ["S01-T3"], "state_unchanged": true},
-      {"code": "DOCUMENT_NOT_FOUND", "http_status": 404, "forbidden_statuses": [403], "tdd_ids": ["S01-T4"], "state_unchanged": true},
-      {"code": "PHYSICAL_DELETE_FORBIDDEN", "http_status": 405, "tdd_ids": ["S01-T5"], "state_unchanged": true},
-      {"code": "AGENT_PROCESSING_FORBIDDEN", "http_status": 403, "tdd_ids": ["S01-T6"], "state_unchanged": true},
-      {"code": "IDEMPOTENCY_PAYLOAD_MISMATCH", "http_status": 409, "tdd_ids": ["CL-02"], "state_unchanged": true},
-      {"code": "IDEMPOTENCY_SCOPE_MISMATCH", "http_status": 409, "tdd_ids": ["CL-02"], "state_unchanged": true},
-      {"code": "VERSION_CONFLICT", "http_status": 409, "tdd_ids": ["CL-03"], "state_unchanged": true},
-      {"code": "COMMAND_IN_FLIGHT", "http_status": 409, "tdd_ids": ["CL-02"], "state_unchanged": true}
+      {
+        "code": "SIGNED_DOCUMENT_IMMUTABLE",
+        "http_status": 409,
+        "tdd_ids": [
+          "S01-T1"
+        ],
+        "state_unchanged": true
+      },
+      {
+        "code": "REVOKE_REASON_REQUIRED",
+        "http_status": 422,
+        "tdd_ids": [
+          "S01-T1"
+        ],
+        "state_unchanged": true
+      },
+      {
+        "code": "REGISTRATION_REQUIRES_HUMAN_SIGNATURE",
+        "http_status": 422,
+        "tdd_ids": [
+          "S01-T2"
+        ],
+        "state_unchanged": true
+      },
+      {
+        "code": "ONLY_EDITOR_CAN_DISCARD_BRANCH",
+        "http_status": 403,
+        "tdd_ids": [
+          "S01-T3"
+        ],
+        "state_unchanged": true
+      },
+      {
+        "code": "DOCUMENT_NOT_FOUND",
+        "http_status": 404,
+        "forbidden_statuses": [
+          403
+        ],
+        "tdd_ids": [
+          "S01-T4"
+        ],
+        "state_unchanged": true
+      },
+      {
+        "code": "PHYSICAL_DELETE_FORBIDDEN",
+        "http_status": 405,
+        "tdd_ids": [
+          "S01-T5"
+        ],
+        "state_unchanged": true
+      },
+      {
+        "code": "AGENT_PROCESSING_FORBIDDEN",
+        "http_status": 403,
+        "tdd_ids": [
+          "S01-T6"
+        ],
+        "state_unchanged": true
+      },
+      {
+        "code": "IDEMPOTENCY_PAYLOAD_MISMATCH",
+        "http_status": 409,
+        "tdd_ids": [
+          "CL-02"
+        ],
+        "state_unchanged": true
+      },
+      {
+        "code": "IDEMPOTENCY_SCOPE_MISMATCH",
+        "http_status": 409,
+        "tdd_ids": [
+          "CL-02"
+        ],
+        "state_unchanged": true
+      },
+      {
+        "code": "VERSION_CONFLICT",
+        "http_status": 409,
+        "tdd_ids": [
+          "CL-03"
+        ],
+        "state_unchanged": true
+      },
+      {
+        "code": "COMMAND_IN_FLIGHT",
+        "http_status": 409,
+        "tdd_ids": [
+          "CL-02"
+        ],
+        "state_unchanged": true
+      }
     ],
     "endpoints": [
       {
         "id": "S01-EP-01",
         "method": "GET",
         "path": "/api/s01/documents",
-        "tdd_ids": ["S01-T4", "S01-T5"],
-        "query_params": {"q": "string?", "include_archived": "boolean (default false)"},
+        "tdd_ids": [
+          "S01-T4",
+          "S01-T5"
+        ],
+        "query_params": {
+          "q": "string?",
+          "include_archived": "boolean (default false)"
+        },
         "success_status": 200,
-        "response_fields": ["items", "total"],
+        "response_fields": [
+          "items",
+          "total"
+        ],
         "invariants": [
           "Actor without mandate receives items=[] and total=0 (never leaks existence).",
           "Archived documents are excluded when include_archived=false."
@@ -93,7 +205,10 @@
         "id": "S01-EP-02",
         "method": "GET",
         "path": "/api/s01/documents/:doc_id",
-        "tdd_ids": ["S01-T4", "S01-T5"],
+        "tdd_ids": [
+          "S01-T4",
+          "S01-T5"
+        ],
         "success_status": 200,
         "response_fields": [
           "doc_id",
@@ -110,7 +225,9 @@
           "route_and_resolutions",
           "read_log"
         ],
-        "error_codes": ["DOCUMENT_NOT_FOUND"],
+        "error_codes": [
+          "DOCUMENT_NOT_FOUND"
+        ],
         "invariants": [
           "Unauthorized actor receives 404 DOCUMENT_NOT_FOUND (strictly never 403).",
           "Archivist without mandate on archived doc receives 200 with metadata_visible=true, route_visible=true, content_visible=false, content_redacted_reason='MANDATE_REQUIRED'."
@@ -120,93 +237,247 @@
         "id": "S01-EP-03",
         "method": "PATCH",
         "path": "/api/s01/documents/:doc_id/body",
-        "tdd_ids": ["S01-T1"],
-        "request_fields": ["expected_version", "clauses"],
+        "tdd_ids": [
+          "S01-T1"
+        ],
+        "request_fields": [
+          "expected_version",
+          "clauses"
+        ],
         "success_status": 200,
-        "response_fields": ["doc_id", "version", "status", "body_sha256"],
-        "error_codes": ["SIGNED_DOCUMENT_IMMUTABLE", "VERSION_CONFLICT", "DOCUMENT_NOT_FOUND"]
+        "response_fields": [
+          "doc_id",
+          "version",
+          "status",
+          "body_sha256"
+        ],
+        "error_codes": [
+          "SIGNED_DOCUMENT_IMMUTABLE",
+          "VERSION_CONFLICT",
+          "DOCUMENT_NOT_FOUND"
+        ]
       },
       {
         "id": "S01-EP-04",
         "method": "POST",
         "path": "/api/s01/documents/:doc_id/attachments",
-        "tdd_ids": ["S01-T1"],
-        "request_fields": ["expected_version", "attachment_name", "attachment_sha256"],
+        "tdd_ids": [
+          "S01-T1"
+        ],
+        "request_fields": [
+          "expected_version",
+          "attachment_name",
+          "attachment_sha256"
+        ],
         "success_status": 201,
-        "response_fields": ["doc_id", "version", "attachments_sha256"],
-        "error_codes": ["SIGNED_DOCUMENT_IMMUTABLE", "VERSION_CONFLICT", "DOCUMENT_NOT_FOUND"]
+        "response_fields": [
+          "doc_id",
+          "version",
+          "attachments_sha256"
+        ],
+        "error_codes": [
+          "SIGNED_DOCUMENT_IMMUTABLE",
+          "VERSION_CONFLICT",
+          "DOCUMENT_NOT_FOUND"
+        ]
       },
       {
         "id": "S01-EP-05",
         "method": "POST",
         "path": "/api/s01/documents/:doc_id/revoke",
-        "tdd_ids": ["S01-T1"],
-        "request_fields": ["expected_version", "reason"],
+        "tdd_ids": [
+          "S01-T1"
+        ],
+        "request_fields": [
+          "expected_version",
+          "reason"
+        ],
         "success_status": 200,
-        "response_fields": ["doc_id", "version", "status", "signed_by_human_mchd_003", "audit_event"],
-        "error_codes": ["REVOKE_REASON_REQUIRED", "SIGNED_DOCUMENT_IMMUTABLE", "DOCUMENT_NOT_FOUND"]
+        "response_fields": [
+          "doc_id",
+          "version",
+          "status",
+          "signed_by_human_mchd_003",
+          "audit_event"
+        ],
+        "error_codes": [
+          "REVOKE_REASON_REQUIRED",
+          "SIGNED_DOCUMENT_IMMUTABLE",
+          "DOCUMENT_NOT_FOUND"
+        ]
       },
       {
         "id": "S01-EP-06",
         "method": "POST",
         "path": "/api/s01/documents/:doc_id/register",
-        "tdd_ids": ["S01-T2"],
-        "request_fields": ["expected_version"],
+        "tdd_ids": [
+          "S01-T2"
+        ],
+        "request_fields": [
+          "expected_version"
+        ],
         "success_status": 200,
-        "response_fields": ["doc_id", "version", "status", "registration_number", "audit_event"],
-        "error_codes": ["REGISTRATION_REQUIRES_HUMAN_SIGNATURE", "DOCUMENT_NOT_FOUND"]
+        "response_fields": [
+          "doc_id",
+          "version",
+          "status",
+          "registration_number",
+          "audit_event"
+        ],
+        "error_codes": [
+          "REGISTRATION_REQUIRES_HUMAN_SIGNATURE",
+          "DOCUMENT_NOT_FOUND"
+        ]
       },
       {
         "id": "S01-EP-07",
         "method": "POST",
         "path": "/api/s01/documents/:doc_id/branches/:branch_id/resolve",
-        "tdd_ids": ["S01-T3"],
-        "request_fields": ["expected_version", "conflict_field", "resolved_value"],
+        "tdd_ids": [
+          "S01-T3"
+        ],
+        "request_fields": [
+          "expected_version",
+          "conflict_field",
+          "resolved_value"
+        ],
         "success_status": 200,
-        "response_fields": ["doc_id", "version", "has_conflict", "conflict_cleared_in_branches", "branch_graph_b10"],
-        "error_codes": ["VERSION_CONFLICT", "DOCUMENT_NOT_FOUND"]
+        "response_fields": [
+          "doc_id",
+          "version",
+          "has_conflict",
+          "conflict_cleared_in_branches",
+          "branch_graph_b10"
+        ],
+        "error_codes": [
+          "VERSION_CONFLICT",
+          "DOCUMENT_NOT_FOUND"
+        ]
       },
       {
         "id": "S01-EP-08",
         "method": "POST",
         "path": "/api/s01/documents/:doc_id/branches/:branch_id/discard",
-        "tdd_ids": ["S01-T3"],
-        "request_fields": ["expected_version"],
+        "tdd_ids": [
+          "S01-T3"
+        ],
+        "request_fields": [
+          "expected_version"
+        ],
         "success_status": 200,
-        "response_fields": ["doc_id", "branch_id", "branch_status", "branch_graph_b10"],
-        "error_codes": ["ONLY_EDITOR_CAN_DISCARD_BRANCH", "DOCUMENT_NOT_FOUND"]
+        "response_fields": [
+          "doc_id",
+          "branch_id",
+          "branch_status",
+          "branch_graph_b10"
+        ],
+        "error_codes": [
+          "ONLY_EDITOR_CAN_DISCARD_BRANCH",
+          "DOCUMENT_NOT_FOUND"
+        ]
       },
       {
         "id": "S01-EP-09",
         "method": "DELETE",
         "path": "/api/s01/documents/:doc_id",
-        "tdd_ids": ["S01-T5"],
+        "tdd_ids": [
+          "S01-T5"
+        ],
         "success_status": null,
-        "error_codes": ["PHYSICAL_DELETE_FORBIDDEN"],
-        "invariants": ["Unconditionally returns 405 PHYSICAL_DELETE_FORBIDDEN; physical deletion never exists."]
+        "error_codes": [
+          "PHYSICAL_DELETE_FORBIDDEN"
+        ],
+        "invariants": [
+          "Unconditionally returns 405 PHYSICAL_DELETE_FORBIDDEN; physical deletion never exists (Legal Prohibition #3).",
+          "Clients MUST use POST /api/s01/documents/:doc_id/archive for archival storage, never DELETE."
+        ]
       },
       {
         "id": "S01-EP-10",
         "method": "POST",
         "path": "/api/s01/documents/:doc_id/restore",
-        "tdd_ids": ["S01-T5"],
-        "request_fields": ["expected_version"],
+        "tdd_ids": [
+          "S01-T5"
+        ],
+        "request_fields": [
+          "expected_version"
+        ],
         "success_status": 200,
-        "response_fields": ["doc_id", "version", "status"],
-        "error_codes": ["SIGNED_DOCUMENT_IMMUTABLE", "DOCUMENT_NOT_FOUND"]
+        "response_fields": [
+          "doc_id",
+          "version",
+          "status"
+        ],
+        "error_codes": [
+          "SIGNED_DOCUMENT_IMMUTABLE",
+          "DOCUMENT_NOT_FOUND"
+        ],
+        "companion_endpoints": [
+          {
+            "method": "POST",
+            "path": "/api/s01/documents/:doc_id/archive",
+            "tdd_ids": [
+              "S01-T5"
+            ],
+            "request_fields": [
+              "expected_version",
+              "reason"
+            ],
+            "success_status": 200,
+            "response_fields": [
+              "doc_id",
+              "version",
+              "status",
+              "archived_at"
+            ],
+            "error_codes": [
+              "SIGNED_DOCUMENT_IMMUTABLE",
+              "DOCUMENT_NOT_FOUND"
+            ],
+            "invariants": [
+              "Transitions document to archived status without physical deletion (Legal Prohibition #3).",
+              "Replaces any client usage of DELETE /api/s01/documents/:doc_id."
+            ]
+          }
+        ]
       },
       {
         "id": "S01-EP-11",
         "method": "PATCH",
         "path": "/api/s01/documents/:doc_id/agent-processing",
-        "tdd_ids": ["S01-T6"],
-        "request_fields": ["expected_version", "agent_processing_allowed"],
+        "tdd_ids": [
+          "S01-T6"
+        ],
+        "request_fields": [
+          "expected_version",
+          "agent_processing_allowed"
+        ],
         "success_status": 200,
-        "response_fields": ["doc_id", "agent_processing_allowed", "history_entry"],
-        "error_codes": ["DOCUMENT_NOT_FOUND"],
+        "response_fields": [
+          "doc_id",
+          "agent_processing_allowed",
+          "history_entry"
+        ],
+        "error_codes": [
+          "DOCUMENT_NOT_FOUND"
+        ],
         "companion_endpoints": [
-          {"method": "GET", "path": "/api/s01/documents/:doc_id/agent-text", "error_codes": ["AGENT_PROCESSING_FORBIDDEN", "DOCUMENT_NOT_FOUND"]},
-          {"method": "GET", "path": "/api/s01/documents/:doc_id/read-log", "response_fields": ["doc_id", "read_log"]}
+          {
+            "method": "GET",
+            "path": "/api/s01/documents/:doc_id/agent-text",
+            "error_codes": [
+              "AGENT_PROCESSING_FORBIDDEN",
+              "DOCUMENT_NOT_FOUND"
+            ]
+          },
+          {
+            "method": "GET",
+            "path": "/api/s01/documents/:doc_id/read-log",
+            "response_fields": [
+              "doc_id",
+              "read_log"
+            ]
+          }
         ]
       }
     ]
@@ -215,24 +486,75 @@
     "base_path": "/api/s16",
     "ui_in_v1": false,
     "tdd_contract_ref": "contracts/s16_process_graph_acceptance_v1.json",
-    "result_states": ["has_links", "no_links", "not_analyzed"],
-    "node_origins": ["import", "manual"],
-    "allowed_stages": ["approval", "execution", "s38_forecast"],
+    "result_states": [
+      "has_links",
+      "no_links",
+      "not_analyzed"
+    ],
+    "node_origins": [
+      "import",
+      "manual"
+    ],
+    "allowed_stages": [
+      "approval",
+      "execution",
+      "s38_forecast"
+    ],
     "error_codes": [
-      {"code": "DOCUMENT_ACCESS_DENIED_OR_NOT_FOUND", "http_status": 404, "tdd_ids": ["S16-T5"], "state_unchanged": true},
-      {"code": "DLP_RAW_PII_REJECTED", "http_status": 422, "tdd_ids": ["S16-T5"], "state_unchanged": true},
-      {"code": "AGENT_PROCESSING_FORBIDDEN", "http_status": 403, "tdd_ids": ["S01-T6", "S16-T5"], "state_unchanged": true},
-      {"code": "INVALID_STAGE", "http_status": 422, "tdd_ids": ["S16-T6"], "state_unchanged": true}
+      {
+        "code": "DOCUMENT_ACCESS_DENIED_OR_NOT_FOUND",
+        "http_status": 404,
+        "tdd_ids": [
+          "S16-T5"
+        ],
+        "state_unchanged": true
+      },
+      {
+        "code": "DLP_RAW_PII_REJECTED",
+        "http_status": 422,
+        "tdd_ids": [
+          "S16-T5"
+        ],
+        "state_unchanged": true
+      },
+      {
+        "code": "AGENT_PROCESSING_FORBIDDEN",
+        "http_status": 403,
+        "tdd_ids": [
+          "S01-T6",
+          "S16-T5"
+        ],
+        "state_unchanged": true
+      },
+      {
+        "code": "INVALID_STAGE",
+        "http_status": 422,
+        "tdd_ids": [
+          "S16-T6"
+        ],
+        "state_unchanged": true
+      }
     ],
     "endpoints": [
       {
         "id": "S16-EP-01",
         "method": "POST",
         "path": "/api/s16/graph/import",
-        "tdd_ids": ["S16-T1"],
-        "request_fields": ["nodes", "edges"],
+        "tdd_ids": [
+          "S16-T1"
+        ],
+        "request_fields": [
+          "nodes",
+          "edges"
+        ],
         "success_status": 200,
-        "response_fields": ["node_count", "edge_count", "overwritten_manual_codes", "removed_codes", "graph_state_sha256"],
+        "response_fields": [
+          "node_count",
+          "edge_count",
+          "overwritten_manual_codes",
+          "removed_codes",
+          "graph_state_sha256"
+        ],
         "invariants": [
           "Identity strictly by external code; 0 duplicates on re-import.",
           "Import overwrites manual edits and sets origin='import'."
@@ -242,27 +564,63 @@
         "id": "S16-EP-02",
         "method": "PATCH",
         "path": "/api/s16/graph/nodes/:code",
-        "tdd_ids": ["S16-T1", "S16-T3"],
-        "request_fields": ["name", "executors", "systems", "norms", "inputs", "outputs"],
+        "tdd_ids": [
+          "S16-T1",
+          "S16-T3"
+        ],
+        "request_fields": [
+          "name",
+          "executors",
+          "systems",
+          "norms",
+          "inputs",
+          "outputs"
+        ],
         "success_status": 200,
-        "response_fields": ["code", "origin", "graph_state_sha256"],
-        "invariants": ["Sets origin='manual'; immediately affects subsequent /api/s16/analyze calls."]
+        "response_fields": [
+          "code",
+          "origin",
+          "graph_state_sha256"
+        ],
+        "invariants": [
+          "Sets origin='manual'; immediately affects subsequent /api/s16/analyze calls."
+        ]
       },
       {
         "id": "S16-EP-03",
         "method": "GET",
         "path": "/api/s16/graph/state",
-        "tdd_ids": ["S16-T1", "S16-T3"],
+        "tdd_ids": [
+          "S16-T1",
+          "S16-T3"
+        ],
         "success_status": 200,
-        "response_fields": ["nodes", "edges", "graph_state_sha256"],
-        "invariants": ["Returns current graph state only (no version history / bitemporality)."]
+        "response_fields": [
+          "nodes",
+          "edges",
+          "graph_state_sha256"
+        ],
+        "invariants": [
+          "Returns current graph state only (no version history / bitemporality)."
+        ]
       },
       {
         "id": "S16-EP-04",
         "method": "POST",
         "path": "/api/s16/analyze",
-        "tdd_ids": ["S16-T2", "S16-T3", "S16-T4", "S16-T5", "S16-T6"],
-        "request_fields": ["doc_id", "stage", "seed_codes", "tokenized_text"],
+        "tdd_ids": [
+          "S16-T2",
+          "S16-T3",
+          "S16-T4",
+          "S16-T5",
+          "S16-T6"
+        ],
+        "request_fields": [
+          "doc_id",
+          "stage",
+          "seed_codes",
+          "tokenized_text"
+        ],
         "success_status": 200,
         "response_fields": [
           "state",
@@ -273,16 +631,37 @@
           "org_forecast_present",
           "audit"
         ],
-        "scope_item_fields": ["code", "confidence", "source", "path_codes"],
-        "effect_item_fields": ["code", "effect_text"],
-        "audit_fields": ["actor", "ts", "doc_id", "stage", "graph_state_sha256", "result_state", "result_sha256"],
+        "scope_item_fields": [
+          "code",
+          "confidence",
+          "source",
+          "path_codes"
+        ],
+        "effect_item_fields": [
+          "code",
+          "effect_text"
+        ],
+        "audit_fields": [
+          "actor",
+          "ts",
+          "doc_id",
+          "stage",
+          "graph_state_sha256",
+          "result_state",
+          "result_sha256"
+        ],
         "fixed_response_invariants": {
           "snapshot_stored": false,
           "events_emitted": 0,
           "org_forecast_present": false,
           "fixed_scale_allowed": false
         },
-        "error_codes": ["DOCUMENT_ACCESS_DENIED_OR_NOT_FOUND", "DLP_RAW_PII_REJECTED", "AGENT_PROCESSING_FORBIDDEN", "INVALID_STAGE"]
+        "error_codes": [
+          "DOCUMENT_ACCESS_DENIED_OR_NOT_FOUND",
+          "DLP_RAW_PII_REJECTED",
+          "AGENT_PROCESSING_FORBIDDEN",
+          "INVALID_STAGE"
+        ]
       }
     ]
   }

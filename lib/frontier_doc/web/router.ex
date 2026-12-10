@@ -57,6 +57,10 @@ defmodule FrontierDoc.Web.Router do
   # — секреты не попадают в репозиторий.
   plug(:authenticate_api)
 
+  # ADR-012 Stage 1: strict CSRF-xor-Bearer channel resolution runs before
+  # ACL/KYA/idempotency. Other contours keep their existing authentication.
+  plug(FrontierDoc.Web.Stage1AuthPlug)
+
   # v66.4.1 (ТЗ №794, Контур 1): ACL/RBAC — ролевой порог на админских и
   # критических маршрутах (authenticated_role из токена; 403 fail-closed).
   # Стоит ПОСЛЕ аутентификации (роль уже присвоена) и ДО AgentKyaPlug:
@@ -174,10 +178,17 @@ defmodule FrontierDoc.Web.Router do
 
   defp maybe_halt_preflight(conn), do: conn
 
-  defp authenticate_api(
-         %Plug.Conn{path_info: ["api" | _]} = conn,
-         _opts
-       )
+  defp authenticate_api(%Plug.Conn{} = conn, opts) do
+    if stage1_path?(conn) do
+      conn
+    else
+      authenticate_legacy_api(conn, opts)
+    end
+  end
+
+  defp stage1_path?(%Plug.Conn{} = conn), do: FrontierDoc.Stage1.Auth.stage1_path?(conn)
+
+  defp authenticate_legacy_api(%Plug.Conn{path_info: ["api" | _]} = conn, _opts)
        when conn.method != "OPTIONS" do
     cond do
       not auth_required?() ->
@@ -230,7 +241,7 @@ defmodule FrontierDoc.Web.Router do
     end
   end
 
-  defp authenticate_api(conn, _opts), do: conn
+  defp authenticate_legacy_api(conn, _opts), do: conn
 
   defp bearer_identity(conn) do
     with ["Bearer " <> token] <- get_req_header(conn, "authorization"),
@@ -1921,8 +1932,67 @@ defmodule FrontierDoc.Web.Router do
     v57_relay_sdp(conn, "answer")
   end
 
+  # ─── ADR-012 Stage 1: auth, CMS commands, AI assistant, promotion gate ───
+  alias FrontierDoc.Web.Handlers.{Stage1Ai, Stage1Auth, Stage1Cms, Stage1Promotion}
+
+  post "/api/auth/login" do
+    Stage1Auth.login(conn, conn.body_params)
+  end
+
+  post "/api/auth/register" do
+    Stage1Auth.register(conn, conn.body_params)
+  end
+
+  post "/api/auth/invite/accept" do
+    Stage1Auth.accept_invite(conn, conn.body_params)
+  end
+
+  post "/api/auth/logout" do
+    Stage1Auth.logout(conn, conn.body_params)
+  end
+
+  get "/api/auth/me" do
+    Stage1Auth.me(conn, conn.query_params)
+  end
+
+  post "/api/cms/commands/preview" do
+    Stage1Cms.preview(conn, conn.body_params)
+  end
+
+  post "/api/cms/ai-admin/plan" do
+    Stage1Cms.plan(conn, conn.body_params)
+  end
+
+  post "/api/cms/commands" do
+    Stage1Cms.commands(conn, conn.body_params)
+  end
+
+  get "/api/cms/audit" do
+    Stage1Cms.audit(conn, conn.query_params)
+  end
+
+  post "/api/ai/assistant/chat" do
+    Stage1Ai.chat(conn, conn.body_params)
+  end
+
+  post "/api/promotion-gate/requests" do
+    Stage1Promotion.create(conn, conn.body_params)
+  end
+
+  get "/api/promotion-gate/requests/:request_id" do
+    Stage1Promotion.show(conn, conn.path_params)
+  end
+
+  post "/api/promotion-gate/requests/:request_id/human-signoff" do
+    Stage1Promotion.signoff(conn, Map.merge(conn.path_params, conn.body_params))
+  end
+
   # ─── dev/v0.1.0: S-01 DocumentRegistry + S-16 ProcessGraph (15 маршрутов) ───
   alias FrontierDoc.Web.Handlers.S01S16Api
+
+  post "/api/s01/documents" do
+    S01S16Api.create_document(conn, conn.body_params)
+  end
 
   get "/api/s01/documents" do
     S01S16Api.documents(conn, conn.query_params)
@@ -1962,6 +2032,10 @@ defmodule FrontierDoc.Web.Router do
 
   post "/api/s01/documents/:doc_id/restore" do
     S01S16Api.restore(conn, conn.path_params)
+  end
+
+  post "/api/s01/documents/:doc_id/archive" do
+    S01S16Api.archive(conn, Map.merge(conn.path_params, conn.body_params))
   end
 
   patch "/api/s01/documents/:doc_id/agent-processing" do

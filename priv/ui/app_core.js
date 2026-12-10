@@ -58,7 +58,15 @@
   function buildAuthHeaders(token, idempotencyKey) {
     var headers = { "Accept": "application/json" };
     var cleanTok = normalizeToken(token);
-    if (cleanTok) headers["Authorization"] = "Bearer " + cleanTok;
+    var csrf = "";
+    if (global.FrontierCmsAuthPanel && typeof global.FrontierCmsAuthPanel.getCsrfToken === "function") {
+      csrf = String(global.FrontierCmsAuthPanel.getCsrfToken() || "").trim();
+    }
+    if (cleanTok) {
+      headers["Authorization"] = "Bearer " + cleanTok;
+    } else if (csrf) {
+      headers["X-CSRF-Token"] = csrf;
+    }
     if (idempotencyKey) headers["X-Idempotency-Key"] = String(idempotencyKey);
     return headers;
   }
@@ -279,7 +287,11 @@
       currentParticipant: "",
       authExpanded: false,
       s01Mounted: false,
+      s01EditorMounted: false,
       s16Mounted: false,
+      cmsAuthMounted: false,
+      cmsGroupsMounted: false,
+      aiWidgetMounted: false,
       humanGate: {
         doc_id: "DOC-S01-2026-0042",
         version: 2,
@@ -308,12 +320,22 @@
 
     var tabMessages = document.getElementById("fd-tab-messages");
     var tabS01 = document.getElementById("fd-tab-s01");
+    var tabGroups = document.getElementById("fd-tab-groups");
     var tabS16 = document.getElementById("fd-tab-s16");
+    var tabAuth = document.getElementById("fd-tab-auth");
     var viewMessages = document.getElementById("fd-view-messages");
     var viewS01 = document.getElementById("fd-view-s01");
+    var viewGroups = document.getElementById("fd-view-groups");
     var viewS16 = document.getElementById("fd-view-s16");
+    var viewAuth = document.getElementById("fd-view-auth");
+    var s01EditorHost = document.getElementById("fd-s01-editor-host");
     var s01Host = document.getElementById("fd-s01-host");
+    var cmsGroupsHost = document.getElementById("fd-cms-groups-host");
     var s16Host = document.getElementById("fd-s16-host");
+    var cmsAuthHost = document.getElementById("fd-cms-auth-host");
+    var aiWidgetHost = document.getElementById("fd-ai-widget-host");
+    var aiWidgetToggleBtn = document.getElementById("fd-ai-widget-toggle-btn");
+    var openCmsAuthBtn = document.getElementById("fd-open-cms-auth-btn");
 
     var composeForm = document.getElementById("fd-compose-form");
     var composeStatus = document.getElementById("fd-compose-status");
@@ -514,17 +536,35 @@
       state.activeTab = tabId;
       if (tabMessages) tabMessages.setAttribute("aria-selected", tabId === "messages" ? "true" : "false");
       if (tabS01) tabS01.setAttribute("aria-selected", tabId === "s01" ? "true" : "false");
+      if (tabGroups) tabGroups.setAttribute("aria-selected", tabId === "groups" ? "true" : "false");
       if (tabS16) tabS16.setAttribute("aria-selected", tabId === "s16" ? "true" : "false");
+      if (tabAuth) tabAuth.setAttribute("aria-selected", tabId === "auth" ? "true" : "false");
       if (viewMessages) viewMessages.classList.toggle("fd-hidden", tabId !== "messages");
       if (viewS01) viewS01.classList.toggle("fd-hidden", tabId !== "s01");
+      if (viewGroups) viewGroups.classList.toggle("fd-hidden", tabId !== "groups");
       if (viewS16) viewS16.classList.toggle("fd-hidden", tabId !== "s16");
-      if (tabId === "s01" && !state.s01Mounted && s01Host && global.FrontierS01DocumentCardPreview) {
-        global.FrontierS01DocumentCardPreview.mount(s01Host);
-        state.s01Mounted = true;
+      if (viewAuth) viewAuth.classList.toggle("fd-hidden", tabId !== "auth");
+      if (tabId === "s01") {
+        if (!state.s01EditorMounted && s01EditorHost && global.FrontierS01DocumentEditorPanel) {
+          global.FrontierS01DocumentEditorPanel.mount(s01EditorHost);
+          state.s01EditorMounted = true;
+        }
+        if (!state.s01Mounted && s01Host && global.FrontierS01DocumentCardPreview) {
+          global.FrontierS01DocumentCardPreview.mount(s01Host);
+          state.s01Mounted = true;
+        }
+      }
+      if (tabId === "groups" && !state.cmsGroupsMounted && cmsGroupsHost && global.FrontierCmsGroupsAdminPanel) {
+        global.FrontierCmsGroupsAdminPanel.mount(cmsGroupsHost);
+        state.cmsGroupsMounted = true;
       }
       if (tabId === "s16" && !state.s16Mounted && s16Host && global.FrontierS16ProcessGraphPanel) {
         global.FrontierS16ProcessGraphPanel.mount(s16Host);
         state.s16Mounted = true;
+      }
+      if (tabId === "auth" && !state.cmsAuthMounted && cmsAuthHost && global.FrontierCmsAuthPanel) {
+        global.FrontierCmsAuthPanel.mount(cmsAuthHost);
+        state.cmsAuthMounted = true;
       }
     }
 
@@ -666,7 +706,42 @@
     if (hgRefreshBtn) hgRefreshBtn.addEventListener("click", syncHumanGateFromS01);
     if (tabMessages) tabMessages.addEventListener("click", function () { switchTab("messages"); });
     if (tabS01) tabS01.addEventListener("click", function () { switchTab("s01"); });
+    if (tabGroups) tabGroups.addEventListener("click", function () { switchTab("groups"); });
     if (tabS16) tabS16.addEventListener("click", function () { switchTab("s16"); });
+    if (tabAuth) tabAuth.addEventListener("click", function () { switchTab("auth"); });
+    if (openCmsAuthBtn) openCmsAuthBtn.addEventListener("click", function () { switchTab("auth"); });
+    if (aiWidgetToggleBtn && aiWidgetHost && global.FrontierPersonalAiAssistant) {
+      aiWidgetToggleBtn.addEventListener("click", function () {
+        if (!state.aiWidgetMounted) {
+          global.FrontierPersonalAiAssistant.mount(aiWidgetHost);
+          state.aiWidgetMounted = true;
+        }
+        global.FrontierPersonalAiAssistant.toggleOpen();
+      });
+    }
+    if (global.FrontierCmsAuthPanel && typeof global.FrontierCmsAuthPanel.onSessionChange === "function") {
+      global.FrontierCmsAuthPanel.onSessionChange(function (sess) {
+        if (sess && sess.authenticated) {
+          state.currentParticipant = sess.userId || sess.email || "";
+          updateSenderDisplay(sess.displayName || state.currentParticipant);
+          if (connBadge) {
+            connBadge.textContent = sess.displayName || "Вы вошли";
+            connBadge.className = "fd-badge fd-badge-ok";
+          }
+          if (global.FrontierCmsGroupsAdminPanel && typeof global.FrontierCmsGroupsAdminPanel.setActor === "function") {
+            global.FrontierCmsGroupsAdminPanel.setActor(sess);
+          }
+          if (global.FrontierPersonalAiAssistant && typeof global.FrontierPersonalAiAssistant.setParticipant === "function") {
+            global.FrontierPersonalAiAssistant.setParticipant({
+              userId: sess.userId,
+              displayName: sess.displayName,
+              role: sess.role,
+              groupIds: sess.groups
+            });
+          }
+        }
+      });
+    }
     if (inboxRefreshBtn) inboxRefreshBtn.addEventListener("click", loadInbox);
 
     if (composeForm) {
@@ -780,7 +855,7 @@
   registerSwSoftReload();
 
   global.FrontierAppCore = {
-    version: "1.1.3-clear-ux",
+    version: "1.2.2-stage1-cms-ai-r1-2",
     formatApiErrorReason: formatApiErrorReason,
     extractTokenParticipantFallback: extractTokenParticipantFallback,
     probeOptionalShowcase: probeOptionalShowcase,

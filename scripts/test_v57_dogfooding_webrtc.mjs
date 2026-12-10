@@ -4,6 +4,7 @@
 
 import assert from "node:assert/strict";
 import { uiAssetPath } from "./ui_asset_resolver.mjs";
+import { adr011Retired } from "./adr011_retired.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -13,6 +14,11 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
+if (true) process.exit(adr011Retired({
+  script: "test_v57_dogfooding_webrtc.mjs",
+  legacySources: ["ui/src/v57_dogfooding_webrtc_core.mjs"],
+  canonicalCoverage: "scripts/verify_v57_signaling_and_dogfooding.py + scripts/verify_v57_trust_guard.mjs + priv/ui/v57_trust_guard.js"
+}));
 const require = createRequire(import.meta.url);
 
 const tg = require(uiAssetPath(rootDir, "priv/ui/v57_trust_guard.js"));

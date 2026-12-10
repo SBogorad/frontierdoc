@@ -46,7 +46,7 @@ test("S-01 Нет небезопасных монтирований querySelecto
   const dir = path.join(rootDir, "priv/ui");
   const bad = [];
   for (const name of fs.readdirSync(dir)) {
-    if (!name.endsWith(".js") || name === "app.js") continue;
+    if (!name.endsWith(".js") || name === "app.js") continue; // ADR-011: app.js retired; skipped if legacy copy present
     const code = fs.readFileSync(path.join(dir, name), "utf8");
     const hits = code.match(/\b[a-zA-Z_$][\w$]*\.querySelector\((?:"[^"]+"|'[^']+')\)\.addEventListener\(/g);
     if (hits) bad.push(`${name}: ${hits.length}`);

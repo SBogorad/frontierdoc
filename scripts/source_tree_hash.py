@@ -27,6 +27,7 @@ EXCLUDED_FILES = frozenset(
 # (packages/*/manifest.toml) — а они обязательны для воспроизводимой сборки
 # (AGENTS.md §6.7) и нужны верификатору пакета, который сверяет состав файлов.
 # Оставляем точное исключение только для сгенерированного UI-манифеста.
+# ADR-011: ui/manifest.toml retired; canonical lock lives in packages/ui_lustre/.
 EXCLUDED_PATHS = frozenset({"ui/manifest.toml"})
 EXCLUDED_SUFFIXES = (".zip", ".pyc", ".png", ".jpg", ".jpeg", ".webp")
 # Исключение из исключения: эти .png — часть поставки. manifest.webmanifest
@@ -47,7 +48,7 @@ BUILD_ARTIFACT_DIRS = ("priv/plts",)
 # явный: каждый вход должен быть либо отслеживаемым, либо здесь с причиной.
 REQUIRED_ARTIFACTS = frozenset(
     {
-        "priv/ui/app.js",  # собранный Lustre-бандл, отдаётся из priv/ui (SPA)
+        "priv/ui/lustre/frontierdoc_ui.js",  # ADR-011: каноничный Lustre-бандл (SPA)
     }
 )
 
@@ -150,10 +151,9 @@ def iter_source_files(root: Path):
                 continue
             if tracked is not None and posix not in tracked:
                 # Исключение: артефакты, которых нет в git, но без которых
-                # поставка не работает. `priv/ui/app.js` в .gitignore:25 —
-                # это собранный Lustre-бандл, который SPA отдаёт из priv/ui
-                # (router.ex, app.html:53). Убрав его фильтром по git, я
-                # сломал UI в ZIP: 404 на /app/static/app.js (Oma №592).
+                # поставка не работает. ADR-011: каноничный бандл —
+                # priv/ui/lustre/frontierdoc_ui.js (old priv/ui/app.js retired).
+                # Убрав его фильтром по git, я сломал UI в ZIP (Oma №592).
                 # Берём только явный список, а не возврат обхода ФС.
                 if posix not in REQUIRED_ARTIFACTS:
                     continue
@@ -197,9 +197,9 @@ def missing_required_artifacts(root: Path) -> list[str]:
     """Обязательные артефакты, которых нет на диске.
 
     Allow-list в iter_source_files() работает как «пропустить», а не «обязан
-    быть»: без app.js сборка проходила молча, ZIP уезжал без бандла, а
-    verify_sidecars на нём оставался зелёным. Проверено ночным контролем:
-    638 файлов, exit=0, ZIP без priv/ui/app.js. Поэтому отдельная проверка,
+    быть»: без бандла сборка проходила молча, ZIP уезжал без UI, а
+    verify_sidecars на нём оставался зелёным. ADR-011: требуемый путь —
+    priv/ui/lustre/frontierdoc_ui.js. Поэтому отдельная проверка,
     которая падает, а не молчит (Oma №593).
     """
     return sorted(rel for rel in REQUIRED_ARTIFACTS if not (root / rel).is_file())

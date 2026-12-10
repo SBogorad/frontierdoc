@@ -5,6 +5,7 @@
 
 import assert from "node:assert/strict";
 import { uiAssetPath } from "./ui_asset_resolver.mjs";
+import { adr011Retired } from "./adr011_retired.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -13,6 +14,11 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
+if (true) process.exit(adr011Retired({
+  script: "test_day_without_routine.mjs",
+  legacySources: ["ui/src/scale_routine_simulator.mjs"],
+  canonicalCoverage: "lib/frontier_doc/workload/* (Frontiers #22/#23) + scripts/verify_workload_balancer_math.py + scripts/verify_v66_6_0_math_showcase_lab.py"
+}));
 const require = createRequire(import.meta.url);
 
 const guard = require(uiAssetPath(rootDir, "priv/ui/potential_guard.js"));

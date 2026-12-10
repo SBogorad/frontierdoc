@@ -236,10 +236,11 @@ def _make_sample_fixture(base: Path) -> tuple[Path, Path]:
     (repo / "priv" / "ui").mkdir(parents=True)
     (repo / "lib" / "frontier_doc" / "web").mkdir(parents=True)
     (repo / "VERSION").write_text("66.5.1\n", encoding="utf-8")
-    (repo / "priv" / "ui" / "app.js").write_text("console.log('ok');\n", encoding="utf-8")
+    (repo / "priv" / "ui" / "lustre").mkdir(parents=True, exist_ok=True)
+    (repo / "priv" / "ui" / "lustre" / "frontierdoc_ui.js").write_text("console.log('ok');\n", encoding="utf-8")
     (repo / "priv" / "ui" / "sw.js").write_text(
         'const CACHE = "frontierdoc-pwa-v66.5.1";\n'
-        'const PRECACHE = [\n  "/app",\n  "/app/static/app.js",\n];\n',
+        'const PRECACHE = [\n  "/app",\n  "/app/static/lustre/frontierdoc_ui.js",\n];\n',
         encoding="utf-8",
     )
     (repo / "lib" / "frontier_doc" / "web" / "router.ex").write_text(
@@ -324,7 +325,7 @@ def run_self_test() -> int:
         # M6: sw.js PRECACHE dead asset
         d6 = tmp / "m6"
         r6, _ = _make_sample_fixture(d6)
-        (r6 / "priv" / "ui" / "app.js").unlink()
+        (r6 / "priv" / "ui" / "lustre" / "frontierdoc_ui.js").unlink()
         e6, _ = validate_repo_preflight(r6)
         mutations.append(("M6_sw_precache_missing_file", "SW_PRECACHE_ASSET_MISSING", e6))
 

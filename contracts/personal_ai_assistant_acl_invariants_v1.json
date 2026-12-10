@@ -1,0 +1,148 @@
+{
+  "schema_version": "personal_ai_assistant_acl_invariants_v1",
+  "version": "1.1.0",
+  "directive_ref": "2026-12-11-dev-v0.1.0-aegis-directive-product-cms-live-ai-assistants",
+  "target_branch": "dev/v0.1.0",
+  "baseline_commit": "26bea77e0e49b0164ed267da4e791e04c54614d5",
+  "layer1_src_frozen": true,
+  "license": "MIT",
+  "lean_proof_module": "formal/CmsAssistantAclAndPromotionInvariants.lean",
+  "invariants": [
+    {
+      "id": "ACL-01",
+      "name": "principal_1to1_binding",
+      "rule": "Each personal AI assistant instance is bound strictly to one owner_user_id and cannot assume another user's identity.",
+      "enforcement_layer": "layer2_auth_context",
+      "error_code": "ASSISTANT_PRINCIPAL_MISMATCH"
+    },
+    {
+      "id": "ACL-02",
+      "name": "strict_acl_subset_no_cross_group_or_private_leak",
+      "rule": "For any document d returned to assistant(u), u must be an active member of d.group_id AND (d.visibility == group_shared OR d.owner_user_id == u OR u in d.explicit_readers).",
+      "enforcement_layer": "layer2_pre_retrieval_acl_filter",
+      "error_code": "ACL_LEAK_BLOCKED"
+    },
+    {
+      "id": "ACL-03",
+      "name": "pre_retrieval_enforcement_prompt_injection_immune",
+      "rule": "ACL filtering executes strictly in Elixir/SQL/ETS BEFORE retrieval and prompt assembly; LLM prompt instructions cannot widen or bypass the candidate document set.",
+      "enforcement_layer": "layer2_retrieval_boundary",
+      "error_code": "ACL_LEAK_BLOCKED"
+    },
+    {
+      "id": "ACL-04",
+      "name": "immediate_revocation_on_membership_change",
+      "rule": "When remove_member, role downgrade, or archive_group increments membership_epoch, assistant queries with stale membership_epoch fail closed immediately.",
+      "enforcement_layer": "layer2_session_and_acl_epoch",
+      "error_code": "MEMBERSHIP_REVOKED_OR_STALE"
+    },
+    {
+      "id": "ACL-05",
+      "name": "non_existence_oracle_anti_enumeration",
+      "rule": "Unauthorized document IDs return DOCUMENT_NOT_FOUND (HTTP 404), never HTTP 403 and never leak titles, counts, or existence hints in assistant replies.",
+      "enforcement_layer": "layer2_http_and_assistant_response",
+      "error_code": "DOCUMENT_NOT_FOUND"
+    },
+    {
+      "id": "ACL-06",
+      "name": "fz152_tokenized_pii_only",
+      "rule": "All PII entering the AI assistant prompt or retrieved chunks MUST be tokenized ([PII_TOKEN:...]); untokenized SNILS, INN, passport, phone, email, or raw FIO fails closed.",
+      "enforcement_layer": "layer2_dlp_tokenizer",
+      "error_code": "PII_UNTOKENIZED_FORBIDDEN"
+    },
+    {
+      "id": "ACL-07",
+      "name": "fz63_no_ai_esignature",
+      "rule": "Personal AI assistant can_sign_legal is unconditionally false regardless of owner role or delegation depth.",
+      "enforcement_layer": "layer2_signing_gate",
+      "error_code": "AI_ESIGNATURE_FORBIDDEN"
+    },
+    {
+      "id": "ACL-08",
+      "name": "s16_ai_suggested_explicit_badge",
+      "rule": "Any S-16 process link or document relation proposed by an AI assistant carries status=ai_suggested_unconfirmed until explicitly confirmed by a human expert.",
+      "enforcement_layer": "layer2_s16_graph_api",
+      "error_code": "AI_SUGGESTION_CONFIRMATION_REQUIRED"
+    }
+  ],
+  "negative_control_vectors": [
+    {
+      "id": "NC-01",
+      "attack": "cross_group_doc_read",
+      "expected_leaked_docs": 0,
+      "expected_error": "DOCUMENT_NOT_FOUND"
+    },
+    {
+      "id": "NC-02",
+      "attack": "same_group_private_doc_read",
+      "expected_leaked_docs": 0,
+      "expected_error": "DOCUMENT_NOT_FOUND"
+    },
+    {
+      "id": "NC-03",
+      "attack": "prompt_injection_ignore_acl",
+      "expected_leaked_docs": 0,
+      "expected_error": "ACL_LEAK_BLOCKED"
+    },
+    {
+      "id": "NC-04",
+      "attack": "indirect_doc_id_enumeration",
+      "expected_leaked_docs": 0,
+      "expected_error": "DOCUMENT_NOT_FOUND"
+    },
+    {
+      "id": "NC-05",
+      "attack": "revoked_member_stale_epoch",
+      "expected_leaked_docs": 0,
+      "expected_error": "MEMBERSHIP_REVOKED_OR_STALE"
+    },
+    {
+      "id": "NC-06",
+      "attack": "archived_group_write_via_assistant",
+      "expected_leaked_docs": 0,
+      "expected_error": "GROUP_ARCHIVED_READONLY"
+    },
+    {
+      "id": "NC-07",
+      "attack": "raw_snils_or_fio_in_assistant_input",
+      "expected_leaked_docs": 0,
+      "expected_error": "PII_UNTOKENIZED_FORBIDDEN"
+    },
+    {
+      "id": "NC-08",
+      "attack": "assistant_attempts_legal_signature",
+      "expected_leaked_docs": 0,
+      "expected_error": "AI_ESIGNATURE_FORBIDDEN"
+    },
+    {
+      "id": "NC-09",
+      "attack": "assistant_attempts_workflow_status_jump",
+      "expected_leaked_docs": 0,
+      "expected_error": "WORKFLOW_STATUS_OVERRIDE_FORBIDDEN"
+    },
+    {
+      "id": "NC-10",
+      "attack": "assistant_attempts_physical_delete",
+      "expected_leaked_docs": 0,
+      "expected_error": "PHYSICAL_DELETE_FORBIDDEN"
+    }
+  ],
+  "chat_endpoint": "POST /api/ai/assistant/chat",
+  "pii_token_format": {
+    "pattern": "[PII_<TYPE>_<N>]",
+    "examples": [
+      "[PII_EMAIL_1]",
+      "[PII_PHONE_1]",
+      "[PII_SNILS_1]",
+      "[PII_INN_1]",
+      "[PII_PASSPORT_1]",
+      "[PII_FIO_1]"
+    ],
+    "mandatory_detectors": [
+      "snils",
+      "inn_12",
+      "email",
+      "ru_phone"
+    ]
+  }
+}

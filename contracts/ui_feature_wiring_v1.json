@@ -1,256 +1,252 @@
 {
-  "schema_version": "ui_feature_wiring_v1",
-  "target_release": "v66.5.1",
-  "owner": "Archimedes + Zed + Aegis",
-  "ui_contours": {
-    "console_root": {
-      "route": "/",
-      "entry_html": "priv/ui/app.html",
-      "ships_in_apk": false,
-      "role": "Server operator console (full admin/signing tools)"
-    },
-    "app_lustre": {
-      "route": "/app",
-      "entry_html": "priv/ui/app.html",
-      "ships_in_apk": true,
-      "apk_entry_paths": [
-        "assets/public/index.html",
-        "assets/public/app/index.html"
-      ],
-      "role": "Lustre user application and Android Capacitor APK shell"
-    }
+ "schema_version": "ui_feature_wiring_v1",
+ "target_release": "v66.5.1",
+ "owner": "Archimedes + Zed + Aegis",
+ "ui_contours": {
+  "console_root": {
+   "route": "/",
+   "entry_html": "priv/ui/app.html",
+   "ships_in_apk": false,
+   "role": "Server operator console (full admin/signing tools)"
   },
-  "features": [
-    {
-      "id": "docgraph_bridge",
-      "since": "v66.1.0",
-      "script_basename": "docgraph_bridge.js",
-      "required_contours": [
-        "app_lustre"
-      ],
-      "apk_asset_candidates": [
-        "assets/public/app/static/docgraph_bridge.js",
-        "assets/public/static/docgraph_bridge.js",
-        "assets/public/docgraph_bridge.js"
-      ],
-      "required_symbols_any": [
-        "FrontierDocGraphBridge",
-        "docgraph_bridge"
-      ],
-      "consumer_globs": [
-        "priv/ui/app.html",
-        "priv/ui/*.js",
-        "ui/src/**/*.gleam"
-      ],
-      "adr010_isolated": true,
-      "adr010_isolation_reason": "ADR-010 r2.1 core-only /app: legacy feature intentionally isolated; asset existence and self-test mutations remain enforced"
-    },
-    {
-      "id": "doc_card_full_text_reader",
-      "since": "v66.3.1",
-      "script_basename": "doc_card_v65_1.js",
-      "required_contours": [
-        "app_lustre"
-      ],
-      "apk_asset_candidates": [
-        "assets/public/app/static/doc_card_v65_1.js",
-        "assets/public/static/doc_card_v65_1.js",
-        "assets/public/doc_card_v65_1.js"
-      ],
-      "required_symbols_any": [
-        "doc_card_v65_1",
-        "renderDocCard",
-        "docCardFullText"
-      ],
-      "consumer_globs": [
-        "priv/ui/app.html",
-        "priv/ui/*.js",
-        "ui/src/**/*.gleam"
-      ],
-      "adr010_isolated": true,
-      "adr010_isolation_reason": "ADR-010 r2.1 core-only /app: legacy feature intentionally isolated; asset existence and self-test mutations remain enforced"
-    },
-    {
-      "id": "s01_ui_context_bridge",
-      "since": "v66.3.1",
-      "wave0_fix": "№746 P0 — wire into /app and APK",
-      "script_basename": "s01_context_bridge.js",
-      "required_contours": [
-        "console_root",
-        "app_lustre"
-      ],
-      "apk_asset_candidates": [
-        "assets/public/app/static/s01_context_bridge.js",
-        "assets/public/static/s01_context_bridge.js",
-        "assets/public/s01_context_bridge.js"
-      ],
-      "required_symbols_any": [
-        "FrontierS01ContextBridge",
-        "verifyWithS01Context"
-      ],
-      "required_dom_markers": [
-        "data-context-source"
-      ],
-      "consumer_globs": [
-        "priv/ui/app.html",
-        "priv/ui/app.html",
-        "priv/ui/*.js",
-        "ui/src/**/*.gleam"
-      ],
-      "adr010_isolated": true,
-      "adr010_isolation_reason": "ADR-010 r2.1 core-only /app: legacy feature intentionally isolated; asset existence and self-test mutations remain enforced"
-    },
-    {
-      "id": "historical_bpmn_canvas",
-      "since": "v66.5.0",
-      "wave_fix": "v66.5.1 — wire BPMN 2.0 canvas into /app, sw.js PRECACHE, and APK",
-      "script_basename": "historical_bpmn_canvas_v66_5.js",
-      "required_contours": [
-        "app_lustre"
-      ],
-      "apk_asset_candidates": [
-        "assets/public/app/static/historical_bpmn_canvas_v66_5.js",
-        "assets/public/static/historical_bpmn_canvas_v66_5.js",
-        "assets/public/historical_bpmn_canvas_v66_5.js"
-      ],
-      "required_symbols_any": [
-        "FrontierHistoricalBpmnCanvas",
-        "openForDecree"
-      ],
-      "consumer_globs": [
-        "priv/ui/app.html",
-        "priv/ui/*.js",
-        "ui/src/**/*.gleam"
-      ],
-      "adr010_isolated": true,
-      "adr010_isolation_reason": "ADR-010 r2.1 core-only /app: legacy feature intentionally isolated; asset existence and self-test mutations remain enforced"
-    }
-  ],
-  "require_sw_precache": true,
-  "sw_js_path": "priv/ui/sw.js",
-  "sw_js_mobile_mirror": "deploy/mobile/public/app/static/sw.js",
-  "non_script_tag_js_allowlist": [
-    {
-      "name": "app.js",
-      "reason": "legacy_app_shell_not_core_app"
-    },
-    {
-      "name": "sw.js",
-      "reason": "service_worker_not_script_tag"
-    },
-    {
-      "name": "code_literals_v66.js",
-      "reason": "legacy_helper_isolated"
-    },
-    {
-      "name": "board_core.js",
-      "reason": "wasm_bridge_helper_isolated"
-    },
-    {
-      "name": "ai_firewall_tco_widget.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "assistant_gate_v66_panel.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "day_without_routine_panel.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "doc_card_v65_1.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "error_probe.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "first_run_onboarding.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "historical_bpmn_canvas_v66_5.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "initiative_v63_panel.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "kya_indicator.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "layer2_v65_workspace_panel.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "meeting_cycle_panel.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "merkle_journal_panel.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "mps_living_history_v64.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "mps_time_machine.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "mps_time_machine_player.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "offline_shim.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "potential_guard.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "route_studio.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "route_studio_zoom.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "rule_inspector_panel.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "selftest.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "tabel_cabinet_v64_3.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "v57_dogfooding_webrtc_panel.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "v57_trust_guard.js",
-      "reason": "adr010_legacy_isolated"
-    },
-    {
-      "name": "workspace_ia_nav.js",
-      "reason": "adr010_legacy_isolated"
-    }
-  ],
-  "contract_notes": {
-    "adr010_scope": "ADR-010 / r2.1 core-only /app: active core is app.html + app_core.js + s01_document_card_preview.js + s16_process_graph_panel.js + sw.js",
-    "isolation_policy": "Legacy features keep their asset and self-test coverage but are intentionally disconnected from core /app wiring; adr010_isolated skips only core-wiring/dead-consumer checks.",
-    "allowlist_policy": "non_script_tag_js_allowlist entries carry an explicit reason; unknown unwired JS is still rejected."
+  "app_lustre": {
+   "route": "/app",
+   "entry_html": "priv/ui/app.html",
+   "ships_in_apk": true,
+   "apk_entry_paths": [
+    "assets/public/index.html",
+    "assets/public/app/index.html"
+   ],
+   "role": "Lustre user application and Android Capacitor APK shell"
+  }
+ },
+ "features": [
+  {
+   "id": "docgraph_bridge",
+   "since": "v66.1.0",
+   "script_basename": "docgraph_bridge.js",
+   "required_contours": [
+    "app_lustre"
+   ],
+   "apk_asset_candidates": [
+    "assets/public/app/static/docgraph_bridge.js",
+    "assets/public/static/docgraph_bridge.js",
+    "assets/public/docgraph_bridge.js"
+   ],
+   "required_symbols_any": [
+    "FrontierDocGraphBridge",
+    "docgraph_bridge"
+   ],
+   "consumer_globs": [
+    "priv/ui/app.html",
+    "priv/ui/*.js",
+    "packages/ui_lustre/src/**/*.gleam"
+   ],
+   "adr010_isolated": true,
+   "adr010_isolation_reason": "ADR-010 r2.1 core-only /app: legacy feature intentionally isolated; asset existence and self-test mutations remain enforced"
   },
-  "non_script_tag_js_allowlist_comment": "ADR-010 / r2.1 core-only /app: the files below intentionally stay in priv/ui/ without a core <script> tag; every entry has an explicit reason. New/unknown JS is still rejected."
+  {
+   "id": "doc_card_full_text_reader",
+   "since": "v66.3.1",
+   "script_basename": "doc_card_v65_1.js",
+   "required_contours": [
+    "app_lustre"
+   ],
+   "apk_asset_candidates": [
+    "assets/public/app/static/doc_card_v65_1.js",
+    "assets/public/static/doc_card_v65_1.js",
+    "assets/public/doc_card_v65_1.js"
+   ],
+   "required_symbols_any": [
+    "doc_card_v65_1",
+    "renderDocCard",
+    "docCardFullText"
+   ],
+   "consumer_globs": [
+    "priv/ui/app.html",
+    "priv/ui/*.js",
+    "packages/ui_lustre/src/**/*.gleam"
+   ],
+   "adr010_isolated": true,
+   "adr010_isolation_reason": "ADR-010 r2.1 core-only /app: legacy feature intentionally isolated; asset existence and self-test mutations remain enforced"
+  },
+  {
+   "id": "s01_ui_context_bridge",
+   "since": "v66.3.1",
+   "wave0_fix": "№746 P0 — wire into /app and APK",
+   "script_basename": "s01_context_bridge.js",
+   "required_contours": [
+    "console_root",
+    "app_lustre"
+   ],
+   "apk_asset_candidates": [
+    "assets/public/app/static/s01_context_bridge.js",
+    "assets/public/static/s01_context_bridge.js",
+    "assets/public/s01_context_bridge.js"
+   ],
+   "required_symbols_any": [
+    "FrontierS01ContextBridge",
+    "verifyWithS01Context"
+   ],
+   "required_dom_markers": [
+    "data-context-source"
+   ],
+   "consumer_globs": [
+    "priv/ui/app.html",
+    "priv/ui/app.html",
+    "priv/ui/*.js",
+    "packages/ui_lustre/src/**/*.gleam"
+   ],
+   "adr010_isolated": true,
+   "adr010_isolation_reason": "ADR-010 r2.1 core-only /app: legacy feature intentionally isolated; asset existence and self-test mutations remain enforced"
+  },
+  {
+   "id": "historical_bpmn_canvas",
+   "since": "v66.5.0",
+   "wave_fix": "v66.5.1 — wire BPMN 2.0 canvas into /app, sw.js PRECACHE, and APK",
+   "script_basename": "historical_bpmn_canvas_v66_5.js",
+   "required_contours": [
+    "app_lustre"
+   ],
+   "apk_asset_candidates": [
+    "assets/public/app/static/historical_bpmn_canvas_v66_5.js",
+    "assets/public/static/historical_bpmn_canvas_v66_5.js",
+    "assets/public/historical_bpmn_canvas_v66_5.js"
+   ],
+   "required_symbols_any": [
+    "FrontierHistoricalBpmnCanvas",
+    "openForDecree"
+   ],
+   "consumer_globs": [
+    "priv/ui/app.html",
+    "priv/ui/*.js",
+    "packages/ui_lustre/src/**/*.gleam"
+   ],
+   "adr010_isolated": true,
+   "adr010_isolation_reason": "ADR-010 r2.1 core-only /app: legacy feature intentionally isolated; asset existence and self-test mutations remain enforced"
+  }
+ ],
+ "require_sw_precache": true,
+ "sw_js_path": "priv/ui/sw.js",
+ "sw_js_mobile_mirror": "deploy/mobile/public/app/static/sw.js",
+ "non_script_tag_js_allowlist": [
+  {
+   "name": "sw.js",
+   "reason": "service_worker_not_script_tag"
+  },
+  {
+   "name": "code_literals_v66.js",
+   "reason": "legacy_helper_isolated"
+  },
+  {
+   "name": "board_core.js",
+   "reason": "wasm_bridge_helper_isolated"
+  },
+  {
+   "name": "ai_firewall_tco_widget.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "assistant_gate_v66_panel.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "day_without_routine_panel.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "doc_card_v65_1.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "error_probe.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "first_run_onboarding.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "historical_bpmn_canvas_v66_5.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "initiative_v63_panel.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "kya_indicator.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "layer2_v65_workspace_panel.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "meeting_cycle_panel.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "merkle_journal_panel.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "mps_living_history_v64.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "mps_time_machine.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "mps_time_machine_player.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "offline_shim.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "potential_guard.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "route_studio.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "route_studio_zoom.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "rule_inspector_panel.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "selftest.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "tabel_cabinet_v64_3.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "v57_dogfooding_webrtc_panel.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "v57_trust_guard.js",
+   "reason": "adr010_legacy_isolated"
+  },
+  {
+   "name": "workspace_ia_nav.js",
+   "reason": "adr010_legacy_isolated"
+  }
+ ],
+ "contract_notes": {
+  "adr010_scope": "ADR-010 / r2.1 core-only /app: active core is app.html + app_core.js + s01_document_card_preview.js + s16_process_graph_panel.js + sw.js",
+  "isolation_policy": "Legacy features keep their asset and self-test coverage but are intentionally disconnected from core /app wiring; adr010_isolated skips only core-wiring/dead-consumer checks.",
+  "allowlist_policy": "non_script_tag_js_allowlist entries carry an explicit reason; unknown unwired JS is still rejected."
+ },
+ "non_script_tag_js_allowlist_comment": "ADR-010 / r2.1 core-only /app: the files below intentionally stay in priv/ui/ without a core <script> tag; every entry has an explicit reason. New/unknown JS is still rejected."
 }

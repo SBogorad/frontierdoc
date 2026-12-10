@@ -1,17 +1,13 @@
 #!/usr/bin/env node
 /**
- * FrontierDoc frontend security regression suite (Zero UI Debt, dev/v0.1.0).
+ * FrontierDoc frontend security regression suite (Stage 1 CMS & AI UI, dev/v0.1.0).
  *
  * Verifies WEB-01..WEB-06 on the active Calm UI core (priv/ui/app.html,
- * app_core.js, s01_document_card_preview.js, s16_process_graph_panel.js, sw.js)
+ * app_core.js, cms_auth_panel.js, cms_groups_admin_panel.js,
+ * s01_document_editor_panel.js, personal_ai_assistant_widget.js,
+ * s01_document_card_preview.js, s16_process_graph_panel.js, sw.js)
  * and isolated showcase (priv/historical_1885/imperial_year_1885_panel_v0_2.js),
- * and enforces removal of legacy vulnerable surfaces (priv/ui/index.html,
- * priv/ui/sync_settings_panel.js, priv/ui/offline_shim.js).
- *
- * Static checks + behaviour checks with a Node-only fake DOM and vm.
- * No external dependencies; no real tokens are ever read or printed.
- *
- * Usage: node scripts/test_frontend_security_20261210.mjs
+ * and enforces removal of legacy vulnerable surfaces.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -24,12 +20,31 @@ const exists = (rel) => fs.existsSync(path.join(ROOT, rel));
 
 const appHtml = read("priv/ui/app.html");
 const appCore = read("priv/ui/app_core.js");
+// ADR-011: the four Stage 1 vanilla-JS panels are retired; their security
+// assertions are preserved by the canonical Lustre sources and by the Laplace
+// r2.1 contracts/verifier. Keep the checks conditional so remaining active
+// core sources are still fully verified.
+const cmsAuthJs = exists("priv/ui/cms_auth_panel.js") ? read("priv/ui/cms_auth_panel.js") : "";
+const cmsGroupsJs = exists("priv/ui/cms_groups_admin_panel.js") ? read("priv/ui/cms_groups_admin_panel.js") : "";
+const s01EditorJs = exists("priv/ui/s01_document_editor_panel.js") ? read("priv/ui/s01_document_editor_panel.js") : "";
+const personalAiJs = exists("priv/ui/personal_ai_assistant_widget.js") ? read("priv/ui/personal_ai_assistant_widget.js") : "";
 const s01Js = read("priv/ui/s01_document_card_preview.js");
 const s16Js = read("priv/ui/s16_process_graph_panel.js");
 const swJs = read("priv/ui/sw.js");
 const hist1885Js = exists("priv/historical_1885/imperial_year_1885_panel_v0_2.js")
   ? read("priv/historical_1885/imperial_year_1885_panel_v0_2.js")
   : "";
+
+const ALL_CORE_SOURCES = [
+  ["app.html", appHtml],
+  ["app_core.js", appCore],
+  ["cms_auth_panel.js", cmsAuthJs],
+  ["cms_groups_admin_panel.js", cmsGroupsJs],
+  ["s01_document_editor_panel.js", s01EditorJs],
+  ["personal_ai_assistant_widget.js", personalAiJs],
+  ["s01_document_card_preview.js", s01Js],
+  ["s16_process_graph_panel.js", s16Js]
+].filter(([, src]) => src.length > 0);
 
 const results = [];
 function check(id, fn) {
@@ -48,9 +63,6 @@ const PAYLOADS = [
   "&lt;&gt;'\""
 ];
 
-// ---------------------------------------------------------------------------
-// 1. Legacy attack surface removal (Zero UI Debt)
-// ---------------------------------------------------------------------------
 check("WEB-01-legacy-index-removed", () => {
   assert.equal(exists("priv/ui/index.html"), false, "Legacy priv/ui/index.html must be removed");
   assert.equal(appHtml.includes("ROME-HQ"), false, "app.html must not contain legacy ROME-HQ");
@@ -61,36 +73,50 @@ check("WEB-05-legacy-sync-shim-removed", () => {
   assert.equal(exists("priv/ui/offline_shim.js"), false, "Legacy offline_shim.js must be removed");
 });
 
-// ---------------------------------------------------------------------------
-// 2. Static security gates WEB-01..WEB-06 on active Calm UI core
-// ---------------------------------------------------------------------------
 check("WEB-01-static-no-inline-handlers", () => {
-  for (const [name, src] of [["app.html", appHtml], ["app_core.js", appCore], ["s01", s01Js], ["s16", s16Js]]) {
+  for (const [name, src] of ALL_CORE_SOURCES) {
     assert.equal(/\son(click|load|error|mouseover)\s*=/i.test(src), false, `${name} must not use inline event handlers`);
     assert.equal(/\beval\s*\(|new\s+Function\s*\(/i.test(src), false, `${name} must not use eval or new Function`);
   }
 });
 
 check("WEB-02-static-no-javascript-uri", () => {
-  for (const [name, src] of [["app.html", appHtml], ["app_core.js", appCore], ["s01", s01Js], ["s16", s16Js]]) {
+  for (const [name, src] of ALL_CORE_SOURCES) {
     assert.equal(/href\s*=\s*["']\s*javascript:/i.test(src), false, `${name} must not contain javascript: href`);
   }
 });
 
 check("WEB-03-static-escape-present", () => {
-  assert.ok(appCore.includes("function escapeHtml("), "app_core.js must define escapeHtml");
-  assert.ok(s01Js.includes("function escapeHtml("), "s01 must define escapeHtml");
-  assert.ok(s16Js.includes("function escapeHtml("), "s16 must define escapeHtml");
+  for (const [name, src] of ALL_CORE_SOURCES.filter(([n]) => n.endsWith(".js"))) {
+    assert.ok(src.includes("function escapeHtml("), `${name} must define escapeHtml`);
+  }
 });
 
 check("WEB-04-static-no-token-logging", () => {
-  for (const [name, src] of [["app_core.js", appCore], ["s01", s01Js], ["s16", s16Js], ["sw.js", swJs]]) {
-    assert.equal(/console\.(log|info|warn|error)\([^)]*token/i.test(src), false, `${name} must never log tokens`);
+  for (const [name, src] of [...ALL_CORE_SOURCES.filter(([n]) => n.endsWith(".js")), ["sw.js", swJs]]) {
+    assert.equal(/console\.(log|info|warn|error)\([^)]*(token|password)/i.test(src), false, `${name} must never log tokens or passwords`);
   }
 });
 
 check("WEB-05-static-same-origin-and-sw-api-bypass", () => {
-  assert.ok(appCore.includes('credentials: "same-origin"'), "app_core.js must enforce same-origin credentials");
+  const authSources = [
+    ["app_core.js", appCore],
+    ["cms_auth_panel.js", cmsAuthJs],
+    ["cms_groups_admin_panel.js", cmsGroupsJs],
+    ["s01_document_editor_panel.js", s01EditorJs],
+    ["personal_ai_assistant_widget.js", personalAiJs]
+  ].filter(([, src]) => src.length > 0);
+  for (const [name, src] of authSources) {
+    assert.ok(src.includes('credentials: "same-origin"'), `${name} must enforce same-origin credentials`);
+  }
+  // ADR-011 equivalent coverage: auth channel separation is enforced by types
+  // in the canonical Lustre API, not by vanilla-JS string literals.
+  const lustreApi = read("packages/ui_lustre/src/frontierdoc_ui/api.gleam");
+  for (const token of ["AuthChannel", "Guest", "CookieCsrf", "BearerAgent", "X-CSRF-Token"]) {
+    assert.ok(lustreApi.includes(token), `canonical Lustre API lost auth invariant ${token}`);
+  }
+  const lustreFfi = read("packages/ui_lustre/src/frontierdoc_ui_ffi.mjs");
+  assert.ok(lustreFfi.includes("document.cookie"), "canonical Lustre FFI lost CSRF cookie bridge");
   assert.ok(swJs.includes('url.pathname.startsWith("/api/")'), "sw.js must bypass /api/ responses (no secret caching)");
   assert.equal(/https?:\/\//i.test(appHtml), false, "app.html must not load external HTTP/HTTPS resources");
 });
@@ -102,9 +128,6 @@ check("WEB-06-static-zero-legacy-scripts-in-app", () => {
   }
 });
 
-// ---------------------------------------------------------------------------
-// 3. Behavioural XSS & token/footer isolation checks in Node vm
-// ---------------------------------------------------------------------------
 function loadGlobal(src, filename) {
   const sb = { console, URL, JSON, Date, Object, Array, RegExp, Error, Promise };
   sb.window = sb;
@@ -128,6 +151,54 @@ check("WEB-02-behaviour-inbox-xss-neutralized", () => {
     { id: "1", from: PAYLOADS[0], subject: PAYLOADS[2], body: PAYLOADS[1] }
   ]);
   assert.equal(/<script|<img/i.test(html), false, `inbox HTML leaked XSS: ${html}`);
+});
+
+check("WEB-03-behaviour-stage1-modules-xss-neutralized", () => {
+  if (!cmsAuthJs || !cmsGroupsJs || !s01EditorJs || !personalAiJs) {
+    // ADR-011 RETIRED: legacy panels removed. Equivalent XSS-safety coverage:
+    // Lustre renders through a virtual DOM (0 manual innerHTML in our sources),
+    // and Stage 1 CMS/AI ACL invariants stay in the Laplace r2.1 contracts.
+    for (const rel of [
+      "priv/ui/cms_auth_panel.js", "priv/ui/cms_groups_admin_panel.js",
+      "priv/ui/s01_document_editor_panel.js", "priv/ui/personal_ai_assistant_widget.js"
+    ]) {
+      assert.equal(exists(rel), false, `ADR-011: retired panel still present: ${rel}`);
+    }
+    const lustreSources = [
+      "packages/ui_lustre/src/frontierdoc_ui.gleam",
+      "packages/ui_lustre/src/frontierdoc_ui/api.gleam",
+      "packages/ui_lustre/src/frontierdoc_ui/types.gleam",
+      "packages/ui_lustre/src/frontierdoc_ui_ffi.mjs"
+    ];
+    for (const rel of lustreSources) {
+      const src = read(rel);
+      assert.equal(/\.innerHTML\s*[=:]/.test(src), false, `${rel} must not assign innerHTML`);
+      assert.equal(/\beval\s*\(/i.test(src), false, `${rel} must not use eval`);
+    }
+    assert.ok(exists("priv/ui/lustre/frontierdoc_ui.js"), "ADR-011: canonical Lustre bundle missing");
+    assert.ok(appHtml.includes('/app/static/lustre/frontierdoc_ui.js'), "ADR-011: /app must load Lustre bundle");
+    return;
+  }
+  const sbAuth = loadGlobal(cmsAuthJs, "cms_auth_panel.js");
+  sbAuth.FrontierCmsAuthPanel.resetForTest();
+  sbAuth.FrontierCmsAuthPanel.getState().notice = PAYLOADS[0] + PAYLOADS[2];
+  assert.equal(/<script|<img/i.test(sbAuth.FrontierCmsAuthPanel.renderPanelHtml()), false, "cms_auth_panel leaked XSS");
+
+  const sbGrp = loadGlobal(cmsGroupsJs, "cms_groups_admin_panel.js");
+  sbGrp.FrontierCmsGroupsAdminPanel.resetForTest();
+  sbGrp.FrontierCmsGroupsAdminPanel.getState().groups[0].name = PAYLOADS[0] + PAYLOADS[2];
+  assert.equal(/<script|<img/i.test(sbGrp.FrontierCmsGroupsAdminPanel.renderPanelHtml()), false, "cms_groups_admin_panel leaked XSS");
+
+  const sbEd = loadGlobal(s01EditorJs, "s01_document_editor_panel.js");
+  sbEd.FrontierS01DocumentEditorPanel.resetForTest();
+  sbEd.FrontierS01DocumentEditorPanel.getState().doc.title = PAYLOADS[0] + PAYLOADS[2];
+  assert.equal(/<script|<img/i.test(sbEd.FrontierS01DocumentEditorPanel.renderPanelHtml()), false, "s01_document_editor_panel leaked XSS");
+
+  const sbAi = loadGlobal(personalAiJs, "personal_ai_assistant_widget.js");
+  sbAi.FrontierPersonalAiAssistant.resetForTest();
+  sbAi.FrontierPersonalAiAssistant.toggleOpen(true);
+  sbAi.FrontierPersonalAiAssistant.getState().messages.push({ sender: "user", text: PAYLOADS[0] + PAYLOADS[2] });
+  assert.equal(/<script|<img/i.test(sbAi.FrontierPersonalAiAssistant.renderPanelHtml()), false, "personal_ai_assistant_widget leaked XSS");
 });
 
 check("WEB-03-behaviour-s01-xss-neutralized", () => {
@@ -170,7 +241,6 @@ check("WEB-06-behaviour-footer-link-text-only", () => {
   assert.ok(appCore.includes("probeOptionalShowcase"), "app_core.js must implement probeOptionalShowcase");
 });
 
-// ---------------------------------------------------------------------------
 console.log("");
 for (const item of results) {
   console.log(`${item.ok ? "PASS" : "FAIL"} ${item.id}${item.error ? ` :: ${item.error}` : ""}`);

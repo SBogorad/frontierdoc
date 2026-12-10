@@ -4,6 +4,7 @@
 
 import assert from "node:assert/strict";
 import { uiAssetPath } from "./ui_asset_resolver.mjs";
+import { adr011Retired } from "./adr011_retired.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -11,6 +12,11 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
+if (true) process.exit(adr011Retired({
+  script: "offline_full_32_test.mjs",
+  legacySources: ["ui/src/offline_rules_bridge.mjs", "ui/src/rule_catalog_ru.mjs"],
+  canonicalCoverage: "src/frontier_rules/*.gleam + scripts/docs_as_code_sync.py (109 codes / 32 frontiers) + scripts/mutation_verify.py + packages/ui_lustre/test/frontierdoc_ui_test.gleam"
+}));
 
 const {
   ACTIVE_LOCAL_RULES_COUNT,

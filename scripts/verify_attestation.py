@@ -34,13 +34,15 @@ from zip_safe_extract import safe_extract  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ATTESTATION = ROOT / "build_attestation.json"
 DEFAULT_KEYS = ROOT / "config" / "agent_keys.json"
-BUNDLE_PATH = ROOT / "priv" / "ui" / "app.js"
+# ADR-011: legacy priv/ui/app.js retired; canonical Lustre bundle is authoritative.
+BUNDLE_PATH = ROOT / "priv" / "ui" / "lustre" / "frontierdoc_ui.js"
 # Функциональные маркеры актуального UI (Oma №544): размер и mtime подделываются
 # одним `touch`/обрезкой, а содержимое — нет. Каждый маркер — конкретная
 # возможность, которая была потеряна в регрессии v66.0.4.
-BUNDLE_MARKERS = ("Журнал Меркла", "merkle_journal", "imperial_map")
-# Источник Gleam-JS, из которого bun собирает priv/ui/app.js.
-BUNDLE_SOURCE = ROOT / "ui" / "build" / "dev" / "javascript" / "frontier_ui" / "frontier_ui.mjs"
+# ADR-011: markers now describe the Lustre MVU app (type-safe virtual DOM).
+BUNDLE_MARKERS = ("frontierdoc", "Bearer", "X-CSRF", "api/auth")
+# ADR-011: canonical Gleam/JS source of the Lustre bundle.
+BUNDLE_SOURCE = ROOT / "packages" / "ui_lustre" / "src" / "frontierdoc_ui.gleam"
 DEFAULT_SIGNING_KEY = Path.home() / ".config" / "frontier_doc" / "zed_ed25519.key"
 
 SIGNER_ID = "zed"
@@ -358,7 +360,7 @@ def verify_bundle(attestation: dict, root: Path | None = None) -> None:
     зеркалом, из которого он попадает в ZIP и APK.
     """
     base = root or ROOT
-    bundle = base / "priv" / "ui" / "app.js"
+    bundle = base / "priv" / "ui" / "lustre" / "frontierdoc_ui.js"
     if not bundle.is_file():
         raise AttestationError(f"бандл не найден: {bundle} (гейт свежести Oma №539)")
 
@@ -374,14 +376,15 @@ def verify_bundle(attestation: dict, root: Path | None = None) -> None:
     declared_sha = attestation.get("artifact_sha256")
     if isinstance(declared_sha, str) and HEX64.match(declared_sha) and actual_sha != declared_sha:
         raise AttestationError(
-            f"artifact_sha256 не совпадает с priv/ui/app.js: {declared_sha} != {actual_sha}"
+            f"artifact_sha256 не совпадает с priv/ui/lustre/frontierdoc_ui.js: {declared_sha} != {actual_sha}"
         )
 
-    # Побайтовый паритет с зеркалом, из которого бандл уходит в ZIP и APK.
-    mirror = base / "deploy" / "mobile" / "public" / "app" / "static" / "app.js"
+    # ADR-011: BUILD_APK=0 — зеркала Lustre-бандла в deploy/ нет; при его
+    # появлении паритет по-прежнему проверяется побайтово (Orca №541).
+    mirror = base / "deploy" / "mobile" / "public" / "app" / "static" / "lustre" / "frontierdoc_ui.js"
     if mirror.is_file() and mirror.read_bytes() != data:
         raise AttestationError(
-            "priv/ui/app.js и deploy/mobile/public/app/static/app.js расходятся — "
+            "priv/ui/lustre/frontierdoc_ui.js и APK-зеркало расходятся — "
             "нарушен паритет «принятый артефакт == отгружаемый файл» (Orca №541)"
         )
 
@@ -395,12 +398,12 @@ def verify_bundle(attestation: dict, root: Path | None = None) -> None:
         )
 
     # Свежесть в рабочем дереве: dev-сборка ui/build не должна быть новее бандла.
-    dev_bundle = base / "ui" / "build" / "dev" / "javascript" / "frontier_ui" / "frontier_ui.mjs"
+    dev_bundle = base / "packages" / "ui_lustre" / "src" / "frontierdoc_ui.gleam"
     if dev_bundle.is_file():
         if dev_bundle.stat().st_mtime > bundle.stat().st_mtime + 2:
             raise AttestationError(
-                "ui/build/.../frontier_ui.mjs новее priv/ui/app.js — бандл устарел, "
-                "пересоберите: gleam build --target javascript && bun build --minify"
+                "packages/ui_lustre/src/frontierdoc_ui.gleam новее бандла — пересоберите: "
+                "sh scripts/build_lustre_ui.sh (ADR-011)"
             )
 
 

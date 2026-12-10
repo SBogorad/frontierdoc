@@ -72,10 +72,8 @@ def build(destination: Path) -> tuple[int, str]:
     if missing:
         print(
             "REQUIRED_ARTIFACT_MISSING: " + ", ".join(missing) +
-            " — бандл собирается bun из ui/build; без него SPA отдаёт 404 "
-            "(router.ex, app.html:53). Соберите: gleam build --target javascript "
-            "&& bun build frontier_ui/frontier_ui.mjs --outfile=priv/ui/app.js "
-            "--target=browser --minify",
+            " — ADR-011: бандл собирается из packages/ui_lustre; без него SPA отдаёт 404 "
+            "(router.ex, app.html). Соберите: sh scripts/build_lustre_ui.sh",
             file=sys.stderr,
         )
         return 2

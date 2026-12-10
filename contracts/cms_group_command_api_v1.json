@@ -1,0 +1,293 @@
+{
+  "schema_version": "cms_group_command_api_v1",
+  "version": "1.2.0",
+  "directive_ref": "2026-12-11-dev-v0.1.0-aegis-directive-product-cms-live-ai-assistants",
+  "target_branch": "dev/v0.1.0",
+  "baseline_commit": "26bea77e0e49b0164ed267da4e791e04c54614d5",
+  "build_apk": 0,
+  "layer1_src_frozen": true,
+  "license": "MIT",
+  "legal_invariants": {
+    "ai_e_signature_forbidden": true,
+    "legally_binding_signature": "human_with_mchd_003",
+    "workflow_status_override_forbidden": true,
+    "physical_delete_forbidden": true,
+    "archive_replaces_delete": true,
+    "statutory_priority": [
+      "63-FZ",
+      "152-FZ"
+    ],
+    "ai_pii_mode": "tokenized_only"
+  },
+  "auth_channels": {
+    "web_ui": {
+      "mechanism": "httpOnly_cookie_session",
+      "cookie_flags": [
+        "HttpOnly",
+        "Secure",
+        "SameSite=Lax"
+      ],
+      "csrf_required_on_mutations": true,
+      "bearer_token_manual_entry_removed": true,
+      "csrf_header": "X-CSRF-Token",
+      "csrf_source": "GET /api/auth/me (csrf_token) or double-submit cookie",
+      "auth_endpoints": [
+        "POST /api/auth/login",
+        "POST /api/auth/register",
+        "POST /api/auth/invite/accept",
+        "POST /api/auth/logout",
+        "GET /api/auth/me"
+      ]
+    },
+    "ai_admin_agent_and_service": {
+      "mechanism": "bearer_token",
+      "header": "Authorization: Bearer <token>",
+      "idempotency_header": "X-Idempotency-Key",
+      "strict_delegation_ceiling": true,
+      "delegation_rule": "effective_permissions(agent, initiator) <= effective_permissions(initiator)"
+    }
+  },
+  "rbac_role_rank": {
+    "viewer": 1,
+    "student": 2,
+    "member": 2,
+    "editor": 3,
+    "group_admin": 4,
+    "admin": 4,
+    "owner": 5
+  },
+  "unified_commands": [
+    {
+      "command": "create_group",
+      "http_endpoint": "POST /api/cms/commands",
+      "identical_for_ui_and_ai_agent": true,
+      "min_role": "member",
+      "critical_action": false,
+      "requires_preview_diff": false,
+      "requires_human_confirmation": false,
+      "required_fields": [
+        "title",
+        "group_kind"
+      ],
+      "allowed_group_kinds": [
+        "project",
+        "training",
+        "project_team",
+        "training_group"
+      ],
+      "audit_event": "cms.group.created"
+    },
+    {
+      "command": "add_member",
+      "http_endpoint": "POST /api/cms/commands",
+      "identical_for_ui_and_ai_agent": true,
+      "min_role": "group_admin",
+      "critical_action": false,
+      "requires_preview_diff": false,
+      "requires_human_confirmation": false,
+      "required_fields": [
+        "group_id",
+        "target_user_id",
+        "role"
+      ],
+      "constraints": [
+        "role <= initiator_role"
+      ],
+      "audit_event": "cms.member.added"
+    },
+    {
+      "command": "remove_member",
+      "http_endpoint": "POST /api/cms/commands",
+      "identical_for_ui_and_ai_agent": true,
+      "min_role": "group_admin",
+      "critical_action": true,
+      "requires_preview_diff": true,
+      "requires_human_confirmation": true,
+      "required_fields": [
+        "group_id",
+        "target_user_id",
+        "reason",
+        "preview_diff_token",
+        "human_confirmed_by"
+      ],
+      "constraints": [
+        "target_role < initiator_role OR initiator_role == owner",
+        "revokes_personal_assistant_acl_immediately"
+      ],
+      "audit_event": "cms.member.removed"
+    },
+    {
+      "command": "set_role",
+      "http_endpoint": "POST /api/cms/commands",
+      "identical_for_ui_and_ai_agent": true,
+      "min_role": "group_admin",
+      "critical_action": true,
+      "requires_preview_diff": true,
+      "requires_human_confirmation": true,
+      "required_fields": [
+        "group_id",
+        "target_user_id",
+        "new_role",
+        "preview_diff_token",
+        "human_confirmed_by"
+      ],
+      "constraints": [
+        "new_role <= initiator_role",
+        "cannot_demote_sole_owner",
+        "requires_preview_on_both_promotion_and_demotion"
+      ],
+      "audit_event": "cms.member.role_updated"
+    },
+    {
+      "command": "archive_group",
+      "http_endpoint": "POST /api/cms/commands",
+      "identical_for_ui_and_ai_agent": true,
+      "min_role": "owner",
+      "critical_action": true,
+      "requires_preview_diff": true,
+      "requires_human_confirmation": true,
+      "required_fields": [
+        "group_id",
+        "reason",
+        "preview_diff_token",
+        "human_confirmed_by"
+      ],
+      "constraints": [
+        "physical_delete_forbidden",
+        "transitions_group_to_archived_readonly"
+      ],
+      "audit_event": "cms.group.archived"
+    }
+  ],
+  "forbidden_commands": [
+    "delete_group",
+    "delete_document",
+    "force_document_status",
+    "ai_sign_document"
+  ],
+  "preview_flow": {
+    "shared_generator_endpoints": [
+      "POST /api/cms/commands/preview",
+      "POST /api/cms/ai-admin/plan"
+    ],
+    "shared_generator_rule": "Both /api/cms/commands/preview (direct UI/API) and /api/cms/ai-admin/plan (NL admin agent) MUST call the single server-side preview generator issuing preview_diff_token + preview_diff_sha256.",
+    "returns": [
+      "preview_diff_token",
+      "preview_diff_sha256",
+      "commands",
+      "affected_entities",
+      "expires_at_utc",
+      "requires_human_confirmation"
+    ],
+    "ttl_seconds_max": 300,
+    "single_use": true,
+    "client_boolean_alone_insufficient": true
+  },
+  "audit_trail_record_fields": [
+    "audit_id",
+    "timestamp_utc",
+    "command",
+    "channel",
+    "actor_id",
+    "delegated_by_user_id",
+    "group_id",
+    "preview_diff_sha256",
+    "human_confirmed_by",
+    "outcome",
+    "merkle_audit_seq"
+  ],
+  "canonical_error_codes": [
+    {
+      "code": "PREVIEW_CONFIRMATION_REQUIRED",
+      "http_status": 412,
+      "state_unchanged": true
+    },
+    {
+      "code": "DELEGATION_ESCALATION_FORBIDDEN",
+      "http_status": 403,
+      "state_unchanged": true
+    },
+    {
+      "code": "PHYSICAL_DELETE_FORBIDDEN",
+      "http_status": 405,
+      "state_unchanged": true
+    },
+    {
+      "code": "AI_ESIGNATURE_FORBIDDEN",
+      "http_status": 403,
+      "state_unchanged": true
+    },
+    {
+      "code": "WORKFLOW_STATUS_OVERRIDE_FORBIDDEN",
+      "http_status": 403,
+      "state_unchanged": true
+    },
+    {
+      "code": "PII_UNTOKENIZED_FORBIDDEN",
+      "http_status": 422,
+      "state_unchanged": true
+    },
+    {
+      "code": "DOCUMENT_NOT_FOUND",
+      "http_status": 404,
+      "state_unchanged": true
+    },
+    {
+      "code": "PREVIEW_TOKEN_REQUIRED",
+      "http_status": 412,
+      "state_unchanged": true
+    }
+  ],
+  "aligned_with_ui_pack": "frontierdoc_archimedes_dev_v0_1_0_stage1_r1_3_lustre_app.zip",
+  "aligned_with_ui_sha256": "5dc4c6d07aa663e7c2884f6589221abb733ff20e8368515b62cd873a616c02fb",
+  "rbac_role_aliases": {
+    "admin": "group_admin"
+  },
+  "payload_field_aliases": {
+    "title": [
+      "group_name"
+    ],
+    "group_kind": [
+      "kind"
+    ],
+    "group_kind_values": {
+      "project": "project_team",
+      "training": "training_group"
+    },
+    "target_user_id": [
+      "member_id"
+    ],
+    "new_role": [
+      "role"
+    ],
+    "human_confirmed": [
+      "confirmed_by_human"
+    ]
+  },
+  "s01_document_archive_contract": {
+    "create_endpoint": {
+      "method": "POST",
+      "path": "/api/s01/documents",
+      "success_status": 201
+    },
+    "archive_endpoint": {
+      "method": "POST",
+      "path": "/api/s01/documents/:doc_id/archive",
+      "success_status": 200,
+      "resulting_status": "archived"
+    },
+    "restore_endpoint": {
+      "method": "POST",
+      "path": "/api/s01/documents/:doc_id/restore",
+      "success_status": 200
+    },
+    "forbidden_physical_delete_endpoint": {
+      "method": "DELETE",
+      "path": "/api/s01/documents/:doc_id",
+      "http_status": 405,
+      "error_code": "PHYSICAL_DELETE_FORBIDDEN",
+      "state_unchanged": true
+    },
+    "ui_must_not_call_delete_for_archive": true
+  }
+}

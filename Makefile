@@ -127,6 +127,12 @@ verify-release:
 	python3 scripts/verify_v66_5_1_catalog_detail_parity.py --repo-root .
 	node scripts/test_v66_5_1_proactive_ui_e2e.mjs --repo-root . --self-test
 	node scripts/test_v66_5_1_tabel_reader_ux_polish.mjs --repo-root . --self-test
+	@echo "[2.12.3a/5] ADR-011: каноничный Lustre-бандл (BUILD_APK=0 тоже собирается)"
+	sh scripts/build_lustre_ui.sh
+	test -s priv/ui/lustre/frontierdoc_ui.js
+	node scripts/test_dev_v0_1_0_stage1_cms_ai_ui_r1.mjs
+	python3 -O scripts/verify_cms_assistant_acl_and_promotion_gates.py --self-test
+	python3 -O scripts/verify_cms_assistant_acl_and_promotion_gates.py --repo-root . --require-lean
 	@echo "[2.12.3/5] v0.1.0: панель «Написать / Входящие» (задача №894)"
 	node scripts/test_v0_1_0_messaging_panel.mjs --repo-root . --self-test
 	@echo "[2.12.3b/5] UI-пакет Архимеда v1.1: панель «Год 1885»"

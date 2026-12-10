@@ -104,6 +104,21 @@ defmodule FrontierDoc.Web.RouterContractTest do
     {"post", "/api/messages/send"},
     {"get", "/api/messages/inbox"},
     {"post", "/api/messages/:id/ack"},
+    # ADR-012 Stage 1 backend (dev/v0.1.0).
+    {"post", "/api/auth/login"},
+    {"post", "/api/auth/register"},
+    {"post", "/api/auth/invite/accept"},
+    {"post", "/api/auth/logout"},
+    {"get", "/api/auth/me"},
+    {"post", "/api/cms/commands/preview"},
+    {"post", "/api/cms/ai-admin/plan"},
+    {"post", "/api/cms/commands"},
+    {"get", "/api/cms/audit"},
+    {"post", "/api/ai/assistant/chat"},
+    {"post", "/api/promotion-gate/requests"},
+    {"get", "/api/promotion-gate/requests/:request_id"},
+    {"post", "/api/promotion-gate/requests/:request_id/human-signoff"},
+    {"post", "/api/s01/documents"},
     {"get", "/api/s01/documents"},
     {"get", "/api/s01/documents/:doc_id"},
     {"patch", "/api/s01/documents/:doc_id/body"},
@@ -114,6 +129,7 @@ defmodule FrontierDoc.Web.RouterContractTest do
     {"post", "/api/s01/documents/:doc_id/branches/:branch_id/discard"},
     {"delete", "/api/s01/documents/:doc_id"},
     {"post", "/api/s01/documents/:doc_id/restore"},
+    {"post", "/api/s01/documents/:doc_id/archive"},
     {"patch", "/api/s01/documents/:doc_id/agent-processing"},
     {"post", "/api/s16/graph/import"},
     {"patch", "/api/s16/graph/nodes/:code"},
@@ -132,6 +148,8 @@ defmodule FrontierDoc.Web.RouterContractTest do
     ":read_raw_body",
     ":cors",
     ":authenticate_api",
+    # ADR-012 Stage 1: cookie XOR Bearer authentication contour.
+    "FrontierDoc.Web.Stage1AuthPlug",
     # v66.4.1 (ТЗ №794, Контур 1): ACL/RBAC-плаг ролевого порога на
     # админских/критических маршрутах — намеренное изменение пайплайна.
     "FrontierDoc.Web.AclPlug",

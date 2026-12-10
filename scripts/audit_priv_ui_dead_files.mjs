@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * FrontierDoc / УКЛАД — priv/ui/ Dead-File & Legacy Marker Auditor (dev/v0.1.0, r1)
+ * FrontierDoc / УКЛАД — priv/ui/ Dead-File & Legacy Marker Auditor (dev/v0.1.0, Stage 1 CMS)
  * Zero external dependencies. Designed for Zed to inventory & prune legacy UI files
- * while preserving the canonical ADR-010 active core + PWA/shared assets.
+ * while preserving the canonical ADR-010 active core + Stage 1 CMS modules + PWA assets.
  *
  * Usage:
  *   node scripts/audit_priv_ui_dead_files.mjs [--ui-dir=priv/ui] [--strict]
@@ -15,8 +15,11 @@ const ACTIVE_CORE_ALLOWLIST = new Set([
   "tokens.css",
   "app.html",
   "app_core.js",
+  // ADR-011: cms_auth / cms_groups / s01_editor / personal_ai panels retired.
   "s01_document_card_preview.js",
   "s16_process_graph_panel.js",
+  // ADR-011: canonical Lustre bundle
+  "lustre/frontierdoc_ui.js",
   "sw.js"
 ]);
 
@@ -27,7 +30,6 @@ const SHARED_PWA_ASSETS = new Set([
   "icons/icon-512.png"
 ]);
 
-// Assemble forbidden markers dynamically so this script itself stays grep-clean.
 const MARKER_STATIC_ONLY = ["STATIC", "ONLY"].join("_");
 const MARKER_INBOX_401 = ["INBOX", "STATUS", "401"].join("_");
 const MARKER_PURITY = ["purity", "only", "v1"].join("_");

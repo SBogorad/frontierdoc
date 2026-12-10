@@ -266,20 +266,15 @@ else
   echo "[STEP 4-5/6] MIX_CLI_NOT_IN_CONTAINER_PATH -> SKIPPING_LIVE_VM_PROBE"
 fi
 
-echo "[STEP 5.5/6] LUSTRE_UI_BUILD (ui/ -> priv/ui/dist) И ЖИВОЙ SMOKE-ТЕСТ"
-if command -v gleam >/dev/null 2>&1 && [ -f "ui/gleam.toml" ]; then
-  echo "  [UI] gleam format + unit-тесты декодеров"
-  (cd ui && gleam format --check src test && ../scripts/heavy_or_run.sh --pool cpu gleam test && ../scripts/heavy_or_run.sh --pool cpu gleam build --target javascript)
-
-  # Сборка одного минифицированного бандла (~82 КБ вместо ~4 МБ дерева модулей).
-  if command -v bun >/dev/null 2>&1; then
-    (cd ui/build/dev/javascript && \
-      bun build frontier_ui/frontier_ui.mjs \
-        --outfile=../../../../priv/ui/app.js --target=browser --minify)
-  else
-    echo "ВНИМАНИЕ: bun не найден — используйте готовый priv/ui/app.js"
-  fi
-fi
+echo "[STEP 5.5/6] LUSTRE_UI_BUILD (ADR-011: packages/ui_lustre -> priv/ui/lustre/frontierdoc_ui.js)"
+# ADR-011: old ui/ -> priv/ui/app.js path retired. The canonical bundle is built
+# by a self-contained, fail-closed script and is required even when BUILD_APK=0
+# (the web /app is the shipped product on dev/v0.1.0).
+sh scripts/build_lustre_ui.sh
+test -s priv/ui/lustre/frontierdoc_ui.js || {
+  echo "LUSTRE_BUNDLE_MISSING: priv/ui/lustre/frontierdoc_ui.js (run scripts/build_lustre_ui.sh)" >&2
+  exit 1
+}
 
 if curl -fsS --max-time 2 http://127.0.0.1:4000/api/state >/dev/null 2>&1; then
   python3 scripts/lustre_client_test.py
@@ -553,6 +548,10 @@ python3 -O scripts/verify_lean4_anti_false_green_gate.py --repo-root . --require
 python3 -O scripts/verify_dev_v0_1_0_s01_s16_api_contract_and_agents.py --repo-root . --repo-mode
 python3 -O scripts/verify_dev_v0_1_0_s01_s16_api_contract_and_agents.py --repo-root . --self-test --repo-mode
 node scripts/test_dev_v0_1_0_s16_process_graph_ui.mjs
+# ADR-011: Stage 1 CMS/AI UI (vanilla panels retired) + Laplace r2.1 gate.
+node scripts/test_dev_v0_1_0_stage1_cms_ai_ui_r1.mjs
+python3 -O scripts/verify_cms_assistant_acl_and_promotion_gates.py --self-test
+python3 -O scripts/verify_cms_assistant_acl_and_promotion_gates.py --repo-root . --require-lean
 # S-01/S-16 API r2 (Archimedes): 15 маршрутов + Human Gate #fd-human-gate
 node scripts/test_dev_v0_1_0_s01_s16_http_api_r2.mjs
 node scripts/test_dev_v0_1_0_ui_qa_hardening_r1.mjs

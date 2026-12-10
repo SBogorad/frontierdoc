@@ -116,8 +116,9 @@ def run_audit(repo: pathlib.Path, cfg: dict, expected_lock_hashes: dict | None =
         components.extend(parse_mix_lock(repo / "mix.lock", known_lics, repo))
     if (repo / "manifest.toml").is_file():
         components.extend(parse_gleam_manifest(repo / "manifest.toml", known_lics))
-    if (repo / "ui/manifest.toml").is_file():
-        components.extend(parse_gleam_manifest(repo / "ui/manifest.toml", known_lics))
+    # ADR-011: canonical UI source is packages/ui_lustre/ (old ui/ retired).
+    if (repo / "packages/ui_lustre/manifest.toml").is_file():
+        components.extend(parse_gleam_manifest(repo / "packages/ui_lustre/manifest.toml", known_lics))
     if (repo / "wasm/board-core/Cargo.lock").is_file():
         components.extend(parse_cargo_lock(repo / "wasm/board-core/Cargo.lock"))
     if (repo / "deploy/mobile/package-lock.json").is_file():

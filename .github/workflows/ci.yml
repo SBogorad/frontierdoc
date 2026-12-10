@@ -53,7 +53,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq ca-certificates curl unzip xz-utils build-essential \
-            libssl-dev inotify-tools nodejs npm python3
+            libssl-dev inotify-tools nodejs npm python3 zstd
 
       - name: Trust mise config and install Erlang, Elixir, Gleam from mise.toml
         run: |
@@ -69,6 +69,18 @@ jobs:
           set -euo pipefail
           curl -fsSL -m 60 https://letsencrypt.org/certs/gen-y/root-ye.pem -o "$HEX_CACERTS_PATH"
           echo "b8471c8049835b4097069ae3d43ea8235b510c0aa2699dedaaab9bc10be3d2c4  $HEX_CACERTS_PATH" | sha256sum -c -
+
+      - name: Install pinned Lean 4.9.0 toolchain (for --require-lean gates)
+        run: |
+          set -euo pipefail
+          LEAN_SHA256=60047efb365dd75c3fade9b54539909479ca35886f0b4c86c1c2d2dfe90342ba
+          curl -fsSL -m 300 https://github.com/leanprover/lean4/releases/download/v4.9.0/lean-4.9.0-linux.tar.zst -o /tmp/lean-4.9.0-linux.tar.zst
+          echo "${LEAN_SHA256}  /tmp/lean-4.9.0-linux.tar.zst" | sha256sum -c -
+          sudo mkdir -p /opt/lean-4.9.0
+          sudo tar --zstd -xf /tmp/lean-4.9.0-linux.tar.zst -C /opt/lean-4.9.0 --strip-components=1
+          echo "/opt/lean-4.9.0/bin" >> "$GITHUB_PATH"
+          /opt/lean-4.9.0/bin/lean --version
+          /opt/lean-4.9.0/bin/lake --version
 
       - name: Check Gleam Formatting
         run: mise exec -- gleam format --check src test

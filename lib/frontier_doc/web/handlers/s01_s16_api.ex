@@ -35,6 +35,28 @@ defmodule FrontierDoc.Web.Handlers.S01S16Api do
 
   # ── S-01: 11 маршрутов ──────────────────────────────────────────────
 
+  def create_document(conn, params) do
+    doc_id = Map.get(params, "doc_id") || "doc-" <> (:crypto.strong_rand_bytes(12) |> Base.url_encode64(padding: false))
+    doc = %{
+      "doc_id" => doc_id,
+      "title" => Map.get(params, "title", ""),
+      "status" => "draft",
+      "version" => 1,
+      "signed_by_human_mchd_003" => false,
+      "agent_processing_allowed" => false,
+      "body" => Map.get(params, "body", "")
+    }
+
+    S01S16Store.put_doc(doc)
+
+    ok(conn, 201, %{
+      doc_id: doc_id,
+      version: 1,
+      status: "draft",
+      signed_by_human_mchd_003: false
+    })
+  end
+
   def documents(conn, params) do
     q = to_string(Map.get(params, "q", ""))
     archived = Map.get(params, "include_archived", "false") in [true, "true", "1"]
@@ -188,13 +210,32 @@ defmodule FrontierDoc.Web.Handlers.S01S16Api do
     end
   end
 
-  def delete_document(conn, %{"doc_id" => doc_id}) do
+  # S01-EP-09: unconditional guard, even for an unknown id. Never leaks
+  # existence and never physically removes a document.
+  def delete_document(conn, _params) do
+    fail(conn, 405, "PHYSICAL_DELETE_FORBIDDEN", "physical delete is forbidden")
+  end
+
+  def archive(conn, %{"doc_id" => doc_id}) do
     case S01S16Store.get_doc(doc_id) do
       nil ->
         fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
 
-      _doc ->
-        fail(conn, 405, "PHYSICAL_DELETE_FORBIDDEN", "physical delete is forbidden")
+      doc ->
+        case S01.archive_document(doc, role(conn), now()) do
+          {:ok, 200, updated, audit} ->
+            S01S16Store.put_doc(updated)
+
+            ok(conn, 200, %{
+              doc_id: doc_id,
+              version: Map.get(updated, "version"),
+              status: Map.get(updated, "status"),
+              archived_at: Map.get(updated, "archived_at")
+            }, to_string(audit.type))
+
+          {:error, status, code, _doc} ->
+            fail(conn, status, code, "archive refused")
+        end
     end
   end
 
