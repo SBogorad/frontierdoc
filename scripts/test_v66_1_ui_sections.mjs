@@ -32,22 +32,21 @@ const failures = [];
 const ok = (m) => console.log("  OK   " + m);
 const bad = (m) => { failures.push(m); console.log("  FAIL " + m); };
 
-/* 1. АДР-010 Calm UI: три целевые вкладки + Human Gate (вместо legacy 5 section-btn). */
+/* 1. ADR-010/ADR-012 Calm UI: ровно пять канонических вкладок + Human Gate. */
 const SECTIONS = [
   "Входящие и отправка",
-  "Карточка документа S-01",
+  "Документы S-01",
+  "Группы и ИИ-админ",
   "Граф процессов S-16",
+  "Вход и доступ",
 ];
 const sectionBtns = [...app.matchAll(/id="fd-tab-([a-z0-9]+)"[^>]*class="fd-tab"[^>]*>([^<]*)</g)]
   .map((m) => ({ id: m[1], title: m[2].trim() }));
-if (sectionBtns.length !== 3) {
-  bad(`вкладок разделов ${sectionBtns.length}, ожидается 3 (ADR-010 Calm UI)`);
+const sectionTitles = sectionBtns.map((b) => b.title);
+if (sectionTitles.length !== SECTIONS.length || JSON.stringify(sectionTitles) !== JSON.stringify(SECTIONS)) {
+  bad(`вкладки разделов: ${JSON.stringify(sectionTitles)}, ожидается ${JSON.stringify(SECTIONS)} (ADR-010/012 Calm UI)`);
 } else {
-  ok("разделов на первом экране: 3 (ADR-010 Calm UI)");
-}
-for (const want of SECTIONS) {
-  const hit = sectionBtns.some((b) => b.title.includes(want));
-  hit ? ok(`раздел «${want}»`) : bad(`нет раздела «${want}»`);
+  ok(`разделов на первом экране: ${SECTIONS.length} (ADR-010/012 Calm UI)`);
 }
 if (/id="fd-human-gate"/.test(app)) ok("Human Gate как отдельная секция присутствует");
 else bad("нет секции Human Gate");
