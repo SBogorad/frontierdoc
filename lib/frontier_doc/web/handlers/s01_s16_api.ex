@@ -7,7 +7,6 @@ defmodule FrontierDoc.Web.Handlers.S01S16Api do
   mapping. Every refusal returns `state_unchanged: true`.
   """
 
-  import Plug.Conn
   import FrontierDoc.Web.RouterHelpers
 
   alias FrontierDoc.S01Registry.Domain.DocumentRegistry, as: S01
@@ -283,7 +282,7 @@ defmodule FrontierDoc.Web.Handlers.S01S16Api do
         analyze_graph(conn, params)
 
       text ->
-        case S16.evaluate_guarded(has_s01_access: true, text: text) do
+        case S16.evaluate_guarded(has_s01_access: s01_content_access?(conn, params), text: text) do
           {:ok, 200, %{dlp_passed: true}} -> analyze_graph(conn, params)
           {:error, status, code} -> fail(conn, status, code, "DLP gate refused")
         end
@@ -307,16 +306,24 @@ defmodule FrontierDoc.Web.Handlers.S01S16Api do
 
   # ── helpers ─────────────────────────────────────────────────────────
 
-  defp role(conn) do
-    case get_req_header(conn, "x-actor") do
-      [value | _] -> value
-      [] -> "anonymous"
-    end
-  end
+  # Полномочия не принимаются из клиентских заголовков. Роль выводится из
+  # Bearer-аутентификации роутера, а мандат — только из серверной конфигурации.
+  defp role(conn), do: Map.get(conn.assigns, :authenticated_role, "anonymous")
 
   defp mandate?(conn) do
-    case get_req_header(conn, "x-mandate") do
-      ["1" | _] -> true
+    Application.get_env(:frontier_doc, :s01_mandates, %{})
+    |> Map.get(role(conn), false)
+    |> Kernel.==(true)
+  end
+
+  defp s01_content_access?(conn, params) do
+    doc_id = Map.get(params, "doc_id", "unknown")
+
+    case S01.get_by_id(doc_id, role(conn),
+           has_mandate: mandate?(conn),
+           documents: S01S16Store.all_docs()
+         ) do
+      {:ok, 200, %{"content_visible" => true}} -> true
       _ -> false
     end
   end

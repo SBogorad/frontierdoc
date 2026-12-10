@@ -123,14 +123,22 @@ defmodule FrontierDoc.AiFirewall do
   """
   @spec contains_raw_pii?(term()) :: boolean()
   def contains_raw_pii?(text) when is_binary(text) do
-    # Явно берём только телефон и e-mail из общего списка: старые паттерны
-    # СНИЛС/паспорт из @pii_patterns намеренно НЕ используются здесь — у них
-    # нет контрольной суммы и они дают ложное срабатывание на договоре (F4).
-    [phone, email | _legacy] = @pii_patterns
-    patterns = [phone, email] ++ @passport_patterns ++ [@fio_short, @fio_full, @fio_upper]
+    # Невалидный UTF-8 — это не «нет ПДн»: regex в Erlang бросает ArgumentError.
+    # Fail-closed заранее, чтобы адаптеры получали 422, а не 500.
+    case String.valid?(text) do
+      false ->
+        true
 
-    Enum.any?(patterns, fn pattern -> Regex.match?(pattern, text) end) or
-      snils_detected?(text)
+      true ->
+        # Явно берём только телефон и e-mail из общего списка: старые паттерны
+        # СНИЛС/паспорт из @pii_patterns намеренно НЕ используются здесь — у них
+        # нет контрольной суммы и они дают ложное срабатывание на договоре (F4).
+        [phone, email | _legacy] = @pii_patterns
+        patterns = [phone, email] ++ @passport_patterns ++ [@fio_short, @fio_full, @fio_upper]
+
+        Enum.any?(patterns, fn pattern -> Regex.match?(pattern, text) end) or
+          snils_detected?(text)
+    end
   end
 
   def contains_raw_pii?(_other), do: true
