@@ -18,6 +18,8 @@ const cabinet = read("priv/ui/tabel_cabinet_v64_3.js");
 const appHtml = read("priv/ui/app.html");
 const sw = read("priv/ui/sw.js");
 const css = read("priv/ui/app.css");
+const coreCss = read("priv/ui/tokens.css");
+const appCoreCode = read("priv/ui/app_core.js");
 const spec = JSON.parse(read("config/digital_employee_exam_57_spec.json"));
 const siem = JSON.parse(read("schemas/siem_event_v1.schema.json"));
 const lean = read("formal/VerifierAndInboundPolicyInvariants.lean");
@@ -45,11 +47,18 @@ test("K-03 Честный статус: таймаут/5xx не подменяе
   for (const s of fake) assert.ok(kya.includes(`"${s}"`), `Нет статуса ${s}`);
 });
 
-test("K-04 Индикатор подключён в app.html, офлайн-кэш и «Кабинет чина»", () => {
-  assert.ok(appHtml.includes("/app/static/kya_indicator.js"), "Не подключён в app.html");
-  assert.ok(sw.includes('"/app/static/kya_indicator.js"'), "Нет в PRECACHE");
-  assert.ok(cabinet.includes('id="fd-kya-line"'), "Нет контейнера в шапке кабинета");
-  assert.ok(css.includes(".kya-dot-active"), "Нет пастельных статусов в CSS");
+test("K-04 ADR-010: legacy KYA не подключён в ядро /app; хук изолирован в легаси-артефактах", () => {
+  assert.ok(!appHtml.includes("/app/static/kya_indicator.js"), "ADR-010: legacy kya_indicator.js подключён в app.html");
+  assert.ok(!sw.includes('"/app/static/kya_indicator.js"'), "ADR-010: legacy kya_indicator.js попал в PRECACHE sw.js");
+  assert.ok(!appCoreCode.includes("FrontierKyaIndicator"), "ADR-010: ядро app_core.js ссылается на legacy FrontierKyaIndicator");
+  for (const script of ["s01_document_card_preview.js", "s16_process_graph_panel.js", "app_core.js"]) {
+    assert.ok(appHtml.includes(`/app/static/${script}`), `Активное ядро /app: ${script} отсутствует в app.html`);
+    assert.ok(sw.includes(`"/app/static/${script}"`), `Активное ядро /app: ${script} отсутствует в PRECACHE sw.js`);
+  }
+  assert.ok(cabinet.includes('id="fd-kya-line"'), "Нет контейнера в шапке кабинета (легаси-артефакт)");
+  assert.ok(css.includes(".kya-dot-active"), "Нет пастельных статусов в CSS (легаси-артефакт)");
+  assert.ok(!appHtml.includes('id="fd-kya-line"') && !appCoreCode.includes('id="fd-kya-line"'), "ADR-010: хук fd-kya-line попал в активное ядро /app");
+  assert.ok(!coreCss.includes("kya-dot-active"), "ADR-010: стили KYA попали в ядро tokens.css");
 });
 
 test("E-01 Экзамен: 4 набора, ровно 57 кейсов, FAIL-CLOSED 100%", () => {

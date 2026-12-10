@@ -263,11 +263,15 @@ await check("авто-mount после DOMContentLoaded", async () => {
   eq(doc.nodes.filter((n) => n.attrs["data-messaging-panel"]).length, 1, "double mount");
 });
 
-await check("провода в HTML и SW", () => {
-  for (const rel of ["priv/ui/app.html", "priv/ui/index.html", "priv/ui/sw.js"]) {
+await check("ADR-010: legacy messaging script не подключён к ядру /app", () => {
+  // r2.1 core-only: панель «Написать / Входящие» вынесена из боевого /app.
+  // Проверяем fail-closed: ядро и precache НЕ должны требовать legacy-скрипт.
+  for (const rel of ["priv/ui/app.html", "priv/ui/sw.js"]) {
     const text = fs.readFileSync(path.join(repoRoot, rel), "utf8");
-    ok(text.includes("messaging_panel_v0_1_0.js"), `${rel}: script not wired`);
+    ok(!text.includes("messaging_panel_v0_1_0.js"), `${rel}: legacy messaging script must NOT be wired`);
   }
+  // Сам ассет остаётся доступным: контрактные проверки выше выполняются на нём.
+  ok(fs.existsSync(jsPath), "legacy messaging panel asset missing");
 });
 
 if (failures.length) {

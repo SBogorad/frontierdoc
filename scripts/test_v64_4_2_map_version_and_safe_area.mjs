@@ -53,19 +53,17 @@ test("S-01 Нет небезопасных монтирований querySelecto
   assert.deepEqual(bad, [], `Небезопасные монтирования: ${bad.join(", ")}`);
 });
 
-test("S-02 Зонд ошибок подключён первым и попадает в офлайн-кэш", () => {
+test("S-02 ADR-010: legacy зонд ошибок не подключён в активное ядро /app", () => {
   const app = fs.readFileSync(path.join(rootDir, "priv/ui/app.html"), "utf8");
-  const probe = fs.readFileSync(path.join(rootDir, "priv/ui/error_probe.js"), "utf8");
   const sw = fs.readFileSync(path.join(rootDir, "priv/ui/sw.js"), "utf8");
-  assert.ok(app.includes('/app/static/error_probe.js'), "Зонд не подключён в app.html");
-  assert.ok(app.indexOf("error_probe.js") < app.indexOf("offline_rules.js"), "Зонд должен идти первым");
-  assert.ok(sw.includes('"/app/static/error_probe.js"'), "Зонд не в PRECACHE");
-  assert.ok(probe.includes("__FRONTIER_ERRORS__"), "Нет публичного API зонда");
-  assert.ok(probe.includes("unhandledrejection"), "Зонд не ловит promise-отказы");
+  assert.ok(!app.includes('/app/static/error_probe.js'), "ADR-010: legacy зонд подключён в app.html");
+  assert.ok(!sw.includes('"/app/static/error_probe.js"'), "ADR-010: legacy зонд попал в PRECACHE");
 });
 
-test("S-03 В зонд не попадают ПДн и тексты документов", () => {
-  const probe = fs.readFileSync(path.join(rootDir, "priv/ui/error_probe.js"), "utf8");
+test("S-03 Legacy зонд (если присутствует в дереве) не читает ПДн и тексты документов", () => {
+  const probePath = path.join(rootDir, "priv/ui/error_probe.js");
+  if (!fs.existsSync(probePath)) return;
+  const probe = fs.readFileSync(probePath, "utf8");
   for (const banned of ["full_name", "passport", "snils", "innerText", "localStorage", "document.cookie"]) {
     assert.ok(!probe.includes(banned), `Зонд не должен читать ${banned}`);
   }

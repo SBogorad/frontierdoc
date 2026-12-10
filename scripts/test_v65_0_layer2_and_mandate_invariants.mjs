@@ -168,13 +168,21 @@ test("V65-11", "Согласованность Elixir-модуля Layer2Documen
   }
 });
 
-test("V65-12", "Безопасность ASI06 (0 innerHTML, 0 alert), minimalist-ui, STATIC_ONLY, 0 FAB, подключение app.html и sw.js", () => {
-  assert.ok(!jsCode.includes("innerHTML"), "В layer2_v65_workspace_panel.js запрещён сырой innerHTML");
-  assert.ok(!jsCode.includes("alert("), "В layer2_v65_workspace_panel.js запрещён alert()");
-  assert.ok(!/\.fab|fab-btn|position\s*:\s*fixed|linear-gradient|box-shadow|Roboto|https?:\/\//i.test(jsCode), "Нарушение DESIGN.md / STATIC_ONLY");
-  assert.ok(appHtml.includes("/app/static/layer2_v65_workspace_panel.js"), "Скрипт не подключён в app.html");
-  assert.ok(swJs.includes('"/app/static/layer2_v65_workspace_panel.js"'), "Скрипт отсутствует в PRECACHE sw.js");
-  assert.ok(!/турникет|нитка графика/i.test(jsCode + exCode), "Нарушение Clean-Room");
+test(`V65-12`, `ADR-010 fail-closed: legacy Слой II не подключён к core /app`, () => {
+  assert.ok(!jsCode.includes(`innerHTML`), `В layer2_v65_workspace_panel.js запрещён сырой innerHTML`);
+  assert.ok(!jsCode.includes(`alert(`), `В layer2_v65_workspace_panel.js запрещён alert()`);
+  assert.ok(!/\.fab|fab-btn|position\s*:\s*fixed|linear-gradient|box-shadow|Roboto|https?:\/\//i.test(jsCode), `Нарушение DESIGN.md / STATIC_ONLY`);
+  assert.ok(!appHtml.includes(`/app/static/layer2_v65_workspace_panel.js`), `ADR-010: legacy layer2 script must not be wired into app.html`);
+  assert.ok(!swJs.includes(`"/app/static/layer2_v65_workspace_panel.js"`), `ADR-010: legacy layer2 script must not be in sw.js PRECACHE`);
+  const scriptSrcs = Array.from(appHtml.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g), (m) => m[1]).sort();
+  assert.deepStrictEqual(scriptSrcs, [`/app/static/app_core.js`, `/app/static/s01_document_card_preview.js`, `/app/static/s16_process_graph_panel.js`].sort(), `app.html must wire only the three core scripts`);
+  assert.ok(appHtml.includes(`id="fd-human-gate"`) && appHtml.includes(`data-human-gate="1"`), `ADR-010: /app must render the core Human Gate`);
+  assert.ok(appHtml.includes(`data-hg-field="agent_processing_allowed"`), `ADR-010: core Human Gate must bind agent_processing_allowed`);
+  const precache = swJs.match(/const\s+PRECACHE_URLS\s*=\s*\[([\s\S]*?)\];/);
+  assert.ok(precache, `sw.js PRECACHE_URLS not found`);
+  const precacheUrls = Array.from(precache[1].matchAll(/"([^"]+)"/g), (m) => m[1]).sort();
+  assert.deepStrictEqual(precacheUrls, [`/app`, `/app/static/tokens.css`, `/app/static/app_core.js`, `/app/static/s01_document_card_preview.js`, `/app/static/s16_process_graph_panel.js`].sort(), `sw.js PRECACHE must contain only core URLs`);
+  assert.ok(!/турникет|нитка графика/i.test(jsCode + exCode), `Нарушение Clean-Room`);
 });
 
 test("V65-13", "Д5 (регрессия): онтология ГОСТ Р 7.0.97 дошла до UI — entity_class у всех видов, «Поручение» в ORGANIZATIONAL/record", () => {

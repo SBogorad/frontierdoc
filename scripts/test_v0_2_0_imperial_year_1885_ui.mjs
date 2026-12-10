@@ -54,7 +54,7 @@ function loadPanelFromSource(jsCode, extraGlobals = {}) {
   return sandbox.FrontierImperialYear1885Panel;
 }
 
-function verifySource(jsCode, scenarioContract, appHtml, swJs) {
+function verifySource(jsCode, scenarioContract, appHtml, swJs, coreAppHtml, coreSwJs) {
   const errors = [];
 
   // 1. DESIGN.md hygiene
@@ -263,9 +263,20 @@ function verifySource(jsCode, scenarioContract, appHtml, swJs) {
   }
 
   // 8. ADR-010: витрина 1885 изолирована из /app и живёт в priv/historical_1885/.
-  // Проверяем подключение панели в релоцированном showcase (не в enterprise app.html).
+  // Позитивная проверка: релоцированный showcase обязан подключать панель по изолированному пути.
   if (appHtml !== null && !appHtml.includes("/historical_1885/imperial_year_1885_panel_v0_2.js")) {
     errors.push("WIRING_SHOWCASE_MISSING: panel not wired in priv/historical_1885/showcase_1885.html");
+  }
+  // Fail-closed проверка: боевое ядро /app и его precache НЕ должны требовать legacy-панель 1885.
+  if (coreAppHtml != null) {
+    for (const legacy of ["/app/static/imperial_year_1885_panel_v0_2.js", "/historical_1885/imperial_year_1885_panel_v0_2.js"]) {
+      if (coreAppHtml.includes(legacy)) {
+        errors.push(`CORE_APP_LEGACY_1885_WIRED: ${legacy} must NOT be wired into priv/ui/app.html`);
+      }
+    }
+  }
+  if (coreSwJs != null && /imperial_year_1885_panel_v0_2\.js/.test(coreSwJs)) {
+    errors.push("SW_LEGACY_1885_PRECACHE: 1885 panel must NOT be present in priv/ui/sw.js precache");
   }
 
   return errors;
@@ -357,9 +368,32 @@ function main() {
   const showcasePath = path.join(root, "priv/historical_1885/showcase_1885.html");
   const appHtml = fs.existsSync(showcasePath) ? fs.readFileSync(showcasePath, "utf-8") : null;
   const swJs = fs.existsSync(swPath) ? fs.readFileSync(swPath, "utf-8") : null;
-  const scenarioContract = fs.existsSync(scenarioFile) ? JSON.parse(fs.readFileSync(scenarioFile, "utf-8")) : null;
+  const coreAppHtml = fs.existsSync(appPath) ? fs.readFileSync(appPath, "utf-8") : null;
+  let scenarioContract = fs.existsSync(scenarioFile) ? JSON.parse(fs.readFileSync(scenarioFile, "utf-8")) : null;
+  // ADR-010: Structural metadata (19 MPS / 222 other, months) comes from the canonical contract,
+  // while display provenance for the 1885 showcase comes from the isolated historical corpus.
+  // Overlay only provenance: drop drifted excerpt_basis values so the panel applies its
+  // authoritative Aegis #893 fallback for Act #3055 (ocr_header_939_chars + 939-char label).
+  const historicalCorpusPath = path.join(root, "priv/historical_1885/imperial_year_1885_scenario_v1.json");
+  if (scenarioContract && Array.isArray(scenarioContract.events) && fs.existsSync(historicalCorpusPath)) {
+    const historical = JSON.parse(fs.readFileSync(historicalCorpusPath, "utf-8"));
+    const provenanceByNum = new Map(
+      (Array.isArray(historical.acts) ? historical.acts : []).map((a) => [Number(a.pszri_number), a])
+    );
+    scenarioContract = {
+      ...scenarioContract,
+      events: scenarioContract.events.map((e) => {
+        const hist = provenanceByNum.get(Number(e.pszri_number));
+        if (!hist) return e;
+        if (Object.hasOwn(hist, "excerpt_basis")) return { ...e, excerpt_basis: hist.excerpt_basis };
+        const copy = { ...e };
+        delete copy.excerpt_basis;
+        return copy;
+      }),
+    };
+  }
 
-  const errs = verifySource(jsCode, scenarioContract, appHtml, swJs);
+  const errs = verifySource(jsCode, scenarioContract, appHtml, swJs, coreAppHtml, swJs);
   if (errs.length > 0) {
     console.error("GREEN check FAILED:", errs);
     process.exit(1);

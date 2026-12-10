@@ -15,6 +15,7 @@ const policy = JSON.parse(fs.readFileSync(path.join(rootDir, "config/ai_firewall
 const jsCode = fs.readFileSync(path.join(rootDir, "priv/ui/ai_firewall_tco_widget.js"), "utf8");
 const appHtml = fs.readFileSync(path.join(rootDir, "priv/ui/app.html"), "utf8");
 const swJs = fs.readFileSync(path.join(rootDir, "priv/ui/sw.js"), "utf8");
+const appCoreCode = fs.readFileSync(path.join(rootDir, "priv/ui/app_core.js"), "utf8");
 
 const sandbox = { window: {}, console };
 sandbox.window = sandbox;
@@ -104,9 +105,14 @@ test("6. Бюджет внимания человека (OK / WARN / STOP) и р
   assert.ok(html.includes("data != instruction"));
 });
 
-test("7. Подключение в app.html, PRECACHE sw.js, STATIC_ONLY, 0 FAB, 0 CDN, Clean-Room", () => {
-  assert.ok(appHtml.includes("/app/static/ai_firewall_tco_widget.js"), "ai_firewall_tco_widget.js не подключён в app.html");
-  assert.ok(swJs.includes('"/app/static/ai_firewall_tco_widget.js"'), "ai_firewall_tco_widget.js отсутствует в PRECACHE sw.js");
+test("7. ADR-010 / r2.1: legacy виджет не подключён в ядро /app; ядро подключено, STATIC_ONLY, Clean-Room", () => {
+  assert.ok(!appHtml.includes("/app/static/ai_firewall_tco_widget.js"), "ADR-010: legacy ai_firewall_tco_widget.js подключён в app.html");
+  assert.ok(!swJs.includes('"/app/static/ai_firewall_tco_widget.js"'), "ADR-010: legacy ai_firewall_tco_widget.js попал в PRECACHE sw.js");
+  assert.ok(!appCoreCode.includes("FrontierAiFirewallTco"), "ADR-010: ядро app_core.js ссылается на legacy FrontierAiFirewallTco");
+  for (const script of ["s01_document_card_preview.js", "s16_process_graph_panel.js", "app_core.js"]) {
+    assert.ok(appHtml.includes(`/app/static/${script}`), `Активное ядро /app: ${script} отсутствует в app.html`);
+    assert.ok(swJs.includes(`"/app/static/${script}"`), `Активное ядро /app: ${script} отсутствует в PRECACHE sw.js`);
+  }
   assert.ok(!/\.fab|fab-btn|position\s*:\s*fixed|linear-gradient|https?:\/\//i.test(jsCode), "Нарушение DESIGN.md / STATIC_ONLY");
   assert.ok(!/турникет|нитка графика/i.test(jsCode + exCode), "Нарушение Clean-Room");
 });

@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// Рантайм-проверка авто-маркера data-context-source в priv/ui/app.html.
+// Рантайм-проверка семантики маркера data-context-source моста S-01.
 //
-// Зачем не статика: 14-й контур проверяет наличие <script src>, символы и строку
-// маркера, но НЕ поведение. Дефект item 7 (Orca №757) прошёл статику: inline-IIFE
-// выполняется при разборе документа раньше defer-скриптов, мост ещё не определён,
-// ранний выход оставлял страницу без маркера навсегда.
+// Исторический дефект item 7 (Orca №757): inline-IIFE в app.html выполнялся при
+// разборе документа раньше defer-скрипта s01_context_bridge.js, мост ещё не был
+// определён, и ранний выход оставлял страницу без маркера навсегда.
 //
-// Этот тест воспроизводит СЕМАНТИКУ ПОРЯДКА ЗАГРУЗКИ детерминированно, без браузера:
-//   1) выполняются inline-скрипты (как при разборе документа);
-//   2) затем — defer-скрипты (как после разбора);
-//   3) затем события DOMContentLoaded/load и очередь таймеров.
-// Ожидание: маркер выставлен и перехват карточки установлен.
+// ADR-010 / r2.1 core-only: inline-bootstrap и defer-скрипт моста намеренно
+// удалены из боевого /app. Поэтому тест теперь:
+//   1) fail-closed проверяет, что legacy-хуки НЕ подключены к app.html/sw.js;
+//   2) всё ещё прогоняет семантику порядка загрузки изолированно: исторический
+//      bootstrap-фикстура выполняется ДО исходника моста, затем DOMContentLoaded,
+//      load и таймеры. Ожидание: маркер выставлен и перехват карточки установлен.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -21,33 +21,65 @@ const repoRoot = process.argv.includes("--repo-root")
   : process.cwd();
 
 const appHtml = fs.readFileSync(path.join(repoRoot, "priv/ui/app.html"), "utf8");
-const bridgeSrc = fs.readFileSync(path.join(repoRoot, "priv/ui/s01_context_bridge.js"), "utf8");
+const swJs = fs.readFileSync(path.join(repoRoot, "priv/ui/sw.js"), "utf8");
+const bridgePath = path.join(repoRoot, "priv/ui/s01_context_bridge.js");
+const bridgeSrc = fs.readFileSync(bridgePath, "utf8");
 
-// --- разбор app.html: inline и defer скрипты ---
-const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
-const inline = [];
-const deferSrc = [];
-let m;
-while ((m = scriptRe.exec(appHtml)) !== null) {
-  const attrs = m[1] || "";
-  const body = m[2] || "";
-  const srcMatch = /src="([^"]+)"/.exec(attrs);
-  if (srcMatch) {
-    if (/\bdefer\b/.test(attrs) && srcMatch[1].includes("s01_context_bridge.js")) {
-      deferSrc.push(bridgeSrc);
-    }
-    continue;
+// ADR-010/r2.1: боевое ядро /app НЕ должно требовать легаси-мост S-01.
+for (const legacy of ["FrontierS01ContextBridge", "s01_context_bridge.js"]) {
+  if (appHtml.includes(legacy)) {
+    console.error(`FAIL: legacy S-01 hook '${legacy}' must NOT be wired into priv/ui/app.html`);
+    process.exit(1);
   }
-  if (/FrontierS01ContextBridge/.test(body)) inline.push(body);
+  if (swJs.includes(legacy)) {
+    console.error(`FAIL: legacy S-01 hook '${legacy}' must NOT be present in priv/ui/sw.js`);
+    process.exit(1);
+  }
 }
-if (inline.length !== 1) {
-  console.error(`FAIL: ожидался ровно 1 inline-bootstrap, найдено ${inline.length}`);
+for (const core of ["s01_document_card_preview.js", "s16_process_graph_panel.js", "app_core.js"]) {
+  if (!appHtml.includes(`/app/static/${core}`)) {
+    console.error(`FAIL: core script ${core} missing from priv/ui/app.html`);
+    process.exit(1);
+  }
+}
+if (!fs.existsSync(bridgePath)) {
+  console.error("FAIL: legacy S-01 bridge asset missing (needed for isolated semantics check)");
   process.exit(1);
 }
-if (deferSrc.length !== 1) {
-  console.error("FAIL: не найден defer-скрипт s01_context_bridge.js");
-  process.exit(1);
-}
+
+// Историческая bootstrap-фикстура (удалена из app.html по ADR-010): проверяем
+// ровно ту семантику, из-за которой был дефект №757 — обработчикregistration
+// ставится до загрузки моста, но использует его только в DOMContentLoaded.
+const historicalBootstrap = `
+document.addEventListener("DOMContentLoaded", function () {
+  var bridge = window.FrontierS01ContextBridge;
+  if (!bridge || typeof bridge.resolveParentContext !== "function" ||
+      typeof bridge.applyContextMarker !== "function") return;
+  var rootEl = document.getElementById("app") || document.body;
+  function applyFor(doc) {
+    return bridge.resolveParentContext(doc || {}, [], { baseUrl: "" })
+      .then(function (resolved) {
+        bridge.applyContextMarker(rootEl, resolved);
+        return rootEl.getAttribute("data-context-source");
+      })
+      .catch(function () { return null; });
+  }
+  function hookCard() {
+    var card = window.FrontierDocCardV651;
+    if (!card || typeof card.openDocumentById !== "function" || card.__s01Hooked) return;
+    var original = card.openDocumentById;
+    card.__s01Hooked = true;
+    card.openDocumentById = function (docId) {
+      var result = original.apply(this, arguments);
+      applyFor({ doc_id: docId });
+      return result;
+    };
+  }
+  hookCard();
+  applyFor(null);
+  setTimeout(hookCard, 1200);
+});
+`;
 
 // --- минимальный DOM ---
 const attrs = new Map();
@@ -82,10 +114,10 @@ sandbox.globalThis = sandbox;
 sandbox.FrontierDocCardV651 = card;
 vm.createContext(sandbox);
 
-// 1) inline — как при разборе документа (моста ЕЩЁ нет)
-vm.runInContext(inline[0], sandbox);
-// 2) defer — как после разбора
-vm.runInContext(deferSrc[0], sandbox);
+// 1) исторический inline-bootstrap — как при разборе документа (моста ЕЩЁ нет)
+vm.runInContext(historicalBootstrap, sandbox);
+// 2) defer-источник моста — как после разбора
+vm.runInContext(bridgeSrc, sandbox);
 
 // 3) события и таймеры
 sandbox.document.readyState = "complete";

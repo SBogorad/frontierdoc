@@ -13,6 +13,7 @@ const rootDir = path.resolve(__dirname, "..");
 const code = fs.readFileSync(path.join(rootDir, "priv/ui/tabel_cabinet_v64_3.js"), "utf8");
 const appHtml = fs.readFileSync(path.join(rootDir, "priv/ui/app.html"), "utf8");
 const swJs = fs.readFileSync(path.join(rootDir, "priv/ui/sw.js"), "utf8");
+const appCoreCode = fs.readFileSync(path.join(rootDir, "priv/ui/app_core.js"), "utf8");
 const showcase = JSON.parse(fs.readFileSync(path.join(rootDir, "priv/ui/imperial_showcase_texts_v64.json"), "utf8"));
 
 const sandbox = { window: {}, console };
@@ -93,9 +94,14 @@ test("5. Экранирование ASI06 в renderCabinetHtml: HTML/JS и ди�
   assert.ok(!/legal_effect\s*[:=]\s*true/i.test(html), "Директива legal_effect: true попала в разметку");
 });
 
-test("6. Подключение в app.html, PRECACHE sw.js, 0 FAB, 0 CDN, 0 градиентов, Clean-Room", () => {
-  assert.ok(appHtml.includes("/app/static/tabel_cabinet_v64_3.js"), "tabel_cabinet_v64_3.js не подключён в app.html");
-  assert.ok(swJs.includes('"/app/static/tabel_cabinet_v64_3.js"'), "tabel_cabinet_v64_3.js отсутствует в PRECACHE sw.js");
+test("6. ADR-010 / r2.1: legacy Кабинет чина не подключён в ядро /app; ядро подключено, 0 FAB/CDN/градиентов, Clean-Room", () => {
+  assert.ok(!appHtml.includes("/app/static/tabel_cabinet_v64_3.js"), "ADR-010: legacy tabel_cabinet_v64_3.js подключён в app.html");
+  assert.ok(!swJs.includes('"/app/static/tabel_cabinet_v64_3.js"'), "ADR-010: legacy tabel_cabinet_v64_3.js попал в PRECACHE sw.js");
+  assert.ok(!appCoreCode.includes("FrontierTabelCabinet"), "ADR-010: ядро app_core.js ссылается на legacy FrontierTabelCabinet");
+  for (const script of ["s01_document_card_preview.js", "s16_process_graph_panel.js", "app_core.js"]) {
+    assert.ok(appHtml.includes(`/app/static/${script}`), `Активное ядро /app: ${script} отсутствует в app.html`);
+    assert.ok(swJs.includes(`"/app/static/${script}"`), `Активное ядро /app: ${script} отсутствует в PRECACHE sw.js`);
+  }
   assert.ok(!/\.fab|fab-btn|position\s*:\s*fixed|linear-gradient|https?:\/\//i.test(code), "Нарушение DESIGN.md / STATIC_ONLY в tabel_cabinet_v64_3.js");
   assert.ok(!/турникет|нитка графика/i.test(code), "Нарушение Clean-Room");
 });

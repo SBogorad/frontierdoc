@@ -3,14 +3,16 @@
  * FrontierDoc v66.5.1 (v1.2) — Proactive UI End-to-End & Real 35/35 BPMN Pipeline QA Suite.
  *
  * Implements the 2026-12-07 Proactive QA Standard + RED->GREEN fix for double XOR default flow:
- *   1. HTML-Driven Script Loading: parses real priv/ui/app.html <script src="/app/static/...">
- *      and loads historical_bpmn_canvas_v66_5.js ONLY if wired in app.html.
+ *   1. HTML-Driven Script Loading (ADR-010/r2.1 core-only): parses real priv/ui/app.html
+ *      <script src="/app/static/...">, requires the 3 core scripts and fails closed if any
+ *      legacy panel/canvas/bridge is wired into /app. The historical canvas is exercised
+ *      from disk as an isolated legacy asset, never via core app.html.
  *   2. ALL 35/35 REAL priv/ui/bpmn/*.bpmn files (28 decrees + 7 profiles) from disk through the EXACT UI pipeline:
  *      import_bpmn_xml -> enrichModelForSimulation -> validate_bpmn (valid=true, issues=[])
  *      -> simulate_bpmn_seed_string (deterministic p50/p90) -> export_bpmn_xml -> round-trip validate_bpmn!
  *   3. Readable Decree Titles Check (all 28 decrees): 0 raw OCR garbage ("полбря", "утвержаенный", "устлв", "минивыссоочча").
  *   4. Adversarial & Fault-Injection Vectors (XSS, NBSP, boundary numbers, HTTP 500 fallback).
- *   5. Reverse SW PRECACHE Parity + mobile mirror parity for historical_bpmn_canvas_v66_5.js.
+ *   5. Reverse SW PRECACHE parity for core scripts + fail-closed legacy-precache check + mobile mirror parity.
  *   6. 5/5 RED->GREEN Mutation Self-Test (--self-test), including M5 double-default XOR regression.
  *
  * Usage:
@@ -53,7 +55,7 @@ function parseAppHtmlScripts(appHtml) {
 }
 
 function parseSwPrecache(swJs) {
-  const m = /const\s+PRECACHE\s*=\s*\[([\s\S]*?)\];/.exec(swJs);
+  const m = /const\s+PRECACHE(?:_URLS)?\s*=\s*\[([\s\S]*?)\];/.exec(swJs);
   if (!m) return new Set();
   const out = new Set();
   const itemRe = /["']([^"']+)["']/g;
@@ -143,17 +145,38 @@ async function runSuite(repoRoot, overrides = {}) {
     }
   }
 
-  // 1. HTML-Driven Script Loading
+  // 1. HTML-Driven Script Loading (r2.1 core-only): positive core wiring + fail-closed legacy wiring.
   const wiredScripts = parseAppHtmlScripts(appHtml);
   const wiredSet = new Set(wiredScripts);
-  for (const s of ["/app/static/tabel_cabinet_v64_3.js", "/app/static/historical_bpmn_canvas_v66_5.js"]) {
-    if (!wiredSet.has(s)) errors.push(`HTML_SCRIPT_NOT_WIRED: ${s} missing from priv/ui/app.html`);
+  for (const s of [
+    "/app/static/s01_document_card_preview.js",
+    "/app/static/s16_process_graph_panel.js",
+    "/app/static/app_core.js",
+  ]) {
+    if (!wiredSet.has(s)) errors.push(`CORE_SCRIPT_NOT_WIRED: ${s} missing from priv/ui/app.html`);
+  }
+  // ADR-010: these legacy assets must NOT be required by the core /app runtime.
+  for (const s of [
+    "/app/static/tabel_cabinet_v64_3.js",
+    "/app/static/historical_bpmn_canvas_v66_5.js",
+    "/app/static/messaging_panel_v0_1_0.js",
+    "/app/static/s01_context_bridge.js",
+  ]) {
+    if (wiredSet.has(s)) errors.push(`LEGACY_SCRIPT_WIRED: ${s} must NOT be loaded by priv/ui/app.html`);
   }
 
-  // 2. Reverse SW PRECACHE check
+  // 2. Reverse SW PRECACHE parity for core scripts + fail-closed legacy check.
   const precache = parseSwPrecache(swJs);
   for (const s of wiredScripts) {
     if (!precache.has(s)) errors.push(`SW_PRECACHE_MISSING: ${s} loaded in app.html but absent in priv/ui/sw.js PRECACHE`);
+  }
+  for (const s of [
+    "/app/static/tabel_cabinet_v64_3.js",
+    "/app/static/historical_bpmn_canvas_v66_5.js",
+    "/app/static/messaging_panel_v0_1_0.js",
+    "/app/static/s01_context_bridge.js",
+  ]) {
+    if (precache.has(s)) errors.push(`SW_LEGACY_PRECACHE: ${s} must NOT be in priv/ui/sw.js PRECACHE_URLS`);
   }
 
   const wasmMod = await loadRealWasm(wasmDir);
@@ -172,14 +195,14 @@ async function runSuite(repoRoot, overrides = {}) {
   const { sandbox, win } = createSandbox(faultFetch);
   vm.createContext(sandbox);
 
-  if (wiredSet.has("/app/static/historical_bpmn_canvas_v66_5.js")) {
-    const canvasCode = overrides.canvasJs ?? fs.readFileSync(privCanvasPath, "utf8");
-    vm.runInContext(canvasCode, sandbox, { filename: "historical_bpmn_canvas_v66_5.js" });
-  }
+  // ADR-010: the canvas is an isolated legacy asset, intentionally not wired into /app.
+  // Run it directly from disk to keep the substantive 35/35 BPMN + XSS pipeline checks intact.
+  const canvasCode = overrides.canvasJs ?? fs.readFileSync(privCanvasPath, "utf8");
+  vm.runInContext(canvasCode, sandbox, { filename: "historical_bpmn_canvas_v66_5.js" });
 
   const api = win.FrontierHistoricalBpmnCanvas;
   if (!api || typeof api.buildDeterministicHistoricalBpmnXml !== "function") {
-    errors.push("RUNTIME_BPMN_API_MISSING: window.FrontierHistoricalBpmnCanvas unavailable via app.html scripts");
+    errors.push("RUNTIME_BPMN_API_MISSING: window.FrontierHistoricalBpmnCanvas unavailable from isolated canvas asset");
     return { ok: false, errors, stats: { realBpmnChecked: 0, decreesChecked: 0, adversarialChecked: 0 } };
   }
 
@@ -319,11 +342,14 @@ async function runSelfTest(repoRoot) {
   const origSw = fs.readFileSync(path.join(repoRoot, "priv/ui/sw.js"), "utf8");
   const origCanvas = fs.readFileSync(path.join(repoRoot, "priv/ui/historical_bpmn_canvas_v66_5.js"), "utf8");
 
-  // M1: remove <script> from app.html -> MUST FAIL
+  // M1: inject a legacy <script> into app.html -> MUST FAIL (fail-closed wiring).
   const m1 = await runSuite(repoRoot, {
-    appHtml: origHtml.replace(/<script[^>]*historical_bpmn_canvas_v66_5\.js[^>]*><\/script>/gi, ""),
+    appHtml: origHtml.replace(
+      "</body>",
+      '<script src="/app/static/historical_bpmn_canvas_v66_5.js" defer></script></body>'
+    ),
   });
-  if (m1.ok || !m1.errors.some((e) => e.includes("HTML_SCRIPT_NOT_WIRED"))) {
+  if (m1.ok || !m1.errors.some((e) => e.includes("LEGACY_SCRIPT_WIRED"))) {
     console.error("M1_MISSED:", m1.errors);
     return 1;
   }
@@ -344,11 +370,14 @@ async function runSelfTest(repoRoot) {
     return 1;
   }
 
-  // M4: missing from sw.js PRECACHE -> MUST FAIL
+  // M4: inject a legacy canvas entry into sw.js PRECACHE_URLS -> MUST FAIL (fail-closed).
   const m4 = await runSuite(repoRoot, {
-    swJs: origSw.replace(/["']\/app\/static\/historical_bpmn_canvas_v66_5\.js["'],?\n?/g, ""),
+    swJs: origSw.replace(
+      '"/app/static/app_core.js",',
+      '"/app/static/app_core.js",\n  "/app/static/historical_bpmn_canvas_v66_5.js",'
+    ),
   });
-  if (m4.ok || !m4.errors.some((e) => e.includes("SW_PRECACHE_MISSING"))) {
+  if (m4.ok || !m4.errors.some((e) => e.includes("SW_LEGACY_PRECACHE"))) {
     console.error("M4_MISSED:", m4.errors);
     return 1;
   }

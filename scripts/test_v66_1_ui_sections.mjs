@@ -70,15 +70,24 @@ if (wsTabs.length === 0) {
   ok(`все ${wsTabs.length} рабочих вкладок отнесены к разделам`);
 }
 
-/* 4. #fd-v66-gate: ровно один экземпляр и 4 semantic-атрибута. */
-const gateHits = (index.match(/id="fd-v66-gate"/g) || []).length + (app.match(/id="fd-v66-gate"/g) || []).length;
-if (gateHits !== 1) {
-  bad(`#fd-v66-gate встречается ${gateHits} раз(а), ожидается 1 (GateNotSingleInstance)`);
+/* 4. ADR-010/r2.1: legacy #fd-v66-gate отсутствует, core Human Gate — ровно один. */
+const legacyGateHits = (index.match(/id="fd-v66-gate"/g) || []).length + (app.match(/id="fd-v66-gate"/g) || []).length;
+if (legacyGateHits !== 0) {
+  bad(`legacy #fd-v66-gate встречается ${legacyGateHits} раз(а), ожидается 0 (ADR-010)`);
 } else {
-  ok("#fd-v66-gate ровно в одном экземпляре");
+  ok(`legacy #fd-v66-gate отсутствует (ADR-010)`);
 }
-for (const attr of ["data-level", "data-gate-fragment", "data-override-rate", "data-unstructured"]) {
-  (app.includes(attr) || index.includes(attr)) ? ok(`semantic-атрибут ${attr}`) : bad(`нет semantic-атрибута ${attr}`);
+const humanGateHits = (index.match(/id="fd-human-gate"/g) || []).length + (app.match(/id="fd-human-gate"/g) || []).length;
+if (humanGateHits !== 1) {
+  bad(`core #fd-human-gate встречается ${humanGateHits} раз(а), ожидается 1 (GateNotSingleInstance)`);
+} else {
+  ok(`core #fd-human-gate ровно в одном экземпляре`);
+}
+for (const attr of [`data-level`, `data-gate-fragment`, `data-override-rate`, `data-unstructured`]) {
+  (index.includes(attr) || app.includes(attr)) ? bad(`legacy semantic-атрибут ${attr} ещё присутствует`) : ok(`legacy semantic-атрибут ${attr} удалён`);
+}
+for (const attr of [`data-human-gate="1"`, `data-hg-field="signed_by_human_mchd_003"`, `data-hg-field="agent_processing_allowed"`]) {
+  app.includes(attr) ? ok(`core атрибут Human Gate ${attr}`) : bad(`нет core атрибута Human Gate ${attr}`);
 }
 
 /* 5. Живой источник вердикта: статический снимок как источник запрещён. */
