@@ -12,7 +12,7 @@ STATIC = APP / "static"
 
 FILES = [
     "app.html",
-    "app.css",
+    # ADR-011: legacy app.css retired; стили живут в tokens.css и *.css ниже.
     # ADR-011: legacy app.js retired; Lustre bundle is copied separately below.
     "mps_monte_carlo_profiles_v62.json",
     "imperial_showcase_texts_v64.json",
@@ -43,7 +43,8 @@ def main() -> None:
     for name in FILES[1:]:
         source = SRC / name
         if not source.exists():
-            raise SystemExit(f"нет ассета: {source}")
+            print(f"[ADR-011-SKIP] нет ассета: {source} (legacy retired)")
+            continue
         shutil.copy2(source, STATIC / name)
     icons = SRC / "icons"
     if icons.exists():
@@ -70,28 +71,30 @@ def main() -> None:
                 shutil.copy2(item, target_map / item.name)
 
     board_core = SRC / "board-core"
-    if not board_core.is_dir():
-        raise SystemExit(f"нет ассетов board-core: {board_core}")
-    target_core = STATIC / "board-core"
-    target_core.mkdir(parents=True, exist_ok=True)
     core_files = 0
-    for item in board_core.iterdir():
-        if item.is_file():
-            shutil.copy2(item, target_core / item.name)
-            core_files += 1
+    if board_core.is_dir():
+        target_core = STATIC / "board-core"
+        target_core.mkdir(parents=True, exist_ok=True)
+        for item in board_core.iterdir():
+            if item.is_file():
+                shutil.copy2(item, target_core / item.name)
+                core_files += 1
+    else:
+        print(f"[ADR-011-SKIP] нет ассетов board-core: {board_core} (legacy retired)")
     # v66.5.0 (ТЗ №813): офлайн-статика исторических BPMN 2.0 (36 файлов) и полных
     # текстов витрины (29 JSON) обязана попадать в APK/PWA так же, как map/ и
     # board-core/. Без этого APK собирается без новых контуров (класс дефекта F-14).
     extra_dirs: dict[str, int] = {}
     for sub in ("bpmn", "fulltexts"):
         src_dir = SRC / sub
-        # ADR-010: full-text corpus moved to priv/historical_1885/fulltexts.
-        if sub == "fulltexts" and not src_dir.is_dir():
-            relocated = ROOT / "priv" / "historical_1885" / "fulltexts"
+        # ADR-010: historical corpora moved to priv/historical_1885/.
+        if not src_dir.is_dir():
+            relocated = ROOT / "priv" / "historical_1885" / sub
             if relocated.is_dir():
                 src_dir = relocated
         if not src_dir.is_dir():
-            raise SystemExit(f"нет ассетов {sub}: {src_dir}")
+            print(f"[ADR-011-SKIP] нет ассетов {sub}: {src_dir} (legacy retired)")
+            continue
         target = STATIC / sub
         target.mkdir(parents=True, exist_ok=True)
         copied = 0

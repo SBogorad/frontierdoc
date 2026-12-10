@@ -143,7 +143,7 @@
       font-weight: 600;
       color: var(--fd-ink-muted);
     }
-    .fd-input, .fd-textarea {
+    .fd-input, .fd-textarea, .fd-select {
       width: 100%;
       max-width: 100%;
       min-width: 0;
@@ -273,10 +273,27 @@
       color: var(--fd-ink-muted);
       margin-bottom: 4px;
     }
+    .fd-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: var(--fd-space-3);
+    }
+    .fd-recipient-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
     .fd-msg-subject {
       font-weight: 600;
       color: var(--fd-ink);
       margin-bottom: 4px;
+    }
+    .fd-auditor-details {
+      border-top: 1px solid var(--fd-border);
+      padding-top: 8px;
     }
     .fd-hidden,
     .fd-service-marker-hidden {
@@ -285,34 +302,47 @@
       height: 0 !important;
       overflow: hidden !important;
     }
+    .fd-footer { max-width: 1120px; margin: 4px auto 0; padding: 6px 16px 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--fd-ink-subtle); border-top: 1px solid var(--fd-border); }
+    .fd-footer-link { color: var(--fd-ink-muted); text-decoration: none; }
+    .fd-footer-link:hover { color: var(--fd-accent); text-decoration: underline; }
   </style>
 </head>
 <body>
   <header class="fd-app-header">
     <div class="fd-app-header-inner">
       <div class="fd-brand">
-        <h1 class="fd-brand-title">УКЛАД · FrontierDoc</h1>
+        <h1 class="fd-brand-title">УКЛАД · Рабочее пространство</h1>
         <span class="fd-badge">dev/v0.1.0 · СЭД</span>
       </div>
       <div class="fd-header-actions">
-        <span id="fd-conn-badge" class="fd-badge fd-badge-warn">Требуется токен</span>
-        <button id="fd-auth-toggle-btn" type="button" class="fd-btn fd-btn-quiet">Токен доступа</button>
+        <span id="fd-conn-badge" class="fd-badge fd-badge-warn">Гостевой режим</span>
+        <button id="fd-ai-widget-toggle-btn" type="button" class="fd-btn fd-btn-quiet">Личный ассистент</button>
+        <button id="fd-auth-toggle-btn" type="button" class="fd-btn fd-btn-quiet">Вход и доступ</button>
       </div>
     </div>
   </header>
 
   <main id="fd-app-root" class="fd-shell">
+    <div id="fd-lustre-root" aria-label="Lustre UI mount point"></div>
+    <div id="fd-ai-widget-host"></div>
+
     <section id="fd-auth-panel" class="fd-card" aria-label="Подключение к серверу СЭД">
-      <h2 class="fd-card-title">Подключение к серверу СЭД (Bearer-токен)</h2>
-      <p id="fd-auth-hint" class="fd-notice">Введите Bearer-токен сессии для загрузки входящих, Human Gate S-01 и графа процессов S-16. Токен сохраняется локально в браузере (<code>localStorage.frontierdoc_api_token</code>).</p>
-      <form id="fd-auth-form" class="fd-auth-bar" autocomplete="off">
-        <div class="fd-field">
-          <label class="fd-label" for="fd-token-input">Bearer-токен</label>
-          <input id="fd-token-input" class="fd-input" type="password" placeholder="Вставьте токен доступа" autocomplete="off">
-        </div>
-        <button id="fd-token-save-btn" type="submit" class="fd-btn fd-btn-primary" data-primary-action="1">Подключиться</button>
-        <button id="fd-token-clear-btn" type="button" class="fd-btn fd-btn-quiet fd-hidden">Выйти</button>
-      </form>
+      <div class="fd-card-head">
+        <h2 class="fd-card-title" style="margin:0;">Подключение и вход в пространство</h2>
+        <button id="fd-open-cms-auth-btn" type="button" class="fd-btn fd-btn-quiet">Войти по логину или приглашению</button>
+      </div>
+      <details id="fd-bearer-auditor-details" class="fd-auditor-details" data-auditor-details="1">
+        <summary class="fd-label" style="cursor:pointer;">Для проверяющего и интеграций (вход по Bearer-токену)</summary>
+        <p id="fd-auth-hint" class="fd-notice" style="margin-top:8px;">Служебный вход по Bearer-токену для интеграций и агентов. Обычным пользователям рекомендуется вход по логину и паролю на вкладке «Вход и доступ».</p>
+        <form id="fd-auth-form" class="fd-auth-bar" autocomplete="off">
+          <div class="fd-field">
+            <label class="fd-label" for="fd-token-input">Bearer-токен</label>
+            <input id="fd-token-input" class="fd-input" type="password" placeholder="Вставьте токен доступа" autocomplete="off">
+          </div>
+          <button id="fd-token-save-btn" type="submit" class="fd-btn fd-btn-primary" data-primary-action="1">Подключиться</button>
+          <button id="fd-token-clear-btn" type="button" class="fd-btn fd-btn-quiet fd-hidden">Выйти</button>
+        </form>
+      </details>
     </section>
 
     <section id="fd-human-gate" class="fd-card" data-human-gate="1" aria-label="Human Gate — юридический контур S-01">
@@ -322,7 +352,7 @@
       </div>
       <div class="fd-hg-grid">
         <div class="fd-hg-kv">
-          <span class="fd-hg-k">Документ (doc_id / version)</span>
+          <span class="fd-hg-k">Документ</span>
           <span id="fd-hg-doc" class="fd-hg-v" data-hg-field="doc_id">DOC-S01-2026-0042 · v2</span>
         </div>
         <div class="fd-hg-kv">
@@ -330,34 +360,50 @@
           <span id="fd-hg-signed" class="fd-hg-v" data-hg-field="signed_by_human_mchd_003">Не подписан (требуется человек)</span>
         </div>
         <div class="fd-hg-kv">
-          <span class="fd-hg-k">Допуск ИИ-агентов (152-ФЗ)</span>
+          <span class="fd-hg-k">Допуск ИИ-помощников (152-ФЗ)</span>
           <span id="fd-hg-agent" class="fd-hg-v" data-hg-field="agent_processing_allowed">Разрешён (ПДн токенизированы)</span>
         </div>
         <div class="fd-hg-kv">
           <span class="fd-hg-k">Правовая рамка</span>
-          <span class="fd-hg-v">ИИ не субъект права · МЧД 003</span>
+          <span class="fd-hg-v">Подписывает только человек · МЧД 003</span>
         </div>
       </div>
-      <div id="fd-hg-notice" class="fd-notice">Регистрация (/api/s01/documents/:doc_id/register) допускается только после подписи человеком с МЧД 003 (S01-T2).</div>
+      <div id="fd-hg-notice" class="fd-notice">Регистрация документа допускается только после подписи человеком с МЧД 003.</div>
       <div class="fd-hg-actions">
         <button id="fd-hg-register-btn" type="button" class="fd-btn fd-btn-primary" data-primary-action="1" data-hg-action="register">Зарегистрировать (Human Gate)</button>
-        <button id="fd-hg-refresh-btn" type="button" class="fd-btn fd-btn-quiet" data-hg-action="sync">Синхронизировать S-01</button>
+        <button id="fd-hg-refresh-btn" type="button" class="fd-btn fd-btn-quiet" data-hg-action="sync">Обновить состояние S-01</button>
       </div>
     </section>
 
     <nav class="fd-nav-tabs" role="tablist" aria-label="Разделы СЭД" style="margin-top:16px;">
       <button id="fd-tab-messages" class="fd-tab" type="button" role="tab" aria-selected="true" data-tab="messages">Входящие и отправка</button>
-      <button id="fd-tab-s01" class="fd-tab" type="button" role="tab" aria-selected="false" data-tab="s01">Карточка документа S-01</button>
+      <button id="fd-tab-s01" class="fd-tab" type="button" role="tab" aria-selected="false" data-tab="s01">Документы S-01</button>
+      <button id="fd-tab-groups" class="fd-tab" type="button" role="tab" aria-selected="false" data-tab="groups">Группы и ИИ-админ</button>
       <button id="fd-tab-s16" class="fd-tab" type="button" role="tab" aria-selected="false" data-tab="s16">Граф процессов S-16</button>
+      <button id="fd-tab-auth" class="fd-tab" type="button" role="tab" aria-selected="false" data-tab="auth">Вход и доступ</button>
     </nav>
 
     <section id="fd-view-messages" class="fd-grid" aria-label="Сообщения СЭД">
       <article class="fd-card">
-        <h2 class="fd-card-title">Написать сообщение</h2>
+        <div class="fd-card-head">
+          <h2 class="fd-card-title" style="margin:0;">Написать сообщение</h2>
+          <span id="fd-msg-sender-badge" class="fd-badge" data-sender-indicator="1">От кого: <span id="fd-msg-sender-value">не задан</span></span>
+        </div>
         <form id="fd-compose-form">
           <div class="fd-field">
-            <label class="fd-label" for="fd-msg-to">Кому</label>
-            <input id="fd-msg-to" class="fd-input" type="text" placeholder="actor:recipient_01" required>
+            <label class="fd-label" for="fd-msg-to-select">Кому</label>
+            <div class="fd-recipient-row">
+              <select id="fd-msg-to-select" class="fd-select" aria-label="Выбор адресата">
+                <option value="director@uklad.local">Директор (director@uklad.local)</option>
+                <option value="legal@uklad.local">Юридический отдел (legal@uklad.local)</option>
+                <option value="chancellery@uklad.local">Канцелярия (chancellery@uklad.local)</option>
+                <option value="actor:analyst_01">Аналитик процессов (actor:analyst_01)</option>
+                <option value="actor:executor_02">Исполнитель (actor:executor_02)</option>
+                <option value="__manual__">Ввести вручную…</option>
+              </select>
+              <input id="fd-msg-to" class="fd-input fd-hidden" type="text" placeholder="Введите адресата (например, actor:recipient_01)" list="fd-recipient-datalist" value="director@uklad.local" required>
+              <datalist id="fd-recipient-datalist"></datalist>
+            </div>
           </div>
           <div class="fd-field">
             <label class="fd-label" for="fd-msg-subject">Тема</label>
@@ -377,20 +423,35 @@
           <h2 class="fd-card-title" style="margin:0;">Входящие</h2>
           <button id="fd-inbox-refresh-btn" type="button" class="fd-btn fd-btn-quiet">Обновить</button>
         </div>
-        <div id="fd-inbox-status" class="fd-notice">Авторизуйтесь с Bearer-токеном выше, чтобы загрузить входящие сообщения.</div>
+        <div id="fd-inbox-status" class="fd-notice">Войдите в рабочее пространство, чтобы загрузить входящие сообщения.</div>
         <div id="fd-inbox-list" class="fd-msg-list"></div>
       </article>
     </section>
 
-    <section id="fd-view-s01" class="fd-hidden" aria-label="Карточка документа S-01">
+    <section id="fd-view-s01" class="fd-hidden" aria-label="Документы S-01">
+      <div id="fd-s01-editor-host"></div>
       <div id="fd-s01-host"></div>
+    </section>
+
+    <section id="fd-view-groups" class="fd-hidden" aria-label="Группы и ИИ-администратор">
+      <div id="fd-cms-groups-host"></div>
     </section>
 
     <section id="fd-view-s16" class="fd-hidden" aria-label="Граф процессов S-16">
       <div id="fd-s16-host"></div>
     </section>
+
+    <section id="fd-view-auth" class="fd-hidden" aria-label="Вход и регистрация">
+      <div id="fd-cms-auth-host"></div>
+    </section>
   </main>
 
+  <footer id="fd-app-footer" class="fd-footer" role="contentinfo">
+    <span>УКЛАД · Ядро СЭД</span>
+    <span id="fd-optional-showcase-slot" class="fd-hidden"></span>
+  </footer>
+
+  <script src="/app/static/lustre/frontierdoc_ui.js" defer></script>
   <script src="/app/static/s01_document_card_preview.js" defer></script>
   <script src="/app/static/s16_process_graph_panel.js" defer></script>
   <script src="/app/static/app_core.js" defer></script>
