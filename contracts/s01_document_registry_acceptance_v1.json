@@ -11,7 +11,10 @@
   "legal_frame": {
     "ai_is_legal_subject": false,
     "legally_binding_signature": "human_with_mchd_003",
-    "statutory_priority": ["63-FZ", "152-FZ"],
+    "statutory_priority": [
+      "63-FZ",
+      "152-FZ"
+    ],
     "pii_mode": "tokenized_only"
   },
   "hexagonal_ports": {
@@ -185,7 +188,10 @@
         "expected_auto_conflict": {
           "conflict_detected": true,
           "conflict_field": "content.clause_2",
-          "flagged_branches": ["br-coauthor-a", "br-coauthor-b"]
+          "flagged_branches": [
+            "br-coauthor-a",
+            "br-coauthor-b"
+          ]
         },
         "resolve_command": {
           "command": "resolve_conflict",
@@ -196,7 +202,10 @@
         "expected_after_resolve": {
           "http_status": 200,
           "new_version": 2,
-          "conflict_cleared_in_branches": ["br-coauthor-a", "br-coauthor-b"],
+          "conflict_cleared_in_branches": [
+            "br-coauthor-a",
+            "br-coauthor-b"
+          ],
           "has_conflict": false
         },
         "editor_discard_command": {
@@ -224,7 +233,10 @@
           "actor_role": "outsider",
           "has_mandate": false,
           "expected_http_status": 404,
-          "forbidden_http_statuses": [200, 403],
+          "forbidden_http_statuses": [
+            200,
+            403
+          ],
           "expected_error_code": "DOCUMENT_NOT_FOUND"
         },
         {
@@ -368,54 +380,165 @@
       {
         "id": "recipients",
         "title_ru": "Адресаты",
-        "items": ["Подразделение эксплуатации", "Юридическая служба"]
+        "items": [
+          "Подразделение эксплуатации",
+          "Юридическая служба"
+        ]
       },
       {
         "id": "information_systems",
         "title_ru": "Информационные системы",
-        "items": ["S-01 DocumentRegistry", "S-16 ProcessGraph"]
+        "items": [
+          "S-01 DocumentRegistry",
+          "S-16 ProcessGraph"
+        ]
       },
       {
         "id": "content",
         "title_ru": "Содержание",
         "clauses": [
-          {"field": "content.clause_1", "text": "Утвердить регламент обработки заявок в новой редакции."},
-          {"field": "content.clause_2", "text": "Срок согласования — 10 рабочих дней.", "has_conflict": true}
+          {
+            "field": "content.clause_1",
+            "text": "Утвердить регламент обработки заявок в новой редакции."
+          },
+          {
+            "field": "content.clause_2",
+            "text": "Срок согласования — 10 рабочих дней.",
+            "has_conflict": true
+          }
         ]
       },
       {
         "id": "attachments",
         "title_ru": "Вложения",
         "items": [
-          {"name": "reglament_appendix_a.pdf", "sha256": "4444444444444444444444444444444444444444444444444444444444444444"}
+          {
+            "name": "reglament_appendix_a.pdf",
+            "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+          }
         ]
       },
       {
         "id": "document_relations",
         "title_ru": "Взаимосвязь документов",
         "items": [
-          {"relation": "supersedes", "target_doc_id": "doc-s01-legacy-2025"}
+          {
+            "relation": "supersedes",
+            "target_doc_id": "doc-s01-legacy-2025"
+          }
         ]
       }
     ],
     "branch_graph_b10": {
       "base_version": 1,
       "branches": [
-        {"id": "br-main", "label": "Основная ветка", "status": "active", "conflict_fields": []},
-        {"id": "br-coauthor-a", "label": "Ветка соавтора A", "status": "conflict", "conflict_fields": ["content.clause_2"]},
-        {"id": "br-coauthor-b", "label": "Ветка соавтора B", "status": "discarded", "conflict_fields": ["content.clause_2"]}
+        {
+          "id": "br-main",
+          "label": "Основная ветка",
+          "status": "active",
+          "conflict_fields": []
+        },
+        {
+          "id": "br-coauthor-a",
+          "label": "Ветка соавтора A",
+          "status": "conflict",
+          "conflict_fields": [
+            "content.clause_2"
+          ]
+        },
+        {
+          "id": "br-coauthor-b",
+          "label": "Ветка соавтора B",
+          "status": "discarded",
+          "conflict_fields": [
+            "content.clause_2"
+          ]
+        }
       ],
       "merges": [
-        {"from": "br-coauthor-a", "to": "br-main", "result_version": 2, "status": "pending_resolution"}
+        {
+          "from": "br-coauthor-a",
+          "to": "br-main",
+          "result_version": 2,
+          "status": "pending_resolution"
+        }
       ]
     },
     "route_and_resolutions": [
-      {"step": 1, "role": "Согласующий (юрист)", "state": "approved", "resolution": "Замечаний нет"},
-      {"step": 2, "role": "Подписант (МЧД 003)", "state": "pending", "resolution": null}
+      {
+        "step": 1,
+        "role": "Согласующий (юрист)",
+        "state": "approved",
+        "resolution": "Замечаний нет"
+      },
+      {
+        "step": 2,
+        "role": "Подписант (МЧД 003)",
+        "state": "pending",
+        "resolution": null
+      }
     ],
     "read_log": [
-      {"actor_token": "<<PII:PERSON_01>>", "ts": "2026-12-08T09:05:00Z", "version": 1},
-      {"actor_token": "<<PII:PERSON_03>>", "ts": "2026-12-08T09:42:00Z", "version": 2}
+      {
+        "actor_token": "<<PII:PERSON_01>>",
+        "ts": "2026-12-08T09:05:00Z",
+        "version": 1
+      },
+      {
+        "actor_token": "<<PII:PERSON_03>>",
+        "ts": "2026-12-08T09:42:00Z",
+        "version": 2
+      }
     ]
+  },
+  "contract_revision": "r2",
+  "oma_audit_hardening_r2": {
+    "source_audit": "s01_s16_crypto_dlp_audit.md",
+    "baseline_commit": "42f7774",
+    "findings_covered": [
+      "F7",
+      "F8"
+    ],
+    "f7_read_log_audit_port": {
+      "description": "S-01 read log MUST use append-only AuditPort persistence instead of ephemeral Process.get/put.",
+      "required_port": "FrontierDoc.S01Registry.Ports.AuditPort",
+      "required_callback": "append/1",
+      "forbidden_calls": [
+        "Process.get",
+        "Process.put"
+      ],
+      "cross_process_visibility_required": true,
+      "survives_process_restart": true,
+      "red_case": {
+        "case_id": "S01-F7-RED-PROCESS-DICT",
+        "scenario": "read_log queried from a newly spawned process after read",
+        "forbidden_result": "empty_list_due_to_process_dictionary"
+      },
+      "green_case": {
+        "case_id": "S01-F7-GREEN-AUDIT-PORT",
+        "scenario": "read_log persisted via AuditPort and visible across processes/restarts",
+        "expected_visible_entries_min": 1
+      }
+    },
+    "f8_audit_entry_required_fields": {
+      "description": "Every S-01 audit entry MUST record who performed the action, under what role, and why (for denials/revocations).",
+      "required_fields": [
+        "type",
+        "doc_id",
+        "ts",
+        "actor_token",
+        "viewer_role",
+        "reason"
+      ],
+      "raw_pii_forbidden_in_audit": true,
+      "sample_green_entry": {
+        "type": "document_read",
+        "doc_id": "doc-s01-001",
+        "ts": "2026-12-09T12:00:00Z",
+        "actor_token": "<<PII:ACTOR_01>>",
+        "viewer_role": "archivist",
+        "reason": "registry_metadata_view"
+      }
+    }
   }
 }

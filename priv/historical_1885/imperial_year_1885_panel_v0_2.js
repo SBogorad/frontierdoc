@@ -283,6 +283,34 @@
     return { root: prev, delivered: deliveredCount, blocked: blockedCount };
   }
 
+  function renderSafeMarkdownBody(rawText) {
+    var text = String(rawText == null ? "" : rawText);
+    if (!text.trim()) return "";
+    var lines = text.split(/\r?\n/);
+    var out = [];
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) continue;
+      var escaped = escapeHtml(line);
+      escaped = escaped
+        .replace(/\*\*([^*]+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/__([^_]+?)__/g, "<strong>$1</strong>")
+        .replace(/`([^`]+?)`/g, "<code class=\"fy85-mono\">$1</code>");
+      var hMatch = escaped.match(/^#{1,4}\s+(.+)$/);
+      if (hMatch) {
+        out.push("<div class=\"fy85-md-heading\">" + hMatch[1] + "</div>");
+        continue;
+      }
+      var liMatch = escaped.match(/^[-*•]\s+(.+)$/);
+      if (liMatch) {
+        out.push("<div class=\"fy85-md-item\">" + liMatch[1] + "</div>");
+        continue;
+      }
+      out.push("<p class=\"fy85-md-p\">" + escaped + "</p>");
+    }
+    return out.join("");
+  }
+
   function isAct3055(ev) {
     if (!ev) return false;
     if (Number(ev.pszri_number) === 3055) return true;
@@ -983,7 +1011,7 @@
       ".fy85-doc-header{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:8px;}",
       ".fy85-doc-title{font-family:Georgia,'Times New Roman',serif;font-size:16px;font-weight:700;color:#1A1917;margin:0 0 8px 0;line-height:1.35;}",
       ".fy85-doc-meta{font-size:12px;color:#524F49;background:#FAF9F6;border:1px solid #EAE7E0;border-radius:4px;padding:8px 10px;margin-bottom:10px;line-height:1.5;}",
-      ".fy85-doc-body{font-family:Georgia,'Times New Roman',serif;font-size:13px;line-height:1.55;color:#23211E;background:#FDFCFA;border:1px solid #ECE9E2;border-radius:4px;padding:11px 13px;margin-bottom:10px;max-height:240px;overflow-y:auto;white-space:pre-wrap;}",
+      ".fy85-md-heading{font-weight:700;font-size:14px;margin:6px 0 4px;color:#1a232e;}.fy85-md-item{padding-left:12px;margin:2px 0;position:relative;}.fy85-md-p{margin:4px 0;}.fy85-doc-body{font-family:Georgia,'Times New Roman',serif;font-size:13px;line-height:1.55;color:#23211E;background:#FDFCFA;border:1px solid #ECE9E2;border-radius:4px;padding:11px 13px;margin-bottom:10px;max-height:240px;overflow-y:auto;white-space:pre-wrap;}",
       ".fy85-verdict{border-radius:4px;padding:9px 11px;margin-bottom:10px;font-size:12px;line-height:1.45;}",
       ".fy85-verdict-ok{background:#ECF3EC;border:1px solid #C5DEC8;color:#1F4D2A;}",
       ".fy85-verdict-bad{background:#F9ECEC;border:1px solid #E5C3C3;color:#7A2424;}",
@@ -1361,7 +1389,7 @@
         "<div><strong>Отправитель:</strong> " + escapeHtml(sFrom.title) + " (" + escapeHtml(sFrom.rank_roman) + ") → <strong>Адресат:</strong> " + escapeHtml(sTo.title) + " (" + escapeHtml(sTo.rank_roman) + ")</div>" +
         "<div><strong>Стол (1811):</strong> " + escapeHtml(deskLabel) + " · <strong>Провенанс:</strong> <span class=\"fy85-mono\">" + escapeHtml(selected.archival_provenance_status) + "</span></div>" +
         "</div>" +
-        "<div class=\"fy85-doc-body\">" + escapeHtml(selected.body) + "</div>" +
+        "<div class=\"fy85-doc-body\">" + renderSafeMarkdownBody(selected.body) + "</div>" +
         verdictHtml +
         renderInlineBpmnBlockHtml(selected) +
         "<div class=\"fy85-actions\">" +
@@ -1811,6 +1839,7 @@
     months: MONTHS,
     lean4Theorems: LEAN4_THEOREMS,
     escapeHtml: escapeHtml,
+    renderSafeMarkdownBody: renderSafeMarkdownBody,
     clampBpmnZoom: clampBpmnZoom,
     evaluateFrontierGate: evaluateFrontierGate,
     loadScenarioContract: loadScenarioContract,

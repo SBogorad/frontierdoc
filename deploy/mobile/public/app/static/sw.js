@@ -1,7 +1,7 @@
-/* FrontierDoc / УКЛАД — Service Worker боевого /app r2-1 (dev/v0.1.0, ADR-005, ADR-010)
+/* FrontierDoc / УКЛАД — Service Worker боевого /app r2-2 (dev/v0.1.0, ADR-005, ADR-010)
  * В precache включены строго файлы боевого ядра СЭД (0 путей витрины).
  */
-const CACHE_NAME = "frontierdoc-sed-core-v0-1-0-r2-1";
+const CACHE_NAME = "frontierdoc-sed-core-v0-1-0-r2-2";
 const PRECACHE_URLS = [
   "/app",
   "/app/static/tokens.css",

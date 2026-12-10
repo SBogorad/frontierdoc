@@ -23,6 +23,11 @@
     return String(raw == null ? "" : raw).trim().replace(/^Bearer\s+/i, "").trim();
   }
 
+  function formatVersionLabel(raw) {
+    var cleaned = String(raw == null ? "1" : raw).trim().replace(/^v+/i, "");
+    return "v" + (cleaned || "1");
+  }
+
   function readStoredToken() {
     try {
       if (global.localStorage) {
@@ -164,6 +169,7 @@
 
     var state = {
       token: readStoredToken(),
+      apiHealth: "idle",
       activeTab: "messages",
       inbox: [],
       authExpanded: false,
@@ -217,7 +223,7 @@
         hgStatusBadge.className = "fd-badge " + (hg.status === "registered" || hg.signed_by_human_mchd_003 ? "fd-badge-ok" : "fd-badge-warn");
       }
       if (hgDocEl) {
-        hgDocEl.textContent = String(hg.doc_id) + " · v" + String(hg.version) + (hg.registration_number ? (" · " + hg.registration_number) : "");
+        hgDocEl.textContent = String(hg.doc_id) + " · " + formatVersionLabel(hg.version) + (hg.registration_number ? (" · " + hg.registration_number) : "");
       }
       if (hgSignedEl) {
         hgSignedEl.textContent = hg.signed_by_human_mchd_003 ? "Подписан человеком (МЧД 003)" : "Не подписан (требуется человек)";
@@ -300,8 +306,25 @@
     function updateAuthUi(noticeText, isWarn) {
       var hasToken = Boolean(state.token);
       if (connBadge) {
-        connBadge.textContent = hasToken ? "Подключено" : "Требуется токен";
-        connBadge.className = "fd-badge " + (hasToken ? "fd-badge-ok" : "fd-badge-warn");
+        if (!hasToken) {
+          connBadge.textContent = "Требуется токен";
+          connBadge.className = "fd-badge fd-badge-warn";
+        } else if (state.apiHealth === "ok") {
+          connBadge.textContent = "Подключено";
+          connBadge.className = "fd-badge fd-badge-ok";
+        } else if (state.apiHealth === "auth_error") {
+          connBadge.textContent = "Ошибка токена";
+          connBadge.className = "fd-badge fd-badge-warn";
+        } else if (state.apiHealth === "client_error") {
+          connBadge.textContent = "Ошибка запроса API";
+          connBadge.className = "fd-badge fd-badge-warn";
+        } else if (state.apiHealth === "server_error") {
+          connBadge.textContent = "Сервер недоступен";
+          connBadge.className = "fd-badge fd-badge-warn";
+        } else {
+          connBadge.textContent = "Проверка подключения…";
+          connBadge.className = "fd-badge fd-badge-warn";
+        }
       }
       if (tokenClearBtn) tokenClearBtn.classList.toggle("fd-hidden", !hasToken);
       if (authPanel) authPanel.classList.toggle("fd-hidden", !(!hasToken || state.authExpanded));
@@ -349,6 +372,7 @@
         headers: buildAuthHeaders(state.token)
       }).then(function (resp) {
         if (resp.status === 401 || resp.status === 403) {
+          state.apiHealth = "auth_error";
           state.authExpanded = true;
           updateAuthUi("Токен отклонён сервером. Проверьте и введите актуальный Bearer-токен.", true);
           if (inboxStatus) {
@@ -357,7 +381,27 @@
           }
           return { ok: false, status: resp.status };
         }
+        if (resp.status >= 400 && resp.status < 500) {
+          state.apiHealth = "client_error";
+          var parseErr = typeof resp.json === "function"
+            ? resp.json().catch(function () { return null; })
+            : Promise.resolve(null);
+          return parseErr.then(function (errBody) {
+            var env = parseApiEnvelope(errBody);
+            var code = env && env.error && env.error.code ? String(env.error.code) : "";
+            var msg = env && env.error && env.error.message ? String(env.error.message) : (errBody && errBody.message ? String(errBody.message) : "");
+            var detail = [code, msg].filter(Boolean).join(" — ");
+            updateAuthUi("Ошибка валидации/контракта API (HTTP " + resp.status + ").", true);
+            if (inboxStatus) {
+              inboxStatus.textContent = "Ошибка запроса/валидации (HTTP " + resp.status + ")" + (detail ? ": " + detail : ".");
+              inboxStatus.className = "fd-notice fd-notice-warn";
+            }
+            return { ok: false, status: resp.status, error_code: code || ("HTTP_" + resp.status) };
+          });
+        }
         if (!resp.ok) {
+          state.apiHealth = "server_error";
+          updateAuthUi("Сервер СЭД временно недоступен (HTTP " + resp.status + ").", true);
           if (inboxStatus) {
             inboxStatus.textContent = "Сервер временно недоступен (HTTP " + resp.status + ").";
             inboxStatus.className = "fd-notice fd-notice-warn";
@@ -365,8 +409,10 @@
           return { ok: false, status: resp.status };
         }
         return resp.json().then(function (payload) {
-          var items = Array.isArray(payload) ? payload : (payload.messages || payload.items || payload.inbox || []);
+          var data = payload && typeof payload === "object" && payload.data && typeof payload.data === "object" ? payload.data : payload;
+          var items = Array.isArray(data) ? data : ((data && (data.messages || data.items || data.inbox)) || []);
           state.inbox = items;
+          state.apiHealth = "ok";
           state.authExpanded = false;
           updateAuthUi();
           if (inboxStatus) {
@@ -378,6 +424,8 @@
           return { ok: true, count: items.length };
         });
       }).catch(function () {
+        state.apiHealth = "server_error";
+        updateAuthUi("Нет связи с сервером СЭД.", true);
         if (inboxStatus) {
           inboxStatus.textContent = "Нет связи с сервером СЭД. Нажмите «Обновить» позже.";
           inboxStatus.className = "fd-notice fd-notice-warn";
@@ -486,6 +534,7 @@
 
     return {
       getState: function () { return state; },
+      renderHumanGate: renderHumanGate,
       loadInbox: loadInbox,
       syncHumanGateFromS01: syncHumanGateFromS01,
       submitHumanGateRegister: submitHumanGateRegister,
@@ -493,8 +542,36 @@
     };
   }
 
+  function registerSwSoftReload() {
+    if (typeof navigator === "undefined" || !navigator.serviceWorker || typeof global.addEventListener !== "function") {
+      return;
+    }
+    global.addEventListener("load", function () {
+      navigator.serviceWorker.register("/app/sw.js", { scope: "/app" }).then(function (reg) {
+        if (reg.update) reg.update().catch(function () {});
+      }).catch(function () {});
+
+      var hadController = !!navigator.serviceWorker.controller;
+      var reloadedOnce = false;
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        if (!hadController || reloadedOnce) return;
+        reloadedOnce = true;
+        var doc = global.document;
+        var formOpen = doc && typeof doc.querySelector === "function"
+          ? doc.querySelector(".drawer.open, [contenteditable=true]:focus, textarea:focus")
+          : null;
+        if (formOpen) return;
+        if (global.location && typeof global.location.reload === "function") {
+          global.location.reload();
+        }
+      });
+    });
+  }
+  registerSwSoftReload();
+
   global.FrontierAppCore = {
-    version: "1.1.1-r2.1",
+    version: "1.1.1-r2.2",
+    formatVersionLabel: formatVersionLabel,
     target_release: "dev/v0.1.0",
     tokenKey: TOKEN_KEY,
     escapeHtml: escapeHtml,
@@ -507,26 +584,6 @@
     sanitizeServiceMarkers: sanitizeServiceMarkers,
     initApp: initApp
   };
-
-  // PWA (Aegis #342, ADR-010): registration and safe one-time soft reload.
-  // `typeof` guard keeps the thin controller evaluable in a non-browser VM (gates).
-  if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
-    global.addEventListener("load", function () {
-      navigator.serviceWorker.register("/app/sw.js", { scope: "/app" }).then(function (reg) {
-        if (reg.update) reg.update().catch(function () {});
-      }).catch(function () {});
-
-      var hadController = !!navigator.serviceWorker.controller;
-      var reloadedOnce = false;
-      navigator.serviceWorker.addEventListener("controllerchange", function () {
-        if (!hadController || reloadedOnce) return;
-        reloadedOnce = true;
-        var formOpen = global.document.querySelector('.drawer.open, [contenteditable="true"]:focus, textarea:focus');
-        if (formOpen) return;
-        global.location.reload();
-      });
-    });
-  }
 
   if (typeof document !== "undefined") {
     if (document.readyState === "loading") {

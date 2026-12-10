@@ -1,200 +1,398 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#1d4ed8" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="FrontierDoc" />
-  <title>FrontierDoc — открытая система документооборота и моделирования процессов</title>
-  <link rel="icon" href="data:," />
-  <link rel="manifest" href="/app/static/manifest.webmanifest" />
-  <link rel="stylesheet" href="/app/static/app.css" />
-  <link rel="stylesheet" href="/app/static/doc_card_v65_1.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>УКЛАД (FrontierDoc) — Рабочее пространство СЭД</title>
+  <link rel="stylesheet" href="/app/static/tokens.css">
+  <style>
+    .fd-app-header {
+      width: 100%;
+      background: var(--fd-surface);
+      border-bottom: 1px solid var(--fd-border);
+      padding: var(--fd-space-3) var(--fd-space-5);
+    }
+    .fd-app-header-inner {
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--fd-space-3);
+      flex-wrap: wrap;
+    }
+    .fd-brand {
+      display: flex;
+      align-items: center;
+      gap: var(--fd-space-2);
+      min-width: 0;
+    }
+    .fd-brand-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--fd-ink);
+      white-space: nowrap;
+    }
+    .fd-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: var(--fd-radius-sm);
+      border: 1px solid var(--fd-border);
+      background: var(--fd-surface-muted);
+      color: var(--fd-ink-muted);
+      white-space: nowrap;
+    }
+    .fd-badge-ok {
+      background: var(--fd-ok-bg);
+      color: var(--fd-ok);
+      border-color: #b7dfc5;
+    }
+    .fd-badge-warn {
+      background: var(--fd-warn-bg);
+      color: var(--fd-warn);
+      border-color: #ead3a4;
+    }
+    .fd-header-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--fd-space-2);
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .fd-shell {
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: var(--fd-space-4) var(--fd-space-5) var(--fd-space-5);
+    }
+    .fd-nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: var(--fd-space-2);
+      margin-bottom: var(--fd-space-4);
+      border-bottom: 1px solid var(--fd-border);
+      padding-bottom: var(--fd-space-2);
+      flex-wrap: wrap;
+    }
+    .fd-tab {
+      appearance: none;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--fd-radius-sm);
+      padding: 6px 12px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--fd-ink-muted);
+      cursor: pointer;
+    }
+    .fd-tab[aria-selected="true"] {
+      background: var(--fd-accent-soft);
+      color: var(--fd-accent);
+      border-color: #c2d6ee;
+    }
+    .fd-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+      gap: var(--fd-space-4);
+      align-items: start;
+      width: 100%;
+    }
+    @media (max-width: 960px) {
+      .fd-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .fd-app-header {
+        padding: var(--fd-space-3) var(--fd-space-4);
+      }
+      .fd-shell {
+        padding: var(--fd-space-3) var(--fd-space-4);
+      }
+    }
+    .fd-card {
+      background: var(--fd-surface);
+      border: 1px solid var(--fd-border);
+      border-radius: var(--fd-radius-md);
+      padding: var(--fd-space-4);
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+    .fd-card + .fd-card {
+      margin-top: var(--fd-space-4);
+    }
+    .fd-card-title {
+      margin: 0 0 var(--fd-space-3) 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--fd-ink);
+    }
+    .fd-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: var(--fd-space-3);
+      min-width: 0;
+    }
+    .fd-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--fd-ink-muted);
+    }
+    .fd-input, .fd-textarea {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      padding: 8px 10px;
+      border: 1px solid var(--fd-border-strong);
+      border-radius: var(--fd-radius-sm);
+      background: var(--fd-surface);
+      color: var(--fd-ink);
+      font-family: inherit;
+      font-size: 14px;
+    }
+    .fd-textarea {
+      min-height: 96px;
+      resize: vertical;
+    }
+    .fd-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: var(--fd-radius-sm);
+      border: 1px solid var(--fd-border-strong);
+      background: var(--fd-surface);
+      color: var(--fd-ink);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .fd-btn-primary {
+      background: var(--fd-accent);
+      border-color: var(--fd-accent);
+      color: #ffffff;
+    }
+    .fd-btn-primary:hover {
+      background: var(--fd-accent-hover);
+    }
+    .fd-btn-quiet {
+      background: var(--fd-surface-muted);
+      border-color: var(--fd-border);
+      color: var(--fd-ink-muted);
+    }
+    .fd-notice {
+      padding: 10px 12px;
+      border-radius: var(--fd-radius-sm);
+      border: 1px solid var(--fd-border);
+      background: var(--fd-surface-muted);
+      color: var(--fd-ink);
+      font-size: 13px;
+      margin-bottom: var(--fd-space-3);
+      overflow-wrap: anywhere;
+    }
+    .fd-notice-warn {
+      background: var(--fd-warn-bg);
+      border-color: #ead3a4;
+      color: var(--fd-warn);
+    }
+    .fd-notice-ok {
+      background: var(--fd-ok-bg);
+      border-color: #b7dfc5;
+      color: var(--fd-ok);
+    }
+    .fd-auth-bar {
+      display: flex;
+      align-items: flex-end;
+      gap: var(--fd-space-3);
+      flex-wrap: wrap;
+      margin-bottom: var(--fd-space-3);
+    }
+    .fd-auth-bar .fd-field {
+      flex: 1 1 280px;
+      margin-bottom: 0;
+    }
+    .fd-hg-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: var(--fd-space-2);
+      margin-bottom: var(--fd-space-3);
+      width: 100%;
+    }
+    .fd-hg-kv {
+      background: var(--fd-bg);
+      border: 1px solid var(--fd-border);
+      border-radius: var(--fd-radius-sm);
+      padding: 8px 10px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .fd-hg-k {
+      font-size: 11px;
+      color: var(--fd-ink-muted);
+      display: block;
+    }
+    .fd-hg-v {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--fd-ink);
+    }
+    .fd-hg-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--fd-space-2);
+      flex-wrap: wrap;
+    }
+    .fd-msg-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--fd-space-2);
+      min-width: 0;
+    }
+    .fd-msg-item {
+      border: 1px solid var(--fd-border);
+      border-radius: var(--fd-radius-sm);
+      padding: var(--fd-space-3);
+      background: var(--fd-bg);
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .fd-msg-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--fd-space-2);
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--fd-ink-muted);
+      margin-bottom: 4px;
+    }
+    .fd-msg-subject {
+      font-weight: 600;
+      color: var(--fd-ink);
+      margin-bottom: 4px;
+    }
+    .fd-hidden,
+    .fd-service-marker-hidden {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
+      overflow: hidden !important;
+    }
+  </style>
 </head>
-<body class="theme-light-corp">
-  <div id="app"></div>
-  <!-- v0.1.0 (Д6): панель «Допуск ассистента» монтируется на DOMContentLoaded -->
-  <div id="fd-v66-gate"
-       data-level="2"
-       data-gate-fragment="Пункт 3. Согласовать изменение сроков поставки без согласования с контрагентом."
-       data-gate-rule="Обязательные реквизиты РК: срок и основание изменения"
-       data-override-rate="0.12"
-       data-unstructured="0"></div>
-  <!-- Zero-Server: локальные правила Gleam→JS и офлайн-провайдер /api/*. На сервере шим неактивен. -->
-  <script src="/app/static/error_probe.js"></script>
-  <script src="/app/static/offline_rules.js"></script>
-  <script src="/app/static/route_studio.js" defer></script>
-  <script src="/app/static/route_studio_zoom.js" defer></script>
-  <script src="/app/static/sync_settings_panel.js" defer></script>
-  <script src="/app/static/offline_shim.js"></script>
-  <script src="/app/static/rule_inspector_panel.js"></script>
-  <script src="/app/static/potential_guard.js" defer></script>
-  <script src="/app/static/day_without_routine_panel.js" defer></script>
-  <script src="/app/static/v57_trust_guard.js" defer></script>
-  <script src="/app/static/v57_dogfooding_webrtc_panel.js" defer></script>
-  <script src="/app/static/meeting_cycle_panel.js" defer></script>
-  <script src="/app/static/mps_time_machine.js" defer></script>
-  <script src="/app/static/mps_time_machine_player.js" defer></script>
-  <script src="/app/static/mps_living_history_v64.js" defer></script>
-  <script src="/app/static/workspace_ia_nav.js" defer></script>
-  <script src="/app/static/merkle_journal_panel.js" defer></script>
-  <script src="/app/static/ai_firewall_tco_widget.js" defer></script>
-  <script src="/app/static/tabel_cabinet_v64_3.js" defer></script>
-  <script src="/app/static/historical_bpmn_canvas_v66_5.js" defer></script>
-  <script src="/app/static/kya_indicator.js" defer></script>
-  <script src="/app/static/layer2_v65_workspace_panel.js" defer></script>
-  <script src="/app/static/doc_card_v65_1.js" defer></script>
-  <script src="/app/static/docgraph_bridge.js" defer></script>
-  <!-- v0.1.0 (Волна 0, аудит №746 P0, решение №749): S-01 UI Context Bridge
-       в основном приложении /app и в APK. Раньше файл лежал в ассетах, но не
-       подключался — маркер data-context-source в APK отсутствовал. -->
-  <script src="/app/static/s01_context_bridge.js" defer></script>
-  <script src="/app/static/messaging_panel_v0_1_0.js" defer></script>
-  <script src="/app/static/assistant_gate_v66_panel.js" defer></script>
-  <script src="/app/static/initiative_v63_panel.js" defer></script>
-  <script src="/app/static/first_run_onboarding.js" defer></script>
-  <script src="/app/static/selftest.js"></script>
-  <script type="module">
-    import { main } from "/app/static/app.js";
-    main();
-  </script>
-  <script>
-    // Диагностика раскладки (для автотеста): считаем элементы, выехавшие за viewport.
-    function measureOverflow() {
-      let bad = 0;
-      const details = [];
-      document.querySelectorAll('button, a.action, .rail-item, .header-btn').forEach((el) => {
-        const r = el.getBoundingClientRect();
-        if (r.width === 0) return;
-        if (r.right > window.innerWidth + 1 || r.left < -1) {
-          bad += 1;
-          if (details.length < 5) {
-            details.push({ cls: String(el.className), left: Math.round(r.left), right: Math.round(r.right) });
-          }
-        }
-      });
-      document.documentElement.dataset.overflowCount = String(bad);
-      document.documentElement.dataset.overflowDetails = JSON.stringify(details);
-      document.documentElement.dataset.viewportWidth = String(window.innerWidth);
-    }
-    window.addEventListener('load', () => setTimeout(measureOverflow, 1200));
-    window.addEventListener('resize', measureOverflow);
-  </script>
-  <script>
-    // PWA: регистрация Service Worker с областью /app (релиз v0.1.0).
-    // v0.1.0 (Aegis #342, раздел 5): автоматическое обновление без ручной очистки кэша.
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/app/sw.js', { scope: '/app' }).then(function (reg) {
-          // Проверить sw.js сразу при загрузке, не дожидаясь расписания браузера (до 24 ч).
-          if (reg.update) reg.update().catch(function () {});
-        }).catch(function () {});
+<body>
+  <header class="fd-app-header">
+    <div class="fd-app-header-inner">
+      <div class="fd-brand">
+        <h1 class="fd-brand-title">УКЛАД · FrontierDoc</h1>
+        <span class="fd-badge">dev/v0.1.0 · СЭД</span>
+      </div>
+      <div class="fd-header-actions">
+        <span id="fd-conn-badge" class="fd-badge fd-badge-warn">Требуется токен</span>
+        <button id="fd-auth-toggle-btn" type="button" class="fd-btn fd-btn-quiet">Токен доступа</button>
+      </div>
+    </div>
+  </header>
 
-        // Когда управлять страницей начал НОВЫЙ Service Worker — мягко перезагрузить
-        // один раз, чтобы подхватился новый app.js. Условия против цикла:
-        //  - только если контроллер уже был (иначе clients.claim() перезагрузил бы
-        //    страницу сразу после первого визита);
-        //  - не чаще одного раза на вкладку.
-        var hadController = !!navigator.serviceWorker.controller;
-        var reloadedOnce = false;
-        navigator.serviceWorker.addEventListener('controllerchange', function () {
-          if (!hadController || reloadedOnce) return;
-          reloadedOnce = true;
-          // Не терять несохранённый черновик: если открыта форма — не перезагружать,
-          // обновление подхватится при следующем заходе.
-          var formOpen = document.querySelector('.drawer.open, [contenteditable="true"]:focus, textarea:focus');
-          if (formOpen) return;
-          location.reload();
-        });
-      });
-    }
-  </script>
-  <script>
-    // v0.1.0: инициализация моста S-01 целиком внутри DOMContentLoaded.
-    // Причина (item 7, Orca №757, подтверждено «Эгидой»): s01_context_bridge.js
-    // подключён с атрибутом defer, то есть выполняется ПОСЛЕ разбора документа.
-    // Синхронное чтение window.FrontierS01ContextBridge на верхнем уровне
-    // inline-скрипта происходило раньше defer-скриптов и давало ранний выход:
-    // маркер data-context-source не появлялся вовсе, __s01Hooked=false.
-    // DOMContentLoaded срабатывает после всех defer-скриптов.
-    document.addEventListener("DOMContentLoaded", function () {
-      var bridge = window.FrontierS01ContextBridge;
-      if (!bridge || typeof bridge.resolveParentContext !== "function" ||
-          typeof bridge.applyContextMarker !== "function") {
-        if (typeof console !== "undefined" && console.warn) {
-          console.warn("[S-01] мост не загружен — маркер не выставлен (fail-closed)");
-        }
-        return;
-      }
-      var rootEl = document.getElementById("app") || document.body;
-      var lastDocs = [];
-      var lastDocId = null;
+  <main id="fd-app-root" class="fd-shell">
+    <section id="fd-auth-panel" class="fd-card" aria-label="Подключение к серверу СЭД">
+      <h2 class="fd-card-title">Подключение к серверу СЭД (Bearer-токен)</h2>
+      <p id="fd-auth-hint" class="fd-notice">Введите Bearer-токен сессии для загрузки входящих, Human Gate S-01 и графа процессов S-16. Токен сохраняется локально в браузере (<code>localStorage.frontierdoc_api_token</code>).</p>
+      <form id="fd-auth-form" class="fd-auth-bar" autocomplete="off">
+        <div class="fd-field">
+          <label class="fd-label" for="fd-token-input">Bearer-токен</label>
+          <input id="fd-token-input" class="fd-input" type="password" placeholder="Вставьте токен доступа" autocomplete="off">
+        </div>
+        <button id="fd-token-save-btn" type="submit" class="fd-btn fd-btn-primary" data-primary-action="1">Подключиться</button>
+        <button id="fd-token-clear-btn" type="button" class="fd-btn fd-btn-quiet fd-hidden">Выйти</button>
+      </form>
+    </section>
 
-      function docsFromState(payload) {
-        if (!payload) { return []; }
-        if (Array.isArray(payload.documents)) { return payload.documents; }
-        if (Array.isArray(payload)) { return payload; }
-        return [];
-      }
+    <section id="fd-human-gate" class="fd-card" data-human-gate="1" aria-label="Human Gate — юридический контур S-01">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <h2 class="fd-card-title" style="margin:0;">Human Gate — контроль подписи и регистрации S-01 (63-ФЗ / МЧД 003)</h2>
+        <span id="fd-hg-status-badge" class="fd-badge fd-badge-warn" data-hg-field="status">in_approval</span>
+      </div>
+      <div class="fd-hg-grid">
+        <div class="fd-hg-kv">
+          <span class="fd-hg-k">Документ (doc_id / version)</span>
+          <span id="fd-hg-doc" class="fd-hg-v" data-hg-field="doc_id">DOC-S01-2026-0042 · v2</span>
+        </div>
+        <div class="fd-hg-kv">
+          <span class="fd-hg-k">Подпись человека (МЧД 003)</span>
+          <span id="fd-hg-signed" class="fd-hg-v" data-hg-field="signed_by_human_mchd_003">Не подписан (требуется человек)</span>
+        </div>
+        <div class="fd-hg-kv">
+          <span class="fd-hg-k">Допуск ИИ-агентов (152-ФЗ)</span>
+          <span id="fd-hg-agent" class="fd-hg-v" data-hg-field="agent_processing_allowed">Разрешён (ПДн токенизированы)</span>
+        </div>
+        <div class="fd-hg-kv">
+          <span class="fd-hg-k">Правовая рамка</span>
+          <span class="fd-hg-v">ИИ не субъект права · МЧД 003</span>
+        </div>
+      </div>
+      <div id="fd-hg-notice" class="fd-notice">Регистрация (/api/s01/documents/:doc_id/register) допускается только после подписи человеком с МЧД 003 (S01-T2).</div>
+      <div class="fd-hg-actions">
+        <button id="fd-hg-register-btn" type="button" class="fd-btn fd-btn-primary" data-primary-action="1" data-hg-action="register">Зарегистрировать (Human Gate)</button>
+        <button id="fd-hg-refresh-btn" type="button" class="fd-btn fd-btn-quiet" data-hg-action="sync">Синхронизировать S-01</button>
+      </div>
+    </section>
 
-      function applyFor(doc) {
-        return bridge.resolveParentContext(doc || {}, lastDocs, { baseUrl: "" })
-          .then(function (resolved) {
-            bridge.applyContextMarker(rootEl, resolved);
-            var source = rootEl.getAttribute("data-context-source");
-            var reason = rootEl.getAttribute("data-context-fallback-reason");
-            if (typeof console !== "undefined" && console.debug) {
-              console.debug("[S-01] context source:", source, reason || "");
-            }
-            return source;
-          })
-          .catch(function () { return null; });
-      }
+    <nav class="fd-nav-tabs" role="tablist" aria-label="Разделы СЭД" style="margin-top:16px;">
+      <button id="fd-tab-messages" class="fd-tab" type="button" role="tab" aria-selected="true" data-tab="messages">Входящие и отправка</button>
+      <button id="fd-tab-s01" class="fd-tab" type="button" role="tab" aria-selected="false" data-tab="s01">Карточка документа S-01</button>
+      <button id="fd-tab-s16" class="fd-tab" type="button" role="tab" aria-selected="false" data-tab="s16">Граф процессов S-16</button>
+    </nav>
 
-      function refresh() {
-        if (typeof window.fetch !== "function" ||
-            (typeof navigator !== "undefined" && navigator.onLine === false)) {
-          return applyFor(null);
-        }
-        return window.fetch("/api/state", { cache: "no-store" })
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (payload) {
-            lastDocs = docsFromState(payload);
-            var doc = null;
-            if (lastDocId) {
-              doc = lastDocs.filter(function (d) {
-                return d && String(d.doc_id) === String(lastDocId);
-              })[0] || null;
-            }
-            if (!doc) {
-              doc = lastDocs.filter(function (d) { return d && d.parent_doc_id; })[0] || null;
-            }
-            return applyFor(doc);
-          })
-          .catch(function () { return applyFor(null); });
-      }
+    <section id="fd-view-messages" class="fd-grid" aria-label="Сообщения СЭД">
+      <article class="fd-card">
+        <h2 class="fd-card-title">Написать сообщение</h2>
+        <form id="fd-compose-form">
+          <div class="fd-field">
+            <label class="fd-label" for="fd-msg-to">Кому</label>
+            <input id="fd-msg-to" class="fd-input" type="text" placeholder="actor:recipient_01" required>
+          </div>
+          <div class="fd-field">
+            <label class="fd-label" for="fd-msg-subject">Тема</label>
+            <input id="fd-msg-subject" class="fd-input" type="text" placeholder="Краткая тема документа" required>
+          </div>
+          <div class="fd-field">
+            <label class="fd-label" for="fd-msg-body">Текст</label>
+            <textarea id="fd-msg-body" class="fd-textarea" placeholder="Содержание сообщения (ПДн токенизированы)" required></textarea>
+          </div>
+          <button id="fd-msg-send-btn" type="submit" class="fd-btn fd-btn-primary" data-primary-action="1">Отправить</button>
+        </form>
+        <div id="fd-compose-status" class="fd-notice fd-hidden" style="margin-top:12px;"></div>
+      </article>
 
-      function hookCard() {
-        var card = window.FrontierDocCardV651;
-        if (!card || typeof card.openDocumentById !== "function" || card.__s01Hooked) { return; }
-        var original = card.openDocumentById;
-        card.__s01Hooked = true;
-        card.openDocumentById = function (docId) {
-          lastDocId = docId;
-          var result = original.apply(this, arguments);
-          refresh();
-          return result;
-        };
-      }
+      <article class="fd-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <h2 class="fd-card-title" style="margin:0;">Входящие</h2>
+          <button id="fd-inbox-refresh-btn" type="button" class="fd-btn fd-btn-quiet">Обновить</button>
+        </div>
+        <div id="fd-inbox-status" class="fd-notice">Авторизуйтесь с Bearer-токеном выше, чтобы загрузить входящие сообщения.</div>
+        <div id="fd-inbox-list" class="fd-msg-list"></div>
+      </article>
+    </section>
 
-      hookCard();
-      refresh();
-      setTimeout(hookCard, 1200);
-      setTimeout(hookCard, 4000);
-      window.addEventListener("online", refresh);
-      window.addEventListener("offline", refresh);
-    });
-  </script>
+    <section id="fd-view-s01" class="fd-hidden" aria-label="Карточка документа S-01">
+      <div id="fd-s01-host"></div>
+    </section>
+
+    <section id="fd-view-s16" class="fd-hidden" aria-label="Граф процессов S-16">
+      <div id="fd-s16-host"></div>
+    </section>
+  </main>
+
+  <script src="/app/static/s01_document_card_preview.js" defer></script>
+  <script src="/app/static/s16_process_graph_panel.js" defer></script>
+  <script src="/app/static/app_core.js" defer></script>
 </body>
 </html>

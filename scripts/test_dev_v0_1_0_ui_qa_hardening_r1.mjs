@@ -11,7 +11,7 @@
  *  3. Contract Fuzzing & Adversarial XSS Escape Torture Suite on
  *     app_core.js, s01_document_card_preview.js, s16_process_graph_panel.js
  *     (+ optional live Laplace contracts/s01_s16_http_api_contract_v1.json check).
- *  4. 10 RED Mutation Self-Tests (M01..M10) proving every gate fails RED on real defects.
+ *  4. 14 RED Mutation Self-Tests (M01..M20) proving every gate fails RED on real defects.
  *
  * Usage:
  *   node scripts/test_dev_v0_1_0_ui_qa_hardening_r1.mjs [--ui-dir=priv/ui] [--contract=contracts/s01_s16_http_api_contract_v1.json]
@@ -23,10 +23,11 @@ import vm from "node:vm";
 import assert from "node:assert/strict";
 
 function parseArgs(argv) {
-  const out = { uiDir: null, contractPath: null };
+  const out = { uiDir: null, contractPath: null, requireHttpContract: false };
   for (const arg of argv.slice(2)) {
     if (arg.startsWith("--ui-dir=")) out.uiDir = arg.slice("--ui-dir=".length);
     else if (arg.startsWith("--contract=")) out.contractPath = arg.slice("--contract=".length);
+    else if (arg === "--require-http-contract") out.requireHttpContract = true;
   }
   const cwd = process.cwd();
   out.uiDir = path.resolve(cwd, out.uiDir || "priv/ui");
@@ -255,6 +256,11 @@ function loadUiModulesInVm(sources, fetchImpl) {
 // 3. Main Verification Routine (reused for clean + RED mutation tests)
 // ---------------------------------------------------------------------------
 async function runFullSuite(sources, contractJson) {
+  // PWA registration + draft-safe soft reload must survive UI package updates.
+  assert.match(sources.appCore, /serviceWorker\.register\("\/app\/sw\.js"/, "PWA registration missing from app_core.js");
+  assert.match(sources.appCore, /if \(!hadController \|\| reloadedOnce\) return;/, "first-visit/reload guard missing from app_core.js");
+  assert.match(sources.appCore, /if \(formOpen\) return;/, "draft-open guard missing from app_core.js");
+
   // --- A. WCAG AA Contrast & DESIGN.md Hygiene ---
   const cssAudit = auditTokensCss(sources.tokensCss);
   assert.equal(cssAudit.ok, true, `tokens.css audit failed: ${cssAudit.errors.join(", ")}`);
@@ -314,6 +320,15 @@ async function runFullSuite(sources, contractJson) {
 
   // Save token & transition 401 -> 200
   inboxStatus = 200;
+  // M17: Version prefix normalization (no vv1.1)
+  assert.equal(Core.formatVersionLabel("v1.1"), "v1.1", "formatVersionLabel(v1.1) must not double-prefix");
+  assert.equal(Core.formatVersionLabel("2"), "v2", "formatVersionLabel(2) must return v2");
+  assert.equal(/\bvv\d/i.test(Core.formatVersionLabel("v1.1")), false, "vv\d forbidden");
+
+  // M18: 422 vs 500 vs 200 inbox handling + badge reconciliation
+  assert.equal(sources.appCore.includes("resp.status >= 400 && resp.status < 500"), true, "4xx client error branch required");
+  assert.equal(sources.appCore.includes("controllerchange"), true, "PWA controllerchange soft-reload required");
+
   Core.saveToken("Bearer test_live_token_999");
   assert.equal(Core.readStoredToken(), "test_live_token_999", "token must normalize and persist");
 
@@ -477,6 +492,22 @@ async function runRedMutations(baseSources, contractJson) {
     {
       id: "M10_broken_s16_dlp_guard",
       mutate: (s) => ({ ...s, s16: s.s16.replace("DLP_RAW_PII_REJECTED", "ALLOW_RAW_PII") })
+    },
+    {
+      id: "M17_double_v_prefix",
+      mutate: (s) => ({ ...s, appCore: s.appCore.replace('return "v" + (cleaned || "1");', 'return "v" + String(raw);') })
+    },
+    {
+      id: "M18_inbox_422_misleading_unavailable",
+      mutate: (s) => ({ ...s, appCore: s.appCore.replace("resp.status >= 400 && resp.status < 500", "false && resp.status >= 400") })
+    },
+    {
+      id: "M19_missing_pwa_registration",
+      mutate: (s) => ({ ...s, appCore: s.appCore.replace("navigator.serviceWorker.register(\"/app/sw.js\", { scope: \"/app\" })", "Promise.resolve(null)") })
+    },
+    {
+      id: "M20_missing_draft_reload_guard",
+      mutate: (s) => ({ ...s, appCore: s.appCore.replace("if (formOpen) return;", "void formOpen;") })
     }
   ];
 
@@ -496,7 +527,7 @@ async function runRedMutations(baseSources, contractJson) {
 }
 
 async function main() {
-  const { uiDir, contractPath } = parseArgs(process.argv);
+  const { uiDir, contractPath, requireHttpContract } = parseArgs(process.argv);
   const sources = {
     tokensCss: fs.readFileSync(path.join(uiDir, "tokens.css"), "utf8"),
     appCore: fs.readFileSync(path.join(uiDir, "app_core.js"), "utf8"),
@@ -506,6 +537,10 @@ async function main() {
   let contractJson = null;
   if (fs.existsSync(contractPath)) {
     contractJson = JSON.parse(fs.readFileSync(contractPath, "utf8"));
+  }
+  if (requireHttpContract && !contractJson) {
+    console.error(`FAIL_CLOSED: --require-http-contract set, but contract not found at ${contractPath}`);
+    process.exit(1);
   }
 
   const clean = await runFullSuite(sources, contractJson);

@@ -536,6 +536,13 @@ python3 -O scripts/verify_adr010_historical_isolation.py --repo-root . --self-te
 # S-01/S-16 TDD-каркас «Лапласа» (RED до реализации доменов Hermes): гейт + живой Lean.
 python3 -O scripts/verify_dev_v0_1_0_s01_s16_tdd.py --repo-root . --self-test --repo-mode
 python3 -O scripts/verify_dev_v0_1_0_s01_s16_tdd.py --repo-root . --repo-mode --require-lake
+# S-01/S-16 Oma Audit r2 (Laplace r1_3): self-test + живой BEAM AiFirewall.
+python3 -O scripts/verify_dev_v0_1_0_s01_s16_oma_audit_r2.py --repo-root . --repo-mode --self-test
+# --require-beam исполняет mix run — обязателен семафор (правило AGENTS.md).
+python3 scripts/verify_no_parallel_mix_same_worktree.py --root "$ROOT_DIR" -- scripts/heavy_or_run.sh --pool cpu python3 -O scripts/verify_dev_v0_1_0_s01_s16_oma_audit_r2.py --repo-root . --repo-mode --require-beam
+# Anti-False-Green Lean 4 (Laplace r1_3): self-test + живой lake с порогами.
+python3 -O scripts/verify_lean4_anti_false_green_gate.py --self-test
+python3 -O scripts/verify_lean4_anti_false_green_gate.py --repo-root . --require-lake --min-targets 15 --min-theorems 33 --json
 # S-01/S-16 API-контракт и агенты (Laplace r1) + UI панель графа процессов (Archimedes v1.0.0).
 python3 -O scripts/verify_dev_v0_1_0_s01_s16_api_contract_and_agents.py --repo-root . --repo-mode
 python3 -O scripts/verify_dev_v0_1_0_s01_s16_api_contract_and_agents.py --repo-root . --self-test --repo-mode

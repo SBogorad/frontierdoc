@@ -15,7 +15,8 @@ const PATHS = {
   appCoreJs: path.join(ROOT, "priv", "ui", "app_core.js"),
   s01Js: path.join(ROOT, "priv", "ui", "s01_document_card_preview.js"),
   s16Js: path.join(ROOT, "priv", "ui", "s16_process_graph_panel.js"),
-  swJs: path.join(ROOT, "priv", "ui", "sw.js")
+  swJs: path.join(ROOT, "priv", "ui", "sw.js"),
+  hist1885Js: path.join(ROOT, "priv", "historical_1885", "imperial_year_1885_panel_v0_2.js")
 };
 
 const FORBIDDEN_ENTERPRISE = [
@@ -38,7 +39,15 @@ const FORBIDDEN_DESIGN = [
   { name: "external_cdn", re: /<(script|link)[^>]+https?:\/\//i }
 ];
 
+const REQUIRE_HTTP_CONTRACT = process.argv.includes("--require-http-contract");
+const CLI_CONTRACT_ARG = (process.argv.find((a) => a.startsWith("--contract=")) || "").slice("--contract=".length);
+
 function loadHttpContract() {
+  if (CLI_CONTRACT_ARG) {
+    const abs = path.resolve(process.cwd(), CLI_CONTRACT_ARG);
+    if (fs.existsSync(abs)) return JSON.parse(fs.readFileSync(abs, "utf8"));
+    return null;
+  }
   const candidates = [
     path.resolve(ROOT, "..", "tmp_inspect", "laplace_http_api_r1", "contracts", "s01_s16_http_api_contract_v1.json"),
     path.resolve(ROOT, "contracts", "s01_s16_http_api_contract_v1.json")
@@ -49,9 +58,10 @@ function loadHttpContract() {
   return null;
 }
 
-function runChecks(files, httpContract) {
+async function runChecks(files, httpContract) {
   // 1. Cleanliness & DESIGN.md hygiene across ALL 6 enterprise priv/ui/ files
   for (const [label, content] of Object.entries(files)) {
+    if (label === "hist1885Js") continue;
     for (const rule of FORBIDDEN_ENTERPRISE) {
       assert.strictEqual(rule.re.test(content), false, `Forbidden token ${rule.name} in ${label}`);
     }
@@ -235,10 +245,89 @@ function runChecks(files, httpContract) {
   assert.strictEqual(nNormal.hidden, false, "Normal UI node must remain visible");
   assert.ok(files.appHtml.includes(".fd-service-marker-hidden"), "app.html must define .fd-service-marker-hidden");
 
+  // Stop-list of 3 legacy scripts + PWA controllerchange guard
+  for (const legacy of ["first_run_onboarding.js", "layer2_v65_workspace_panel.js", "initiative_v63_panel.js"]) {
+    assert.strictEqual(files.appHtml.includes(legacy), false, `app.html must not include legacy ${legacy}`);
+    assert.strictEqual(files.swJs.includes(legacy), false, `sw.js must not include legacy ${legacy}`);
+  }
+  assert.ok(files.appCoreJs.includes("controllerchange"), "app_core.js must preserve PWA controllerchange soft-reload");
+
+  // M17: Double v-prefix prevention (v1.1 -> v1.1, 2 -> v2, never vv1.1)
+  assert.strictEqual(typeof sbCore.FrontierAppCore.formatVersionLabel, "function", "formatVersionLabel required");
+  assert.strictEqual(sbCore.FrontierAppCore.formatVersionLabel("v1.1"), "v1.1", "v1.1 must not become vv1.1");
+  assert.strictEqual(sbCore.FrontierAppCore.formatVersionLabel("2"), "v2", "2 must become v2");
+  assert.strictEqual(/\bvv\d/i.test(sbCore.FrontierAppCore.formatVersionLabel("v1.1")), false, "no vv\d allowed");
+
+  // M18: Inbox 422 vs 500 vs 200 + badge reconciliation
+  const runInboxScenario = async (httpStatus, jsonPayload) => {
+    const els = new Map();
+    const mkEl = (id) => {
+      const classes = new Set();
+      return {
+        id, value: "", textContent: "", innerHTML: "", className: "", hidden: false,
+        classList: {
+          toggle(c, f) { if (f === undefined) { if (classes.has(c)) classes.delete(c); else classes.add(c); } else if (f) classes.add(c); else classes.delete(c); },
+          add(c) { classes.add(c); }, remove(c) { classes.delete(c); }, contains(c) { return classes.has(c); }
+        },
+        setAttribute() {}, addEventListener() {}, querySelectorAll: () => []
+      };
+    };
+    for (const id of [
+      "fd-conn-badge", "fd-auth-toggle-btn", "fd-auth-panel", "fd-auth-form",
+      "fd-token-input", "fd-token-clear-btn", "fd-auth-hint",
+      "fd-hg-status-badge", "fd-hg-doc", "fd-hg-signed", "fd-hg-agent", "fd-hg-notice",
+      "fd-inbox-status", "fd-inbox-list", "fd-compose-status"
+    ]) els.set(id, mkEl(id));
+    const store = new Map([["frontierdoc_api_token", "tok_test_r22"]]);
+    const sb = {
+      console, Promise, URL, JSON, Date, Object, Array, RegExp, Error,
+      localStorage: { getItem: (k) => store.get(k) || null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
+      FrontierS01DocumentCardPreview: { getState: () => ({ doc: { doc_id: "DOC-S01-2026-0042", version: "v1.1", status: "in_approval" } }) },
+      document: { readyState: "complete", body: mkEl("body"), getElementById: (id) => els.get(id) || null, addEventListener() {} },
+      fetch: async () => ({ ok: httpStatus >= 200 && httpStatus < 300, status: httpStatus, json: async () => jsonPayload })
+    };
+    sb.window = sb; sb.globalThis = sb;
+    vm.runInNewContext(files.appCoreJs, sb, { filename: "app_core.js" });
+    await new Promise((r) => setTimeout(r, 10));
+    return {
+      hgDoc: els.get("fd-hg-doc").textContent,
+      badge: els.get("fd-conn-badge").textContent,
+      badgeClass: els.get("fd-conn-badge").className,
+      inboxStatus: els.get("fd-inbox-status").textContent
+    };
+  };
+
+  const sc422 = await runInboxScenario(422, { ok: false, schema_version: "1.0", error: { code: "INVALID_FILTER", message: "Bad query" } });
+  assert.strictEqual(/\bvv\d/i.test(sc422.hgDoc), false, `Human Gate doc label must not contain vv\d: ${sc422.hgDoc}`);
+  assert.strictEqual(sc422.inboxStatus.includes("Сервер временно недоступен"), false, "HTTP 422 must NOT show misleading server unavailable banner");
+  assert.strictEqual(sc422.inboxStatus.includes("422"), true, "HTTP 422 banner must state HTTP 422");
+  assert.notStrictEqual(sc422.badge, "Подключено", "Badge must NOT show green Подключено during HTTP 422 error");
+
+  const sc500 = await runInboxScenario(500, { ok: false, error: { code: "INTERNAL_ERROR" } });
+  assert.strictEqual(sc500.inboxStatus.includes("Сервер временно недоступен"), true, "HTTP 500 must report server unavailability");
+  assert.notStrictEqual(sc500.badge, "Подключено", "Badge must NOT show Подключено during HTTP 500");
+
+  const sc200 = await runInboxScenario(200, { ok: true, schema_version: "1.0", data: { messages: [{ id: "1", from: "a", subject: "b", body: "c" }] } });
+  assert.strictEqual(sc200.badge, "Подключено", "HTTP 200 must set badge to Подключено");
+
+  // M19: Safe Markdown rendering for act #3055 in priv/historical_1885/imperial_year_1885_panel_v0_2.js
+  if (files.hist1885Js) {
+    const sb85 = { window: {}, globalThis: {}, console };
+    sb85.window = sb85; sb85.globalThis = sb85;
+    vm.runInNewContext(files.hist1885Js, sb85, { filename: "imperial_year_1885_panel_v0_2.js" });
+    assert.strictEqual(typeof sb85.FrontierImperialYear1885Panel.renderSafeMarkdownBody, "function", "renderSafeMarkdownBody required in 1885 panel");
+    const rendered3055 = sb85.FrontierImperialYear1885Panel.renderSafeMarkdownBody("# ПСЗРИ №3055\n- **Год:** 1885\n<script>alert(1)</script>");
+    const visibleText = rendered3055.replace(/<[^>]+>/g, " ");
+    assert.strictEqual(visibleText.includes("# ПСЗРИ"), false, "Raw Markdown # heading must not appear in visible DOM");
+    assert.strictEqual(visibleText.includes("**Год:**"), false, "Raw Markdown ** bold must not appear in visible DOM");
+    assert.strictEqual(rendered3055.includes("<strong>Год:</strong>"), true, "Bold Markdown must render as <strong>");
+    assert.strictEqual(/<script/i.test(rendered3055), false, "XSS <script> must be escaped in Markdown renderer");
+  }
+
   return { appPrimary, s01Primary, s16Primary, httpContractLoaded: Boolean(httpContract) };
 }
 
-function runSelfTest(baseFiles, httpContract) {
+async function runSelfTest(baseFiles, httpContract) {
   const mutations = [
     { id: "M01_remove_human_gate_dom", mutate: (f) => ({ ...f, appHtml: f.appHtml.replace('data-human-gate="1"', 'data-other="1"') }) },
     { id: "M02_remove_hg_signed_field", mutate: (f) => ({ ...f, appHtml: f.appHtml.replace('signed_by_human_mchd_003', 'removed_field') }) },
@@ -255,14 +344,17 @@ function runSelfTest(baseFiles, httpContract) {
     { id: "M13_sw_showcase_leak", mutate: (f) => ({ ...f, swJs: f.swJs.replace('"/app"', '"/app", "/showcase/1885"') }) },
     { id: "M14_tokens_shadow_violation", mutate: (f) => ({ ...f, tokensCss: f.tokensCss + "\n.x{box" + "-shadow:0 1px 2px #ccc;}\n" }) },
     { id: "M15_runtime_inbox_401_visible", mutate: (f) => ({ ...f, appCoreJs: f.appCoreJs.replace('["INBOX", "STATUS", "401"]', '["NOOP", "NOOP", "000"]') }) },
-    { id: "M16_runtime_static_only_visible", mutate: (f) => ({ ...f, appCoreJs: f.appCoreJs.replace('["STATIC", "ONLY"]', '["NOOP", "NOOP"]') }) }
+    { id: "M16_runtime_static_only_visible", mutate: (f) => ({ ...f, appCoreJs: f.appCoreJs.replace('["STATIC", "ONLY"]', '["NOOP", "NOOP"]') }) },
+    { id: "M17_double_v_prefix", mutate: (f) => ({ ...f, appCoreJs: f.appCoreJs.replace('formatVersionLabel(hg.version)', '"v" + String(hg.version)') }) },
+    { id: "M18_inbox_422_misleading_unavailable", mutate: (f) => ({ ...f, appCoreJs: f.appCoreJs.replace('if (resp.status >= 400 && resp.status < 500)', 'if (false && resp.status >= 400)') }) },
+    { id: "M19_markdown_raw_in_1885_card", mutate: (f) => ({ ...f, hist1885Js: f.hist1885Js ? f.hist1885Js.replace('function renderSafeMarkdownBody(rawText) {', 'function renderSafeMarkdownBody(rawText) { return escapeHtml(rawText);') : "" }) }
   ];
 
   let passed = 0;
   for (const m of mutations) {
     let failedAsExpected = false;
     try {
-      runChecks(m.mutate(baseFiles), httpContract);
+      await runChecks(m.mutate(baseFiles), httpContract);
     } catch (_e) {
       failedAsExpected = true;
     }
@@ -272,14 +364,21 @@ function runSelfTest(baseFiles, httpContract) {
   return { total: mutations.length, passed };
 }
 
-function main() {
+async function main() {
   const files = {};
-  for (const [k, p] of Object.entries(PATHS)) files[k] = fs.readFileSync(p, "utf8");
+  for (const [k, p] of Object.entries(PATHS)) {
+    if (k === "hist1885Js" && !fs.existsSync(p)) { files[k] = ""; continue; }
+    files[k] = fs.readFileSync(p, "utf8");
+  }
   const httpContract = loadHttpContract();
-  const summary = runChecks(files, httpContract);
-  const selfTest = runSelfTest(files, httpContract);
+  if (REQUIRE_HTTP_CONTRACT && !httpContract) {
+    console.error("FAIL_CLOSED: --require-http-contract specified, but contracts/s01_s16_http_api_contract_v1.json was not loaded.");
+    process.exit(1);
+  }
+  const summary = await runChecks(files, httpContract);
+  const selfTest = await runSelfTest(files, httpContract);
   console.log(JSON.stringify({
-    verdict: "DEV_V0_1_0_APP_S01_S16_API_R2_1_VERIFY_PASS",
+    verdict: "DEV_V0_1_0_APP_S01_S16_API_R2_2_VERIFY_PASS",
     branch: "dev/v0.1.0",
     contract: "s01_s16_http_api_contract_v1",
     http_contract_loaded: summary.httpContractLoaded,
@@ -293,4 +392,4 @@ function main() {
   }, null, 2));
 }
 
-main();
+main().catch((e) => { console.error(e); process.exit(1); });

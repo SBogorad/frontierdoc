@@ -79,6 +79,11 @@ def main() -> None:
     extra_dirs: dict[str, int] = {}
     for sub in ("bpmn", "fulltexts"):
         src_dir = SRC / sub
+        # ADR-010: full-text corpus moved to priv/historical_1885/fulltexts.
+        if sub == "fulltexts" and not src_dir.is_dir():
+            relocated = ROOT / "priv" / "historical_1885" / "fulltexts"
+            if relocated.is_dir():
+                src_dir = relocated
         if not src_dir.is_dir():
             raise SystemExit(f"нет ассетов {sub}: {src_dir}")
         target = STATIC / sub

@@ -123,6 +123,11 @@ verify-release:
 	@echo "[2.12.3d/5] S-01/S-16 TDD: гейт «Лапласа» + живой Lean"
 	python3 -O scripts/verify_dev_v0_1_0_s01_s16_tdd.py --repo-root . --self-test --repo-mode
 	python3 -O scripts/verify_dev_v0_1_0_s01_s16_tdd.py --repo-root . --repo-mode --require-lake
+	@echo "[2.12.3d2/5] S-01/S-16 Oma Audit r2 + Anti-False-Green Lean 4"
+	python3 -O scripts/verify_dev_v0_1_0_s01_s16_oma_audit_r2.py --repo-root . --repo-mode --self-test
+	python3 scripts/verify_no_parallel_mix_same_worktree.py --root . -- scripts/heavy_or_run.sh --pool cpu python3 -O scripts/verify_dev_v0_1_0_s01_s16_oma_audit_r2.py --repo-root . --repo-mode --require-beam
+	python3 -O scripts/verify_lean4_anti_false_green_gate.py --self-test
+	python3 -O scripts/verify_lean4_anti_false_green_gate.py --repo-root . --require-lake --min-targets 15 --min-theorems 33 --json
 	@echo "[2.12.3e/5] S-01/S-16 API-контракт и UI графа процессов r1"
 	python3 -O scripts/verify_dev_v0_1_0_s01_s16_api_contract_and_agents.py --repo-root . --repo-mode
 	python3 -O scripts/verify_dev_v0_1_0_s01_s16_api_contract_and_agents.py --repo-root . --self-test --repo-mode

@@ -1,0 +1,53 @@
+/* FrontierDoc / УКЛАД — Нейтральные дизайн-токены ядра СЭД (ADR-003, ADR-010, DESIGN.md)
+ * Ветка: dev/v0.1.0 (внутренняя пред-альфа), BUILD_APK=0, Clean-Room MIT.
+ * Плоская светлая тема, контраст WCAG AA >= 4.5:1, 0 внешних CDN.
+ */
+:root {
+  --fd-bg: #f7f8fa;
+  --fd-surface: #ffffff;
+  --fd-surface-muted: #f0f3f7;
+  --fd-border: #d5dce4;
+  --fd-border-strong: #b8c4d1;
+
+  --fd-ink: #1a232e;
+  --fd-ink-muted: #4b5a6b;
+  --fd-ink-subtle: #5c6b7c;
+
+  --fd-accent: #1d4e89;
+  --fd-accent-hover: #163d6c;
+  --fd-accent-soft: #e8f0fa;
+
+  --fd-ok: #1b6b3a;
+  --fd-ok-bg: #eaf6ee;
+  --fd-warn: #8a5300;
+  --fd-warn-bg: #fdf4e3;
+  --fd-danger: #a61c1c;
+  --fd-danger-bg: #fdecec;
+
+  --fd-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fd-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  --fd-radius-sm: 4px;
+  --fd-radius-md: 6px;
+  --fd-space-1: 4px;
+  --fd-space-2: 8px;
+  --fd-space-3: 12px;
+  --fd-space-4: 16px;
+  --fd-space-5: 24px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  background: var(--fd-bg);
+  color: var(--fd-ink);
+  font-family: var(--fd-font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
