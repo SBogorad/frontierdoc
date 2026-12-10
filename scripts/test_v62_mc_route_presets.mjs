@@ -157,14 +157,29 @@ test("6. Dynamic overlay fetch points at /app/static v62 JSON only", () => {
   assert.ok(!rsCode.includes("v61.json"), "Stale v61 JSON path in route_studio.js");
 });
 
-test("7. Service Worker PRECACHE contains v62 JSON and no v61 JSON", () => {
+test("7. Service Worker precache is ADR-010 core-only and has no legacy/historical assets", () => {
   const sw = fs.readFileSync(swPath, "utf8");
-  const start = sw.indexOf("const PRECACHE = [");
+  const start = sw.indexOf("const PRECACHE_URLS = [");
   const end = sw.indexOf("];", start);
-  assert.ok(start >= 0 && end > start, "sw.js PRECACHE block missing");
+  assert.ok(start >= 0 && end > start, "sw.js PRECACHE_URLS block missing");
   const precache = sw.slice(start, end);
-  assert.ok(precache.includes('"' + STATIC_PATH + '"'), "sw.js missing v62 MC profiles JSON in PRECACHE");
-  assert.ok(!sw.includes("mps_monte_carlo_profiles_v61.json"), "sw.js still references stale v61 JSON");
+  // r2.1 (ADR-010): only the active /app core may be precached.
+  for (const core of [
+    '"/app"',
+    '"/app/static/tokens.css"',
+    '"/app/static/app_core.js"',
+    '"/app/static/s01_document_card_preview.js"',
+    '"/app/static/s16_process_graph_panel.js"',
+  ]) {
+    assert.ok(precache.includes(core), "sw.js missing core precache entry " + core);
+  }
+  const legacy = [
+    "mps_monte_carlo_profiles_v", "v61.json", "1885", "pszri", "bpmn",
+    "first_run_onboarding", "imperial_", "tabel_cabinet", "mps_time_machine",
+  ];
+  for (const marker of legacy) {
+    assert.ok(!precache.includes(marker), "sw.js precache leaks legacy/historical asset: " + marker);
+  }
 });
 
 test("8. app.css selector styles and Clean-Room MIT hygiene across v62 integration files", () => {
