@@ -43,12 +43,17 @@ test("2. app.html (УКЛАД ADR-010) and mobile index.html use business title,
   assert.ok(app.includes("<title>УКЛАД (FrontierDoc) — Рабочее пространство СЭД</title>"), "app.html title not УКЛАД");
   assert.ok(!app.includes("(Lustre)"), "Engineering jargon (Lustre) remains in app.html");
   const mob = fs.readFileSync(path.join(rootDir, "deploy/mobile/public/app/index.html"), "utf8");
-  assert.ok(
-    mob.includes("<title>FrontierDoc — открытая система документооборота и моделирования процессов</title>"),
-    "Title not updated in mobile index.html"
-  );
+  // ADR-010 source-of-truth layout (current dev/v0.1.0): mobile index.html is a byte copy
+  // of УКЛАД app.html, and onboarding lives in the core shell. The legacy mobile-only
+  // shell below is also accepted because older release trees still use it.
+  const isUkladShell = mob.includes("<title>УКЛАД (FrontierDoc) — Рабочее пространство СЭД</title>");
+  const isLegacyMobileShell = mob.includes("<title>FrontierDoc — открытая система документооборота и моделирования процессов</title>");
+  assert.ok(isUkladShell || isLegacyMobileShell, "Title not updated in mobile index.html");
   assert.ok(!mob.includes("(Lustre)"), "Engineering jargon (Lustre) remains in mobile index.html");
-  assert.ok(mob.includes('/app/static/first_run_onboarding.js'), "Onboarding script not wired in mobile index.html");
+  if (!isUkladShell) {
+    assert.ok(mob.includes("/app/static/first_run_onboarding.js"), "Onboarding script not wired in mobile index.html");
+  }
+  assert.ok(!mob.includes("(Lustre)"), "Engineering jargon (Lustre) remains in mobile index.html");
 });
 
 test("3. priv/ui/index.html visible titles and headers have zero Cursus Publicus, v54.3.0, v38.0.0 or 32-frontier jargon", () => {
