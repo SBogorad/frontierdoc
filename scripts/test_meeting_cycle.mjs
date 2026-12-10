@@ -4,6 +4,7 @@
 // Запуск: node scripts/test_meeting_cycle.mjs
 
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -14,7 +15,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const require = createRequire(import.meta.url);
 
-const guard = require(path.join(rootDir, "priv/ui/potential_guard.js"));
+const guard = require(uiAssetPath(rootDir, "priv/ui/potential_guard.js"));
 const {
   analyzePreMeeting,
   reviewPriorActionItems,
@@ -152,13 +153,13 @@ test("12. IIFE panel syntax check (vm.Script) + strict Clean-Room MIT hygiene", 
   ];
   const banned = ["\u0442\u0443\u0440\u043d\u0438\u043a\u0435\u0442", "\u043d\u0438\u0442\u043a\u0430 \u0433\u0440\u0430\u0444\u0438\u043a\u0430", "\u20ac", "ОАО \u0420\u0416\u0414", "\u041a\u0440\u0430\u0441\u0416\u0414", "\u0441\u0442. \u0423\u0436\u0443\u0440", "\u0415\u0410\u0421\u0414"];
   for (const rel of files) {
-    const content = fs.readFileSync(path.join(rootDir, rel), "utf8");
+    const content = fs.readFileSync(rel.startsWith("priv/ui/") ? uiAssetPath(rootDir, rel) : path.join(rootDir, rel), "utf8");
     const lower = content.toLowerCase();
     for (const w of banned) {
       assert.ok(!lower.includes(w.toLowerCase()), `Clean-Room violation "${w}" in ${rel}`);
     }
   }
-  const panelCode = fs.readFileSync(path.join(rootDir, "priv/ui/meeting_cycle_panel.js"), "utf8");
+  const panelCode = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/meeting_cycle_panel.js"), "utf8");
   new vm.Script(panelCode, { filename: "meeting_cycle_panel.js" });
 });
 

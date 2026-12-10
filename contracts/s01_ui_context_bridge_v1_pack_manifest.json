@@ -18,17 +18,13 @@
       "size_bytes": 1549,
       "sha256": "da8ec4928127280ebe2546417b69a2192a86b86560d339a625908ebd6b9a5fb3"
     },
-    "priv/ui/s01_context_bridge.js": {
-      "size_bytes": 21673,
-      "sha256": "ee0f09bd115beec61f09eb2145dbc651e8508224cf54489c6fbcaf483ebd2341"
-    },
     "scripts/test_s01_ui_context_bridge.mjs": {
-      "size_bytes": 7258,
-      "sha256": "c69e9312a6b818c4f00eaf275a9d75566dd019d7a59c12e455195372a865cf90"
+      "size_bytes": 7319,
+      "sha256": "561801b0dcf7f90c4dc4599f340fc2482941036d4e95420f317131c64880824f"
     },
     "scripts/verify_v66_3_1_s01_ui_context_bridge.py": {
-      "size_bytes": 5497,
-      "sha256": "617bc1e5174fbcc4c4cefd8623fc3c9f05ddd41bdb1c669d1843e73deb6564c4"
+      "size_bytes": 5839,
+      "sha256": "da654e448c0a76896a4598aa88cfcf9a74ee90e6e9ace756285062641df8221f"
     }
   }
 }

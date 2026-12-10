@@ -13,6 +13,7 @@
 //      load и таймеры. Ожидание: маркер выставлен и перехват карточки установлен.
 
 import fs from "node:fs";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import path from "node:path";
 import vm from "node:vm";
 
@@ -20,9 +21,9 @@ const repoRoot = process.argv.includes("--repo-root")
   ? path.resolve(process.argv[process.argv.indexOf("--repo-root") + 1])
   : process.cwd();
 
-const appHtml = fs.readFileSync(path.join(repoRoot, "priv/ui/app.html"), "utf8");
-const swJs = fs.readFileSync(path.join(repoRoot, "priv/ui/sw.js"), "utf8");
-const bridgePath = path.join(repoRoot, "priv/ui/s01_context_bridge.js");
+const appHtml = fs.readFileSync(uiAssetPath(repoRoot, "priv/ui/app.html"), "utf8");
+const swJs = fs.readFileSync(uiAssetPath(repoRoot, "priv/ui/sw.js"), "utf8");
+const bridgePath = uiAssetPath(repoRoot, "priv/ui/s01_context_bridge.js");
 const bridgeSrc = fs.readFileSync(bridgePath, "utf8");
 
 // ADR-010/r2.1: боевое ядро /app НЕ должно требовать легаси-мост S-01.

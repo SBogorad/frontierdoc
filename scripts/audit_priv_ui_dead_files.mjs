@@ -128,7 +128,9 @@ function main() {
   const strictViolations =
     activeViolations.length +
     buckets.DELETE_LEGACY_UI.length +
-    buckets.MOVE_TO_HISTORICAL_1885.length;
+    buckets.MOVE_TO_HISTORICAL_1885.length +
+    buckets.CANDIDATE_DELETE_UNUSED.length +
+    buckets.REVIEW_SHARED_WASM.length;
 
   const report = {
     status: strict && strictViolations > 0 ? "PRIV_UI_AUDIT_STRICT_FAIL" : "PRIV_UI_AUDIT_OK",

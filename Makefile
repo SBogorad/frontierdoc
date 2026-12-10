@@ -117,7 +117,7 @@ verify-release:
 	python3 scripts/mutation_verify.py
 	python3 scripts/e2e_playwright_ui_verify.py --self-test
 	@echo "[2.12/5] v66.5.0: исторические BPMN 2.0 и ридер полных текстов (ТЗ №813 / №788)"
-	python3 scripts/verify_v66_5_0_historical_bpmn2.py --repo-root . --strict-require-bpmn
+	python3 scripts/verify_v66_5_0_historical_bpmn2.py --repo-root . --bpmn-dir priv/historical_1885/bpmn --correspondence priv/historical_1885/correspondence_by_rank_v64_3.json --strict-require-bpmn
 	node scripts/test_v66_5_0_historical_bpmn_canvas.mjs --repo-root . --self-test
 	node scripts/test_v66_5_0_tabel_cabinet_reader.mjs --repo-root . --self-test
 	@echo "[2.12.2/5] v66.5.1: deploy-preflight + catalog-to-detail parity"

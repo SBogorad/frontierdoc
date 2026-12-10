@@ -430,6 +430,8 @@
     events: [],
     interventions: [],
     active_role: "minister_mps",
+    role_filter: null,
+    advanced_filter_open: false,
     layer_filter: "all",
     stream_filter: "all",
     page_limit: PAGE_STEP,
@@ -876,8 +878,16 @@
     return counts;
   }
 
+  function getRoleScopedEvents(eventsList) {
+    var src = Array.isArray(eventsList) ? eventsList : getLayerEvents();
+    if (!uiState.role_filter) return src;
+    return src.filter(function (ev) {
+      return ev.from_role === uiState.role_filter || ev.to_role === uiState.role_filter;
+    });
+  }
+
   function getFilteredEvents() {
-    var list = getLayerEvents();
+    var list = getRoleScopedEvents(getLayerEvents());
     if (uiState.selected_month_only && uiState.current_month >= 1 && uiState.current_month <= 12) {
       list = list.filter(function (ev) { return ev.month === uiState.current_month; });
     }
@@ -957,6 +967,10 @@
       ".fy85-pill-mode{background:#F3F1EC;color:#4D4A44;border-color:#DDD8CE;}",
       ".fy85-timeline-box{background:#FFFFFF;border:1px solid #E5E2DC;border-radius:6px;padding:14px 16px;margin-bottom:14px;}",
       ".fy85-timeline-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;}",
+      ".fy85-role-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;margin-bottom:10px;border-radius:4px;border:1px solid #C8D9EC;background:#EEF4FB;font-size:13px;color:#1A2B40;}",
+      ".fy85-advanced-filter{margin-top:8px;border-top:1px solid #E5E2DC;padding-top:8px;}",
+      ".fy85-advanced-summary{cursor:pointer;font-size:12px;font-weight:600;color:#4D4A44;user-select:none;padding:2px 0;}",
+      ".fy85-advanced-body{margin-top:8px;display:flex;flex-direction:column;gap:8px;}",
       ".fy85-counters{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:#4A4742;}",
       ".fy85-counters strong{color:#1A1917;font-variant-numeric:tabular-nums;}",
       ".fy85-counter-ok strong{color:#24532D;}",
@@ -1259,20 +1273,34 @@
 
   function renderPanelHtml() {
     var activeRole = ROLE_MAP[uiState.active_role] || ROLES[1];
+    var filteredRoleObj = uiState.role_filter ? (ROLE_MAP[uiState.role_filter] || activeRole) : null;
+    var totalCorpusCount = uiState.events.length;
     var layerEvents = getLayerEvents();
-    var monthCounts = getMonthCounts(layerEvents);
+    var roleScopedEvents = getRoleScopedEvents(layerEvents);
+    var monthCounts = getMonthCounts(roleScopedEvents);
     var filtered = getFilteredEvents();
     var mpsCount = uiState.events.filter(function (ev) { return ev.department_layer === "mps_railways_1885"; }).length;
     var otherCount = uiState.events.filter(function (ev) { return ev.department_layer === "other_ministries_1885"; }).length;
-    var inboxCount = layerEvents.filter(function (ev) { return ev.to_role === uiState.active_role; }).length;
-    var blockedCount = layerEvents.filter(function (ev) { return ev.verdict === "blocked"; }).length;
+    var shownTotalCount = uiState.role_filter ? roleScopedEvents.length : uiState.events.length;
+    var shownDeliveredCount = uiState.role_filter
+      ? roleScopedEvents.filter(function (ev) { return ev.verdict !== "blocked"; }).length
+      : uiState.delivered_count;
+    var shownBlockedCount = uiState.role_filter
+      ? roleScopedEvents.filter(function (ev) { return ev.verdict === "blocked"; }).length
+      : uiState.blocked_count;
+    var inboxCount = roleScopedEvents.filter(function (ev) { return ev.to_role === uiState.active_role; }).length;
+    var blockedCount = roleScopedEvents.filter(function (ev) { return ev.verdict === "blocked"; }).length;
     var refCardsCount = Object.keys((sourceProvenance && sourceProvenance.archival_reference_cards) || DEFAULT_ARCHIVAL_CARDS).length;
 
-    var selected = findEventById(uiState.selected_event_id) || filtered[0] || layerEvents[0] || uiState.events[0] || null;
+    var selectedCandidate = findEventById(uiState.selected_event_id);
+    if (uiState.role_filter && selectedCandidate && selectedCandidate.from_role !== uiState.role_filter && selectedCandidate.to_role !== uiState.role_filter) {
+      selectedCandidate = null;
+    }
+    var selected = selectedCandidate || filtered[0] || roleScopedEvents[0] || layerEvents[0] || uiState.events[0] || null;
 
     var monthsHtml = MONTHS.map(function (m) {
       var cnt = monthCounts[m.num] || 0;
-      var hasBlocked = layerEvents.some(function (ev) { return ev.month === m.num && ev.verdict === "blocked"; });
+      var hasBlocked = roleScopedEvents.some(function (ev) { return ev.month === m.num && ev.verdict === "blocked"; });
       var cls = "fy85-month";
       if (m.num === uiState.current_month) {
         cls += " fy85-month-active";
@@ -1294,9 +1322,10 @@
 
     var rolesHtml = ROLES.map(function (role) {
       var isAct = role.id === uiState.active_role;
+      var roleActsCount = layerEvents.filter(function (ev) { return ev.from_role === role.id || ev.to_role === role.id; }).length;
       return (
         "<button type=\"button\" class=\"fy85-role-btn" + (isAct ? " fy85-role-btn-active" : "") + "\" data-action=\"select-role\" data-role=\"" + escapeHtml(role.id) + "\">" +
-        "<div class=\"fy85-role-top\"><span>" + escapeHtml(role.title) + "</span><span class=\"fy85-rank-tag\">" + escapeHtml(role.rank_roman) + "</span></div>" +
+        "<div class=\"fy85-role-top\"><span>" + escapeHtml(role.title) + "</span><span class=\"fy85-rank-tag\">" + escapeHtml(role.rank_roman + " · " + roleActsCount) + "</span></div>" +
         "<div class=\"fy85-role-sub\">" + escapeHtml(role.subtitle) + "</div>" +
         "</button>"
       );
@@ -1421,26 +1450,37 @@
       "<div class=\"fy85-timeline-box\">" +
       "<div class=\"fy85-timeline-top\">" +
       "<div class=\"fy85-counters\">" +
-      "<span>Месяц: <strong>" + escapeHtml(String(uiState.current_month)) + " / " + escapeHtml(String(uiState.total_months)) + "</strong></span>" +
-      "<span>Актов: <strong>" + escapeHtml(String(uiState.events.length)) + "</strong></span>" +
-      "<span class=\"fy85-counter-ok\">Принято: <strong>" + escapeHtml(String(uiState.delivered_count)) + "</strong></span>" +
-      "<span class=\"fy85-counter-bad\">Заблокировано: <strong>" + escapeHtml(String(uiState.blocked_count)) + "</strong></span>" +
-      "<span>Merkle: <strong class=\"fy85-mono\">" + escapeHtml((uiState.merkle_root || "00000000").slice(0, 12)) + "</strong></span>" +
+      "<span>Актов: <strong data-counter-total=\"1\">" + escapeHtml(String(shownTotalCount)) + "</strong></span>" +
+      "<span class=\"fy85-counter-ok\">Принято: <strong data-counter-delivered=\"1\">" + escapeHtml(String(shownDeliveredCount)) + "</strong></span>" +
+      "<span class=\"fy85-counter-bad\">Заблокировано: <strong data-counter-blocked=\"1\">" + escapeHtml(String(shownBlockedCount)) + "</strong></span>" +
       "</div>" +
+      "<div class=\"fy85-layer-bar\" style=\"margin:0;\">" +
+      "<button type=\"button\" class=\"fy85-tab" + (uiState.layer_filter === "all" ? " fy85-tab-active" : "") + "\" data-action=\"set-layer\" data-layer=\"all\">Все (" + escapeHtml(String(totalCorpusCount)) + ")</button>" +
+      "<button type=\"button\" class=\"fy85-tab" + (uiState.layer_filter === "mps_railways_1885" ? " fy85-tab-active" : "") + "\" data-action=\"set-layer\" data-layer=\"mps_railways_1885\">МПС и ж/д (" + escapeHtml(String(mpsCount)) + ")</button>" +
+      "<button type=\"button\" class=\"fy85-tab" + (uiState.layer_filter === "other_ministries_1885" ? " fy85-tab-active" : "") + "\" data-action=\"set-layer\" data-layer=\"other_ministries_1885\">Прочие ведомства (" + escapeHtml(String(otherCount)) + ")</button>" +
+      "</div>" +
+      "</div>" +
+      (filteredRoleObj
+        ? (
+            "<div class=\"fy85-role-banner\" data-role-filter-banner=\"1\">" +
+            "<span>Найдено актов для роли: <strong>" + escapeHtml(String(roleScopedEvents.length)) + " из " + escapeHtml(String(totalCorpusCount)) + "</strong> (" + escapeHtml(filteredRoleObj.title) + ")</span>" +
+            "<button type=\"button\" class=\"fy85-btn\" data-action=\"clear-role-filter\">Показать все " + escapeHtml(String(totalCorpusCount)) + "</button>" +
+            "</div>"
+          )
+        : "") +
+      "<details class=\"fy85-advanced-filter\" data-advanced-filter=\"1\"" + (uiState.advanced_filter_open ? " open" : "") + ">" +
+      "<summary class=\"fy85-advanced-summary\" data-action=\"toggle-advanced-filter\">Фильтр по месяцам и управление симуляцией (Месяц " + escapeHtml(String(uiState.current_month)) + " / " + escapeHtml(String(uiState.total_months)) + ")</summary>" +
+      "<div class=\"fy85-advanced-body\">" +
       "<div class=\"fy85-actions\">" +
       "<button type=\"button\" class=\"fy85-btn fy85-btn-primary\" data-primary-action=\"1\" data-action=\"sim-step\">Следующий месяц</button>" +
       "<button type=\"button\" class=\"fy85-btn\" data-primary-action=\"1\" data-action=\"sim-run\">Прогнать год</button>" +
       "<button type=\"button\" class=\"fy85-btn\" data-primary-action=\"1\" data-action=\"sim-reset\">Сбросить</button>" +
-      "</div>" +
-      "</div>" +
-      "<div class=\"fy85-layer-bar\">" +
-      "<span class=\"fy85-label\" style=\"margin:0 4px 0 0;\">Ведомственный слой:</span>" +
-      "<button type=\"button\" class=\"fy85-tab" + (uiState.layer_filter === "all" ? " fy85-tab-active" : "") + "\" data-action=\"set-layer\" data-layer=\"all\">Все (" + escapeHtml(String(uiState.events.length)) + ")</button>" +
-      "<button type=\"button\" class=\"fy85-tab" + (uiState.layer_filter === "mps_railways_1885" ? " fy85-tab-active" : "") + "\" data-action=\"set-layer\" data-layer=\"mps_railways_1885\">МПС и ж/д (" + escapeHtml(String(mpsCount)) + ")</button>" +
-      "<button type=\"button\" class=\"fy85-tab" + (uiState.layer_filter === "other_ministries_1885" ? " fy85-tab-active" : "") + "\" data-action=\"set-layer\" data-layer=\"other_ministries_1885\">Прочие ведомства (" + escapeHtml(String(otherCount)) + ")</button>" +
       "<button type=\"button\" class=\"fy85-tab" + (uiState.selected_month_only ? " fy85-tab-active" : "") + "\" data-action=\"toggle-month-only\">" + (uiState.selected_month_only ? "Только месяц " + uiState.current_month : "Накопительно 1.." + uiState.current_month) + "</button>" +
+      "<span class=\"fy85-pill fy85-pill-mode\">Merkle: <strong class=\"fy85-mono\">" + escapeHtml((uiState.merkle_root || "00000000").slice(0, 12)) + "</strong></span>" +
       "</div>" +
       "<div class=\"fy85-months\">" + monthsHtml + "</div>" +
+      "</div>" +
+      "</details>" +
       (uiState.status_notice ? "<div class=\"fy85-notice\">" + escapeHtml(uiState.status_notice) + "</div>" : "") +
       "</div>" +
 
@@ -1474,7 +1514,7 @@
       "<div class=\"fy85-card\">" +
       "<div class=\"fy85-card-title\">Реестр актов 1885 г. и сообщения</div>" +
       "<div class=\"fy85-tabs\">" +
-      "<button type=\"button\" class=\"fy85-tab" + (uiState.stream_filter === "all" ? " fy85-tab-active" : "") + "\" data-action=\"set-filter\" data-filter=\"all\">Акты (" + escapeHtml(String(layerEvents.length)) + ")</button>" +
+      "<button type=\"button\" class=\"fy85-tab" + (uiState.stream_filter === "all" ? " fy85-tab-active" : "") + "\" data-action=\"set-filter\" data-filter=\"all\">Акты (" + escapeHtml(String(roleScopedEvents.length)) + ")</button>" +
       "<button type=\"button\" class=\"fy85-tab" + (uiState.stream_filter === "inbox" ? " fy85-tab-active" : "") + "\" data-action=\"set-filter\" data-filter=\"inbox\">Входящие (" + escapeHtml(String(inboxCount)) + ")</button>" +
       "<button type=\"button\" class=\"fy85-tab" + (uiState.stream_filter === "blocked" ? " fy85-tab-active" : "") + "\" data-action=\"set-filter\" data-filter=\"blocked\">Блок (" + escapeHtml(String(blockedCount)) + ")</button>" +
       "<button type=\"button\" class=\"fy85-tab" + (uiState.stream_filter === "messages" ? " fy85-tab-active" : "") + "\" data-action=\"set-filter\" data-filter=\"messages\">Сообщения (" + escapeHtml(String(uiState.messages.length)) + ")</button>" +
@@ -1721,10 +1761,19 @@
         uiState.page_limit = PAGE_STEP;
         render();
       } else if (action === "select-role") {
-        uiState.active_role = target.getAttribute("data-role") || "minister_mps";
+        var nextRole = target.getAttribute("data-role") || "minister_mps";
+        uiState.active_role = nextRole;
+        uiState.role_filter = nextRole;
+        uiState.page_limit = PAGE_STEP;
         uiState.messages_cursor = 0;
         fetchMessagesInbox(render);
         render();
+      } else if (action === "clear-role-filter") {
+        uiState.role_filter = null;
+        uiState.page_limit = PAGE_STEP;
+        render();
+      } else if (action === "toggle-advanced-filter") {
+        uiState.advanced_filter_open = !uiState.advanced_filter_open;
       } else if (action === "set-filter") {
         uiState.stream_filter = target.getAttribute("data-filter") || "all";
         uiState.page_limit = PAGE_STEP;
@@ -1833,7 +1882,8 @@
   }
 
   global.FrontierImperialYear1885Panel = {
-    version: "1.1.1-r3",
+    version: "1.2.0-clear-ux",
+    getRoleScopedEvents: getRoleScopedEvents,
     target_release: "dev/v0.1.0",
     roles: ROLES,
     months: MONTHS,

@@ -30,13 +30,16 @@ import sys
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ui_asset_resolver import ui_asset
+
 MANIFEST_REL = "config/layer1_freeze_manifest.json"
 UNLOCK_TOKEN_REL = "config/layer1_unlock.token"
 FREEZE_SCHEMA = "frontierdoc_layer1_freeze_v1"
 GLEAM_ROOT = "src/frontier_rules"
 FORMAL_ROOT = "formal"
 
-FAB_FILES = ("priv/ui/app.css", "priv/ui/index.html", "priv/ui/app.html")
+FAB_FILES = ("priv/ui/app.css", "priv/ui/app.html")
 UI_JS_DIR = "priv/ui"
 FAB_SELECTOR_MARKERS = (".fab", "fab-btn")
 FIXED_RE = re.compile(r"position\s*:\s*fixed", re.IGNORECASE)
@@ -221,17 +224,17 @@ def check_release_version_visible(root: Path) -> dict:
     Гейт падает, если хвост пропал или не равен VERSION.
     """
     version_file = root / "VERSION"
-    card = root / "priv/ui/first_run_onboarding.js"
+    card = ui_asset(root, "first_run_onboarding.js")
     if not version_file.is_file():
         return {"status": "FAIL", "violations": ["VERSION отсутствует"]}
     if not card.is_file():
-        return {"status": "FAIL", "violations": ["priv/ui/first_run_onboarding.js отсутствует"]}
+        return {"status": "FAIL", "violations": [f"{card.relative_to(root).as_posix()} отсутствует"]}
     version = version_file.read_text(encoding="utf-8").strip()
     text = card.read_text(encoding="utf-8", errors="ignore")
     if f"· v{version}" not in text:
         found = re.findall(r"· v\d+\.\d+\.\d+", text)
         return {"status": "FAIL", "violations": [
-            f"priv/ui/first_run_onboarding.js: нет «· v{version}» на карточке первого входа (найдено: {found or 'ничего'})"]}
+            f"{card.relative_to(root).as_posix()}: нет «· v{version}» на карточке первого входа (найдено: {found or 'ничего'})"]}
     return {"status": "PASS", "violations": []}
 
 

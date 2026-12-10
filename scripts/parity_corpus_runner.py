@@ -23,10 +23,13 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ui_asset_resolver import ui_asset  # noqa: E402
+
 DEFAULT_CORPUS_CANDIDATES = (
     ROOT / "parity_corpus.json",
 )
-DEFAULT_OFFLINE_RULES = ROOT / "priv" / "ui" / "offline_rules.js"
+DEFAULT_OFFLINE_RULES = ui_asset(ROOT, "priv/ui/offline_rules.js")
 
 
 # ---------------------------------------------------------------------------

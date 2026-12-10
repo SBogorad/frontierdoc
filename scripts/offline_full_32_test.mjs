@@ -3,6 +3,7 @@
 // Запуск: node scripts/offline_full_32_test.mjs
 
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -150,13 +151,13 @@ test("Rule Inspector Panel IIFE syntax + Clean-Room hygiene check", () => {
     "ст. \u0423\u0436\u0443\u0440",
   ];
   for (const rel of files) {
-    const content = fs.readFileSync(path.join(rootDir, rel), "utf8");
+    const content = fs.readFileSync(rel.startsWith("priv/ui/") ? uiAssetPath(rootDir, rel) : path.join(rootDir, rel), "utf8");
     const lower = content.toLowerCase();
     for (const word of banned) {
       assert.ok(!lower.includes(word.toLowerCase()), `Clean-Room violation "${word}" in ${rel}`);
     }
   }
-  const panelCode = fs.readFileSync(path.join(rootDir, "priv/ui/rule_inspector_panel.js"), "utf8");
+  const panelCode = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/rule_inspector_panel.js"), "utf8");
   new vm.Script(panelCode, { filename: "rule_inspector_panel.js" });
   const diags = explain_codes(["ATK-01-AGGREGATE-VELOCITY-SALAMI", "MOREQ-LEGAL-HOLD-FREEZE"]);
   assert.equal(diags.length, 2);

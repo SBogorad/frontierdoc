@@ -12,7 +12,7 @@ defmodule FrontierDoc.Web.RouterHelpers do
   @doc "JSON-ответ с корректным content-type."
   def json_resp(conn, status, data) do
     conn
-    |> put_resp_content_type("application/json; charset=utf-8")
+    |> put_resp_content_type("application/json")
     |> send_resp(status, Jason.encode!(data))
   end
 

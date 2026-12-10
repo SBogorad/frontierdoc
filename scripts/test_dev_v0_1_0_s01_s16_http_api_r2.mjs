@@ -324,6 +324,91 @@ async function runChecks(files, httpContract) {
     assert.strictEqual(/<script/i.test(rendered3055), false, "XSS <script> must be escaped in Markdown renderer");
   }
 
+  // M20: Optional footer showcase link (only when server returns 200 for FRONTIERDOC_HISTORICAL_1885=1)
+  assert.ok(files.appHtml.includes('id="fd-app-footer"'), "app.html must include #fd-app-footer");
+  assert.ok(files.appHtml.includes('id="fd-optional-showcase-slot"'), "app.html must include #fd-optional-showcase-slot");
+  assert.strictEqual(typeof sbCore.FrontierAppCore.probeOptionalShowcase, "function", "probeOptionalShowcase required");
+  const runFooterProbe = async (status) => {
+    const classes = new Set(["fd-hidden"]);
+    const slot = {
+      textContent: "",
+      children: [],
+      classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c) },
+      appendChild(ch) { this.children.push(ch); }
+    };
+    const sbF = {
+      console, Promise,
+      document: {
+        readyState: "loading",
+        addEventListener() {},
+        createElement(tag) {
+          return { tagName: tag, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, textContent: "" };
+        }
+      },
+      fetch: async () => ({ ok: status === 200, status })
+    };
+    sbF.window = sbF; sbF.globalThis = sbF;
+    vm.runInNewContext(files.appCoreJs, sbF, { filename: "app_core.js" });
+    const res = await sbF.FrontierAppCore.probeOptionalShowcase(slot);
+    return { res, hidden: slot.classList.contains("fd-hidden"), children: slot.children };
+  };
+  const fp404 = await runFooterProbe(404);
+  assert.strictEqual(fp404.res.visible, false, "Footer link must stay hidden when showcase returns 404");
+  assert.strictEqual(fp404.hidden, true, "Footer slot must retain fd-hidden on 404");
+  assert.strictEqual(fp404.children.length, 0, "Footer slot must have 0 children on 404");
+  const fp200 = await runFooterProbe(200);
+  assert.strictEqual(fp200.res.visible, true, "Footer link must appear when showcase returns 200");
+  assert.strictEqual(fp200.hidden, false, "Footer slot must unhide on 200");
+  assert.strictEqual(fp200.children.length, 1, "Footer slot must contain exactly 1 neutral link on 200");
+  assert.strictEqual(fp200.children[0].attrs.href, "/" + "show" + "case/" + "1885", "Footer link href must target showcase route");
+  assert.strictEqual(fp200.children[0].attrs["data-primary-action"], undefined, "Footer link must NOT be a primary action (ADR-003)");
+
+  // M21: S-16 human Russian labels, "Зачем это нужно" block & "Показать на примере" step-by-step walkthrough
+  assert.ok(s16Html.includes("Есть связи между отделами"), "S-16 must render human Russian label for has_links");
+  assert.ok(s16Html.includes("Изолированный процесс"), "S-16 must render human Russian label for no_links");
+  assert.ok(s16Html.includes("Имитация сбоя сервиса"), "S-16 must render human Russian label for not_analyzed");
+  assert.ok(s16Html.includes("Согласование приказа") && s16Html.includes("Правовая экспертиза"), "S-16 must render human Russian node names");
+  assert.ok(s16Html.includes("Зачем это нужно"), "S-16 must include 1-line explanation block");
+  assert.ok(s16Html.includes("Показать на примере"), "S-16 must include example walkthrough button");
+  assert.strictEqual(typeof s16.advanceExampleScenario, "function", "S-16 must export advanceExampleScenario");
+  const st1 = s16.advanceExampleScenario();
+  const st2 = s16.advanceExampleScenario();
+  const st3 = s16.advanceExampleScenario();
+  const st4 = s16.advanceExampleScenario();
+  assert.strictEqual(st1.step, 1);
+  assert.strictEqual(st2.step, 2);
+  assert.strictEqual(st3.state, "no_links");
+  assert.strictEqual(st4.state, "not_analyzed");
+  s16.resetExampleScenario();
+
+  // M22 & M23: Messages sender display ("От кого"), recipient selector + exact JSON error reason (participant_unmapped)
+  assert.ok(files.appHtml.includes('id="fd-msg-sender-value"'), "app.html must include #fd-msg-sender-value");
+  assert.ok(files.appHtml.includes('id="fd-msg-to-select"'), "app.html must include #fd-msg-to-select recipient selector");
+  assert.strictEqual(typeof sbCore.FrontierAppCore.formatApiErrorReason, "function", "app_core.js must export formatApiErrorReason");
+  const unmappedMsg = sbCore.FrontierAppCore.formatApiErrorReason(403, { error: "participant_unmapped" });
+  assert.ok(unmappedMsg.includes("У токена не задан участник") && unmappedMsg.includes("participant_unmapped"), `Unexpected 403 reason: ${unmappedMsg}`);
+  const sc403Unmapped = await runInboxScenario(403, { error: "participant_unmapped" });
+  assert.ok(sc403Unmapped.inboxStatus.includes("У токена не задан участник") && sc403Unmapped.inboxStatus.includes("participant_unmapped"), `Inbox 403 must show human JSON reason, got: ${sc403Unmapped.inboxStatus}`);
+
+  // M24: /showcase/1885 role filter + recalculated counters + collapsible advanced filter
+  if (files.hist1885Js) {
+    const sb85f = { window: {}, globalThis: {}, console };
+    sb85f.window = sb85f; sb85f.globalThis = sb85f;
+    vm.runInNewContext(files.hist1885Js, sb85f, { filename: "imperial_year_1885_panel_v0_2.js" });
+    const p85 = sb85f.FrontierImperialYear1885Panel;
+    p85.setStateForTest({ current_month: 12, role_filter: null });
+    const totalBefore = p85.getState().events.length;
+    assert.ok(totalBefore > 0, "1885 panel must have seed events");
+    const htmlAll = p85.renderPanelHtml();
+    assert.ok(htmlAll.includes('data-advanced-filter="1"'), "1885 panel must group secondary months/controls in collapsible filter");
+    p85.setStateForTest({ role_filter: "railway_chief", active_role: "railway_chief" });
+    const filteredRole = p85.getFilteredEvents();
+    assert.ok(filteredRole.every((ev) => ev.from_role === "railway_chief" || ev.to_role === "railway_chief"), "All filtered acts must match selected role");
+    const htmlRole = p85.renderPanelHtml();
+    assert.ok(htmlRole.includes(`Найдено актов для роли: <strong>${filteredRole.length} из ${totalBefore}</strong>`), "1885 panel must show role match counter banner");
+    assert.ok(htmlRole.includes(`Показать все ${totalBefore}`), "1885 panel must show reset button 'Показать все N'");
+  }
+
   return { appPrimary, s01Primary, s16Primary, httpContractLoaded: Boolean(httpContract) };
 }
 
@@ -347,7 +432,12 @@ async function runSelfTest(baseFiles, httpContract) {
     { id: "M16_runtime_static_only_visible", mutate: (f) => ({ ...f, appCoreJs: f.appCoreJs.replace('["STATIC", "ONLY"]', '["NOOP", "NOOP"]') }) },
     { id: "M17_double_v_prefix", mutate: (f) => ({ ...f, appCoreJs: f.appCoreJs.replace('formatVersionLabel(hg.version)', '"v" + String(hg.version)') }) },
     { id: "M18_inbox_422_misleading_unavailable", mutate: (f) => ({ ...f, appCoreJs: f.appCoreJs.replace('if (resp.status >= 400 && resp.status < 500)', 'if (false && resp.status >= 400)') }) },
-    { id: "M19_markdown_raw_in_1885_card", mutate: (f) => ({ ...f, hist1885Js: f.hist1885Js ? f.hist1885Js.replace('function renderSafeMarkdownBody(rawText) {', 'function renderSafeMarkdownBody(rawText) { return escapeHtml(rawText);') : "" }) }
+    { id: "M19_markdown_raw_in_1885_card", mutate: (f) => ({ ...f, hist1885Js: f.hist1885Js ? f.hist1885Js.replace('function renderSafeMarkdownBody(rawText) {', 'function renderSafeMarkdownBody(rawText) { return escapeHtml(rawText);') : "" }) },
+    { id: "M20_footer_showcase_link_flag_guard", mutate: (f) => ({ ...f, appCoreJs: f.appCoreJs.replace('if (resp && resp.ok)', 'if (true)') }) },
+    { id: "M21_s16_human_russian_labels", mutate: (f) => ({ ...f, s16Js: f.s16Js.replace(/Есть связи между отделами/g, 'has_links') }) },
+    { id: "M22_messages_recipient_selector", mutate: (f) => ({ ...f, appHtml: f.appHtml.replace('id="fd-msg-to-select"', 'id="fd-removed-select"') }) },
+    { id: "M23_messages_json_error_reason", mutate: (f) => ({ ...f, appCoreJs: f.appCoreJs.replace('У токена не задан участник (participant_unmapped)', 'HTTP 403') }) },
+    { id: "M24_1885_role_filter_banner", mutate: (f) => ({ ...f, hist1885Js: f.hist1885Js ? f.hist1885Js.replace('Найдено актов для роли:', 'Фильтр:') : "" }) }
   ];
 
   let passed = 0;

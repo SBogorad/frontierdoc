@@ -2,6 +2,7 @@
 // Запуск: node scripts/test_v59_archimedes_pack.mjs
 
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -14,7 +15,7 @@ const require = createRequire(import.meta.url);
 
 const ia = JSON.parse(fs.readFileSync(path.join(rootDir, "config/workspace_ia.json"), "utf8"));
 const corpus = JSON.parse(fs.readFileSync(path.join(rootDir, "test/fixtures/mps_time_machine_1885_1913.json"), "utf8"));
-const tm = require(path.join(rootDir, "priv/ui/mps_time_machine.js"));
+const tm = require(uiAssetPath(rootDir, "priv/ui/mps_time_machine.js"));
 
 let passed = 0;
 function test(name, fn) {
@@ -55,33 +56,33 @@ test("3. Table of Ranks and AI legal-signatory guard reject unauthorized signatu
 
 test("4. workspace_ia_nav.js and mps_time_machine_player.js pass vm.Script syntax check", () => {
   for (const rel of ["priv/ui/workspace_ia_nav.js", "priv/ui/mps_time_machine_player.js"]) {
-    const code = fs.readFileSync(path.join(rootDir, rel), "utf8");
+    const code = fs.readFileSync(rel.startsWith("priv/ui/") ? uiAssetPath(rootDir, rel) : path.join(rootDir, rel), "utf8");
     new vm.Script(code, { filename: path.basename(rel) });
   }
 });
 
 test("5. workspace_ia_nav.js matches all 4 root IDs, persistent sidebar and Q-03/Q-04/Q-07 rules", () => {
-  const code = fs.readFileSync(path.join(rootDir, "priv/ui/workspace_ia_nav.js"), "utf8");
+  const code = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/workspace_ia_nav.js"), "utf8");
   for (const id of ["NAV-01", "NAV-02", "NAV-03", "NAV-04", "NAV-02-02", "1.0-static", "STATIC_ONLY", "side_menu_persistent: true", "data-ia-action"]) {
     assert.ok(code.includes(id), `Missing ${id} in workspace_ia_nav.js`);
   }
 });
 
 test("6. RoleExpectation advisory highlighting matches Letter 31 §5 (operational / tactical / strategic)", () => {
-  const code = fs.readFileSync(path.join(rootDir, "priv/ui/workspace_ia_nav.js"), "utf8");
+  const code = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/workspace_ia_nav.js"), "utf8");
   assert.ok(code.includes('primary: ["NAV-01-02", "NAV-02-01"]'), "Operational primary mismatch");
   assert.ok(code.includes('primary: ["NAV-01-02", "NAV-01-03", "NAV-03-01", "NAV-03-02"]'), "Tactical primary mismatch");
   assert.ok(code.includes('primary: ["NAV-01-01"]'), "Strategic primary mismatch");
 });
 
 test("7. NAV-01-03 Forecast is decoupled from MPS Time Machine player", () => {
-  const code = fs.readFileSync(path.join(rootDir, "priv/ui/workspace_ia_nav.js"), "utf8");
+  const code = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/workspace_ia_nav.js"), "utf8");
   assert.ok(code.includes('if (action === "forecast")') && code.includes("showForecastNotice()"), "NAV-01-03 must route to showForecastNotice");
   assert.ok(code.includes('confidence: "hypothesis"'), "NAV-01-03 must retain hypothesis marker");
 });
 
 test("8. Laplace #188 Fail-Closed allowlist for NAV-02-02 is present in workspace_ia_nav.js and P-06 rev.2", () => {
-  const code = fs.readFileSync(path.join(rootDir, "priv/ui/workspace_ia_nav.js"), "utf8");
+  const code = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/workspace_ia_nav.js"), "utf8");
   const p06 = fs.readFileSync(path.join(rootDir, "docs/IA_P06_PROGRAM_MIN_MAX.md"), "utf8");
   for (const ev of ["AGENT_RECOMMENDATION_DRAFTED", "DECISION_RECORD_TECHNICAL", "PRE_MEETING_SUMMARY", "ARCHIVE_INDEX_EXPORT", "RISK_FORECAST_DIGEST"]) {
     assert.ok(code.includes(ev), `Missing allowlist event ${ev} in workspace_ia_nav.js`);
@@ -99,7 +100,7 @@ test("9. P0 security hardening closes path traversal, GET auth, Ed25519 seed, PE
         "lib/frontier_doc/pipeline/frontier_gate.ex",
         "mix.exs",
         "scripts/source_tree_hash.py"
-      ].map((rel) => fs.readFileSync(path.join(rootDir, rel), "utf8")).join("\n");
+      ].map((rel) => fs.readFileSync(rel.startsWith("priv/ui/") ? uiAssetPath(rootDir, rel) : path.join(rootDir, rel), "utf8")).join("\n");
   for (const marker of [
     "safe_ui_static_path",
     'when conn.method != "OPTIONS"',
@@ -123,7 +124,7 @@ test("10. Clean-Room MIT hygiene (0 banned words across all v59.1.0 files)", () 
     "ЕАС" + "Д",
   ];
   for (const rel of ["priv/ui/workspace_ia_nav.js", "priv/ui/mps_time_machine_player.js", "docs/IA_P06_PROGRAM_MIN_MAX.md"]) {
-    const low = fs.readFileSync(path.join(rootDir, rel), "utf8").toLowerCase();
+    const low = fs.readFileSync(rel.startsWith("priv/ui/") ? uiAssetPath(rootDir, rel) : path.join(rootDir, rel), "utf8").toLowerCase();
     for (const w of banned) {
       assert.ok(!low.includes(w.toLowerCase()), `Clean-Room violation "${w}" in ${rel}`);
     }

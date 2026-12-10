@@ -2,7 +2,7 @@
 """Bind every case of parity_corpus.json to executable project surfaces.
 
 Backends (all real code, no expected values are copied into the probes):
-  * compiled Gleam -> JavaScript rule bundle in priv/ui/offline_rules.js (group A);
+  * compiled Gleam -> JavaScript rule bundle in priv/ui/offline_rules.js or its APK mirror (group A);
   * Elixir FrontierGate / DocumentActor / AgentThreatVectorsEngine (groups A, B, D);
   * lake build plus generated examples over formal/LegalBaselineInvariants.lean
     (groups C, D). The source companion is compiled unmodified, and the generated
@@ -21,8 +21,10 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ui_asset_resolver import ui_asset
 CORPUS = ROOT / "parity_corpus.json"
-JS_BUNDLE = ROOT / "priv/ui/offline_rules.js"
+JS_BUNDLE = ui_asset(ROOT, "priv/ui/offline_rules.js")
 LEAN_COMPANION = ROOT / "formal/LegalBaselineInvariants.lean"
 SCHEMA = "frontierdoc-parity-corpus-v1.0"
 GROUPS = {

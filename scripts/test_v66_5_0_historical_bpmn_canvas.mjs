@@ -20,6 +20,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { pathToFileURL } from "node:url";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 
 function sha256(buf) {
   return crypto.createHash("sha256").update(buf).digest("hex");
@@ -237,7 +238,7 @@ async function verifyRepo(repoRoot, wasmMod) {
   ];
   const errors = [];
   for (const [privRel, apkRel] of pairs) {
-    const p1 = path.join(repoRoot, privRel);
+    const p1 = uiAssetPath(repoRoot, privRel);
     const p2 = path.join(repoRoot, apkRel);
     if (!fs.existsSync(p1)) errors.push(`MISSING_FILE: ${privRel}`);
     if (!fs.existsSync(p2)) errors.push(`MISSING_FILE: ${apkRel}`);
@@ -247,8 +248,8 @@ async function verifyRepo(repoRoot, wasmMod) {
   }
   if (errors.length) return errors;
 
-  const canvasCode = fs.readFileSync(path.join(repoRoot, "priv/ui/historical_bpmn_canvas_v66_5.js"), "utf8");
-  const cabinetCode = fs.readFileSync(path.join(repoRoot, "priv/ui/tabel_cabinet_v64_3.js"), "utf8");
+  const canvasCode = fs.readFileSync(uiAssetPath(repoRoot, "priv/ui/historical_bpmn_canvas_v66_5.js"), "utf8");
+  const cabinetCode = fs.readFileSync(uiAssetPath(repoRoot, "priv/ui/tabel_cabinet_v64_3.js"), "utf8");
 
   errors.push(...checkDesignMd(canvasCode, "historical_bpmn_canvas_v66_5.js"));
   errors.push(...checkDesignMd(cabinetCode, "tabel_cabinet_v64_3.js"));
@@ -263,8 +264,8 @@ async function runSelfTest(repoRoot, wasmMod) {
     process.exit(1);
   }
 
-  const canvasCode = fs.readFileSync(path.join(repoRoot, "priv/ui/historical_bpmn_canvas_v66_5.js"), "utf8");
-  const cabinetCode = fs.readFileSync(path.join(repoRoot, "priv/ui/tabel_cabinet_v64_3.js"), "utf8");
+  const canvasCode = fs.readFileSync(uiAssetPath(repoRoot, "priv/ui/historical_bpmn_canvas_v66_5.js"), "utf8");
+  const cabinetCode = fs.readFileSync(uiAssetPath(repoRoot, "priv/ui/tabel_cabinet_v64_3.js"), "utf8");
 
   // M1: Empty SVG canvas (no nodes/lanes rendered)
   const m1 = canvasCode.replace("return parts.join(\"\");", 'return "<svg></svg>";');
@@ -341,7 +342,7 @@ for (let i = 0; i < args.length; i++) {
 }
 
 const resolvedRoot = path.resolve(repoRoot);
-const resolvedWasm = wasmDir ? path.resolve(wasmDir) : path.join(resolvedRoot, "priv/ui/board-core");
+const resolvedWasm = wasmDir ? path.resolve(wasmDir) : uiAssetPath(resolvedRoot, "priv/ui/board-core");
 const wasmMod = await loadRealWasm(resolvedWasm);
 
 if (selfTest) {

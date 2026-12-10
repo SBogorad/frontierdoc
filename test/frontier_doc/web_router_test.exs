@@ -5,15 +5,12 @@ defmodule FrontierDoc.WebRouterTest do
 
   @opts Router.init([])
 
-  test "GET / открывает 3-панельное рабочее место Открытой СЭД (Навигатор папок, Входящие, Создание и 5-вкладочный Редактор документов)" do
+  test "GET / перенаправляет 302 на /app" do
     conn = conn(:get, "/") |> Router.call(@opts)
-    assert conn.status == 200
-    assert conn.resp_body =~ "FrontierDoc — открытая система документооборота и моделирования процессов"
-    assert conn.resp_body =~ "Поручение цифровому референту"
-    assert conn.resp_body =~ "easd-folder-tree"
-    assert conn.resp_body =~ "easd_body_editor"
-    assert conn.resp_body =~ "rktab-panel-approval"
-    assert conn.resp_body =~ "rktab-panel-resolution"
+    assert conn.status == 302
+    assert get_resp_header(conn, "location") == ["/app"]
+    assert get_resp_header(conn, "cache-control") == ["no-cache"]
+    assert conn.resp_body == ""
   end
 
   test "POST /api/agent/draft запускает цикл самоисправления черновика через ядро Gleam" do
@@ -742,7 +739,7 @@ defmodule FrontierDoc.WebRouterTest do
   end
 
   test "оболочка и Service Worker отдаются с cache-control: no-cache (Aegis #342, обновление без ручной очистки)" do
-    for path <- ["/", "/app", "/app/sw.js"] do
+    for path <- ["/app", "/app/sw.js"] do
       conn = conn(:get, path) |> Router.call(@opts)
       assert conn.status == 200, "#{path} должен отвечать 200"
 
@@ -752,6 +749,71 @@ defmodule FrontierDoc.WebRouterTest do
 
     conn = conn(:get, "/app/sw.js") |> Router.call(@opts)
     assert get_resp_header(conn, "service-worker-allowed") == ["/app"]
+  end
+
+  test "FRONTIERDOC_ALLOWED_HOSTS: чужой Host отклоняется 421 до разбора тела" do
+    previous = System.get_env("FRONTIERDOC_ALLOWED_HOSTS")
+
+    on_exit(fn ->
+      if is_nil(previous) do
+        System.delete_env("FRONTIERDOC_ALLOWED_HOSTS")
+      else
+        System.put_env("FRONTIERDOC_ALLOWED_HOSTS", previous)
+      end
+    end)
+
+    System.put_env("FRONTIERDOC_ALLOWED_HOSTS", "GOOD.EXAMPLE.COM:4000, other.example.com")
+
+    conn = conn(:get, "/") |> Router.call(@opts)
+    assert conn.status == 421
+    assert conn.resp_body == "Misdirected Request"
+    assert get_resp_header(conn, "location") == []
+  end
+
+  test "FRONTIERDOC_ALLOWED_HOSTS: пустое значение разрешает все Host" do
+    previous = System.get_env("FRONTIERDOC_ALLOWED_HOSTS")
+
+    on_exit(fn ->
+      if is_nil(previous) do
+        System.delete_env("FRONTIERDOC_ALLOWED_HOSTS")
+      else
+        System.put_env("FRONTIERDOC_ALLOWED_HOSTS", previous)
+      end
+    end)
+
+    System.put_env("FRONTIERDOC_ALLOWED_HOSTS", "  ")
+
+    conn = conn(:get, "/") |> Router.call(@opts)
+    assert conn.status == 302
+    assert get_resp_header(conn, "location") == ["/app"]
+  end
+
+  test "FRONTIERDOC_ALLOWED_HOSTS: список с портом и регистром пропускает свой Host" do
+    previous = System.get_env("FRONTIERDOC_ALLOWED_HOSTS")
+
+    on_exit(fn ->
+      if is_nil(previous) do
+        System.delete_env("FRONTIERDOC_ALLOWED_HOSTS")
+      else
+        System.put_env("FRONTIERDOC_ALLOWED_HOSTS", previous)
+      end
+    end)
+
+    System.put_env("FRONTIERDOC_ALLOWED_HOSTS", "other.example.com, WWW.EXAMPLE.COM:4000")
+
+    conn = conn(:get, "/app") |> Router.call(@opts)
+    assert conn.status == 200
+  end
+
+  test "Content-Type содержит ровно один charset=utf-8 (без дублирования)" do
+    for path <- ["/app", "/api/state"] do
+      conn = conn(:get, path) |> Router.call(@opts)
+      assert conn.status == 200, "#{path}: статус #{conn.status}"
+      [content_type] = get_resp_header(conn, "content-type")
+
+      assert String.split(content_type, "charset=") |> length() == 2,
+             "#{path}: ожидается ровно один charset, получено #{inspect(content_type)}"
+    end
   end
 
   test "app.html перезагружается при controllerchange не более одного раза и не теряет открытую форму" do

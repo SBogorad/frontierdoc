@@ -1915,7 +1915,7 @@
   ],
   "year1885_wave2_api_mapping_note": {
     "scenario_contract": "contracts/imperial_year_1885_scenario_v1.json",
-    "ui_consumer": "priv/ui/imperial_year_1885_panel_v0_2.js",
+    "ui_consumer": "priv/historical_1885/imperial_year_1885_panel_v0_2.js",
     "field_aliases_for_hermes": {
       "sender_role": "from_role",
       "approver_role": "to_role",

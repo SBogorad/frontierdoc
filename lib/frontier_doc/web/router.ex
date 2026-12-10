@@ -30,6 +30,8 @@ defmodule FrontierDoc.Web.Router do
   @csp "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'"
 
   plug(Plug.Logger)
+  # SEC-HOST-01: отказ чужих Host до разбора тела и аутентификации.
+  plug(:reject_unknown_host)
 
   # v66.2.3 (№668): подпись шины считается по сырому HTTP-телу DO Plug.Parsers —
   # Body parser consuming the stream would make raw_body empty, so read it first
@@ -68,6 +70,49 @@ defmodule FrontierDoc.Web.Router do
   plug(FrontierDoc.Web.IdempotencyPlug)
   plug(:match)
   plug(:dispatch)
+
+  # FRONTIERDOC_ALLOWED_HOSTS — список разрешённых Host через запятую.
+  # Пустое/незаданное значение сохраняет прежнее поведение (any host).
+  defp reject_unknown_host(conn, _opts) do
+    case allowed_hosts() do
+      [] ->
+        conn
+
+      allowed ->
+        if normalize_host(conn.host) in allowed do
+          conn
+        else
+          conn |> send_resp(421, "Misdirected Request") |> halt()
+        end
+    end
+  end
+
+  defp allowed_hosts do
+    case System.get_env("FRONTIERDOC_ALLOWED_HOSTS") do
+      nil -> []
+      raw -> raw |> String.split(",") |> Enum.map(&normalize_host/1) |> Enum.reject(&is_nil/1)
+    end
+  end
+
+  defp normalize_host(nil), do: nil
+
+  defp normalize_host(value) when is_binary(value) do
+    host = value |> String.trim() |> String.downcase()
+
+    stripped =
+      case host do
+        "[" <> _ = bracketed ->
+          case String.split(bracketed, "]", parts: 2) do
+            [addr, _suffix] -> "[" <> addr <> "]"
+            _ -> bracketed
+          end
+
+        _ ->
+          hd(String.split(host, ":", parts: 2))
+      end
+
+    if stripped == "", do: nil, else: stripped
+  end
 
   defp read_bus_raw_body(conn, _opts) do
     case conn.path_info do
@@ -351,8 +396,8 @@ defmodule FrontierDoc.Web.Router do
   get "/" do
     conn
     |> put_resp_header("cache-control", "no-cache")
-    |> put_resp_content_type("text/html; charset=utf-8")
-    |> send_resp(200, render_console_html())
+    |> put_resp_header("location", "/app")
+    |> send_resp(302, "")
   end
 
   @version_path Path.join([__DIR__, "..", "..", "..", "VERSION"])
@@ -495,13 +540,13 @@ defmodule FrontierDoc.Web.Router do
           |> send_file(200, path)
         else
           conn
-          |> put_resp_content_type("text/plain; charset=utf-8")
+          |> put_resp_content_type("text/plain")
           |> send_resp(404, "Not Found")
         end
 
       :error ->
         conn
-        |> put_resp_content_type("text/plain; charset=utf-8")
+        |> put_resp_content_type("text/plain")
         |> send_resp(403, "Forbidden static path")
     end
   end
@@ -922,7 +967,7 @@ defmodule FrontierDoc.Web.Router do
     """
 
     conn
-    |> put_resp_content_type("text/plain; charset=utf-8")
+    |> put_resp_content_type("text/plain")
     |> send_resp(200, llms_doc)
   end
 
@@ -1691,7 +1736,7 @@ defmodule FrontierDoc.Web.Router do
     path = Path.join(Application.app_dir(:frontier_doc, "priv"), "ui/tokens.css")
 
     conn
-    |> put_resp_content_type("text/css; charset=utf-8")
+    |> put_resp_content_type("text/css")
     |> send_file(200, path)
   end
 
@@ -1705,7 +1750,7 @@ defmodule FrontierDoc.Web.Router do
         html = File.read!(Path.join(Application.app_dir(:frontier_doc, "priv"), "historical_1885/showcase_1885.html"))
 
         conn
-        |> put_resp_content_type("text/html; charset=utf-8")
+        |> put_resp_content_type("text/html")
         |> send_resp(200, html)
     end
   end
@@ -2224,26 +2269,4 @@ defmodule FrontierDoc.Web.Router do
     Path.join([Application.app_dir(:frontier_doc, "priv/ui"), relative])
   end
 
-  defp ui_index_path do
-    case Application.app_dir(:frontier_doc, "priv/ui/index.html") do
-      path ->
-        if File.exists?(path) do
-          path
-        else
-          # Резерв: запуск из корня проекта без сборки релиза.
-          Path.join(File.cwd!(), "priv/ui/index.html")
-        end
-    end
-  end
-
-  defp render_console_html do
-    case File.read(ui_index_path()) do
-      {:ok, html} ->
-        html
-
-      {:error, reason} ->
-        Logger.error("Не удалось прочитать UI #{ui_index_path()}: #{inspect(reason)}")
-        "<h1>FrontierDoc</h1><p>UI недоступен: priv/ui/index.html не найден</p>"
-    end
-  end
 end

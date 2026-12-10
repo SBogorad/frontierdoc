@@ -7,13 +7,14 @@
  * proving the differential gate turns RED whenever Lean model and Gleam bundle diverge.
  */
 import fs from "node:fs";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import path from "node:path";
 import vm from "node:vm";
 
 const repo = path.resolve(process.argv[2] || ".");
 const leanModelPath = path.resolve(process.argv[3] || path.join(repo, "formal/ExecutableDocGraphModel.lean"));
 const corpusPath = path.join(repo, "parity_corpus.json");
-const bundlePath = path.join(repo, "priv/ui/offline_rules.js");
+const bundlePath = uiAssetPath(repo, "priv/ui/offline_rules.js");
 
 for (const p of [leanModelPath, corpusPath, bundlePath]) {
   if (!fs.existsSync(p)) {

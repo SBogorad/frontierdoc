@@ -78,7 +78,7 @@ defmodule FrontierDoc.Web.Handlers.LegalAudit do
     body = FrontierDoc.Telemetry.SiemExporter.to_jsonl(events)
 
     conn
-    |> put_resp_content_type("application/x-ndjson; charset=utf-8")
+    |> put_resp_content_type("application/x-ndjson")
     |> put_resp_header("x-siem-schema", "siem_event_v1")
     |> put_resp_header("x-siem-events", Integer.to_string(length(events)))
     |> put_resp_header("x-siem-invalid", Integer.to_string(length(invalid)))

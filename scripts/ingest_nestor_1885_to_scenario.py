@@ -170,11 +170,11 @@ def ingest_nestor_records(
         quarter = f"Q{(month - 1) // 3 + 1}"
         req_cls = int(rec.get("required_min_class") or (1 if approver == "senate" else 2))
         if pnum_int in CANONICAL_28_PSZRI:
-            default_bpmn = f"priv/ui/bpmn/pszri_{pnum_int}.bpmn"
+            default_bpmn = f"priv/historical_1885/bpmn/pszri_{pnum_int}.bpmn"
         elif is_mps_layer:
-            default_bpmn = "priv/ui/bpmn/profile_mps_overall.bpmn"
+            default_bpmn = "priv/historical_1885/bpmn/profile_mps_overall.bpmn"
         else:
-            default_bpmn = "priv/ui/bpmn/profile_epoch_1881_1901.bpmn"
+            default_bpmn = "priv/historical_1885/bpmn/profile_epoch_1881_1901.bpmn"
         bpmn_path = str(rec.get("bpmn_path") or default_bpmn)
 
         pf = {

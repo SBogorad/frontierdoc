@@ -5,6 +5,7 @@
 // Запуск: node scripts/test_v64_4_2_map_version_and_safe_area.mjs
 
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +18,7 @@ const version = fs.readFileSync(path.join(rootDir, "VERSION"), "utf8").trim();
 let passed = 0;
 function test(name, fn) { fn(); passed += 1; console.log(`PASS ${name}`); }
 
-const mapHtml = fs.readFileSync(path.join(rootDir, "priv/ui/map/imperial-map.html"), "utf8");
+const mapHtml = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/map/imperial-map.html"), "utf8");
 
 test("V-01 Подпись релиза внутри карты равна VERSION", () => {
   const labels = [...mapHtml.matchAll(/FrontierDoc · v(\d+\.\d+\.\d+)/g)].map((m) => m[1]);
@@ -26,8 +27,8 @@ test("V-01 Подпись релиза внутри карты равна VERSIO
 });
 
 test("V-01b Контрольная сумма карты совпадает с sidecar (после sync версии)", () => {
-  const sidecar = fs.readFileSync(path.join(rootDir, "priv/ui/map/imperial-map.html.sha256"), "utf8").trim().split(/\s+/)[0];
-  const actual = createHash("sha256").update(fs.readFileSync(path.join(rootDir, "priv/ui/map/imperial-map.html"))).digest("hex");
+  const sidecar = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/map/imperial-map.html.sha256"), "utf8").trim().split(/\s+/)[0];
+  const actual = createHash("sha256").update(fs.readFileSync(uiAssetPath(rootDir, "priv/ui/map/imperial-map.html"))).digest("hex");
   assert.equal(sidecar, actual, "sidecar карты не совпадает с файлом — пересоберите sha256");
 });
 
@@ -54,14 +55,14 @@ test("S-01 Нет небезопасных монтирований querySelecto
 });
 
 test("S-02 ADR-010: legacy зонд ошибок не подключён в активное ядро /app", () => {
-  const app = fs.readFileSync(path.join(rootDir, "priv/ui/app.html"), "utf8");
-  const sw = fs.readFileSync(path.join(rootDir, "priv/ui/sw.js"), "utf8");
+  const app = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/app.html"), "utf8");
+  const sw = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/sw.js"), "utf8");
   assert.ok(!app.includes('/app/static/error_probe.js'), "ADR-010: legacy зонд подключён в app.html");
   assert.ok(!sw.includes('"/app/static/error_probe.js"'), "ADR-010: legacy зонд попал в PRECACHE");
 });
 
 test("S-03 Legacy зонд (если присутствует в дереве) не читает ПДн и тексты документов", () => {
-  const probePath = path.join(rootDir, "priv/ui/error_probe.js");
+  const probePath = uiAssetPath(rootDir, "priv/ui/error_probe.js");
   if (!fs.existsSync(probePath)) return;
   const probe = fs.readFileSync(probePath, "utf8");
   for (const banned of ["full_name", "passport", "snils", "innerText", "localStorage", "document.cookie"]) {

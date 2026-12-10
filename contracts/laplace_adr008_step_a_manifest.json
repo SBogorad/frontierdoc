@@ -39,7 +39,7 @@
     },
     {
       "path": "scripts/diff_test_lean_vs_gleam_parity_v66.mjs",
-      "sha256": "5652862be6ba1f5e1ef44c1d1a76d1ce16b2e52a078a7049d0e86c558a5e5a2c"
+      "sha256": "3963ae63a21aff044e1b6c3e6d45ea5328de442c40c4ea362a4373f65a6d489a"
     },
     {
       "path": "scripts/verify_v66_2_1_adr008_step_a_pack.py",

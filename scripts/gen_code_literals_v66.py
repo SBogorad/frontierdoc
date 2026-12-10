@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FRONTIERS = ROOT / "src" / "frontier_rules" / "frontiers"
 OUT_JS = ROOT / "priv" / "ui" / "code_literals_v66.js"
-INDEX = ROOT / "priv" / "ui" / "index.html"
+INDEX = ROOT / "priv" / "ui" / "app.html"  # ADR-010: legacy index.html retired
 CODE_RE = re.compile(r'regulation_code:\s*"([A-Z0-9][A-Z0-9-]*)"')
 BEGIN = "/* BEGIN GENERATED FD_CODES */"
 END = "/* END GENERATED FD_CODES */"
@@ -62,9 +62,20 @@ def main() -> int:
     if not codes:
         raise SystemExit("GEN_FAIL: нет ни одного regulation_code в Слое I")
 
-    OUT_JS.write_text(render_js_file(codes), encoding="utf-8")
+    # Do not create new files under priv/ (out of scope in the slimmed repo).
+    if OUT_JS.is_file():
+        OUT_JS.write_text(render_js_file(codes), encoding="utf-8")
 
+    # ADR-010: the active Calm UI (app.html) has no generated FD_CODES block;
+    # lint_ui_code_literals.py explicitly permits GENERATED_BLOCK_ABSENT.
+    # Only inject when markers are present (legacy/offline HTML).
+    if not INDEX.is_file():
+        print(f"GEN_OK codes={len(codes)} block_bytes={len(render_block(codes))} inline=SKIPPED(no {INDEX.relative_to(ROOT)})")
+        return 0
     html = INDEX.read_text(encoding="utf-8")
+    if BEGIN not in html or END not in html:
+        print(f"GEN_OK codes={len(codes)} block_bytes={len(render_block(codes))} inline=SKIPPED(no markers)")
+        return 0
     block = (
         "<script>\n"
         f"{BEGIN}\n"

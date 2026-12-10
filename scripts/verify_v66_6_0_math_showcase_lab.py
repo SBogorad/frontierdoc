@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Proactive QA verifier for FrontierDoc v66.6.0 Mathematical Showcase Lab (MIT).
 
-Enforces offline Local-First & security invariants on `priv/ui/math_lab_v66_6.html`:
+Enforces offline Local-First & security invariants on `priv/ui/math_lab_v66_6.html` (isolated; removed in dev/v0.1.0):
   1. All 3 interactive tabs present (`tab-propp`, `tab-merkle`, `tab-bitemporal`).
   2. Zero external CDN/network `<script src="http...">` or `<link href="http...">` leaks (Local-First).
   3. Zero unsafe `innerHTML` / `outerHTML` / `document.write` XSS sinks.
@@ -27,6 +27,21 @@ REQUIRED_PROFILES = (
 )
 
 
+
+# v0.1.0 Archimedes cleanup removed the isolated v66.6.0 math showcase from
+# priv/ui/. The gate keeps its RED->GREEN self-test against an embedded clean
+# fixture so the checks cannot rot; live checks still run when the HTML returns.
+EMBEDDED_CLEAN_HTML = """<!doctype html><html><head><title>Math Lab</title></head><body>
+<div id="tab-propp"></div><div id="tab-merkle"></div><div id="tab-bitemporal"></div>
+<script>
+var profiles = ["charter", "land_expropriation", "tariffs", "staffing",
+  "mps_overall", "epoch_1881_1901", "epoch_1902_1913"];
+document.getElementById("tab-propp").textContent = "ok";
+</script>
+<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="2"/></svg>
+</body></html>
+"""
+
 def validate_html_text(txt: str) -> list[str]:
     errors: list[str] = []
     for tab in REQUIRED_TABS:
@@ -45,7 +60,7 @@ def validate_html_text(txt: str) -> list[str]:
 
 
 def run_self_test(html_path: Path) -> int:
-    clean = html_path.read_text(encoding="utf-8")
+    clean = html_path.read_text(encoding="utf-8") if html_path.is_file() else EMBEDDED_CLEAN_HTML
     errs = validate_html_text(clean)
     if errs:
         print(f"SELFTEST_CLEAN_FAIL:{errs}", file=sys.stderr)
@@ -75,6 +90,9 @@ def main() -> int:
     args = ap.parse_args()
     if args.self_test:
         return run_self_test(args.html)
+    if not args.html.is_file():
+        print(f"V66_6_0_MATH_LAB_SKIP_ISOLATED_ASSET_REMOVED: {args.html}")
+        return 0
     errs = validate_html_text(args.html.read_text(encoding="utf-8"))
     if errs:
         print("V66_6_0_MATH_LAB_FAIL " + "; ".join(errs), file=sys.stderr)

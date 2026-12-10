@@ -15,7 +15,7 @@ aggregate Monte Carlo profile BPMN 2.0 files (7 profiles, kind=profile) per Zed 
        fragments and zero dead-end branches).
      - Every flow node bound via <flowNodeRef> to exactly one <lane> inside
        <laneSet>, and every <lane> resolved to an official role in rank_catalog
-       from priv/ui/correspondence_by_rank_v64_3.json.
+       from priv/historical_1885/correspondence_by_rank_v64_3.json.
   2. Provenance & rank-integrity validation:
      - kind=act (individual decrees, unchanged strict path):
        * Valid source_ref URN present and registered in correspondence_by_rank_v64_3.json
@@ -48,7 +48,7 @@ Clean-Room MIT. Zero edits in src/ (ADR-001). Pure Python 3 standard library.
 Usage:
     python3 scripts/verify_v66_5_0_historical_bpmn2.py --self-test
     python3 scripts/verify_v66_5_0_historical_bpmn2.py --repo-root .
-    python3 scripts/verify_v66_5_0_historical_bpmn2.py --repo-root . --bpmn-dir priv/ui/bpmn --strict-require-bpmn
+    python3 scripts/verify_v66_5_0_historical_bpmn2.py --repo-root . --bpmn-dir priv/historical_1885/bpmn --strict-require-bpmn
 """
 from __future__ import annotations
 
@@ -60,6 +60,9 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ui_asset_resolver import existing_ui_asset
 from typing import Any
 
 BPMN_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL"
@@ -1197,16 +1200,16 @@ def main(argv: list[str] | None = None) -> int:
     repo_root = args.repo_root.resolve()
     corr_path = args.correspondence
     if corr_path is None:
-        candidate = repo_root / "priv" / "ui" / "correspondence_by_rank_v64_3.json"
-        if candidate.is_file():
-            corr_path = candidate
+        corr_path = existing_ui_asset(repo_root, "correspondence_by_rank_v64_3.json")
 
     profiles_path = args.profiles
     if profiles_path is None:
         for cand in (
             repo_root / "config" / "mps_monte_carlo_profiles_v62.json",
-            repo_root / "priv" / "ui" / "mps_monte_carlo_profiles_v62.json",
+            existing_ui_asset(repo_root, "mps_monte_carlo_profiles_v62.json"),
         ):
+            if cand is None:
+                continue
             if cand.is_file():
                 profiles_path = cand
                 break
@@ -1229,8 +1232,8 @@ def main(argv: list[str] | None = None) -> int:
 
     bpmn_dir = args.bpmn_dir
     if bpmn_dir is None:
-        default_dir = repo_root / "priv" / "ui" / "bpmn"
-        if default_dir.is_dir():
+        default_dir = existing_ui_asset(repo_root, "bpmn")
+        if default_dir is not None and default_dir.is_dir():
             bpmn_dir = default_dir
 
     dir_info: dict[str, Any] = {"checked": 0, "failed": 0, "errors": {}}

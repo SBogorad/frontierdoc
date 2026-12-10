@@ -2,7 +2,7 @@
 /**
  * FrontierDoc v66.5.1 — Proactive UX Verifier for Tabel Cabinet Reader (4 screenshot defects).
  *
- * Verifies on ALL 28 real priv/ui/fulltexts/pszri_*.json files:
+ * Verifies on ALL 28 real priv/historical_1885/fulltexts/pszri_*.json files:
  *   1. No raw corpus Markdown frontmatter ("# ПСЗРИ", "**Год:**", "**Фильтры:**", "purity_only_v1") in rendered reader text.
  *   2. Readable titles for all 28 decrees (0 OCR garbage like "положен:е", "полбря", "устлв", "минивыссоочча").
  *   3. Reflowed full-width paragraphs (hyphenated line-breaks glued, no narrow 45-char book column breaks).
@@ -17,6 +17,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 
 function sha256(buf) {
   return crypto.createHash("sha256").update(buf).digest("hex");
@@ -27,10 +28,10 @@ const FRONTMATTER_LEAK_RE = /(?:^|\s)(?:#\s*ПСЗРИ(?=\s|$)|\*\*Год:\*\*|\
 
 async function runSuite(repoRoot, overrides = {}) {
   const errors = [];
-  const privPath = path.join(repoRoot, "priv/ui/tabel_cabinet_v64_3.js");
+  const privPath = uiAssetPath(repoRoot, "priv/ui/tabel_cabinet_v64_3.js");
   const mobPath = path.join(repoRoot, "deploy/mobile/public/app/static/tabel_cabinet_v64_3.js");
-  const fulltextsDir = path.join(repoRoot, "priv/historical_1885/fulltexts");
-  const corrPath = path.join(repoRoot, "priv/ui/correspondence_by_rank_v64_3.json");
+  const fulltextsDir = uiAssetPath(repoRoot, "priv/historical_1885/fulltexts");
+  const corrPath = uiAssetPath(repoRoot, "priv/ui/correspondence_by_rank_v64_3.json");
 
   const jsCode = overrides.jsCode ?? fs.readFileSync(privPath, "utf8");
   const mobCode = overrides.mobCode ?? fs.readFileSync(mobPath, "utf8");
@@ -120,7 +121,7 @@ async function runSelfTest(repoRoot) {
     console.error("SELF_TEST_BASELINE_FAIL:", base.errors);
     return 1;
   }
-  const orig = fs.readFileSync(path.join(repoRoot, "priv/ui/tabel_cabinet_v64_3.js"), "utf8");
+  const orig = fs.readFileSync(uiAssetPath(repoRoot, "priv/ui/tabel_cabinet_v64_3.js"), "utf8");
 
   // M1: disable frontmatter strip -> MUST FAIL on real 14193
   const m1Code = orig.replace("if (!/^#\\s*(?:ПСЗРИ|Полное собрание законов)(?=\\s|\\/|$)/i.test(s)) break;", "break;");

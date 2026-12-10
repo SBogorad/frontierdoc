@@ -7,7 +7,7 @@
  *      <script src="/app/static/...">, requires the 3 core scripts and fails closed if any
  *      legacy panel/canvas/bridge is wired into /app. The historical canvas is exercised
  *      from disk as an isolated legacy asset, never via core app.html.
- *   2. ALL 35/35 REAL priv/ui/bpmn/*.bpmn files (28 decrees + 7 profiles) from disk through the EXACT UI pipeline:
+ *   2. ALL 35/35 REAL priv/historical_1885/bpmn/*.bpmn files (28 decrees + 7 profiles) from disk through the EXACT UI pipeline:
  *      import_bpmn_xml -> enrichModelForSimulation -> validate_bpmn (valid=true, issues=[])
  *      -> simulate_bpmn_seed_string (deterministic p50/p90) -> export_bpmn_xml -> round-trip validate_bpmn!
  *   3. Readable Decree Titles Check (all 28 decrees): 0 raw OCR garbage ("полбря", "утвержаенный", "устлв", "минивыссоочча").
@@ -23,6 +23,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { pathToFileURL } from "node:url";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 
 function sha256(buf) {
   return crypto.createHash("sha256").update(buf).digest("hex");
@@ -125,12 +126,12 @@ const OCR_GARBAGE_PATTERNS = [
 
 async function runSuite(repoRoot, overrides = {}) {
   const errors = [];
-  const appHtmlPath = path.join(repoRoot, "priv/ui/app.html");
-  const swJsPath = path.join(repoRoot, "priv/ui/sw.js");
-  const corrPath = path.join(repoRoot, "priv/ui/correspondence_by_rank_v64_3.json");
-  const wasmDir = path.join(repoRoot, "priv/ui/board-core");
-  const bpmnDir = path.join(repoRoot, "priv/ui/bpmn");
-  const privCanvasPath = path.join(repoRoot, "priv/ui/historical_bpmn_canvas_v66_5.js");
+  const appHtmlPath = uiAssetPath(repoRoot, "priv/ui/app.html");
+  const swJsPath = uiAssetPath(repoRoot, "priv/ui/sw.js");
+  const corrPath = uiAssetPath(repoRoot, "priv/ui/correspondence_by_rank_v64_3.json");
+  const wasmDir = uiAssetPath(repoRoot, "priv/ui/board-core");
+  const bpmnDir = uiAssetPath(repoRoot, "priv/ui/bpmn");
+  const privCanvasPath = uiAssetPath(repoRoot, "priv/ui/historical_bpmn_canvas_v66_5.js");
   const mobCanvasPath = path.join(repoRoot, "deploy/mobile/public/app/static/historical_bpmn_canvas_v66_5.js");
 
   const appHtml = overrides.appHtml ?? fs.readFileSync(appHtmlPath, "utf8");
@@ -206,7 +207,7 @@ async function runSuite(repoRoot, overrides = {}) {
     return { ok: false, errors, stats: { realBpmnChecked: 0, decreesChecked: 0, adversarialChecked: 0 } };
   }
 
-  // 3. ALL 35/35 REAL priv/ui/bpmn/*.bpmn files through exact UI pipeline:
+  // 3. ALL 35/35 REAL priv/historical_1885/bpmn/*.bpmn files through exact UI pipeline:
   //    import_bpmn_xml -> enrichModelForSimulation -> validate_bpmn -> simulate_bpmn_seed_string -> export_bpmn_xml
   const realBpmnFiles = fs.existsSync(bpmnDir)
     ? fs.readdirSync(bpmnDir).filter((f) => f.endsWith(".bpmn")).sort()
@@ -338,9 +339,9 @@ async function runSelfTest(repoRoot) {
     return 1;
   }
 
-  const origHtml = fs.readFileSync(path.join(repoRoot, "priv/ui/app.html"), "utf8");
-  const origSw = fs.readFileSync(path.join(repoRoot, "priv/ui/sw.js"), "utf8");
-  const origCanvas = fs.readFileSync(path.join(repoRoot, "priv/ui/historical_bpmn_canvas_v66_5.js"), "utf8");
+  const origHtml = fs.readFileSync(uiAssetPath(repoRoot, "priv/ui/app.html"), "utf8");
+  const origSw = fs.readFileSync(uiAssetPath(repoRoot, "priv/ui/sw.js"), "utf8");
+  const origCanvas = fs.readFileSync(uiAssetPath(repoRoot, "priv/ui/historical_bpmn_canvas_v66_5.js"), "utf8");
 
   // M1: inject a legacy <script> into app.html -> MUST FAIL (fail-closed wiring).
   const m1 = await runSuite(repoRoot, {

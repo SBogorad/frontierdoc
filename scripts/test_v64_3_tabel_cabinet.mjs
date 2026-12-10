@@ -2,6 +2,7 @@
 // Запуск: node scripts/test_v64_3_tabel_cabinet.mjs
 
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -10,11 +11,11 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 
-const code = fs.readFileSync(path.join(rootDir, "priv/ui/tabel_cabinet_v64_3.js"), "utf8");
-const appHtml = fs.readFileSync(path.join(rootDir, "priv/ui/app.html"), "utf8");
-const swJs = fs.readFileSync(path.join(rootDir, "priv/ui/sw.js"), "utf8");
-const appCoreCode = fs.readFileSync(path.join(rootDir, "priv/ui/app_core.js"), "utf8");
-const showcase = JSON.parse(fs.readFileSync(path.join(rootDir, "priv/ui/imperial_showcase_texts_v64.json"), "utf8"));
+const code = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/tabel_cabinet_v64_3.js"), "utf8");
+const appHtml = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/app.html"), "utf8");
+const swJs = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/sw.js"), "utf8");
+const appCoreCode = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/app_core.js"), "utf8");
+const showcase = JSON.parse(fs.readFileSync(uiAssetPath(rootDir, "priv/ui/imperial_showcase_texts_v64.json"), "utf8"));
 
 const sandbox = { window: {}, console };
 sandbox.window = sandbox;

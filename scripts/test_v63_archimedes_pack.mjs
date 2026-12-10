@@ -9,6 +9,7 @@
  * - Clean-Room / STATIC_ONLY / zero FAB / zero banned words / zero Layer I touches.
  */
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -59,7 +60,7 @@ test("2. Elixir ProcessGraph & AgentExchange: fixed phone/PII regex and zero dea
 });
 
 test("3. priv/ui/first_run_onboarding.js includes exact honest limitations line (Doc #251 Section 4)", () => {
-  const code = fs.readFileSync(path.join(ROOT, "priv/ui/first_run_onboarding.js"), "utf8");
+  const code = fs.readFileSync(uiAssetPath(ROOT, "priv/ui/first_run_onboarding.js"), "utf8");
   assert.ok(
     code.includes("Чего система НЕ делает:") &&
       code.includes("не подписывает юридические документы вместо человека") &&
@@ -82,7 +83,7 @@ test("3. priv/ui/first_run_onboarding.js includes exact honest limitations line 
 });
 
 test("4. priv/ui/route_studio.js supports v62 profiles, D.A.R.E. Recombine p50/p95 gain, and collapsed ProcessGraph panel", () => {
-  const code = fs.readFileSync(path.join(ROOT, "priv/ui/route_studio.js"), "utf8");
+  const code = fs.readFileSync(uiAssetPath(ROOT, "priv/ui/route_studio.js"), "utf8");
   assert.ok(code.includes("mps_monte_carlo_profiles_v62.json"), "Must reference v62 profiles");
   assert.ok(!code.includes("mps_monte_carlo_profiles_v61.json"), "Must not reference stale v61 profiles");
   assert.ok(code.includes("fd-dare-recombine-toggle"), "Missing D.A.R.E. recombine toggle");
@@ -107,7 +108,7 @@ test("4. priv/ui/route_studio.js supports v62 profiles, D.A.R.E. Recombine p50/p
 });
 
 test("5. priv/ui/initiative_v63_panel.js enforces 3 temporary folders, ORDER-only agent guard, and agent_exchange action", () => {
-  const code = fs.readFileSync(path.join(ROOT, "priv/ui/initiative_v63_panel.js"), "utf8");
+  const code = fs.readFileSync(uiAssetPath(ROOT, "priv/ui/initiative_v63_panel.js"), "utf8");
   const sandbox = { window: {} };
   vm.runInNewContext(code, sandbox);
   const api = sandbox.window.FrontierInitiativeV63;
@@ -137,7 +138,7 @@ test("6. Clean-Room & Layer I integrity: zero Layer I files in package, zero FAB
     "priv/ui/initiative_v63_panel.js"
   ];
   for (const rel of filesToScan) {
-    const content = fs.readFileSync(path.join(ROOT, rel), "utf8").toLowerCase();
+    const content = fs.readFileSync(rel.startsWith("priv/ui/") ? uiAssetPath(ROOT, rel) : path.join(ROOT, rel), "utf8").toLowerCase();
     assert.ok(!content.includes("турникет"), `Banned term in ${rel}`);
     assert.ok(!content.includes("нитка графика"), `Banned term in ${rel}`);
     assert.ok(!content.includes("fab-btn"), `Floating FAB forbidden in ${rel}`);
@@ -147,7 +148,7 @@ test("6. Clean-Room & Layer I integrity: zero Layer I files in package, zero FAB
 test("7. Folders panel mounts AFTER Lustre creates main, re-mounts after re-render, and does not loop (Zed fix, v63.1.0)", () => {
   // Regression: the pack mounted once on DOMContentLoaded; Lustre creates <main> later,
   // so `if (!main) return` fired silently and the three folders were never shown.
-  const src = fs.readFileSync(path.join(ROOT, "priv/ui/initiative_v63_panel.js"), "utf8");
+  const src = fs.readFileSync(uiAssetPath(ROOT, "priv/ui/initiative_v63_panel.js"), "utf8");
 
   // Minimal DOM: enough for the panel (ids, class, insertion, a real querySelector for "main.main:not(.routes-screen)").
   const byId = new Map();
@@ -223,7 +224,7 @@ test("8. Журнал обмена: пункт навигации — вход, 
   // Раньше повторный клик по «Цифровые помощники (Агенты)» удалял журнал:
   // 3 записи -> пусто -> 3 записи. Теперь открытие идемпотентно, а сворачивает
   // отдельная кнопка с явным состоянием (data-ax-collapse + aria-expanded).
-  const src = fs.readFileSync(path.join(ROOT, "priv/ui/initiative_v63_panel.js"), "utf8");
+  const src = fs.readFileSync(uiAssetPath(ROOT, "priv/ui/initiative_v63_panel.js"), "utf8");
   const fn = src.slice(src.indexOf("function openExchangeInHub"));
   const body = fn.slice(0, fn.indexOf("function ", 10) > 0 ? fn.indexOf("function ", 10) : 1200);
   assert.ok(!/existing\.remove\(\)/.test(body), "повторный вход не должен удалять журнал");

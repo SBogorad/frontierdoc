@@ -45,6 +45,12 @@ ALLOWLISTED_FLAG_MODULE_RELPATHS = {
     "lib/frontier_doc/config/historical_feature_flag.ex",
 }
 
+# ADR-010 historical asset consumers: by design they read data from
+# priv/historical_1885/ (the canonical ADR-010 location). Closed point allowlist.
+ALLOWLISTED_HISTORICAL_ASSET_CONSUMERS = {
+    "lib/frontier_doc/bpms/historical_correspondence_bpmn_builder.ex",
+}
+
 # legacy pre-ADR-010, отключены в app.html, подлежат выносу отдельным тикетом.
 # Closed point allowlist: ровно эти 6 путей и никаких других. Любая новая утечка
 # в другом файле ядра или UI блокируется гейтом в обычном режиме.
@@ -179,7 +185,7 @@ def scan_enterprise_core_elixir(root: Path, errors: list[str], summary: dict[str
         if not matched_tokens:
             continue
 
-        if rel in ALLOWLISTED_FLAG_MODULE_RELPATHS or rel in LEGACY_PRE_ADR010_ALLOWLIST:
+        if rel in ALLOWLISTED_FLAG_MODULE_RELPATHS or rel in LEGACY_PRE_ADR010_ALLOWLIST or rel in ALLOWLISTED_HISTORICAL_ASSET_CONSUMERS:
             summary.setdefault("allowlisted_paths", []).append(rel)
             continue
 

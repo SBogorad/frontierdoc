@@ -1,22 +1,22 @@
 {
   "version": "v0.1.0",
-  "tree_sha256": "fd0a24e3129fe810487f61e44482b9936a57a94f7f8884cc7ef7aaaf51517577",
+  "tree_sha256": "07153d0c0af41c21e189daf51987e86fbbfa9648d508447f98617604ceb2e890",
   "artifact_sha256": "754fa95d54f47bd49d77480802d2ca9366f629efa39ca694c9bb5797f948af50",
-  "parent_artifact_sha256": "14487e995296af0987a55b4060d4284a1291b8488e4b9817c16a2837f32e2fd1",
+  "parent_artifact_sha256": "ae7d8e196486a5508225acab81c1a4feaf577a824f46666cb67ad3ed232876db",
   "builder_agent_id": "zed-deepseek-v4.1-flash@omarchy-linux",
   "gleam_version": "gleam 1.19.2",
   "elixir_version": "1.18.2",
   "erlang_otp": "27",
   "gleam_tests": 91,
-  "elixir_tests": 638,
+  "elixir_tests": 642,
   "mutation_killed": 93,
   "mutation_total": 93,
   "mutation_score": "93/93",
   "lustre_bundle_bytes": 229380,
-  "built_at_utc": "2026-12-10T12:42:48Z",
+  "built_at_utc": "2026-12-10T15:50:32Z",
   "hash_algorithm": "sha256",
   "signer_id": "zed",
   "signature_alg": "ed25519",
   "accepted_by_human_owner": null,
-  "signature_b64": "Gn6LbRcO0bT9bGb27YBHHctfOHquPyk35Punh3fs3MKcqWYZfG0gahXnRe/ckF3QldsBItActvqhuQKyRNLjCA=="
+  "signature_b64": "0IQHiomFeYxm47zNqT08hp6R7Q4NR/v4lm+dbEAupbKcjD2PU7ZzwEQul2jTsqiM4O67ANGX5fpv4+dj6ajkBA=="
 }

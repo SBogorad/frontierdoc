@@ -9,15 +9,16 @@
  *  6. Гигиена DESIGN.md / STATIC_ONLY / Clean-Room и побайтовый паритет ZIP <-> APK.
  */
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 
 const ROOT = path.resolve(process.argv[2] || ".");
-const STATE_PATH = process.argv[3] || path.join(ROOT, "priv/ui/offline_state.json");
+const STATE_PATH = process.argv[3] || uiAssetPath(ROOT, "priv/ui/offline_state.json");
 
-const JS_PATH = path.join(ROOT, "priv/ui/doc_card_v65_1.js");
-const CSS_PATH = path.join(ROOT, "priv/ui/doc_card_v65_1.css");
+const JS_PATH = uiAssetPath(ROOT, "priv/ui/doc_card_v65_1.js");
+const CSS_PATH = uiAssetPath(ROOT, "priv/ui/doc_card_v65_1.css");
 const APK_JS_PATH = path.join(ROOT, "deploy/mobile/public/app/static/doc_card_v65_1.js");
 const APK_CSS_PATH = path.join(ROOT, "deploy/mobile/public/app/static/doc_card_v65_1.css");
 

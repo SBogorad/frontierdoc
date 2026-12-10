@@ -5,6 +5,7 @@
 // Запуск: node scripts/test_v64_5_1_map_v7_and_apk_guard.mjs
 
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -15,9 +16,9 @@ const rootDir = path.resolve(__dirname, "..");
 const version = fs.readFileSync(path.join(rootDir, "VERSION"), "utf8").trim();
 let passed = 0;
 function test(name, fn) { fn(); passed += 1; console.log(`PASS ${name}`); }
-const read = (p) => fs.readFileSync(path.join(rootDir, p), "utf8");
+const read = (p) => fs.readFileSync(p.startsWith("priv/ui/") ? uiAssetPath(rootDir, p) : path.join(rootDir, p), "utf8");
 
-const mapPath = path.join(rootDir, "priv/ui/map/imperial-map.html");
+const mapPath = uiAssetPath(rootDir, "priv/ui/map/imperial-map.html");
 const map = fs.readFileSync(mapPath);
 const mapText = map.toString("utf8");
 const runbook = read("OPS_RUNBOOK.md");

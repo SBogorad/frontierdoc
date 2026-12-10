@@ -12,9 +12,9 @@ Caught real v66.5.0 VPS gap:
 
 Modes:
   1. Static mode (`--repo-root <path>`):
-       - Checks 28 acts in `config/correspondence_by_rank_v64_3.json` -> `priv/ui/bpmn/pszri_<num>.bpmn`
-       - Checks 7 profiles in `config/mps_monte_carlo_profiles_v62.json` -> `priv/ui/bpmn/profile_<id>.bpmn`
-       - Checks mirror parity between `priv/ui/bpmn/*.bpmn` and `deploy/mobile/public/app/static/bpmn/*.bpmn`
+       - Checks 28 acts in `config/correspondence_by_rank_v64_3.json` -> `priv/historical_1885/bpmn/pszri_<num>.bpmn`
+       - Checks 7 profiles in `config/mps_monte_carlo_profiles_v62.json` -> `priv/historical_1885/bpmn/profile_<id>.bpmn`
+       - Checks mirror parity between `priv/historical_1885/bpmn/*.bpmn` and `deploy/mobile/public/app/static/bpmn/*.bpmn`
        - Checks `lib/frontier_doc/web/handlers/historical_bpmn.ex` & `router.ex` for profile detail routing
          (use `--allow-known-profile-route-gap` only when auditing legacy v66.5.0 before profile route fix).
   2. Live HTTP mode (`--base-url <url>`):
@@ -48,6 +48,9 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ui_asset_resolver import existing_ui_asset, ui_asset
 
 
 def _extract_act_numbers(correspondence_data: Any) -> list[str]:
@@ -101,12 +104,14 @@ def verify_static_repo(repo_root: Path, *, allow_known_profile_route_gap: bool =
     stats: dict[str, Any] = {}
 
     corr_candidates = [
-        repo_root / "priv" / "ui" / "correspondence_by_rank_v64_3.json",
+        existing_ui_asset(repo_root, "correspondence_by_rank_v64_3.json"),
         repo_root / "config" / "correspondence_by_rank_v64_3.json",
     ]
-    corr_path = next((p for p in corr_candidates if p.is_file()), corr_candidates[0])
+    corr_candidates = [p for p in corr_candidates if p is not None]
+    fallback_corr = ui_asset(repo_root, "correspondence_by_rank_v64_3.json")
+    corr_path = next((p for p in corr_candidates if p.is_file()), fallback_corr)
     prof_path = repo_root / "config" / "mps_monte_carlo_profiles_v62.json"
-    bpmn_dir = repo_root / "priv" / "ui" / "bpmn"
+    bpmn_dir = ui_asset(repo_root, "bpmn")
     mobile_bpmn_dir = repo_root / "deploy" / "mobile" / "public" / "app" / "static" / "bpmn"
     handler_path = repo_root / "lib" / "frontier_doc" / "web" / "handlers" / "historical_bpmn.ex"
     router_path = repo_root / "lib" / "frontier_doc" / "web" / "router.ex"
@@ -148,7 +153,7 @@ def verify_static_repo(repo_root: Path, *, allow_known_profile_route_gap: bool =
             except ET.ParseError as exc:
                 errors.append(f"CATALOG_PROFILE_XML_INVALID:profile_{pid}.bpmn:{exc}")
 
-    # Mirror parity between priv/ui/bpmn and deploy/mobile/public/app/static/bpmn
+    # Mirror parity between historical BPMN source and deploy/mobile/public/app/static/bpmn
     if mobile_bpmn_dir.is_dir():
         web_files = {f.name: _sha256_file(f) for f in bpmn_dir.glob("*.bpmn")}
         mob_files = {f.name: _sha256_file(f) for f in mobile_bpmn_dir.glob("*.bpmn")}

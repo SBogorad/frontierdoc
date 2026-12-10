@@ -262,7 +262,7 @@ defmodule FrontierDoc.BPMS.HistoricalCorrespondenceBpmnBuilderTest do
       assert Builder.catalog_json() == json
     end
 
-    test "офлайн-статика priv/ui/bpmn/ побайтово равна генератору (36 файлов)" do
+    test "офлайн-статика priv/historical_1885/bpmn/ побайтово равна генератору (36 файлов)" do
       dir = static_dir()
       catalog = Builder.catalog()
 
@@ -294,8 +294,8 @@ defmodule FrontierDoc.BPMS.HistoricalCorrespondenceBpmnBuilderTest do
   end
 
   defp static_dir do
-    app = Application.app_dir(:frontier_doc, "priv/ui/bpmn")
-    if File.dir?(app), do: app, else: Path.join([File.cwd!(), "priv", "ui", "bpmn"])
+    app = Application.app_dir(:frontier_doc, "priv/historical_1885/bpmn")
+    if File.dir?(app), do: app, else: Path.join([File.cwd!(), "priv", "historical_1885", "bpmn"])
   end
 
   defp reachable(_graph, [], seen), do: seen

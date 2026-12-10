@@ -59,8 +59,8 @@ CANONICAL_7_PROFILES = {
 }
 
 CANONICAL_35_BPMN = (
-    {f"priv/ui/bpmn/pszri_{n}.bpmn" for n in CANONICAL_28_PSZRI}
-    | {f"priv/ui/bpmn/profile_{p}.bpmn" for p in CANONICAL_7_PROFILES}
+    {f"priv/historical_1885/bpmn/pszri_{n}.bpmn" for n in CANONICAL_28_PSZRI}
+    | {f"priv/historical_1885/bpmn/profile_{p}.bpmn" for p in CANONICAL_7_PROFILES}
 )
 
 AUTHENTIC_PROVENANCE = "[Подлинный исторический фрагмент]"
@@ -194,9 +194,9 @@ def verify_scenario(
     if dynamic_n and len(events) == 0:
         errors.append("EVENT_COUNT_EMPTY")
 
-    bpmn_dir_present = bool(repo_root is not None and (repo_root / "priv" / "ui" / "bpmn").is_dir())
+    bpmn_dir_present = bool(repo_root is not None and (repo_root / "priv" / "historical_1885" / "bpmn").is_dir())
     if require_bpmn and not bpmn_dir_present:
-        errors.append("BPMN_DIR_MISSING_ON_DISK:priv/ui/bpmn")
+        errors.append("BPMN_DIR_MISSING_ON_DISK:priv/historical_1885/bpmn")
 
     months_seen = set()
     prev_seq = 0

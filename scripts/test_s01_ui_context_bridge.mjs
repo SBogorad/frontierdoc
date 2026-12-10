@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -7,7 +8,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const pkgRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-const bridge = require(path.join(pkgRoot, "priv/ui/s01_context_bridge.js"));
+const bridge = require(uiAssetPath(pkgRoot, "priv/ui/s01_context_bridge.js"));
 
 const gold1 = {
   parent_doc_id: "11111111-1111-4111-8111-111111111111",
@@ -50,8 +51,8 @@ if (repoArgIdx !== -1 && process.argv[repoArgIdx + 1]) {
   sb.window = sb; sb.globalThis = sb;
   sb.CustomEvent = function () {}; sb.dispatchEvent = () => {};
   vm.createContext(sb);
-  vm.runInContext(fs.readFileSync(path.join(repoRoot, "priv/ui/offline_rules.js"), "utf8"), sb);
-  vm.runInContext(fs.readFileSync(path.join(repoRoot, "priv/ui/docgraph_bridge.js"), "utf8"), sb);
+  vm.runInContext(fs.readFileSync(uiAssetPath(repoRoot, "priv/ui/offline_rules.js"), "utf8"), sb);
+  vm.runInContext(fs.readFileSync(uiAssetPath(repoRoot, "priv/ui/docgraph_bridge.js"), "utf8"), sb);
   realDocBridge = sb.FrontierDocGraphBridge;
 }
 

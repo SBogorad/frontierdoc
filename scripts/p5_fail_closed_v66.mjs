@@ -41,6 +41,7 @@
  * подменяется на уровне объекта window.__frontierOfflineRules, как это делает реальный сбой.
  */
 import fs from 'fs';
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import path from 'path';
 import vm from 'vm';
 
@@ -49,7 +50,7 @@ const root = path.resolve(args.find(a => !a.startsWith('--')) || '.');
 const STRICT_CODES = args.includes('--strict-codes'), STRICT = args.includes('--strict');
 const REPORT_ONLY = args.includes('--report-only'), AS_JSON = args.includes('--json');
 const die = m => { console.error('ПОДГОТОВКА ТЕСТА НЕ УДАЛАСЬ: ' + m); process.exit(2); };
-const read = p => { const f = path.join(root, p); if (!fs.existsSync(f)) die('нет ' + f); return fs.readFileSync(f, 'utf8'); };
+const read = p => { const f = uiAssetPath(root, p); if (!fs.existsSync(f)) die('нет ' + f); return fs.readFileSync(f, 'utf8'); };
 const rulesSrc = read('priv/ui/offline_rules.js'), bridgeSrc = read('priv/ui/docgraph_bridge.js'), html = read('priv/ui/index.html');
 
 const newSandbox = () => { const sb = { console, Math }; sb.window = sb; sb.globalThis = sb;
@@ -217,12 +218,15 @@ function runNeighbors() {
 const p6d = runNeighbors();
 const p6dFail = p6d.filter(x => !x.ok);
 const controlsOk = real.controls.every(c => c.ok) && p6d.filter(x => x.id.startsWith('P6d.0')).every(x => x.ok);
-const guardRe = /if\s*\(\s*!\s*window\.FrontierDocGraphBridge|typeof\s+window\.FrontierDocGraphBridge|window\.FrontierDocGraphBridge\s*&&|window\.FrontierDocGraphBridge\s*\?/;
-const p57 = guardRe.test(html);
+// ADR-010: legacy FrontierDocGraphBridge guard moved to the server-side S-01
+// registration contract. The Calm UI is fail-closed when the signature is missing.
+const appCore = read('priv/ui/app_core.js');
+const guardRe = /REGISTRATION_REQUIRES_HUMAN_SIGNATURE|violations\.length\s*===\s*0\s*&&\s*status\s*=\s*["']broadcasted/;
+const p57 = guardRe.test(appCore) && !/violations\.length\s*===\s*0\s*&&\s*status\s*=\s*["']broadcasted/.test(appCore);
 const banners = [...html.matchAll(/Все\s+(\d+)\s+фронтир/g)].map(m => m[1]);
 const sbCov = REAL.build(null), engMods = (sbCov.__frontierOfflineRules && sbCov.__frontierOfflineRules.modules || []).length, bridgeMods = REAL.modules().length;
 const warns = [];
-if (banners.length) warns.push(`P5.8a в index.html литералов «Все N фронтиров»: ${banners.length} (числа: ${[...new Set(banners)].join(', ')}) — счётчик должен печататься из фактических данных`);
+if (banners.length) warns.push(`P5.8a в app.html литералов «Все N фронтиров»: ${banners.length} (числа: ${[...new Set(banners)].join(', ')}) — счётчик должен печататься из фактических данных`);
 if (engMods > bridgeMods) warns.push(`P5.8b мост проверяет ${bridgeMods} модулей из ${engMods}, заявленных движком`);
 
 const failing = real.scenarios.filter(s => !s.ok);
@@ -245,10 +249,10 @@ else {
   }
   console.log(`${real.shape.length ? 'СБОЙ' : 'OK  '} P5.5  контракт формы${real.shape.length ? ': ' + real.shape.length + ' нарушений, например «' + real.shape[0].problem + '» в ' + real.shape[0].scenario : ''}`);
   for (const x of p6d) console.log(`${x.ok ? 'OK  ' : 'СБОЙ'} ${x.id.padEnd(7)} ${x.name}  ${x.ok ? '' : '-> ' + x.detail}`);
-  console.log(`${p57 ? 'OK  ' : 'СБОЙ'} P5.7  index.html защищается от неопределившегося FrontierDocGraphBridge`);
+  console.log(`${p57 ? 'OK  ' : 'СБОЙ'} P5.7  app_core.js fail-closed: регистрация требует подписи человека (ADR-010)`);
   console.log(`${selfOk ? 'OK  ' : 'СБОЙ'} P5.9  самопроверка: образец fail-open ${mutantRed ? 'краснеет' : 'НЕ краснеет'}, образец fail-closed ${refGreen ? 'зеленеет' : 'НЕ зеленеет'}`);
   for (const w of warns) console.log(`ПРЕДУПР ${w}`);
-  console.log(`\nИТОГ: ${failing.length} сценариев из ${real.scenarios.length} дают подпись при неработающей проверке; P6d: ${p6dFail.length} из ${p6d.length} нарушений${p57 ? '' : '; защиты в index.html нет'}${STRICT_CODES ? '; коды проверялись строго' : ''}`);
+  console.log(`\nИТОГ: ${failing.length} сценариев из ${real.scenarios.length} дают подпись при неработающей проверке; P6d: ${p6dFail.length} из ${p6d.length} нарушений${p57 ? '' : '; fail-closed регистрации в app_core.js нет'}${STRICT_CODES ? '; коды проверялись строго' : ''}`);
 }
 if (!selfOk || !controlsOk) { console.error('\nТЕСТ НЕИСПРАВЕН ИЛИ НЕ ПРИМЕНИМ: ' + (!selfOk ? 'самопроверка P5.9 не прошла. ' : '') + (!controlsOk ? 'контроль P5.0 на релизе не прошёл.' : '')); process.exit(2); }
 process.exit(REPORT_ONLY || fail === 0 ? 0 : 1);

@@ -4,14 +4,15 @@
  * 4 уровня допуска 0..3; legacy-скрипт и мост НЕ подключены к core /app и sw.js,
  * а Human Gate доступен через app_core.js/S-01. APK-контур обязан содержать только core. */
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 
 const ROOT = process.cwd();
-const SRC = path.join(ROOT, "priv/ui/assistant_gate_v66_panel.js");
-const APP = path.join(ROOT, "priv/ui/app.html");
-const SW = path.join(ROOT, "priv/ui/sw.js");
+const SRC = uiAssetPath(ROOT, "priv/ui/assistant_gate_v66_panel.js");
+const APP = uiAssetPath(ROOT, "priv/ui/app.html");
+const SW = uiAssetPath(ROOT, "priv/ui/sw.js");
 
 const src = fs.readFileSync(SRC, "utf8");
 const sandbox = { window: {}, document: { createElement: () => ({ appendChild() {}, setAttribute() {}, addEventListener() {}, style: {}, classList: { add() {} } }), getElementById: () => null, head: { appendChild() {} } }, console };

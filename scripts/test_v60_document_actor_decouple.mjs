@@ -5,6 +5,7 @@
 // Запуск: node scripts/test_v60_document_actor_decouple.mjs
 
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,7 +52,7 @@ test("4. StorageEngine avoids blocking :disk_log.sync per write unless FRONTIER_
 });
 
 test("5. Droid safe-area CSS fix present in app.css (top + bottom)", () => {
-  const css = fs.readFileSync(path.join(rootDir, "priv/ui/app.css"), "utf8");
+  const css = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/app.css"), "utf8");
   assert.ok(css.includes("env(safe-area-inset-top,0px)"), "Missing safe-area-inset-top in app.css");
   assert.ok(css.includes("env(safe-area-inset-bottom,0px)"), "Missing safe-area-inset-bottom in app.css");
 });

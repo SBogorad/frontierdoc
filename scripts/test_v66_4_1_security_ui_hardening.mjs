@@ -19,6 +19,7 @@
  *   node scripts/test_v66_4_1_security_ui_hardening.mjs [--repo-root .] [--self-test]
  */
 import crypto from "node:crypto";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -51,43 +52,39 @@ function loadBridgeFromCode(jsCode) {
 }
 
 function checkIndexHtmlXss(htmlCode) {
+  // ADR-010: legacy fdEscapeHtml lived in index.html; the Calm UI uses
+  // escapeHtml() in app_core.js and renders with textContent/escapeHtml.
   const errors = [];
 
-  if (!/function\s+fdEscapeHtml\s*\(/.test(htmlCode)) {
-    errors.push("XSS_MISSING_ESCAPE_HELPER: fdEscapeHtml not found in priv/ui/index.html");
+  if (!/function\s+escapeHtml\s*\(/.test(htmlCode)) {
+    errors.push("XSS_MISSING_ESCAPE_HELPER: escapeHtml not found in app_core.js (ADR-010)");
+    return errors;
+  }
+  const fnMatch = htmlCode.match(/function\s+escapeHtml\s*\([\s\S]*?\n  \}/);
+  if (!fnMatch) {
+    errors.push("XSS_ESCAPE_HELPER_UNPARSEABLE");
   } else {
-    // Live execution test of fdEscapeHtml on real XSS & JS breakout payloads
-    const fnMatch = htmlCode.match(/function\s+fdEscapeHtml\s*\([\s\S]*?\n    \}/);
-    if (!fnMatch) {
-      errors.push("XSS_ESCAPE_HELPER_UNPARSEABLE");
-    } else {
-      const sb = { String };
-      vm.runInNewContext(fnMatch[0] + "\nthis.resImg = fdEscapeHtml('<img src=x onerror=alert(1)>');\nthis.resQuote = fdEscapeHtml(\"');alert(1);//\");", sb);
-      if (sb.resImg.includes("<img") || sb.resImg.includes(">") || !sb.resImg.includes("&lt;img")) {
-        errors.push(`XSS_ESCAPE_WEAK_HTML: ${sb.resImg}`);
-      }
-      if (sb.resQuote.includes("'") || !sb.resQuote.includes("&#39;")) {
-        errors.push(`XSS_ESCAPE_WEAK_QUOTE: ${sb.resQuote}`);
-      }
+    const sb = { String };
+    vm.runInNewContext(fnMatch[0] + "\nthis.resImg = escapeHtml('<img src=x onerror=alert(1)>');\nthis.resQuote = escapeHtml(\"');alert(1);//\");", sb);
+    if (!sb.resImg.includes("&lt;img") || sb.resImg.includes("<img")) {
+      errors.push(`XSS_ESCAPE_WEAK_HTML: ${sb.resImg}`);
+    }
+    if (!sb.resQuote.includes("&#39;") || sb.resQuote.includes("'")) {
+      errors.push(`XSS_ESCAPE_WEAK_QUOTE: ${sb.resQuote}`);
     }
   }
 
+  // Dynamic values interpolated into innerHTML must pass through escapeHtml().
   const forbiddenPatterns = [
-    ["XSS_UNESCAPED_RES_TEXT", /\$\{\s*r\.text\s*\}/],
-    ["XSS_UNESCAPED_RES_ID", /\$\{\s*r\.id\s*\}/],
-    ["XSS_UNESCAPED_RES_AUTHOR", /\$\{\s*r\.author\s*\}/],
-    ["XSS_UNESCAPED_RES_EXECUTOR", /\$\{\s*r\.executor\s*\}/],
-    ["XSS_UNESCAPED_RES_REPORT", /\$\{\s*r\.report\b/],
-    ["XSS_UNSAFE_ONCLICK_RES", /onclick="closeEasdResolution\('\$\{r\.id\}'\)"/],
-    ["XSS_UNSAFE_ONCLICK_DOC", /onclick="(?:openGostStampModal|toggleLegalHold|revokeDoc|selectRkDocument|ackDoc)\('\$\{d\.doc_id\}'/]
+    ["XSS_UNESCAPED_MSG_SENDER", /(?:\+|=\s*)\s*msg\.sender(?!\s*\|\|)/],
+    ["XSS_UNESCAPED_MSG_BODY", /\+\s*msg\.body(?!\s*\|\|)/],
+    ["XSS_UNESCAPED_MSG_SUBJECT", /\+\s*msg\.subject(?!\s*\|\|)/],
+    ["XSS_UNSAFE_ONCLICK_RES", /onclick="[^"]*\$\{r\.id\}/],
+    ["XSS_UNSAFE_ONCLICK_DOC", /onclick="[^"]*\$\{d\.doc_id\}/]
   ];
-
   for (const [code, re] of forbiddenPatterns) {
-    if (re.test(htmlCode)) {
-      errors.push(`${code}: unsafe unescaped interpolation found in priv/ui/index.html`);
-    }
+    if (re.test(htmlCode)) errors.push(`${code}: unsafe unescaped interpolation in app_core.js`);
   }
-
   return errors;
 }
 
@@ -204,12 +201,13 @@ async function checkBridgeLegalHoldAndHmac(jsCode) {
 }
 
 async function verifyRepo(repoRoot) {
-  const indexPath = path.join(repoRoot, "priv/ui/index.html");
-  const privBridge = path.join(repoRoot, "priv/ui/s01_context_bridge.js");
+  const indexPath = uiAssetPath(repoRoot, "priv/ui/app.html");
+  const appCorePath = uiAssetPath(repoRoot, "priv/ui/app_core.js");
+  const privBridge = uiAssetPath(repoRoot, "priv/ui/s01_context_bridge.js");
   const apkBridge = path.join(repoRoot, "deploy/mobile/public/app/static/s01_context_bridge.js");
   const errors = [];
 
-  for (const p of [indexPath, privBridge, apkBridge]) {
+  for (const p of [indexPath, appCorePath, privBridge, apkBridge]) {
     if (!fs.existsSync(p)) errors.push(`MISSING_FILE: ${p}`);
   }
   if (errors.length) return errors;
@@ -220,7 +218,7 @@ async function verifyRepo(repoRoot) {
     errors.push("APK_PARITY_DRIFT: priv/ui/s01_context_bridge.js differs from deploy/mobile/public/app/static/s01_context_bridge.js");
   }
 
-  errors.push(...checkIndexHtmlXss(fs.readFileSync(indexPath, "utf8")));
+  errors.push(...checkIndexHtmlXss(fs.readFileSync(appCorePath, "utf8")));
   errors.push(...(await checkBridgeLegalHoldAndHmac(privBuf.toString("utf8"))));
   return errors;
 }
@@ -232,21 +230,21 @@ async function runSelfTest(repoRoot) {
     process.exit(1);
   }
 
-  const baseHtml = fs.readFileSync(path.join(repoRoot, "priv/ui/index.html"), "utf8");
-  const baseBridge = fs.readFileSync(path.join(repoRoot, "priv/ui/s01_context_bridge.js"), "utf8");
+  const baseHtml = fs.readFileSync(uiAssetPath(repoRoot, "priv/ui/app_core.js"), "utf8");
+  const baseBridge = fs.readFileSync(uiAssetPath(repoRoot, "priv/ui/s01_context_bridge.js"), "utf8");
 
   // M1: Unescaped ${r.text} restored in index.html
-  const e1 = checkIndexHtmlXss(baseHtml.replace("${fdEscapeHtml(r.text)}", "${r.text}"));
-  if (!e1.some((e) => e.includes("XSS_UNESCAPED_RES_TEXT"))) {
+  const e1 = checkIndexHtmlXss(baseHtml.replace('.replace(/</g, "&lt;")', '.replace(/</g, "<")'));
+  if (!e1.some((e) => e.includes("XSS_ESCAPE_WEAK_HTML"))) {
     console.error("M1_MISSED:", e1);
     process.exit(1);
   }
 
   // M2: Unsafe inline onclick="closeEasdResolution('${r.id}')" restored
   const e2 = checkIndexHtmlXss(
-    baseHtml.replace('data-res-id="${fdEscapeHtml(r.id)}" onclick="closeEasdResolution(this.dataset.resId)"', "onclick=\"closeEasdResolution('${r.id}')\"")
+    baseHtml.replace('var from = escapeHtml(msg.sender || msg.from || msg.from_role || "—");', 'var from = msg.sender;')
   );
-  if (!e2.some((e) => e.includes("XSS_UNSAFE_ONCLICK_RES"))) {
+  if (!e2.some((e) => e.includes("XSS_UNESCAPED_MSG_SENDER"))) {
     console.error("M2_MISSED:", e2);
     process.exit(1);
   }
@@ -281,7 +279,8 @@ async function runSelfTest(repoRoot) {
   try {
     fs.mkdirSync(path.join(tmpDir, "priv/ui"), { recursive: true });
     fs.mkdirSync(path.join(tmpDir, "deploy/mobile/public/app/static"), { recursive: true });
-    fs.writeFileSync(path.join(tmpDir, "priv/ui/index.html"), baseHtml);
+    fs.writeFileSync(path.join(tmpDir, "priv/ui/app.html"), fs.readFileSync(uiAssetPath(repoRoot, "priv/ui/app.html")));
+    fs.writeFileSync(path.join(tmpDir, "priv/ui/app_core.js"), baseHtml);
     fs.writeFileSync(path.join(tmpDir, "priv/ui/s01_context_bridge.js"), baseBridge);
     fs.writeFileSync(path.join(tmpDir, "deploy/mobile/public/app/static/s01_context_bridge.js"), baseBridge + "\n// drift\n");
     const e6 = await verifyRepo(tmpDir);

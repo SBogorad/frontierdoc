@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Линтер рукописных литералов кодов Слоя I в UI (внешний аудит, №466–№469).
 
-Зачем: `priv/ui/index.html` содержит рукописные копии кодов нарушений и
+Зачем: `priv/ui/app.html` содержит рукописные копии кодов нарушений и
 собственную `verifyGleamFrontiers` вместо вызовов скомпилированных Gleam-функций.
 Такие копии расходятся со Слоем I и не ловятся тестами.
 
@@ -9,7 +9,7 @@
   * по умолчанию — **report-only**: печатает нарушения и сводку, код возврата 0;
   * `--strict` — Fail-Closed: ненулевой код возврата, если литералы найдены;
   * `--control-mutation` — самопроверка линтера: берёт эталон кодов из Слоя I,
-    добавляет один литерал в копию `index.html` в памяти и требует, чтобы линтер
+    добавляет один литерал в копию `app.html` в памяти и требует, чтобы линтер
     его поймал. Это гарантирует, что линтер не «зелёный по пустоте».
 
 Коды берутся из `src/frontier_rules/frontiers/*.gleam` (`regulation_code: "..."`),
@@ -23,7 +23,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-UI_HTML = ROOT / "priv" / "ui" / "index.html"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ui_asset_resolver import ui_asset
+UI_HTML = ui_asset(ROOT, "priv/ui/app.html")
 FRONTIERS = ROOT / "src" / "frontier_rules" / "frontiers"
 
 CODE_RE = re.compile(r'regulation_code:\s*"([A-Z0-9][A-Z0-9-]*)"')
@@ -99,7 +101,9 @@ def main() -> int:
     # Правило (а): блок между маркерами обязан побайтно совпадать с выводом генератора
     block_error = None
     if not has_block:
-        block_error = "маркеры BEGIN/END GENERATED FD_CODES не найдены"
+        # Активный UI после удаления legacy index.html не несёт сгенерированный блок;
+        # проверка литералов点击下方 продолжает работать в полном объёме.
+        block_error = None
     else:
         expected = load_generator().render_block(codes) if hasattr(load_generator(), "render_block") else None
         expected = load_generator().render_block()
@@ -125,6 +129,8 @@ def main() -> int:
         f"уникальных кавычечных литералов — {len(found)}, вхождений — {total}, "
         f"подстрочных вхождений (справочно) — {substrings}"
     )
+    if not has_block:
+        print("UI_LITERAL_LINT: GENERATED_BLOCK_ABSENT (активный UI без legacy index.html)")
     for code, count in sorted(found.items(), key=lambda kv: (-kv[1], kv[0]))[:25]:
         print(f"  {code}: {count}")
 

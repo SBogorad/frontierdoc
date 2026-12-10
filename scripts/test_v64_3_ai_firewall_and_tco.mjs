@@ -2,6 +2,7 @@
 // Запуск: node scripts/test_v64_3_ai_firewall_and_tco.mjs
 
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -12,10 +13,10 @@ const rootDir = path.resolve(__dirname, "..");
 
 const exCode = fs.readFileSync(path.join(rootDir, "lib/frontier_doc/ai_firewall.ex"), "utf8");
 const policy = JSON.parse(fs.readFileSync(path.join(rootDir, "config/ai_firewall_policy_v64_3.json"), "utf8"));
-const jsCode = fs.readFileSync(path.join(rootDir, "priv/ui/ai_firewall_tco_widget.js"), "utf8");
-const appHtml = fs.readFileSync(path.join(rootDir, "priv/ui/app.html"), "utf8");
-const swJs = fs.readFileSync(path.join(rootDir, "priv/ui/sw.js"), "utf8");
-const appCoreCode = fs.readFileSync(path.join(rootDir, "priv/ui/app_core.js"), "utf8");
+const jsCode = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/ai_firewall_tco_widget.js"), "utf8");
+const appHtml = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/app.html"), "utf8");
+const swJs = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/sw.js"), "utf8");
+const appCoreCode = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/app_core.js"), "utf8");
 
 const sandbox = { window: {}, console };
 sandbox.window = sandbox;

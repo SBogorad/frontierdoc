@@ -1,9 +1,13 @@
+import path from "node:path";
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
+const uiRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const tg = require("../priv/ui/v57_trust_guard.js");
+const tg = require(uiAssetPath(uiRoot, "priv/ui/v57_trust_guard.js"));
 
 let passed = 0;
 function test(name, fn) {

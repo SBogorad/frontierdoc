@@ -6,6 +6,7 @@
 // Запуск: node scripts/test_v65_0_layer2_and_mandate_invariants.mjs
 
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -16,9 +17,9 @@ const rootDir = path.resolve(__dirname, "..");
 
 const schema = JSON.parse(fs.readFileSync(path.join(rootDir, "config/layer2_document_schema_v65.json"), "utf8"));
 const exCode = fs.readFileSync(path.join(rootDir, "lib/frontier_doc/layer2_document_and_mandates.ex"), "utf8");
-const jsCode = fs.readFileSync(path.join(rootDir, "priv/ui/layer2_v65_workspace_panel.js"), "utf8");
-const appHtml = fs.readFileSync(path.join(rootDir, "priv/ui/app.html"), "utf8");
-const swJs = fs.readFileSync(path.join(rootDir, "priv/ui/sw.js"), "utf8");
+const jsCode = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/layer2_v65_workspace_panel.js"), "utf8");
+const appHtml = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/app.html"), "utf8");
+const swJs = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/sw.js"), "utf8");
 
 const sandbox = { window: {}, console };
 sandbox.window = sandbox;

@@ -9,11 +9,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 
 const args = process.argv.slice(2);
 const rootIdx = args.indexOf("--repo-root");
 const repoRoot = path.resolve(rootIdx >= 0 ? args[rootIdx + 1] || "." : ".");
-const jsPath = path.join(repoRoot, "priv/ui/messaging_panel_v0_1_0.js");
+const jsPath = uiAssetPath(repoRoot, "priv/ui/messaging_panel_v0_1_0.js");
 const code = fs.readFileSync(jsPath, "utf8");
 
 let passed = 0;
@@ -267,7 +268,7 @@ await check("ADR-010: legacy messaging script не подключён к ядр�
   // r2.1 core-only: панель «Написать / Входящие» вынесена из боевого /app.
   // Проверяем fail-closed: ядро и precache НЕ должны требовать legacy-скрипт.
   for (const rel of ["priv/ui/app.html", "priv/ui/sw.js"]) {
-    const text = fs.readFileSync(path.join(repoRoot, rel), "utf8");
+    const text = fs.readFileSync(uiAssetPath(repoRoot, rel), "utf8");
     ok(!text.includes("messaging_panel_v0_1_0.js"), `${rel}: legacy messaging script must NOT be wired`);
   }
   // Сам ассет остаётся доступным: контрактные проверки выше выполняются на нём.

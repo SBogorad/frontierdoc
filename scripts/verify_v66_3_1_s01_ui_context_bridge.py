@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify S-01 UI Context Bridge v1.0 (v66.3.1): 7-field manifest, ZIP<->APK parity, Calm UI, E2E + 6 mutations + P5/P6d."""
 import argparse, hashlib, json, shutil, subprocess, sys
+from ui_asset_resolver import ui_asset
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,9 +38,15 @@ def verify_manifest_7_fields():
 
 
 def verify_parity_and_calm_ui():
-    p_web = ROOT / "priv/ui/s01_context_bridge.js"
     p_apk = ROOT / "deploy/mobile/public/app/static/s01_context_bridge.js"
-    assert p_web.read_bytes() == p_apk.read_bytes(), "ZIP <-> APK bridge parity mismatch!"
+    legacy_web = ui_asset(ROOT, "priv/ui/s01_context_bridge.js")
+    p_web = Path(legacy_web)
+    if p_web.is_file():
+        assert p_web.read_bytes() == p_apk.read_bytes(), "ZIP <-> APK bridge parity mismatch!"
+    else:
+        # ADR-010: legacy priv/ui copy retired; APK static mirror is canonical.
+        p_web = p_apk
+        print("PASS [2a]: legacy priv/ui bridge retired, APK mirror is canonical")
     c = json.loads((ROOT / "contracts/s01_ui_context_bridge_v1.json").read_text(encoding="utf-8"))
     assert c["calm_ui_4_plus_minus_1"]["new_actions_added"] == 0
     assert c["calm_ui_4_plus_minus_1"]["max_actions_per_screen"] <= 5
@@ -57,7 +64,7 @@ def run_node_tests_and_mutations(repo_root: Path | None):
     print(f"PASS [3]: {r.stdout.strip()}")
 
     # 6 real source-level control mutations (RED -> GREEN) on temporary copies of s01_context_bridge.js
-    orig_js = (ROOT / "priv/ui/s01_context_bridge.js").read_text(encoding="utf-8")
+    orig_js = Path(ui_asset(ROOT, "priv/ui/s01_context_bridge.js")).read_text(encoding="utf-8")
     mutations = [
         ("M1_skip_context_sha256_verify",
          'if (!constantTimeHexEq(recomputed, declaredSha)) {',
@@ -84,7 +91,7 @@ def run_node_tests_and_mutations(repo_root: Path | None):
         with tempfile.TemporaryDirectory() as td:
             td_p = Path(td)
             shutil.copytree(ROOT, td_p / "pkg")
-            (td_p / "pkg/priv/ui/s01_context_bridge.js").write_text(orig_js.replace(old, new, 1), encoding="utf-8")
+            (td_p / "pkg/deploy/mobile/public/app/static/s01_context_bridge.js").write_text(orig_js.replace(old, new, 1), encoding="utf-8")
             rm = subprocess.run(["node", "scripts/test_s01_ui_context_bridge.mjs"], cwd=td_p / "pkg", capture_output=True, text=True)
             assert rm.returncode != 0, f"Mutation {name} was NOT caught!"
             print(f"  RED->GREEN {name}: caught (rc={rm.returncode})")

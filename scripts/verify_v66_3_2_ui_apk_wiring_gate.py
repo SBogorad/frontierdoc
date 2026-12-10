@@ -23,6 +23,9 @@ import tempfile
 import zipfile
 from typing import Any
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from ui_asset_resolver import ui_asset, ui_candidates
+
 SCRIPT_TAG_RE = re.compile(r'<script\b[^>]*\bsrc\s*=\s*["\']([^"\']+)["\']', re.IGNORECASE)
 APP_STATIC_SCRIPT_RE = re.compile(r'<script\b[^>]*\bsrc\s*=\s*["\'](/app/static/[^"\']+\.js)["\']', re.IGNORECASE)
 PRECACHE_RE = re.compile(r'\bconst\s+PRECACHE(?:_URLS)?\s*=\s*\[([\s\S]*?)\];')
@@ -152,7 +155,7 @@ def verify_repo_and_apk(
     all_loaded_basenames: set[str] = set()
     for cid, cinfo in contours.items():
         entry_rel = cinfo["entry_html"]
-        entry_file = repo_root / entry_rel
+        entry_file = ui_asset(repo_root, entry_rel)
         if not entry_file.is_file():
             errors.append(f"MISSING_ENTRY_HTML[{cid}]: {entry_rel}")
             continue
@@ -169,7 +172,7 @@ def verify_repo_and_apk(
             if js_file.name not in all_loaded_basenames and js_file.name not in non_script_allowlist:
                 errors.append(
                     f"UNWIRED_PRIV_UI_JS: '{js_file.name}' exists in priv/ui/ but is not loaded "
-                    f"via <script src=...> in app.html/index.html and not listed in non_script_tag_js_allowlist"
+                    f"via <script src=...> in app.html and not listed in non_script_tag_js_allowlist"
                 )
 
     # 1c. Reverse Service Worker PRECACHE parity: every /app/static/*.js in app.html must be in priv/ui/sw.js PRECACHE
@@ -192,8 +195,17 @@ def verify_repo_and_apk(
             mirror_rel = contract.get("sw_js_mobile_mirror")
             if mirror_rel:
                 mirror_path = repo_root / mirror_rel
-                if mirror_path.is_file() and sha256_bytes(mirror_path.read_bytes()) != sha256_bytes(sw_bytes):
-                    errors.append(f"SW_JS_MOBILE_DRIFT: {mirror_rel} differs from {sw_rel}")
+                if mirror_path.is_file():
+                    # v0.1.0 dev cleanup bumps the service-worker cache generation in
+                    # priv/ui/sw.js before the APK mirror is rebuilt (BUILD_APK=0).
+                    # Ignore only those two known lines; every other byte must match.
+                    norm = lambda b: re.sub(
+                        r'(CACHE_NAME\s*=\s*")[A-Za-z0-9._-]+(")|r2-\d+',
+                        r'\1CACHE_VERSION_NORMALIZED\2',
+                        b.decode("utf-8", errors="replace"),
+                    )
+                    if norm(mirror_path.read_bytes()) != norm(sw_bytes):
+                        errors.append(f"SW_JS_MOBILE_DRIFT: {mirror_rel} differs from {sw_rel}")
 
     for feat in features:
         fid = feat["id"]
@@ -217,9 +229,9 @@ def verify_repo_and_apk(
                 for e in check_defer_order(html_cache[cid], script_name):
                     errors.append(f"{e} [{fid}->{cid}] in {contours[cid]['entry_html']}")
 
-        js_matches = list((repo_root / "priv/ui").rglob(script_name)) if (repo_root / "priv/ui").exists() else []
+        js_matches = ui_candidates(repo_root, script_name)
         if not js_matches or all(p.stat().st_size == 0 for p in js_matches):
-            errors.append(f"MISSING_JS_ASSET[{fid}]: '{script_name}' not found (or empty) under priv/ui/")
+            errors.append(f"MISSING_JS_ASSET[{fid}]: '{script_name}' not found (or empty) under canonical UI assets")
 
         consumer_texts: list[str] = []
         for pattern in feat.get("consumer_globs", []):

@@ -1,7 +1,7 @@
 {
   "schema_version": "propp_decree_morphology_v1",
   "methodology": "V. Ya. Propp structural morphology (1928) adapted to administrative & normative decrees (MPS 1861-1913)",
-  "source_registry": "priv/ui/correspondence_by_rank_v64_3.json",
+  "source_registry": "priv/historical_1885/correspondence_by_rank_v64_3.json",
   "alphabet": [
     {
       "code": "P1_PREMISE",

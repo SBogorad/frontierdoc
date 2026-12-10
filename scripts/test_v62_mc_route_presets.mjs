@@ -6,6 +6,7 @@
 // Запуск: node scripts/test_v62_mc_route_presets.mjs
 
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -27,10 +28,10 @@ const REQUIRED_IDS = [
   "epoch_1881_1901", "epoch_1902_1913",
 ];
 const cfgPath = path.join(rootDir, "config", JSON_NAME);
-const uiJsonPath = path.join(rootDir, "priv/ui", JSON_NAME);
-const rsPath = path.join(rootDir, "priv/ui/route_studio.js");
-const cssPath = path.join(rootDir, "priv/ui/app.css");
-const swPath = path.join(rootDir, "priv/ui/sw.js");
+const uiJsonPath = uiAssetPath(rootDir, "priv/ui/" + JSON_NAME);
+const rsPath = uiAssetPath(rootDir, "priv/ui/route_studio.js");
+const cssPath = uiAssetPath(rootDir, "priv/ui/app.css");
+const swPath = uiAssetPath(rootDir, "priv/ui/sw.js");
 
 const cfgBytes = fs.readFileSync(cfgPath);
 const cfg = JSON.parse(cfgBytes.toString("utf8"));
@@ -63,7 +64,7 @@ test("2. v62 config has all 7 profile IDs and exact byte-for-byte offline mirror
   const mirrorBytes = fs.readFileSync(uiJsonPath);
   assert.equal(Buffer.compare(cfgBytes, mirrorBytes), 0, "Offline mirror must be byte-for-byte copy of config");
   assert.ok(
-    !fs.existsSync(path.join(rootDir, "priv/ui/mps_monte_carlo_profiles_v61.json")),
+    !fs.existsSync(uiAssetPath(rootDir, "priv/ui/mps_monte_carlo_profiles_v61.json")),
     "Obsolete v61 offline mirror must be removed"
   );
 });

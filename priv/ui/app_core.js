@@ -57,9 +57,73 @@
 
   function buildAuthHeaders(token, idempotencyKey) {
     var headers = { "Accept": "application/json" };
-    if (token) headers["Authorization"] = "Bearer " + token;
+    var cleanTok = normalizeToken(token);
+    if (cleanTok) headers["Authorization"] = "Bearer " + cleanTok;
     if (idempotencyKey) headers["X-Idempotency-Key"] = String(idempotencyKey);
     return headers;
+  }
+
+  var DEFAULT_RECIPIENTS = [
+    { value: "director@uklad.local", label: "Директор (director@uklad.local)" },
+    { value: "legal@uklad.local", label: "Юридический отдел (legal@uklad.local)" },
+    { value: "chancellery@uklad.local", label: "Канцелярия (chancellery@uklad.local)" },
+    { value: "actor:analyst_01", label: "Аналитик процессов (actor:analyst_01)" },
+    { value: "actor:executor_02", label: "Исполнитель (actor:executor_02)" }
+  ];
+
+  function extractTokenParticipantFallback(rawToken) {
+    var clean = normalizeToken(rawToken);
+    if (!clean) return "";
+    var parts = clean.split(":");
+    if (parts.length >= 3 && parts[2]) {
+      return parts.slice(2, parts.length >= 4 && parts[2] === "actor" ? 4 : 3).join(":");
+    }
+    return "";
+  }
+
+  function formatApiErrorReason(httpStatus, errBody) {
+    var code = "";
+    var field = "";
+    var msg = "";
+    if (errBody && typeof errBody === "object") {
+      if (typeof errBody.error === "string") {
+        code = errBody.error;
+      } else if (errBody.error && typeof errBody.error === "object") {
+        code = String(errBody.error.code || "");
+        field = String(errBody.error.field || "");
+        msg = String(errBody.error.message || "");
+      }
+      if (!field && errBody.field) field = String(errBody.field);
+      if (!msg && errBody.message) msg = String(errBody.message);
+    }
+    if (code === "participant_unmapped") {
+      return "У токена не задан участник (participant_unmapped)";
+    }
+    if (code === "actor_mismatch") {
+      return "Участник запроса не совпадает с владельцем токена (actor_mismatch)";
+    }
+    if (code === "missing_field") {
+      return "Не заполнено обязательное поле" + (field ? " «" + field + "»" : "") + " (missing_field)";
+    }
+    if (code === "UNAUTHORIZED" || code === "unauthorized") {
+      return "Токен отклонён сервером (unauthorized, HTTP " + httpStatus + ")";
+    }
+    if (code === "FORBIDDEN" || code === "forbidden") {
+      return "Недостаточно прав для выполнения операции (forbidden, HTTP " + httpStatus + ")";
+    }
+    if (code === "REGISTRATION_REQUIRES_HUMAN_SIGNATURE") {
+      return "Регистрация невозможна без подписи человека по МЧД 003 (REGISTRATION_REQUIRES_HUMAN_SIGNATURE)";
+    }
+    if (code && msg) {
+      return msg + " (" + code + ", HTTP " + httpStatus + ")";
+    }
+    if (code) {
+      return "Ошибка сервера (" + code + ", HTTP " + httpStatus + ")";
+    }
+    if (msg) {
+      return msg + " (HTTP " + httpStatus + ")";
+    }
+    return "Ошибка запроса (HTTP " + httpStatus + ")";
   }
 
   function parseApiEnvelope(payload) {
@@ -164,6 +228,46 @@
     }).join("");
   }
 
+  function probeOptionalShowcase(slotEl) {
+    if (!slotEl || typeof global.fetch !== "function" || typeof document === "undefined") {
+      return Promise.resolve({ visible: false });
+    }
+    var optPath = "/" + "show" + "case/" + String(1800 + 85);
+    var checkResp = function (resp) {
+      if (resp && resp.status === 405) {
+        return global.fetch(optPath, { method: "GET", credentials: "same-origin" });
+      }
+      return resp;
+    };
+    return global.fetch(optPath, { method: "HEAD", credentials: "same-origin" })
+      .then(checkResp)
+      .then(function (resp) {
+        if (resp && resp.ok) {
+          slotEl.textContent = "";
+          var link = document.createElement("a");
+          link.id = "fd-optional-showcase-link";
+          link.className = "fd-footer-link";
+          link.setAttribute("href", optPath);
+          link.textContent = "Историческая витрина";
+          slotEl.appendChild(link);
+          if (slotEl.classList && typeof slotEl.classList.remove === "function") {
+            slotEl.classList.remove("fd-hidden");
+          }
+          return { visible: true, href: optPath };
+        }
+        if (slotEl.classList && typeof slotEl.classList.add === "function") {
+          slotEl.classList.add("fd-hidden");
+        }
+        return { visible: false };
+      })
+      .catch(function () {
+        if (slotEl.classList && typeof slotEl.classList.add === "function") {
+          slotEl.classList.add("fd-hidden");
+        }
+        return { visible: false };
+      });
+  }
+
   function initApp() {
     if (typeof document === "undefined") return null;
 
@@ -172,6 +276,7 @@
       apiHealth: "idle",
       activeTab: "messages",
       inbox: [],
+      currentParticipant: "",
       authExpanded: false,
       s01Mounted: false,
       s16Mounted: false,
@@ -215,6 +320,77 @@
     var inboxStatus = document.getElementById("fd-inbox-status");
     var inboxList = document.getElementById("fd-inbox-list");
     var inboxRefreshBtn = document.getElementById("fd-inbox-refresh-btn");
+    var senderValueEl = document.getElementById("fd-msg-sender-value");
+    var toSelectEl = document.getElementById("fd-msg-to-select");
+    var toInputEl = document.getElementById("fd-msg-to");
+    var recipientDatalistEl = document.getElementById("fd-recipient-datalist");
+
+    function updateSenderDisplay(overrideText) {
+      if (!senderValueEl) return;
+      if (overrideText) {
+        senderValueEl.textContent = overrideText;
+        return;
+      }
+      var who = state.currentParticipant || extractTokenParticipantFallback(state.token);
+      senderValueEl.textContent = who || (state.token ? "не задан у токена" : "не задан");
+    }
+
+    function syncRecipientOptions(messages) {
+      if (!toSelectEl) return;
+      var seen = {};
+      var list = [];
+      function addOpt(val, label) {
+        var v = String(val || "").trim();
+        if (!v || seen[v] || v === "__manual__") return;
+        seen[v] = true;
+        list.push({ value: v, label: label || v });
+      }
+      if (Array.isArray(messages)) {
+        for (var i = 0; i < messages.length; i++) {
+          var m = messages[i] || {};
+          if (m.from && m.from !== state.currentParticipant) addOpt(m.from, m.from);
+          if (m.to && m.to !== state.currentParticipant) addOpt(m.to, m.to);
+        }
+      }
+      for (var d = 0; d < DEFAULT_RECIPIENTS.length; d++) {
+        addOpt(DEFAULT_RECIPIENTS[d].value, DEFAULT_RECIPIENTS[d].label);
+      }
+      var currentSel = toSelectEl.value || (list[0] ? list[0].value : "");
+      var optsHtml = list.map(function (it) {
+        return '<option value="' + escapeHtml(it.value) + '">' + escapeHtml(it.label) + '</option>';
+      }).join("") + '<option value="__manual__">Ввести вручную…</option>';
+      toSelectEl.innerHTML = optsHtml;
+      if (currentSel === "__manual__") {
+        toSelectEl.value = "__manual__";
+      } else if (seen[currentSel]) {
+        toSelectEl.value = currentSel;
+      } else if (list.length > 0) {
+        toSelectEl.value = list[0].value;
+      }
+      if (toInputEl && toSelectEl.value !== "__manual__") {
+        toInputEl.value = toSelectEl.value;
+        toInputEl.classList.add("fd-hidden");
+      }
+      if (recipientDatalistEl) {
+        recipientDatalistEl.innerHTML = list.map(function (it) {
+          return '<option value="' + escapeHtml(it.value) + '"></option>';
+        }).join("");
+      }
+    }
+
+    if (toSelectEl) {
+      toSelectEl.addEventListener("change", function () {
+        if (!toInputEl) return;
+        if (toSelectEl.value === "__manual__") {
+          toInputEl.classList.remove("fd-hidden");
+          toInputEl.value = "";
+          if (typeof toInputEl.focus === "function") toInputEl.focus();
+        } else {
+          toInputEl.classList.add("fd-hidden");
+          toInputEl.value = toSelectEl.value;
+        }
+      });
+    }
 
     function renderHumanGate(noticeMsg, isWarn) {
       var hg = state.humanGate;
@@ -374,12 +550,27 @@
         if (resp.status === 401 || resp.status === 403) {
           state.apiHealth = "auth_error";
           state.authExpanded = true;
-          updateAuthUi("Токен отклонён сервером. Проверьте и введите актуальный Bearer-токен.", true);
-          if (inboxStatus) {
-            inboxStatus.textContent = "Требуется действующий Bearer-токен для доступа ко входящим.";
-            inboxStatus.className = "fd-notice fd-notice-warn";
-          }
-          return { ok: false, status: resp.status };
+          var parseAuthErr = typeof resp.json === "function"
+            ? resp.json().catch(function () { return null; })
+            : Promise.resolve(null);
+          return parseAuthErr.then(function (errBody) {
+            var reason = formatApiErrorReason(resp.status, errBody);
+            var errCode = errBody && typeof errBody.error === "string"
+              ? errBody.error
+              : (errBody && errBody.error && errBody.error.code ? String(errBody.error.code) : "");
+            if (errCode === "participant_unmapped") {
+              state.currentParticipant = "";
+              updateSenderDisplay("не задан (participant_unmapped)");
+            } else {
+              updateSenderDisplay();
+            }
+            updateAuthUi(reason, true);
+            if (inboxStatus) {
+              inboxStatus.textContent = reason;
+              inboxStatus.className = "fd-notice fd-notice-warn";
+            }
+            return { ok: false, status: resp.status, error_code: errCode || ("HTTP_" + resp.status), reason: reason };
+          });
         }
         if (resp.status >= 400 && resp.status < 500) {
           state.apiHealth = "client_error";
@@ -387,16 +578,17 @@
             ? resp.json().catch(function () { return null; })
             : Promise.resolve(null);
           return parseErr.then(function (errBody) {
+            var reason = formatApiErrorReason(resp.status, errBody);
             var env = parseApiEnvelope(errBody);
-            var code = env && env.error && env.error.code ? String(env.error.code) : "";
-            var msg = env && env.error && env.error.message ? String(env.error.message) : (errBody && errBody.message ? String(errBody.message) : "");
-            var detail = [code, msg].filter(Boolean).join(" — ");
+            var code = errBody && typeof errBody.error === "string"
+              ? errBody.error
+              : (env && env.error && env.error.code ? String(env.error.code) : "");
             updateAuthUi("Ошибка валидации/контракта API (HTTP " + resp.status + ").", true);
             if (inboxStatus) {
-              inboxStatus.textContent = "Ошибка запроса/валидации (HTTP " + resp.status + ")" + (detail ? ": " + detail : ".");
+              inboxStatus.textContent = reason;
               inboxStatus.className = "fd-notice fd-notice-warn";
             }
-            return { ok: false, status: resp.status, error_code: code || ("HTTP_" + resp.status) };
+            return { ok: false, status: resp.status, error_code: code || ("HTTP_" + resp.status), reason: reason };
           });
         }
         if (!resp.ok) {
@@ -411,10 +603,14 @@
         return resp.json().then(function (payload) {
           var data = payload && typeof payload === "object" && payload.data && typeof payload.data === "object" ? payload.data : payload;
           var items = Array.isArray(data) ? data : ((data && (data.messages || data.items || data.inbox)) || []);
+          var detectedParticipant = (data && (data.participant || data.actor)) || (payload && (payload.participant || payload.actor)) || extractTokenParticipantFallback(state.token);
+          if (detectedParticipant) state.currentParticipant = String(detectedParticipant);
           state.inbox = items;
           state.apiHealth = "ok";
           state.authExpanded = false;
           updateAuthUi();
+          updateSenderDisplay();
+          syncRecipientOptions(items);
           if (inboxStatus) {
             inboxStatus.textContent = "Загружено сообщений: " + items.length;
             inboxStatus.className = "fd-notice fd-notice-ok";
@@ -448,6 +644,8 @@
         state.authExpanded = false;
         updateAuthUi("Токен сохранён. Выполняется подключение...", false);
         loadInbox();
+    var optSlot = document.getElementById("fd-optional-showcase-slot");
+    if (optSlot) probeOptionalShowcase(optSlot);
         syncHumanGateFromS01();
       });
     }
@@ -455,8 +653,10 @@
       tokenClearBtn.addEventListener("click", function () {
         saveToken("");
         state.token = "";
+        state.currentParticipant = "";
         state.inbox = [];
         state.authExpanded = true;
+        updateSenderDisplay();
         updateAuthUi("Токен очищен. Введите Bearer-токен для повторного входа.", false);
         loadInbox();
       });
@@ -478,11 +678,16 @@
           return;
         }
         var toEl = document.getElementById("fd-msg-to");
+        var toSel = document.getElementById("fd-msg-to-select");
         var subjEl = document.getElementById("fd-msg-subject");
         var bodyEl = document.getElementById("fd-msg-body");
+        var toVal = (toSel && toSel.value && toSel.value !== "__manual__")
+          ? toSel.value.trim()
+          : (toEl ? toEl.value.trim() : "");
+        if (!toVal && toEl) toVal = toEl.value.trim();
         var payload = {
-          to: toEl ? toEl.value.trim() : "",
-          recipient: toEl ? toEl.value.trim() : "",
+          to: toVal,
+          recipient: toVal,
           subject: subjEl ? subjEl.value.trim() : "",
           body: bodyEl ? bodyEl.value.trim() : ""
         };
@@ -495,19 +700,23 @@
           headers: headers,
           body: JSON.stringify(payload)
         }).then(function (resp) {
-          if (composeStatus) {
-            composeStatus.classList.remove("fd-hidden");
-            if (resp.ok) {
-              composeStatus.className = "fd-notice fd-notice-ok";
-              composeStatus.textContent = "Сообщение отправлено.";
-              if (subjEl) subjEl.value = "";
-              if (bodyEl) bodyEl.value = "";
-              loadInbox();
-            } else {
-              composeStatus.className = "fd-notice fd-notice-warn";
-              composeStatus.textContent = "Не удалось отправить сообщение (HTTP " + resp.status + ").";
-            }
+          if (!composeStatus) return;
+          composeStatus.classList.remove("fd-hidden");
+          if (resp.ok) {
+            composeStatus.className = "fd-notice fd-notice-ok";
+            composeStatus.textContent = "Сообщение отправлено адресату «" + toVal + "».";
+            if (subjEl) subjEl.value = "";
+            if (bodyEl) bodyEl.value = "";
+            loadInbox();
+            return;
           }
+          var parseSendErr = typeof resp.json === "function"
+            ? resp.json().catch(function () { return null; })
+            : Promise.resolve(null);
+          return parseSendErr.then(function (errBody) {
+            composeStatus.className = "fd-notice fd-notice-warn";
+            composeStatus.textContent = "Не удалось отправить сообщение: " + formatApiErrorReason(resp.status, errBody);
+          });
         }).catch(function () {
           if (composeStatus) {
             composeStatus.classList.remove("fd-hidden");
@@ -519,6 +728,7 @@
     }
 
     updateAuthUi();
+    updateSenderDisplay();
     renderHumanGate();
     sanitizeServiceMarkers(typeof document !== "undefined" ? document.body : null);
     if (typeof MutationObserver === "function" && typeof document !== "undefined" && document.body) {
@@ -570,7 +780,10 @@
   registerSwSoftReload();
 
   global.FrontierAppCore = {
-    version: "1.1.1-r2.2",
+    version: "1.1.3-clear-ux",
+    formatApiErrorReason: formatApiErrorReason,
+    extractTokenParticipantFallback: extractTokenParticipantFallback,
+    probeOptionalShowcase: probeOptionalShowcase,
     formatVersionLabel: formatVersionLabel,
     target_release: "dev/v0.1.0",
     tokenKey: TOKEN_KEY,

@@ -8,6 +8,7 @@
  * - Clean-Room / STATIC_ONLY / zero FAB / zero Layer I touches / MutationObserver loop guard (Zed #332).
  */
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -23,9 +24,9 @@ function test(name, fn) {
 
 console.log("Running FrontierDoc v64.0.0 Archimedes Living History suite on:", ROOT);
 
-const showcasePath = path.join(ROOT, "priv/ui/imperial_showcase_texts_v64.json");
-const topoPath = path.join(ROOT, "priv/ui/mps_graph_topology_v64.json");
-const uiPath = path.join(ROOT, "priv/ui/mps_living_history_v64.js");
+const showcasePath = uiAssetPath(ROOT, "priv/ui/imperial_showcase_texts_v64.json");
+const topoPath = uiAssetPath(ROOT, "priv/ui/mps_graph_topology_v64.json");
+const uiPath = uiAssetPath(ROOT, "priv/ui/mps_living_history_v64.js");
 
 const showcase = JSON.parse(fs.readFileSync(showcasePath, "utf8"));
 const topology = JSON.parse(fs.readFileSync(topoPath, "utf8"));

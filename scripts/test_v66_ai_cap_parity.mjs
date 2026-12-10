@@ -11,13 +11,14 @@
  * Проверяемый: window.FrontierDocGraphBridge.verifyGleamFrontiers(role, kind, doc, units)
  */
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 
 const ROOT = process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : ".";
-const bundleSrc = fs.readFileSync(path.join(ROOT, "priv/ui/offline_rules.js"), "utf8");
-const bridgeSrc = fs.readFileSync(path.join(ROOT, "priv/ui/docgraph_bridge.js"), "utf8");
+const bundleSrc = fs.readFileSync(uiAssetPath(ROOT, "priv/ui/offline_rules.js"), "utf8");
+const bridgeSrc = fs.readFileSync(uiAssetPath(ROOT, "priv/ui/docgraph_bridge.js"), "utf8");
 
 const sb = { console, TextEncoder, TextDecoder, Uint8Array, Uint32Array, DataView, Date, Math, JSON, Object, Array, String, Number, Boolean, Error, RegExp, Map, Set, Symbol };
 sb.window = sb;

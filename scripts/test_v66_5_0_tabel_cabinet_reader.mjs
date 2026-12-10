@@ -19,6 +19,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import vm from "node:vm";
 
 const BANNER_EXPECTED = "Показан фрагмент (4 200 симв. из архива); полный текст доступен онлайн";
@@ -304,7 +305,7 @@ async function runBehavioralChecks(jsCode, realShowcaseJson = null) {
 }
 
 async function verifyRepo(repoRoot) {
-  const privFile = path.join(repoRoot, "priv/ui/tabel_cabinet_v64_3.js");
+  const privFile = uiAssetPath(repoRoot, "priv/ui/tabel_cabinet_v64_3.js");
   const apkFile = path.join(repoRoot, "deploy/mobile/public/app/static/tabel_cabinet_v64_3.js");
   const errors = [];
 
@@ -321,7 +322,7 @@ async function verifyRepo(repoRoot) {
   const jsCode = privBuf.toString("utf8");
   errors.push(...checkDesignMdStatic(jsCode));
 
-  const showcasePath = path.join(repoRoot, "priv/ui/imperial_showcase_texts_v64.json");
+  const showcasePath = uiAssetPath(repoRoot, "priv/ui/imperial_showcase_texts_v64.json");
   const realShowcase = fs.existsSync(showcasePath) ? JSON.parse(fs.readFileSync(showcasePath, "utf8")) : null;
   errors.push(...(await runBehavioralChecks(jsCode, realShowcase)));
 
@@ -329,7 +330,7 @@ async function verifyRepo(repoRoot) {
 }
 
 async function runSelfTest(repoRoot) {
-  const privFile = path.join(repoRoot, "priv/ui/tabel_cabinet_v64_3.js");
+  const privFile = uiAssetPath(repoRoot, "priv/ui/tabel_cabinet_v64_3.js");
   const baseCode = fs.readFileSync(privFile, "utf8");
 
   // Baseline must be GREEN

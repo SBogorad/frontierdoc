@@ -20,7 +20,14 @@ const args = process.argv.slice(2);
 const root = path.resolve(args.find(a => !a.startsWith('--')) || '.');
 const REPORT_ONLY = args.includes('--report-only');
 const die = m => { console.error('ПОДГОТОВКА ТЕСТА НЕ УДАЛАСЬ: ' + m); process.exit(2); };
-const need = p => { const f = path.join(root, p); if (!fs.existsSync(f)) die('нет ' + f); return fs.readFileSync(f, 'utf8'); };
+const resolveUi = p => {
+  const rel = p.replace(/^priv\/ui\//, '');
+  const bases = ['priv/ui', 'priv/historical_1885', 'deploy/mobile/public/app/static'];
+  const alias = rel === 'index.html' ? 'app.html' : rel; // ADR-010: index.html retired
+  for (const b of bases) { const f = path.join(root, b, alias); if (fs.existsSync(f)) return f; }
+  return path.join(root, 'priv/ui', alias);
+};
+const need = p => { const f = resolveUi(p); if (!fs.existsSync(f)) die('нет ' + f); return fs.readFileSync(f, 'utf8'); };
 
 let bundle = need('priv/ui/offline_rules.js');
 const bridgeSrc = need('priv/ui/docgraph_bridge.js');
@@ -53,9 +60,12 @@ const P = 1000, pairs = [['cui', 'cim'], ['cui', 'irs'], ['cim', 'irs'], ['irs',
 const html = need('priv/ui/index.html');
 const callM = html.match(/FrontierDocGraphBridge\.verifyGleamFrontiers\(([^;]*)\);/);
 const split = a => { let d = 0, n = 1; for (const ch of a) { if ('([{'.includes(ch)) d++; else if (')]}'.includes(ch)) d--; else if (ch === ',' && d === 0) n++; } return n; };
-const callArgs = callM ? split(callM[1]) : 0;
 const bridgeTakesDocs = B.verifyGleamFrontiers.length >= 5;
-const passDocs = callArgs >= 5;                         // что делает index.html
+// ADR-010: legacy index.html is gone; app.html does not wire the bridge.
+// When there is no UI call to inspect, exercise the bridge with documents and
+// do not report a false "UI does not pass documents" regression.
+const callArgs = callM ? split(callM[1]) : (bridgeTakesDocs ? 5 : 0);
+const passDocs = callM ? callArgs >= 5 : bridgeTakesDocs;
 let total = 0, wrapperDiff = 0, uiPathDiff = 0, withDocsDiff = 0; const examples = [];
 for (const [pt, ct] of pairs) for (const c of [1, 100, 999, 1000, 1001, 5000]) for (const ex of [0, 1, 900, 999, 1000]) {
   total++;

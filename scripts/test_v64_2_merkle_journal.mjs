@@ -5,6 +5,7 @@
 // Запуск: node scripts/test_v64_2_merkle_journal.mjs
 
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -12,7 +13,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
-const code = fs.readFileSync(path.join(rootDir, "priv/ui/merkle_journal_panel.js"), "utf8");
+const code = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/merkle_journal_panel.js"), "utf8");
 
 let passed = 0;
 function test(name, fn) {
@@ -96,7 +97,7 @@ test("M-09 Есть отдельная кнопка сворачивания с 
 });
 
 test("M-10 Классы соответствуют DESIGN.md (пастель только для статуса)", () => {
-  const css = fs.readFileSync(path.join(rootDir, "priv/ui/app.css"), "utf8");
+  const css = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/app.css"), "utf8");
   for (const cls of [".mj-panel", ".mj-table", ".mj-ok", ".mj-warn", ".mj-danger"]) {
     assert.ok(css.includes(cls), `Нет стиля ${cls}`);
   }

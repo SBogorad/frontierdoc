@@ -5,7 +5,7 @@ defmodule FrontierDoc.BPMS.HistoricalCorrespondenceBpmnBuilder do
 
   Источники (встраиваются на этапе компиляции, чтобы сборка была чистой
   функцией входных данных и не зависела от файловой системы в рантайме):
-    * `priv/ui/correspondence_by_rank_v64_3.json` — 28 указов, 11 ролей
+    * `priv/historical_1885/correspondence_by_rank_v64_3.json` — 28 указов, 11 ролей
       Табеля о рангах, атрибуты `sender_role_id`, `recipient_role_ids`,
       `signatory_role_id`, `required_min_class`, `copy_or_review_role_ids`,
       `monte_carlo_profile_id`, `source_ref`;
@@ -57,7 +57,7 @@ defmodule FrontierDoc.BPMS.HistoricalCorrespondenceBpmnBuilder do
                          "..",
                          "..",
                          "priv",
-                         "ui",
+                         "historical_1885",
                          "correspondence_by_rank_v64_3.json"
                        ])
   @external_resource @correspondence_path

@@ -45,8 +45,10 @@ def main() -> int:
     for rel in TARGETS:
         path = ROOT / rel
         if not path.is_file():
-            print(f"UI_VERSION_SYNC_FAIL: нет файла {rel}", file=sys.stderr)
-            return 1
+            # ADR-010: legacy/historical UI assets were removed from priv/ui/.
+            # Never recreate them; skip missing targets, sync only live core files.
+            print(f"UI_VERSION_SYNC_SKIP: нет файла {rel} (ADR-010)", file=sys.stderr)
+            continue
         original = path.read_text(encoding="utf-8")
         if rel in SIGNATURE_ONLY:
             pattern, marker = SIGNATURE_ONLY[rel]

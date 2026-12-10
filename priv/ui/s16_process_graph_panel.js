@@ -15,13 +15,58 @@
   var ZOOM_MIN = 40;
   var ZOOM_MAX = 300;
 
+  var NODE_DISPLAY_NAMES = {
+    "P-PRE": "Входящая заявка",
+    "P-A": "Согласование приказа",
+    "P-B": "Правовая экспертиза",
+    "P-C": "Финансовый контроль",
+    "P-D": "Итоговая регистрация"
+  };
+
+  var EXAMPLE_SCENARIO_STEPS = [
+    {
+      step: 1,
+      state: "has_links",
+      selected_code: "P-A",
+      side_tab: "effects",
+      text: "Шаг 1/4: Выбираем документ на этапе «Согласование приказа» — система обходит связанные отделы вперёд по графу и разрывает обратный цикл."
+    },
+    {
+      step: 2,
+      state: "has_links",
+      selected_code: "P-B",
+      side_tab: "effects",
+      text: "Шаг 2/4: Видим каскадное влияние на «Правовую экспертизу», «Финансовый контроль» и «Итоговую регистрацию» — пересекающиеся ветки сводятся по максимальной уверенности."
+    },
+    {
+      step: 3,
+      state: "no_links",
+      selected_code: "P-A",
+      side_tab: "effects",
+      text: "Шаг 3/4: Переключаемся в режим «Изолированный процесс» — смежных связей нет, список эффектов гарантированно пуст."
+    },
+    {
+      step: 4,
+      state: "not_analyzed",
+      selected_code: "P-A",
+      side_tab: "effects",
+      text: "Шаг 4/4: Включаем «Имитация сбоя сервиса» — система работает fail-closed: честно предупреждает о сбое и не сохраняет ложных данных."
+    }
+  ];
+
+  function getNodeDisplayName(code, fallbackName) {
+    if (NODE_DISPLAY_NAMES[code]) return NODE_DISPLAY_NAMES[code];
+    if (fallbackName) return String(fallbackName);
+    return String(code || "");
+  }
+
   var DEFAULT_GRAPH = {
     nodes: [
-      { code: "P-PRE", name: "Предшествующий процесс (P-PRE)", origin: "import" },
-      { code: "P-A", name: "Целевой процесс A (P-A)", origin: "import" },
-      { code: "P-B", name: "Смежный процесс B (P-B)", origin: "import" },
-      { code: "P-C", name: "Смежный процесс C (P-C)", origin: "import" },
-      { code: "P-D", name: "Сходящийся процесс D (P-D)", origin: "import" }
+      { code: "P-PRE", name: "Входящая заявка", origin: "import" },
+      { code: "P-A", name: "Согласование приказа", origin: "import" },
+      { code: "P-B", name: "Правовая экспертиза", origin: "import" },
+      { code: "P-C", name: "Финансовый контроль", origin: "import" },
+      { code: "P-D", name: "Итоговая регистрация", origin: "import" }
     ],
     edges: [
       { src: "P-PRE", dst: "P-A", decay: 0.9, origin: "import" },
@@ -75,7 +120,8 @@
     does_not_substitute_s38: true,
     snapshots_stored: 0,
     events_emitted: 0,
-    contract_loaded: false
+    contract_loaded: false,
+    example_step: 0
   };
 
   function escapeHtml(val) {
@@ -190,6 +236,23 @@
     return uiState.analysis_state;
   }
 
+  function advanceExampleScenario() {
+    var nextStep = (uiState.example_step % EXAMPLE_SCENARIO_STEPS.length) + 1;
+    var cfg = EXAMPLE_SCENARIO_STEPS[nextStep - 1];
+    uiState.example_step = cfg.step;
+    uiState.analysis_state = cfg.state;
+    uiState.selected_code = cfg.selected_code;
+    uiState.side_tab = cfg.side_tab;
+    return cfg;
+  }
+
+  function resetExampleScenario() {
+    uiState.example_step = 0;
+    uiState.analysis_state = "has_links";
+    uiState.selected_code = "P-A";
+    uiState.side_tab = "effects";
+  }
+
   function getActiveEffects(scope) {
     if (uiState.analysis_state !== "has_links") return [];
     return scope.map(function (item) {
@@ -252,7 +315,7 @@
     var edgeSvg = edges.map(function (ed) {
       var p1 = posMap[ed.src] || { x: 80, y: 120 };
       var p2 = posMap[ed.dst] || { x: 300, y: 120 };
-      var x1 = p1.x + 150;
+      var x1 = p1.x + 166;
       var y1 = p1.y + 28;
       var x2 = p2.x;
       var y2 = p2.y + 28;
@@ -284,12 +347,13 @@
       var stroke = isSelected ? "#1d4e89" : (isExcluded ? "#94a3b8" : "#64748b");
       var sw = isSelected ? "2.4" : "1.3";
       var dash = isExcluded ? ' stroke-dasharray="4 3"' : "";
-      var subLabel = isExcluded ? "исключён (предшественник)" : (sc ? ("доверие: " + sc.confidence.toFixed(2)) : "вне охвата");
+      var humanTitle = getNodeDisplayName(nd.code, nd.name);
+      var subLabel = isExcluded ? "предшественник (вне обхода)" : (sc ? ("уверенность " + sc.confidence.toFixed(2)) : "вне охвата");
       return (
         '<g class="s16-node" data-select-node="' + escapeHtml(nd.code) + '" style="cursor:pointer;">' +
-          '<rect x="' + pos.x + '" y="' + pos.y + '" width="150" height="58" rx="6" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + dash + '/>' +
-          '<text x="' + (pos.x + 10) + '" y="' + (pos.y + 22) + '" font-size="13" font-weight="600" fill="#1a232e">' + escapeHtml(nd.code) + '</text>' +
-          '<text x="' + (pos.x + 10) + '" y="' + (pos.y + 42) + '" font-size="11" fill="#4b5a6b">' + escapeHtml(subLabel) + '</text>' +
+          '<rect x="' + pos.x + '" y="' + pos.y + '" width="166" height="58" rx="6" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + dash + '/>' +
+          '<text x="' + (pos.x + 10) + '" y="' + (pos.y + 23) + '" font-size="11.5" font-weight="600" fill="#1a232e">' + escapeHtml(humanTitle) + '</text>' +
+          '<text x="' + (pos.x + 10) + '" y="' + (pos.y + 42) + '" font-size="10.5" fill="#4b5a6b">' + escapeHtml(subLabel) + '</text>' +
         '</g>'
       );
     }).join("");
@@ -317,23 +381,24 @@
     var tf = "translate(" + Math.round(uiState.pan_x) + "px," + Math.round(uiState.pan_y) + "px) scale(" + (z / 100).toFixed(2) + ")";
 
     var stateBadgeMap = {
-      has_links: { cls: "s16-badge-ok", text: "has_links · найдены связи (" + scope.length + ")" },
-      no_links: { cls: "s16-badge-muted", text: "no_links · связей не найдено (0 эффектов)" },
-      not_analyzed: { cls: "s16-badge-warn", text: "not_analyzed · анализ не выполнен (сбой порта)" }
+      has_links: { cls: "s16-badge-ok", text: "Есть связи между отделами (" + scope.length + ")" },
+      no_links: { cls: "s16-badge-muted", text: "Изолированный процесс (0 эффектов)" },
+      not_analyzed: { cls: "s16-badge-warn", text: "Имитация сбоя сервиса (анализ не выполнен)" }
     };
     var sb = stateBadgeMap[uiState.analysis_state] || stateBadgeMap.not_analyzed;
 
     var sideHtml = "";
     if (uiState.side_tab === "effects") {
       if (uiState.analysis_state === "not_analyzed") {
-        sideHtml = '<div class="s16-notice s16-notice-warn">Порт анализа недоступен (<code>not_analyzed</code>). Снимки не сохраняются (0), события не публикуются (0).</div>';
+        sideHtml = '<div class="s16-notice s16-notice-warn">Имитация сбоя сервиса: модуль анализа временно недоступен. Снимки не сохраняются (0), события не отправляются (0).</div>';
       } else if (effects.length === 0) {
-        sideHtml = '<div class="s16-notice">Состояние <code>no_links</code>: список текстовых эффектов строго пуст (0 записей, без фиксированной шкалы).</div>';
+        sideHtml = '<div class="s16-notice">Изолированный процесс: связанных отделов не найдено, список текстовых эффектов строго пуст (0 записей).</div>';
       } else {
         sideHtml = effects.map(function (ef) {
+          var humanTitle = getNodeDisplayName(ef.code);
           return (
             '<div class="s16-card-item">' +
-              '<div class="s16-item-head"><strong>' + escapeHtml(ef.code) + '</strong><span class="s16-badge s16-badge-ok">доверие ' + ef.confidence.toFixed(2) + '</span></div>' +
+              '<div class="s16-item-head"><strong>' + escapeHtml(humanTitle) + '</strong><span class="s16-badge s16-badge-ok">уверенность ' + ef.confidence.toFixed(2) + '</span></div>' +
               '<div>' + escapeHtml(ef.effect_text) + '</div>' +
             '</div>'
           );
@@ -405,12 +470,17 @@
             '<span class="s16-badge s16-badge-muted" data-no-s38-sub="1">Не подменяет оргпрогноз S-38</span>' +
           '</div>' +
           '<div class="s16-state-switch">' +
-            '<button type="button" class="s16-btn" data-set-state="has_links">has_links</button>' +
-            '<button type="button" class="s16-btn" data-set-state="no_links">no_links</button>' +
-            '<button type="button" class="s16-btn" data-set-state="not_analyzed">not_analyzed</button>' +
+            '<button type="button" class="s16-btn' + (uiState.analysis_state === "has_links" ? " is-active" : "") + '" data-set-state="has_links">Есть связи между отделами</button>' +
+            '<button type="button" class="s16-btn' + (uiState.analysis_state === "no_links" ? " is-active" : "") + '" data-set-state="no_links">Изолированный процесс</button>' +
+            '<button type="button" class="s16-btn' + (uiState.analysis_state === "not_analyzed" ? " is-active" : "") + '" data-set-state="not_analyzed">Имитация сбоя сервиса</button>' +
+            '<button type="button" class="s16-btn" data-action="example-step">Показать на примере</button>' +
             '<button type="button" class="s16-btn s16-btn-primary" data-action="recompute" data-primary-action="1">Пересчитать</button>' +
           '</div>' +
         '</div>' +
+        '<div class="s16-why-bar" data-s16-why="1"><strong>Зачем это нужно:</strong> показывает, какие смежные отделы затронет изменение документа до его утверждения — без ручного поиска и без утечки ПДн.</div>' +
+        (uiState.example_step > 0
+          ? '<div class="s16-example-bar" data-s16-example-step="' + uiState.example_step + '"><span>' + escapeHtml(EXAMPLE_SCENARIO_STEPS[uiState.example_step - 1].text) + '</span><span class="s16-inline-row"><button type="button" class="s16-btn" data-action="example-step">' + (uiState.example_step < EXAMPLE_SCENARIO_STEPS.length ? 'Следующий шаг' : 'Повторить пример') + '</button><button type="button" class="s16-btn" data-action="example-reset">Скрыть</button></span></div>'
+          : '') +
         '<div class="s16-grid">' +
           '<div class="s16-canvas-card">' +
             '<div class="s16-canvas-head"><span>Прямой обход (разрыв циклов, ромб, 0 снимков)</span>' + toolbarHtml + '</div>' +
@@ -447,7 +517,10 @@
       ".s16-viewport{width:100%;height:340px;overflow:hidden;border:1px solid #d5dce4;border-radius:4px;background:#f7f8fa;cursor:grab;}" +
       ".s16-stage{width:900px;height:310px;}" +
       ".s16-btn{appearance:none;padding:5px 10px;border-radius:4px;border:1px solid #b8c4d1;background:#ffffff;color:#1a232e;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;}" +
+      ".s16-btn.is-active{background:#e8f0fa;border-color:#1d4e89;color:#1d4e89;font-weight:600;}" +
       ".s16-btn-primary{background:#1d4e89;border-color:#1d4e89;color:#ffffff;}" +
+      ".s16-why-bar{padding:8px 12px;margin-bottom:10px;border-radius:4px;border:1px solid #d5dce4;background:#f7f8fa;font-size:13px;color:#1a232e;}" +
+      ".s16-example-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;margin-bottom:10px;border-radius:4px;border:1px solid #c2d6ee;background:#e8f0fa;font-size:13px;color:#1a232e;}" +
       ".s16-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:12px;border:1px solid #d5dce4;}" +
       ".s16-badge-ok{background:#eaf6ee;color:#1b6b3a;border-color:#b7dfc5;}" +
       ".s16-badge-warn{background:#fdf4e3;color:#8a5300;border-color:#ead3a4;}" +
@@ -524,6 +597,8 @@
       else if (act === "zoom-out") { uiState.zoom = clampZoom(uiState.zoom - 20); render(); }
       else if (act === "zoom-fit") { uiState.zoom = 100; uiState.pan_x = 0; uiState.pan_y = 0; render(); }
       else if (act === "zoom-fullscreen") { uiState.fullscreen = !uiState.fullscreen; render(); }
+      else if (act === "example-step") { advanceExampleScenario(); render(); }
+      else if (act === "example-reset") { resetExampleScenario(); render(); }
       else if (act === "recompute") { render(); }
       else if (act === "run-dlp") {
         var ta = host.querySelector("#s16-dlp-input");
@@ -642,7 +717,11 @@
   }
 
   global.FrontierS16ProcessGraphPanel = {
-    version: "1.0.1-r2",
+    version: "1.1.0-clear-ux",
+    nodeDisplayNames: NODE_DISPLAY_NAMES,
+    getNodeDisplayName: getNodeDisplayName,
+    advanceExampleScenario: advanceExampleScenario,
+    resetExampleScenario: resetExampleScenario,
     httpApiContractVersion: HTTP_API_CONTRACT_VERSION,
     endpoints: S16_ENDPOINTS,
     errorCodes: S16_ERROR_CODES,

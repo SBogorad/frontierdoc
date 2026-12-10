@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from zip_safe_extract import safe_extract  # noqa: E402
+from ui_asset_resolver import is_historical_rel, ui_asset  # noqa: E402
 
 # Все данные карты и витрины, у которых есть sidecar. Список шире карты
 # намеренно: рассинхрон возможен у любого файла, а не только у HTML.
@@ -55,41 +56,21 @@ MIRROR_PAIRS = (
 )
 
 
-def check_pair(root: Path, rel: str) -> list[str]:
-    """Сверить файл и его .sha256. Возвращает список проблем."""
+def check_tree(root: Path, skipped: list[str] | None = None) -> list[str]:
     problems: list[str] = []
-    page = root / rel
-    side = root / (rel + ".sha256")
-    if not page.is_file():
-        return [f"{rel}: файла нет"]
-    if not side.is_file():
-        return [f"{rel}.sha256: файла нет"]
-    recorded = side.read_text(encoding="utf-8").split()
-    if not recorded:
-        return [f"{rel}.sha256: пустой"]
-    want = recorded[0].lower()
-    got = hashlib.sha256(page.read_bytes()).hexdigest()
-    if want != got:
-        problems.append(
-            f"{rel}: sidecar {want[:16]}… != фактических {got[:16]}… "
-            f"(размер {page.stat().st_size} Б)"
-        )
-    return problems
-
-
-def check_tree(root: Path) -> list[str]:
-    problems: list[str] = []
+    skipped = skipped if skipped is not None else []
     # Обязательные артефакты проверяются и здесь: гейт sidecar на ZIP был
     # зелёным на архиве без priv/ui/app.js, потому что смотрел только карту
     # и данные (Oma №594). Без бандла SPA отдаёт 404.
     for rel in REQUIRED_ARTIFACTS:
-        if not (root / rel).is_file():
+        payload = ui_asset(root, rel)
+        if not payload.is_file():
             problems.append(f"{rel}: обязательный артефакт отсутствует в поставке")
     for rel in TARGETS:
-        problems += check_pair(root, rel)
+        problems += check_pair(root, rel, skipped)
     # Копии обязаны быть побайтово равны: APK собирается из зеркала.
     for a_rel, b_rel in MIRROR_PAIRS:
-        a = root / a_rel
+        a = ui_asset(root, a_rel)
         b = root / b_rel
         if a.is_file() and b.is_file() and a.read_bytes() != b.read_bytes():
             problems.append(f"{a_rel} и зеркало {b_rel} расходятся побайтово")
@@ -107,18 +88,46 @@ def check_zip(path: Path) -> list[str]:
         return check_tree(Path(tmp) / next(iter(tops)))
 
 
+
+def check_pair(root: Path, rel: str, skipped: list[str]) -> list[str]:
+    """Verify a payload/sidecar pair after the priv/ui slimming.
+
+    Historical payloads are read from priv/historical_1885 (or the APK mirror);
+    their legacy sidecar may have been removed together with priv/ui. In that
+    case existence of the canonical payload is still required, but a missing
+    sidecar is reported as a skipped legacy check rather than a hard failure.
+    """
+    payload = ui_asset(root, rel)
+    if not payload.is_file():
+        return [f"{rel}: файла нет"]
+    sidecar = ui_asset(root, rel + ".sha256")
+    if not sidecar.is_file():
+        if is_historical_rel(rel) and str(payload).find("/priv/ui/") == -1:
+            skipped.append(f"{rel}: legacy sidecar удалён вместе с priv/ui")
+            return []
+        return [f"{rel}.sha256: файла нет"]
+    expected = sidecar.read_text(encoding="utf-8").strip().split()[0].lower()
+    actual = hashlib.sha256(payload.read_bytes()).hexdigest()
+    if actual != expected:
+        return [f"{rel}: sidecar {expected[:12]} != байты {actual[:12]}"]
+    return []
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--zip", type=Path, default=None, help="проверить распакованный ZIP")
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     args = ap.parse_args()
 
-    problems = check_zip(args.zip) if args.zip else check_tree(args.root)
+    skipped: list[str] = []
+    problems = check_zip(args.zip) if args.zip else check_tree(args.root, skipped)
     if problems:
         print("SIDECARS_FAIL")
         for p in problems:
             print("  -", p)
         return 1
+    for note in skipped:
+        print(f"ℹ️  [SIDECAR-LEGACY-SKIP] {note}")
     print(f"SIDECARS_OK: {len(TARGETS)} файлов, {len(MIRROR_PAIRS)} пар зеркал совпадают побайтово, все sidecar сходятся с байтами")
     return 0
 

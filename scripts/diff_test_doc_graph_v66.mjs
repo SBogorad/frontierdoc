@@ -14,6 +14,7 @@
  *   node scripts/diff_test_doc_graph_v66.mjs --repo <path_to_repo_root> [--vectors <path>] [--mode bundle|ui|both]
  */
 import fs from "node:fs";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
@@ -100,8 +101,8 @@ if (!opts.repo) {
 }
 
 const vec = JSON.parse(fs.readFileSync(opts.vectors, "utf8"));
-const bundlePath = path.join(opts.repo, "priv/ui/offline_rules.js");
-const bridgePath = path.join(opts.repo, "priv/ui/docgraph_bridge.js");
+const bundlePath = uiAssetPath(opts.repo, "priv/ui/offline_rules.js");
+const bridgePath = uiAssetPath(opts.repo, "priv/ui/docgraph_bridge.js");
 const { sandbox, api, bridge } = createBundleSandbox(bundlePath, bridgePath);
 const results = [];
 

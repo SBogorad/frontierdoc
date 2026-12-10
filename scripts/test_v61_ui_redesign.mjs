@@ -5,6 +5,7 @@
 // Запуск: node scripts/test_v61_ui_redesign.mjs
 
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -20,14 +21,14 @@ function test(name, fn) {
 }
 
 const fui = fs.readFileSync(path.join(rootDir, "ui/src/frontier_ui.gleam"), "utf8");
-const css = fs.readFileSync(path.join(rootDir, "priv/ui/app.css"), "utf8");
-const nav = fs.readFileSync(path.join(rootDir, "priv/ui/workspace_ia_nav.js"), "utf8");
-const dwr = fs.readFileSync(path.join(rootDir, "priv/ui/day_without_routine_panel.js"), "utf8");
-const mc = fs.readFileSync(path.join(rootDir, "priv/ui/meeting_cycle_panel.js"), "utf8");
-const v57 = fs.readFileSync(path.join(rootDir, "priv/ui/v57_dogfooding_webrtc_panel.js"), "utf8");
-const ri = fs.readFileSync(path.join(rootDir, "priv/ui/rule_inspector_panel.js"), "utf8");
-const syncPanel = fs.readFileSync(path.join(rootDir, "priv/ui/sync_settings_panel.js"), "utf8");
-const selftest = fs.readFileSync(path.join(rootDir, "priv/ui/selftest.js"), "utf8");
+const css = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/app.css"), "utf8");
+const nav = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/workspace_ia_nav.js"), "utf8");
+const dwr = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/day_without_routine_panel.js"), "utf8");
+const mc = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/meeting_cycle_panel.js"), "utf8");
+const v57 = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/v57_dogfooding_webrtc_panel.js"), "utf8");
+const ri = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/rule_inspector_panel.js"), "utf8");
+const syncPanel = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/sync_settings_panel.js"), "utf8");
+const selftest = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/selftest.js"), "utf8");
 
 test("1. All modified JS UI files pass vm.Script syntax check", () => {
   for (const [name, code] of [

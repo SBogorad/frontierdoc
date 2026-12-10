@@ -3,6 +3,7 @@
 // Запуск: node scripts/test_v57_dogfooding_webrtc.mjs
 
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -14,7 +15,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const require = createRequire(import.meta.url);
 
-const tg = require(path.join(rootDir, "priv/ui/v57_trust_guard.js"));
+const tg = require(uiAssetPath(rootDir, "priv/ui/v57_trust_guard.js"));
 const {
   createHlcTick,
   mergeDiscussionThreads,
@@ -176,13 +177,13 @@ test("10. IIFE panel syntax check (vm.Script) + Clean-Room MIT hygiene", () => {
     ["Е", "АСД"].join(""),
   ];
   for (const rel of files) {
-    const content = fs.readFileSync(path.join(rootDir, rel), "utf8");
+    const content = fs.readFileSync(rel.startsWith("priv/ui/") ? uiAssetPath(rootDir, rel) : path.join(rootDir, rel), "utf8");
     const lower = content.toLowerCase();
     for (const w of banned) {
       assert.ok(!lower.includes(w.toLowerCase()), `Clean-Room violation "${w}" in ${rel}`);
     }
   }
-  const panelCode = fs.readFileSync(path.join(rootDir, "priv/ui/v57_dogfooding_webrtc_panel.js"), "utf8");
+  const panelCode = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/v57_dogfooding_webrtc_panel.js"), "utf8");
   new vm.Script(panelCode, { filename: "v57_dogfooding_webrtc_panel.js" });
 });
 

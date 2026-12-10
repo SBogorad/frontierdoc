@@ -4,6 +4,7 @@
 // Запуск: node scripts/test_v64_2_asi06_sanitization.mjs
 
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -12,9 +13,9 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 
-const initCode = fs.readFileSync(path.join(rootDir, "priv/ui/initiative_v63_panel.js"), "utf8");
-const lhCode = fs.readFileSync(path.join(rootDir, "priv/ui/mps_living_history_v64.js"), "utf8");
-const showcaseJson = JSON.parse(fs.readFileSync(path.join(rootDir, "priv/ui/imperial_showcase_texts_v64.json"), "utf8"));
+const initCode = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/initiative_v63_panel.js"), "utf8");
+const lhCode = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/mps_living_history_v64.js"), "utf8");
+const showcaseJson = JSON.parse(fs.readFileSync(uiAssetPath(rootDir, "priv/ui/imperial_showcase_texts_v64.json"), "utf8"));
 
 const sandbox = {
   window: {},

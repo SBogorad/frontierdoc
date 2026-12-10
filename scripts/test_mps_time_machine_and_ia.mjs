@@ -1,9 +1,13 @@
+import path from "node:path";
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
+const uiRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const tm = require("../priv/ui/mps_time_machine.js");
+const tm = require(uiAssetPath(uiRoot, "priv/ui/mps_time_machine.js"));
 const ia = JSON.parse(fs.readFileSync(new URL("../config/workspace_ia.json", import.meta.url), "utf8"));
 const corpus = JSON.parse(fs.readFileSync(new URL("../test/fixtures/mps_time_machine_1885_1913.json", import.meta.url), "utf8"));
 

@@ -6,6 +6,7 @@
 // Запуск: node scripts/test_v642_ui_design.mjs
 
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,9 +21,9 @@ function test(name, fn) {
 }
 
 const fui = fs.readFileSync(path.join(rootDir, "ui/src/frontier_ui.gleam"), "utf8");
-const css = fs.readFileSync(path.join(rootDir, "priv/ui/app.css"), "utf8");
-const nav = fs.readFileSync(path.join(rootDir, "priv/ui/workspace_ia_nav.js"), "utf8");
-const merkle = fs.readFileSync(path.join(rootDir, "priv/ui/merkle_journal_panel.js"), "utf8");
+const css = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/app.css"), "utf8");
+const nav = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/workspace_ia_nav.js"), "utf8");
+const merkle = fs.readFileSync(uiAssetPath(rootDir, "priv/ui/merkle_journal_panel.js"), "utf8");
 const design = fs.readFileSync(path.join(rootDir, "DESIGN.md"), "utf8");
 
 // Блок дерева навигации: от rail() до первого хелпера пункта.

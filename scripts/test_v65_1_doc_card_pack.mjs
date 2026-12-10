@@ -12,14 +12,15 @@
  *    и отсутствие app.html / sw.js в самом пакете.
  */
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import zlib from "node:zlib";
 
 const ROOT = process.cwd();
-const JS_PATH = path.join(ROOT, "priv/ui/doc_card_v65_1.js");
-const CSS_PATH = path.join(ROOT, "priv/ui/doc_card_v65_1.css");
+const JS_PATH = uiAssetPath(ROOT, "priv/ui/doc_card_v65_1.js");
+const CSS_PATH = uiAssetPath(ROOT, "priv/ui/doc_card_v65_1.css");
 const DOC_PATH = path.join(ROOT, "docs/v65_1_zed_integration_notes.md");
 
 const jsSource = fs.readFileSync(JS_PATH, "utf8");

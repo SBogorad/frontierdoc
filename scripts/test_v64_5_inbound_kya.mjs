@@ -3,6 +3,7 @@
 // Запуск: node scripts/test_v64_5_inbound_kya.mjs
 
 import assert from "node:assert/strict";
+import { uiAssetPath } from "./ui_asset_resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 let passed = 0;
 function test(name, fn) { fn(); passed += 1; console.log(`PASS ${name}`); }
-const read = (p) => fs.readFileSync(path.join(rootDir, p), "utf8");
+const read = (p) => fs.readFileSync(p.startsWith("priv/ui/") ? uiAssetPath(rootDir, p) : path.join(rootDir, p), "utf8");
 
 const kya = read("priv/ui/kya_indicator.js");
 const cabinet = read("priv/ui/tabel_cabinet_v64_3.js");

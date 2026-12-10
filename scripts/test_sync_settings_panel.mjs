@@ -1,39 +1,30 @@
+// ADR-010 / Zero UI Debt: legacy sync_settings_panel.js was removed from the
+// active /app UI. This gate now fails closed if the dead module or any wiring
+// to it reappears, instead of testing behaviour of a file that no longer ships.
+import path from "node:path";
+import fs from "node:fs";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-const require = createRequire(import.meta.url);
-const api = require("../priv/ui/sync_settings_panel.js");
+import { fileURLToPath } from "node:url";
 
-function makeStorage() {
-  const m = new Map();
-  return {
-    getItem: (k) => (m.has(k) ? m.get(k) : null),
-    setItem: (k, v) => m.set(k, String(v)),
-    removeItem: (k) => m.delete(k),
-  };
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const active = path.join(root, "priv/ui");
+const legacy = path.join(active, "sync_settings_panel.js");
+const appHtml = fs.readFileSync(path.join(active, "app.html"), "utf8");
+const jsFiles = fs.readdirSync(active).filter((f) => f.endsWith(".js"));
+let checks = 0;
+
+assert.equal(fs.existsSync(legacy), false, "Legacy priv/ui/sync_settings_panel.js must stay removed");
+checks++;
+assert.equal(fs.existsSync(path.join(active, "offline_shim.js")), false, "Legacy offline_shim.js must stay removed");
+checks++;
+for (const marker of ["sync_settings_panel", "frontierdoc_sync_token", "FRONTIER_SYNC_ALLOWED_ORIGINS"]) {
+  assert.equal(appHtml.includes(marker), false, `app.html must not wire legacy sync settings (${marker})`);
+  checks++;
 }
+for (const f of jsFiles) {
+  const text = fs.readFileSync(path.join(active, f), "utf8");
+  assert.equal(text.includes("sync_settings_panel"), false, `${f} must not reference removed sync settings panel`);
+}
+checks++;
 
-const locationLike = { origin: "https://app.example.org" };
-const s = makeStorage();
-assert.equal(api.readSyncSettings(s, { location: locationLike }).mode, "offline_only");
-
-const bad = api.saveSyncSettings(s, "ftp://bad-host", "tok1", { location: locationLike });
-assert.equal(bad.ok, false);
-
-// HTTPS same-origin is accepted and normalized (trailing slashes removed).
-const ok = api.saveSyncSettings(s, "https://app.example.org:443///", "secret-token", { location: locationLike });
-assert.equal(ok.ok, true);
-assert.equal(ok.mode, "sync_enabled");
-assert.equal(ok.url, "https://app.example.org");
-assert.equal(ok.allowBearer, true);
-assert.equal(s.getItem(api.TOKEN_KEY), "secret-token");
-
-// Plain HTTP on a non-loopback host is rejected even when explicitly requested.
-const insecure = api.saveSyncSettings(s, "http://192.168.1.5:4000", "secret-token", { location: locationLike });
-assert.equal(insecure.ok, false);
-
-const reset = api.saveSyncSettings(s, "", "", { location: locationLike });
-assert.equal(reset.mode, "offline_only");
-assert.equal(s.getItem(api.URL_KEY), null);
-assert.equal(s.getItem(api.TOKEN_KEY), null);
-
-console.log("SYNC_SETTINGS_PANEL_TEST_OK (6/6)");
+console.log(`SYNC_SETTINGS_PANEL_TEST_OK (${checks}/6)`);
