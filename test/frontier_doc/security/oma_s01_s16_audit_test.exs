@@ -149,7 +149,11 @@ defmodule FrontierDoc.Security.OmaS01S16AuditTest do
 
     test "валидный СНИЛС с en-dash ловится по контрольной сумме" do
       candidate = snils_from_prefix("000038999")
-      with_dash = String.slice(candidate, 0, 3) <> "–" <> String.slice(candidate, 3, 3) <> "–" <> String.slice(candidate, 6, 3) <> " " <> String.slice(candidate, 9, 2)
+
+      with_dash =
+        String.slice(candidate, 0, 3) <>
+          "–" <>
+          String.slice(candidate, 3, 3) <> "–" <> String.slice(candidate, 6, 3) <> " " <> String.slice(candidate, 9, 2)
 
       assert FrontierDoc.AiFirewall.valid_snils_checksum?(candidate)
       assert FrontierDoc.AiFirewall.contains_raw_pii?("Сотрудник " <> with_dash <> " назначен")

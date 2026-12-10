@@ -34,6 +34,7 @@ from verify_attestation import (  # noqa: E402
     ensure_signing_key,
     key_fingerprint,
     sign_message,
+    verify_attestation as verify_attestation_file,
 )
 from source_tree_hash import source_tree_sha256  # noqa: E402
 
@@ -187,6 +188,27 @@ def main() -> int:
     }
 
     tree_hash = source_tree_sha256(ROOT)
+
+    # Регенерация аттестации внутри конвейера не должна «грязнить» дерево перед
+    # CLEAN_WORKTREE_GUARD: если предыдущая подписанная аттестация уже описывает
+    # ЭТО дерево, переиспользуем её метку времени (детерминированная сборка).
+    # Любая подмена файла отбрасывается проверкой подписи и хеша дерева.
+    built_at = os.environ.get("FRONTIERDOC_ATTESTATION_TIME", "").strip()
+    if not built_at and OUT.is_file():
+        try:
+            verify_attestation_file(OUT, root=ROOT)
+            prev = json.loads(OUT.read_text(encoding="utf-8"))
+            if (
+                prev.get("tree_sha256") == tree_hash
+                and prev.get("version") == read_version()
+                and prev.get("parent_artifact_sha256") == args.parent
+            ):
+                built_at = prev.get("built_at_utc", "")
+        except Exception:
+            built_at = ""
+    if not built_at:
+        built_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
     attestation = {
         "version": read_version(),
         # tree_sha256 — хеш ВСЕГО исходного дерева (исходники, конфиги, docs).
@@ -215,7 +237,7 @@ def main() -> int:
         "mutation_total": mutation_total,
         "mutation_score": f"{mutation_killed}/{mutation_total}",
         "lustre_bundle_bytes": bundle.stat().st_size if bundle.exists() else 0,
-        "built_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "built_at_utc": built_at,
         "hash_algorithm": "sha256",
         "signer_id": SIGNER_ID,
         "signature_alg": SIGNATURE_ALG,

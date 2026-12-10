@@ -1,17 +1,51 @@
 [Unit]
-Description=FrontierDoc v17 Enterprise ECM (Elixir/OTP 27 + Gleam 1.6)
-After=network.target
+Description=FrontierDoc release (Elixir/OTP 27 + Gleam 1.19.2)
+Documentation=man:systemd.exec(5)
+After=network-online.target postgresql.service
+Wants=network-online.target
 
 [Service]
 Type=simple
 User=frontier
+Group=frontier
 WorkingDirectory=/opt/frontier-doc
+# Secrets live outside git, in a 0600 file owned by frontier.
+EnvironmentFile=/etc/frontier-doc/frontier-doc.env
 Environment=MIX_ENV=prod
 Environment=PORT=4000
-ExecStart=/usr/bin/env mix run --no-halt
-Restart=always
+# Release start: no `mix run --no-halt`, no dev compiler in production.
+ExecStart=/opt/frontier-doc/bin/frontier_doc start
+ExecReload=/opt/frontier-doc/bin/frontier_doc rpc 'System.cmd("true", [])'
+KillMode=mixed
+TimeoutStopSec=30
+Restart=on-failure
 RestartSec=3
 LimitNOFILE=65536
+UMask=0077
+
+# Hardening (sandbox the service user).
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+ReadOnlyPaths=/opt/frontier-doc
+ReadWritePaths=/var/lib/frontier-doc
+# WAL/snapshots are runtime state, not part of the release tree.
+Environment=FRONTIER_STORAGE_DIR=/var/lib/frontier-doc
 
 [Install]
 WantedBy=multi-user.target

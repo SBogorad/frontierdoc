@@ -6,30 +6,56 @@ on:
   pull_request:
     branches: [ main, master, 'release/**' ]
 
+permissions:
+  contents: read
+
 # Toolchain comes from mise.toml, not erlef/setup-beam: that action is
 # unavailable on GitVerse (404) and made every run fail before any check.
+#
+# Supply-chain pins (2026-12-10):
+#   actions/checkout@v4.2.2 -> 11bd71901bbe5b1630ceea73d27597364c9af683
+#     source: https://api.github.com/repos/actions/checkout/commits/v4.2.2
+#   jdx/mise-action@v5.6.0 -> 138657d3802327733c2c415677eb495ff96a46ca
+#     source: https://api.github.com/repos/jdx/mise-action/tags
+#   Let's Encrypt self-signed Root YE (PEM) SHA-256:
+#     b8471c8049835b4097069ae3d43ea8235b510c0aa2699dedaaab9bc10be3d2c4
+#     source: https://letsencrypt.org/certs/gen-y/root-ye.pem
+#     (linked from https://letsencrypt.org/certificates/)
+# No remote installer is piped into a shell. The mise binary is installed by
+# the pinned action (which verifies signed checksums); tools come from mise.toml.
 jobs:
   verify-frontiers:
     name: "Frontier 7: Gleam core, digital employees and Elixir orchestrator"
     runs-on: ubuntu-latest
+    env:
+      # OTP 27.2 rejects the default cross-signed LE chain (key_usage_mismatch).
+      # Trusting the self-signed Root YE directly keeps TLS verification ON.
+      HEX_CACERTS_PATH: /tmp/frontier-root-ye.pem
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           # Гейт verify_release_version.py определяет ветку по GITHUB_REF_NAME:
           # без этого checkout даёт detached HEAD и гейт был no-op (Oma №587).
           ref: ${{ github.head_ref || github.ref_name }}
+          persist-credentials: false
 
-      - name: Install mise and required system packages
+      - name: Install pinned mise tool installer
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          # Trust and install are explicit below so a GitVerse checkout with an
+          # untrusted config fails loudly instead of silently skipping tools.
+          install: "false"
+          cache: "true"
+
+      - name: Install required system packages
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq curl unzip xz-utils build-essential \
-            libssl-dev inotify-tools nodejs npm
-          curl -fsSL https://mise.run | sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          sudo apt-get install -y -qq ca-certificates curl unzip xz-utils build-essential \
+            libssl-dev inotify-tools nodejs npm python3
 
-      - name: Install Erlang, Elixir and Gleam from mise.toml
+      - name: Trust mise config and install Erlang, Elixir, Gleam from mise.toml
         run: |
           set -euo pipefail
           mise trust
@@ -37,6 +63,12 @@ jobs:
           mise exec -- erl -noshell -eval 'io:format("OTP ~s~n",[erlang:system_info(otp_release)]),halt().'
           mise exec -- elixir --version
           mise exec -- gleam --version
+
+      - name: Install pinned Hex CA root (TLS verification stays enabled)
+        run: |
+          set -euo pipefail
+          curl -fsSL -m 60 https://letsencrypt.org/certs/gen-y/root-ye.pem -o "$HEX_CACERTS_PATH"
+          echo "b8471c8049835b4097069ae3d43ea8235b510c0aa2699dedaaab9bc10be3d2c4  $HEX_CACERTS_PATH" | sha256sum -c -
 
       - name: Check Gleam Formatting
         run: mise exec -- gleam format --check src test
@@ -50,15 +82,11 @@ jobs:
       - name: Install Hex & Mix Dependencies
         run: |
           set -euo pipefail
-          # Erlang 27.2 httpc rejects the builds.hex.pm chain with
+          # Erlang 27.2 httpc rejects the default builds.hex.pm chain with
           # unsupported_certificate / key_usage_mismatch. curl gets HTTP 200
           # for the same URL, so we download the pinned archives with curl and
-          # verify their SHA-256 before installing them.
-          #
-          # TODO(hex-tls): remove HEX_UNSAFE_HTTPS=1 below after the
-          # builds.hex.pm TLS chain is restored; keep the checksum gates.
-          # Both published SHA-512 (official installs/*.csv) and SHA-256 of
-          # these exact binaries are verified before install (Tikhon, №149).
+          # verify their SHA-256 before installing them. Hex itself now uses
+          # the pinned self-signed Root YE via HEX_CACERTS_PATH above.
           HEX_VSN=2.7.0
           HEX_BUILD_VSN=1.16.0
           HEX_SHA512=c40a728a81ca98aa3365b7a79b328ae90f588214f23fa4b27f1ad8020d0f010e05b295b1f1ef6ec3939c7d3bf7d04d8f294377e2ba31db6e5aa5371c7f2b7248
@@ -92,13 +120,13 @@ jobs:
           chmod +x "$RDEST/rebar3"
           mise exec -- "$RDEST/rebar3" version
 
-          HEX_UNSAFE_HTTPS=1 mise exec -- mix deps.get
+          mise exec -- mix deps.get
 
       - name: Compile Elixir with Warnings as Errors
-        run: HEX_UNSAFE_HTTPS=1 mise exec -- mix compile --warnings-as-errors
+        run: mise exec -- mix compile --warnings-as-errors
 
       - name: Run Elixir Multi-Province & Digital Employee Tests
-        run: HEX_UNSAFE_HTTPS=1 mise exec -- mix test
+        run: mise exec -- mix test
 
       - name: Verify v62 MC calibration and Route Studio presets
         run: |

@@ -11,8 +11,9 @@ defmodule FrontierDoc.Web.MessagesApiTest do
   alias FrontierDoc.Messages
   alias FrontierDoc.Web.Router
 
-  @token "msg-participant-token"
-  @configured @token <> ":tester"
+  @alice_token "msg-alice-token"
+  @bob_token "msg-bob-token"
+  @configured @alice_token <> ":tester:alice," <> @bob_token <> ":tester:bob"
 
   setup do
     prev = System.get_env("FRONTIERDOC_API_TOKENS")
@@ -41,20 +42,20 @@ defmodule FrontierDoc.Web.MessagesApiTest do
     :ok
   end
 
-  defp post(path, body, headers \\ []) do
+  defp post(path, body, headers \\ [], token \\ @alice_token) do
     c =
       conn(:post, path, Jason.encode!(body))
       |> put_req_header("content-type", "application/json")
-      |> put_req_header("authorization", "Bearer " <> @token)
+      |> put_req_header("authorization", "Bearer " <> token)
 
     c = Enum.reduce(headers, c, fn {k, v}, acc -> put_req_header(acc, k, v) end)
     r = Router.call(c, [])
     r
   end
 
-  defp get(path) do
+  defp get(path, token \\ @alice_token) do
     conn(:get, path)
-    |> put_req_header("authorization", "Bearer " <> @token)
+    |> put_req_header("authorization", "Bearer " <> token)
     |> Router.call([])
   end
 
@@ -73,15 +74,20 @@ defmodule FrontierDoc.Web.MessagesApiTest do
     assert msg["status"] == "sent"
     assert msg["attachments"] == ["doc-v651-directive-042"]
 
-    inbox = Jason.decode!(get("/api/messages/inbox?participant=bob&direction=in").resp_body)
+    inbox = Jason.decode!(get("/api/messages/inbox?participant=bob&direction=in", @bob_token).resp_body)
     assert Enum.any?(inbox["messages"], &(&1["id"] == msg["id"]))
 
     ack =
-      post("/api/messages/#{msg["id"]}/ack", %{
-        "actor" => "bob",
-        "status" => "replied",
-        "reply" => "Принято, возвращаю правки"
-      })
+      post(
+        "/api/messages/#{msg["id"]}/ack",
+        %{
+          "actor" => "bob",
+          "status" => "replied",
+          "reply" => "Принято, возвращаю правки"
+        },
+        [],
+        @bob_token
+      )
 
     assert ack.status == 200
     assert Jason.decode!(ack.resp_body)["message"]["status"] == "replied"

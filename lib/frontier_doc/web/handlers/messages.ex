@@ -2,14 +2,12 @@ defmodule FrontierDoc.Web.Handlers.Messages do
   @moduledoc """
   HTTP-обмен сообщениями между двумя живыми участниками (0.1.0).
 
-  POST /api/messages/send       — отправить (from, to, subject, body, attachments)
-  GET  /api/messages/inbox      — входящие/исходящие (?participant=&direction=&since=)
-  POST /api/messages/:id/ack    — подтвердить/ответить (?status=, body=)
-
-  Участник в `from` берётся из теле запроса, но не является источником
-  полномочий: сервер проверяет, что подлинный участник совпадает с `from`
-  либо валидирует его через заголовок `x-participant` (демо-контур 0.1.0,
-  bearer-аутентификация роутера обязательна).
+  SEC-MSG-01/02 (2026-12-10): `from`, `actor` и `participant` выводятся
+  ИСКЛЮЧИТЕЛЬНО из server-side identity токена (`authenticated_subject`).
+  Поля тела, query `participant` и заголовок `x-participant` never не являются
+  источником полномочий: если они заданы, они лишь сверяются с claim и при
+  расхождении дают 403 `actor_mismatch`. Токен без participant-claim не может
+  отправлять, читать и подтверждать сообщения (403 `participant_unmapped`).
   """
 
   import Plug.Conn
@@ -21,15 +19,17 @@ defmodule FrontierDoc.Web.Handlers.Messages do
   def send(conn) do
     params = body_params(conn)
 
-    with {:ok, from} <- fetch_string(params, "from"),
+    with {:ok, actor} <- authenticated_participant(conn),
+         :ok <- check_claim(params, "from", actor),
+         :ok <- check_participant_header(conn, actor),
          {:ok, to} <- fetch_string(params, "to"),
          {:ok, subject} <- fetch_string(params, "subject"),
          {:ok, body} <- fetch_string(params, "body"),
-         :ok <- check_actor(conn, from),
-         {:ok, message} <- Messages.send_message(from, to, subject, body, attachments: attachments(params)) do
+         {:ok, message} <- Messages.send_message(actor, to, subject, body, attachments: attachments(params)) do
       json_resp(conn, 201, %{message: message})
     else
       {:error, :missing, field} -> json_resp(conn, 422, %{error: "missing_field", field: field})
+      {:error, :participant_unmapped} -> json_resp(conn, 403, %{error: "participant_unmapped"})
       {:error, :actor_mismatch} -> json_resp(conn, 403, %{error: "actor_mismatch"})
       {:error, reason} -> json_resp(conn, 422, %{error: inspect(reason)})
     end
@@ -38,23 +38,21 @@ defmodule FrontierDoc.Web.Handlers.Messages do
   @doc "GET /api/messages/inbox"
   def inbox(conn) do
     conn = fetch_query_params(conn)
-    # `/app` вызывает инбокс без ?participant=. Раньше это давало 422 и
-    # ложный баннер «Сервер временно недоступен» при зелёном «Подключено».
-    # Участник выводится из аутентифицированной роли (fail-closed: demo-owner).
-    participant =
-      case Map.get(conn.query_params, "participant") do
-        p when is_binary(p) and byte_size(p) > 0 -> p
-        _ -> Map.get(conn.assigns, :authenticated_role, "owner")
+
+    with {:ok, participant} <- authenticated_participant(conn),
+         :ok <- check_query_participant(conn, participant) do
+      opts = [
+        direction: Map.get(conn.query_params, "direction", "all"),
+        since: parse_int(Map.get(conn.query_params, "since", "0"))
+      ]
+
+      case Messages.inbox(participant, opts) do
+        {:ok, result} -> json_resp(conn, 200, result)
+        {:error, reason} -> json_resp(conn, 422, %{error: inspect(reason)})
       end
-
-    opts = [
-      direction: Map.get(conn.query_params, "direction", "all"),
-      since: parse_int(Map.get(conn.query_params, "since", "0"))
-    ]
-
-    case Messages.inbox(participant, opts) do
-      {:ok, result} -> json_resp(conn, 200, result)
-      {:error, reason} -> json_resp(conn, 422, %{error: inspect(reason)})
+    else
+      {:error, :participant_unmapped} -> json_resp(conn, 403, %{error: "participant_unmapped"})
+      {:error, :actor_mismatch} -> json_resp(conn, 403, %{error: "actor_mismatch"})
     end
   end
 
@@ -65,18 +63,19 @@ defmodule FrontierDoc.Web.Handlers.Messages do
     params = body_params(conn)
     status = Map.get(params, "status") || conn.query_params["status"] || "delivered"
 
-    with {:ok, actor} <- fetch_string(params, "actor"),
-         :ok <- check_actor(conn, actor),
+    with {:ok, actor} <- authenticated_participant(conn),
+         :ok <- check_claim(params, "actor", actor),
+         :ok <- check_participant_header(conn, actor),
          {:ok, updated} <- Messages.ack(id, actor, to_string(status), Map.get(params, "reply")) do
       json_resp(conn, 200, %{message: updated})
     else
-      {:error, :missing, field} -> json_resp(conn, 422, %{error: "missing_field", field: field})
+      {:error, :participant_unmapped} -> json_resp(conn, 403, %{error: "participant_unmapped"})
       {:error, :actor_mismatch} -> json_resp(conn, 403, %{error: "actor_mismatch"})
       {:error, reason} -> json_resp(conn, 404, %{error: inspect(reason)})
     end
   end
 
-  @doc "GET /api/messages/events — живой SSE-канал событий send/ack send/ack (frames=N для тестов)."
+  @doc "GET /api/messages/events — живой SSE-канал событий send/ack (frames=N для тестов)."
   def events(conn) do
     conn =
       conn
@@ -140,10 +139,25 @@ defmodule FrontierDoc.Web.Handlers.Messages do
     end
   end
 
-  # Демо-контур 0.1.0: заголовок x-participant, если задан, должен совпадать
-  # с указанным участником; без заголовка отправитель берётся из тела.
-  defp check_actor(conn, actor) do
-    case Plug.Conn.get_req_header(conn, "x-participant") do
+  # Единственный источник участника — серверный token claim.
+  defp authenticated_participant(conn) do
+    case conn.assigns[:authenticated_subject] do
+      subject when is_binary(subject) and byte_size(subject) > 0 -> {:ok, subject}
+      _ -> {:error, :participant_unmapped}
+    end
+  end
+
+  # Клиентские поля не назначают личность; они только обязаны совпасть с ней.
+  defp check_claim(params, field, actor) do
+    case Map.get(params, field) do
+      nil -> :ok
+      ^actor -> :ok
+      _ -> {:error, :actor_mismatch}
+    end
+  end
+
+  defp check_participant_header(conn, actor) do
+    case get_req_header(conn, "x-participant") do
       [] -> :ok
       [^actor] -> :ok
       _ -> {:error, :actor_mismatch}
@@ -153,4 +167,13 @@ defmodule FrontierDoc.Web.Handlers.Messages do
   defp parse_int(nil), do: 0
   defp parse_int(v) when is_binary(v), do: String.to_integer(v)
   defp parse_int(v) when is_integer(v), do: v
+
+  defp check_query_participant(conn, actor) do
+    case Map.get(conn.query_params, "participant") do
+      nil -> :ok
+      "" -> :ok
+      ^actor -> :ok
+      _ -> {:error, :actor_mismatch}
+    end
+  end
 end

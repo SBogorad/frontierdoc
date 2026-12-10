@@ -33,8 +33,44 @@
       else window.localStorage.removeItem(name);
     } catch (_) { /* noop */ }
   }
-  var SYNC_URL = localSetting("frontierdoc_sync_url");
-  var SYNC_TOKEN = localSetting("frontierdoc_sync_token");
+  // 2026-12-10 security: HTTPS-only, same-origin/allowlist only, no Bearer outside.
+  // Небезопасный или устаревший адрес из localStorage НЕ включает сетевую очередь.
+  function trustedSyncOrigin(origin) {
+    if (!origin) return false;
+    try {
+      if (window.location && origin === new URL(window.location.href).origin) return true;
+    } catch (_) { /* noop */ }
+    var allow = window.FRONTIER_SYNC_ALLOWED_ORIGINS;
+    if (Array.isArray(allow)) {
+      for (var i = 0; i < allow.length; i += 1) {
+        try { if (origin === new URL(String(allow[i])).origin) return true; } catch (_) { /* noop */ }
+      }
+    }
+    return false;
+  }
+
+  function validateSyncEndpoint(raw) {
+    var value = String(raw === null || raw === undefined ? "" : raw).trim();
+    if (!value) return { ok: true, url: "", allowBearer: false };
+    var parsed;
+    try { parsed = new URL(value); } catch (_) { return { ok: false, url: "", allowBearer: false }; }
+    if (parsed.username || parsed.password) return { ok: false, url: "", allowBearer: false };
+    var proto = parsed.protocol.toLowerCase();
+    var hostname = String(parsed.hostname || "").toLowerCase();
+    var loopback = /^(localhost|127\.0\.0\.1|\[::1\]|::1)$/.test(hostname);
+    var devHttp = window.FRONTIER_DEV_ALLOW_HTTP_SYNC === true;
+    if (proto !== "https:" && !(proto === "http:" && loopback && devHttp)) {
+      return { ok: false, url: "", allowBearer: false };
+    }
+    if (!trustedSyncOrigin(parsed.origin)) return { ok: false, url: "", allowBearer: false };
+    parsed.hash = "";
+    return { ok: true, url: parsed.toString().replace(/\/+$/, ""), allowBearer: true };
+  }
+
+  var checkedSync = validateSyncEndpoint(localSetting("frontierdoc_sync_url"));
+  var SYNC_URL = checkedSync.ok ? checkedSync.url : "";
+  var SYNC_TOKEN = SYNC_URL ? localSetting("frontierdoc_sync_token") : "";
+  var SYNC_ALLOW_BEARER = SYNC_URL ? checkedSync.allowBearer : false;
   var SYNC_INTERVAL_MS = 30000;
   var DB_NAME = "frontierdoc_offline";
   var STORE = "kv";
@@ -217,6 +253,7 @@
     if (path === "/api/sync/status") {
       var sync = ensureSync(state).sync;
       return jsonResponse({ enabled: !!SYNC_URL, endpoint: SYNC_URL || null,
+                            allow_bearer: SYNC_ALLOW_BEARER,
                             pending_count: sync.pending.length, pending: sync.pending,
                             journal: sync.journal });
     }
@@ -252,7 +289,7 @@
         op.attempts += 1;
         op.last_attempt_at = new Date().toISOString();
         var headers = { "Content-Type": "application/json", "X-Idempotency-Key": op.op_id };
-        if (SYNC_TOKEN) headers.Authorization = "Bearer " + SYNC_TOKEN;
+        if (SYNC_TOKEN && SYNC_ALLOW_BEARER) headers.Authorization = "Bearer " + SYNC_TOKEN;
         return realFetch(SYNC_URL.replace(/\/$/, "") + op.path, {
           method: "POST",
           headers: headers,
@@ -297,9 +334,11 @@
   window.setFrontierSync = function (config) {
     var nextUrl = String((config && config.url) || "").trim();
     var nextToken = String((config && config.token) || "").trim();
-    if (nextUrl && !/^https?:\/\//i.test(nextUrl)) return false;
-    SYNC_URL = nextUrl;
-    SYNC_TOKEN = nextToken;
+    var checked = validateSyncEndpoint(nextUrl);
+    if (!checked.ok) return false;
+    SYNC_URL = checked.url;
+    SYNC_ALLOW_BEARER = checked.allowBearer;
+    SYNC_TOKEN = SYNC_URL ? nextToken : "";
     setLocalSetting("frontierdoc_sync_url", SYNC_URL);
     setLocalSetting("frontierdoc_sync_token", SYNC_TOKEN);
     restartSyncTimer();

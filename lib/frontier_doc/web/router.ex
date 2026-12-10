@@ -13,6 +13,8 @@ defmodule FrontierDoc.Web.Router do
   alias FrontierDoc.Agents.AgentWorker
   alias FrontierDoc.Dispatch.DocumentActor
   alias FrontierDoc.WebRtcSignaling
+  alias FrontierDoc.Web.ClientIp
+  alias FrontierDoc.Web.SecurityIdentity
 
   # v66.4.1 (ТЗ №794, Контур 1): строгий CSP для ответов веб-консоли и API.
   # Все ресурсы только локальные ('self') — без внешних CDN. 'wasm-unsafe-eval'
@@ -151,8 +153,8 @@ defmodule FrontierDoc.Web.Router do
         |> halt()
 
       true ->
-        case bearer_role(conn) do
-          {:ok, role_key} ->
+        case bearer_identity(conn) do
+          {:ok, %{role: role_key, subject: subject, mandate: mandate}} ->
             conn =
               if is_map(conn.body_params) and conn.method in ["POST", "PUT", "PATCH", "DELETE"] do
                 Map.put(conn, :body_params, Map.put(conn.body_params, "role_id", role_key))
@@ -160,9 +162,19 @@ defmodule FrontierDoc.Web.Router do
                 conn
               end
 
-            conn
-            |> put_resp_header("x-frontier-role", role_key)
-            |> assign(:authenticated_role, role_key)
+            conn =
+              conn
+              |> put_resp_header("x-frontier-role", role_key)
+              |> assign(:authenticated_role, role_key)
+
+            conn =
+              if is_binary(subject) and byte_size(subject) > 0 do
+                assign(conn, :authenticated_subject, subject)
+              else
+                conn
+              end
+
+            if mandate == true, do: assign(conn, :authenticated_mandate, true), else: conn
 
           :error ->
             conn
@@ -175,11 +187,12 @@ defmodule FrontierDoc.Web.Router do
 
   defp authenticate_api(conn, _opts), do: conn
 
-  defp bearer_role(conn) do
+  defp bearer_identity(conn) do
     with ["Bearer " <> token] <- get_req_header(conn, "authorization"),
          true <- byte_size(token) > 0,
-         {:ok, role_key} <- token_role(token) do
-      {:ok, role_key}
+         {:ok, identity} <- Map.fetch(configured_tokens(), token),
+         %{role: _role} <- identity do
+      {:ok, identity}
     else
       _ -> :error
     end
@@ -187,34 +200,22 @@ defmodule FrontierDoc.Web.Router do
 
   defp configured_tokens do
     case System.get_env("FRONTIERDOC_API_TOKENS") do
-      nil -> Application.get_env(:frontier_doc, :api_tokens, %{})
-      raw -> parse_token_pairs(raw)
+      nil ->
+        Application.get_env(:frontier_doc, :api_tokens, %{})
+        |> Enum.reduce(%{}, fn {token, value}, acc ->
+          case SecurityIdentity.normalize_identity(value) do
+            nil -> acc
+            identity -> Map.put(acc, to_string(token), identity)
+          end
+        end)
+
+      raw ->
+        SecurityIdentity.parse_token_pairs(raw)
     end
   end
 
   defp tokens_empty?(tokens) when is_map(tokens), do: map_size(tokens) == 0
   defp tokens_empty?(_), do: true
-
-  defp token_role(token) do
-    case configured_tokens() do
-      %{} = map when map_size(map) > 0 -> Map.fetch(map, token)
-      _ -> :error
-    end
-  end
-
-  defp parse_token_pairs(raw) do
-    raw
-    |> String.split(",", trim: true)
-    |> Enum.reduce(%{}, fn pair, acc ->
-      case String.split(pair, ":", parts: 2) do
-        [token, role] when byte_size(token) > 0 and byte_size(role) > 0 ->
-          Map.put(acc, String.trim(token), String.trim(role))
-
-        _ ->
-          acc
-      end
-    end)
-  end
 
   @roles %{
     "caesar" => %{
@@ -248,6 +249,17 @@ defmodule FrontierDoc.Web.Router do
       home_unit: :prov_gallia,
       unit_code: "PROV-GALLIA",
       limit_sesterces: 250_000,
+      is_hq: false
+    },
+    "gallia_limited" => %{
+      id: "gallia_limited",
+      mandate_id: "DIPLOMA-GALLIA-003-LIMITED",
+      signer_name: "Президент Берг-коллегии (ограниченный мандат)",
+      title: "Президент Берг-коллегии (ограниченный доступ, Табель о рангах 1722 г.)",
+      role: :legatus_pro_praetore,
+      home_unit: :prov_gallia,
+      unit_code: "PROV-GALLIA",
+      limit_sesterces: 100_000,
       is_hq: false
     },
     "hispania" => %{
@@ -284,6 +296,54 @@ defmodule FrontierDoc.Web.Router do
       is_hq: false
     }
   }
+
+  # SEC-RBAC-01 / SEC-MSG-01/02: domенная роль и participant выводятся только
+  # из server-side identity. Клиентские role_id/X-Actor/X-Mandate/X-Participant
+  # не источник полномочий; неизвестная роль — 403 DOMAIN_ROLE_UNMAPPED.
+  defp resolve_domain_role(conn, params) do
+    result =
+      case conn.assigns[:authenticated_role] do
+        # SEC-RBAC-01: body role_id is never consulted for authenticated calls.
+        role when is_binary(role) ->
+          SecurityIdentity.domain_role_for(role)
+
+        _ ->
+          # Явно выключенная аутентификация (демо-контур): легательныеlegacy
+          # role_id допускаются только из whitelist, без fallback на caesar/gallia.
+          case Map.fetch(params || %{}, "role_id") do
+            {:ok, role_id} when is_binary(role_id) and byte_size(role_id) > 0 ->
+              if SecurityIdentity.demo_domain_role?(role_id),
+                do: {:ok, role_id},
+                else: {:error, :domain_role_unmapped}
+
+            {:ok, _} ->
+              {:error, :domain_role_unmapped}
+
+            :error ->
+              SecurityIdentity.demo_domain_role()
+          end
+      end
+
+    case result do
+      {:ok, role_id} ->
+        case Map.fetch(@roles, role_id) do
+          {:ok, role_info} -> {:ok, role_info}
+          :error -> {:error, :domain_role_unmapped}
+        end
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  defp domain_role_denied(conn) do
+    json_resp(conn, 403, %{
+      error: "domain_role_unmapped",
+      code: "DOMAIN_ROLE_UNMAPPED",
+      hint: "Токен не имеет явного отображения на доменную роль"
+    })
+    |> halt()
+  end
 
   # v64.0.0 (Aegis #342, раздел 5): оболочку и Service Worker браузер обязан
   # проверять при каждом запросе. Иначе браузер держит sw.js до 24 ч по своему
@@ -1194,31 +1254,35 @@ defmodule FrontierDoc.Web.Router do
   end
 
   post "/api/agent/draft" do
-    params = conn.body_params
-    role_key = Map.get(params, "role_id", "caesar")
-    role_info = Map.get(@roles, role_key, @roles["caesar"])
+    case resolve_domain_role(conn, conn.body_params) do
+      {:ok, role_info} ->
+        params = conn.body_params
 
-    instruction =
-      Map.get(
-        params,
-        "instruction",
-        "Срочно пропустить состав через Галлию с загрузкой 92% и интервалом 2 минуты на 220 тыс"
-      )
+        instruction =
+          Map.get(
+            params,
+            "instruction",
+            "Срочно пропустить состав через Галлию с загрузкой 92% и интервалом 2 минуты на 220 тыс"
+          )
 
-    supervisor_mandate = %{
-      mandate_id: role_info.mandate_id,
-      signer_name: role_info.signer_name,
-      role: role_info.role,
-      home_unit: role_info.home_unit,
-      evectio_valid: true
-    }
+        supervisor_mandate = %{
+          mandate_id: role_info.mandate_id,
+          signer_name: role_info.signer_name,
+          role: role_info.role,
+          home_unit: role_info.home_unit,
+          evectio_valid: true
+        }
 
-    case AgentWorker.draft_with_self_repair(instruction, supervisor_mandate) do
-      {:ok, result} ->
-        json_resp(conn, 200, %{result: "ready_for_signature", data: result})
+        case AgentWorker.draft_with_self_repair(instruction, supervisor_mandate) do
+          {:ok, result} ->
+            json_resp(conn, 200, %{result: "ready_for_signature", data: result})
 
-      {:needs_human, info} ->
-        json_resp(conn, 200, %{result: "needs_human", data: info})
+          {:needs_human, info} ->
+            json_resp(conn, 200, %{result: "needs_human", data: info})
+        end
+
+      {:error, _reason} ->
+        domain_role_denied(conn)
     end
   end
 
@@ -1257,210 +1321,215 @@ defmodule FrontierDoc.Web.Router do
 
   defp demo_assist_hint(_), do: "Демо-помощник недоступен — повторите позже."
 
-  # IP берём из X-Forwarded-For (за Caddy) иначе из peer.
-  defp client_ip(conn) do
-    case get_req_header(conn, "x-forwarded-for") do
-      [first | _] ->
-        first |> String.split(",") |> List.first() |> String.trim()
-
-      _ ->
-        case conn.remote_ip do
-          {a, b, c, d} -> "#{a}.#{b}.#{c}.#{d}"
-          other -> inspect(other)
-        end
-    end
-  end
+  # XFF-QUOTA: X-Forwarded-For учитывается только за явно доверенным proxy.
+  defp client_ip(conn), do: ClientIp.resolve(conn)
 
   post "/api/dispatch" do
-    params = conn.body_params
-    role_key = Map.get(params, "role_id", "caesar")
-    role_info = Map.get(@roles, role_key, @roles["caesar"])
+    case resolve_domain_role(conn, conn.body_params) do
+      {:ok, role_info} ->
+        params = conn.body_params
 
-    evectio_valid = Map.get(params, "evectio_valid", true) in [true, "true", "on", 1]
-    actor_mode = Map.get(params, "actor_kind", "human")
+        evectio_valid = Map.get(params, "evectio_valid", true) in [true, "true", "on", 1]
+        actor_mode = Map.get(params, "actor_kind", "human")
 
-    actor_kind =
-      if actor_mode == "ai_agent" do
-        {:ai_agent, role_info.role, 500_000}
-      else
-        :human
-      end
+        actor_kind =
+          if actor_mode == "ai_agent" do
+            {:ai_agent, role_info.role, 500_000}
+          else
+            :human
+          end
 
-    signer_name =
-      if actor_mode == "ai_agent" do
-        "Цифровой референт (" <> role_info.signer_name <> ")"
-      else
-        role_info.signer_name
-      end
+        signer_name =
+          if actor_mode == "ai_agent" do
+            "Цифровой референт (" <> role_info.signer_name <> ")"
+          else
+            role_info.signer_name
+          end
 
-    mandate = %{
-      mandate_id: role_info.mandate_id,
-      signer_name: signer_name,
-      role: role_info.role,
-      home_unit: role_info.home_unit,
-      actor_kind: actor_kind,
-      evectio_valid: evectio_valid
-    }
+        mandate = %{
+          mandate_id: role_info.mandate_id,
+          signer_name: signer_name,
+          role: role_info.role,
+          home_unit: role_info.home_unit,
+          actor_kind: actor_kind,
+          evectio_valid: evectio_valid
+        }
 
-    doc_type = Map.get(params, "doc_type", "cui_capacity")
+        doc_type = Map.get(params, "doc_type", "cui_capacity")
 
-    payload =
-      case doc_type do
-        "cim_consignment" ->
-          %{
-            type: :cim_consignment,
-            cargo: Map.get(params, "cargo", "Груз международного сообщения CIM"),
-            axle_x10: parse_int(Map.get(params, "axle_x10"), 210),
-            is_rid: Map.get(params, "is_rid", false) in [true, "true", "on", 1],
-            un_code: Map.get(params, "un_code", "")
-          }
+        payload =
+          case doc_type do
+            "cim_consignment" ->
+              %{
+                type: :cim_consignment,
+                cargo: Map.get(params, "cargo", "Груз международного сообщения CIM"),
+                axle_x10: parse_int(Map.get(params, "axle_x10"), 210),
+                is_rid: Map.get(params, "is_rid", false) in [true, "true", "on", 1],
+                un_code: Map.get(params, "un_code", "")
+              }
 
-        "irs_settlement" ->
-          %{
-            type: :irs_settlement,
-            period: Map.get(params, "period", "1721 Q4"),
-            contract_max: parse_int(Map.get(params, "contract_max"), 500_000)
-          }
+            "irs_settlement" ->
+              %{
+                type: :irs_settlement,
+                period: Map.get(params, "period", "1721 Q4"),
+                contract_max: parse_int(Map.get(params, "contract_max"), 500_000)
+              }
 
-        _ ->
-          %{
-            type: :cui_capacity,
-            corridor: Map.get(params, "corridor", "Санкт-Петербург — Шлиссельбург"),
-            util_pct: parse_int(Map.get(params, "util_pct"), 75),
-            headway_min: parse_int(Map.get(params, "headway_min"), 5)
-          }
-      end
+            _ ->
+              %{
+                type: :cui_capacity,
+                corridor: Map.get(params, "corridor", "Санкт-Петербург — Шлиссельбург"),
+                util_pct: parse_int(Map.get(params, "util_pct"), 75),
+                headway_min: parse_int(Map.get(params, "headway_min"), 5)
+              }
+          end
 
-    sla_policy =
-      case {Map.get(params, "ack_sla_hours"), Map.get(params, "retention_years")} do
-        {nil, nil} -> nil
-        {hrs, yrs} -> %{ack_sla_hours: parse_int(hrs, 24), retention_years: parse_int(yrs, 10)}
-      end
+        sla_policy =
+          case {Map.get(params, "ack_sla_hours"), Map.get(params, "retention_years")} do
+            {nil, nil} -> nil
+            {hrs, yrs} -> %{ack_sla_hours: parse_int(hrs, 24), retention_years: parse_int(yrs, 10)}
+          end
 
-    doc_map = %{
-      doc_id: Map.get(params, "doc_id", "DOC-#{:erlang.unique_integer([:positive])}"),
-      title: Map.get(params, "title", "Директива Cursus Publicus"),
-      amount_sesterces: parse_int(Map.get(params, "amount_sesterces"), 150_000),
-      parent_doc_id: Map.get(params, "parent_doc_id"),
-      sla_policy: sla_policy,
-      classification: Map.get(params, "classification", :internal_use),
-      payload: payload
-    }
+        doc_map = %{
+          doc_id: Map.get(params, "doc_id", "DOC-#{:erlang.unique_integer([:positive])}"),
+          title: Map.get(params, "title", "Директива Cursus Publicus"),
+          amount_sesterces: parse_int(Map.get(params, "amount_sesterces"), 150_000),
+          parent_doc_id: Map.get(params, "parent_doc_id"),
+          sla_policy: sla_policy,
+          classification: Map.get(params, "classification", :internal_use),
+          payload: payload
+        }
 
-    expected_fp = Map.get(params, "expected_fingerprint")
+        expected_fp = Map.get(params, "expected_fingerprint")
 
-    target_units =
-      case Map.get(params, "target_units") do
-        list when is_list(list) and list != [] -> list
-        _ -> ["PROV-GALLIA", "PROV-HISPANIA", "PROV-SYRIA", "PROV-AEGYPTUS"]
-      end
+        target_units =
+          case Map.get(params, "target_units") do
+            list when is_list(list) and list != [] -> list
+            _ -> ["PROV-GALLIA", "PROV-HISPANIA", "PROV-SYRIA", "PROV-AEGYPTUS"]
+          end
 
-    case DocumentActor.sign_and_broadcast(DocumentActor, mandate, doc_map, target_units, expected_fp) do
-      # Fail-Closed: хранилище недоступно — 503, без фантомной записи в ETS.
-      {:error, reason} when reason in [:postgres_unavailable] ->
-        json_resp(conn, 503, %{
-          error: "storage_unavailable",
-          detail: "Хранилище Tier 3 недоступно. Документ не сохранён.",
-          allowed: false,
-          reason_codes: ["STORAGE-UNAVAILABLE"],
-          hint: "Проверьте DATABASE_URL и доступность PostgreSQL, затем повторите."
-        })
+        case DocumentActor.sign_and_broadcast(DocumentActor, mandate, doc_map, target_units, expected_fp) do
+          # Fail-Closed: хранилище недоступно — 503, без фантомной записи в ETS.
+          {:error, reason} when reason in [:postgres_unavailable] ->
+            json_resp(conn, 503, %{
+              error: "storage_unavailable",
+              detail: "Хранилище Tier 3 недоступно. Документ не сохранён.",
+              allowed: false,
+              reason_codes: ["STORAGE-UNAVAILABLE"],
+              hint: "Проверьте DATABASE_URL и доступность PostgreSQL, затем повторите."
+            })
 
-      {:ok, record} ->
-        record = normalize_dispatch_record(record)
+          {:ok, record} ->
+            record = normalize_dispatch_record(record)
 
-        json_resp(conn, 200, %{
-          result: "broadcasted",
-          allowed: true,
-          doc_id: record.doc_id,
-          reason_codes: [],
-          hint: "Документ прошёл все фронтиры и разослан адресатам.",
-          document: record
-        })
+            json_resp(conn, 200, %{
+              result: "broadcasted",
+              allowed: true,
+              doc_id: record.doc_id,
+              reason_codes: [],
+              hint: "Документ прошёл все фронтиры и разослан адресатам.",
+              document: record
+            })
 
-      {:quarantine, record} ->
-        record = normalize_dispatch_record(record)
+          {:quarantine, record} ->
+            record = normalize_dispatch_record(record)
 
-        codes =
-          record
-          |> Map.get(:violations, [])
-          |> Enum.map(& &1.regulation_code)
-          |> Enum.uniq()
+            codes =
+              record
+              |> Map.get(:violations, [])
+              |> Enum.map(& &1.regulation_code)
+              |> Enum.uniq()
 
-        json_resp(conn, 200, %{
-          result: "quarantined",
-          allowed: false,
-          doc_id: record.doc_id,
-          reason_codes: codes,
-          hint: quarantine_hint(codes),
-          document: record
-        })
+            json_resp(conn, 200, %{
+              result: "quarantined",
+              allowed: false,
+              doc_id: record.doc_id,
+              reason_codes: codes,
+              hint: quarantine_hint(codes),
+              document: record
+            })
+        end
+
+      {:error, _reason} ->
+        domain_role_denied(conn)
     end
   end
 
   post "/api/acknowledge" do
-    params = conn.body_params
-    doc_id = Map.get(params, "doc_id", "")
-    role_key = Map.get(params, "role_id", "gallia")
-    role_info = Map.get(@roles, role_key, @roles["gallia"])
+    case resolve_domain_role(conn, conn.body_params) do
+      {:ok, role_info} ->
+        params = conn.body_params
+        doc_id = Map.get(params, "doc_id", "")
 
-    status =
-      case Map.get(params, "status", "acknowledged") do
-        "disputed" -> :disputed
-        _ -> :acknowledged
-      end
+        status =
+          case Map.get(params, "status", "acknowledged") do
+            "disputed" -> :disputed
+            _ -> :acknowledged
+          end
 
-    note = Map.get(params, "note", "Получено и принято к исполнению в подразделении")
+        note = Map.get(params, "note", "Получено и принято к исполнению в подразделении")
 
-    case DocumentActor.acknowledge_receipt(
-           DocumentActor,
-           doc_id,
-           role_info.unit_code,
-           "#{role_info.signer_name} (#{role_info.unit_code})",
-           status,
-           note
-         ) do
-      {:ok, updated} ->
-        json_resp(conn, 200, %{result: "ok", document: updated})
+        case DocumentActor.acknowledge_receipt(
+               DocumentActor,
+               doc_id,
+               role_info.unit_code,
+               "#{role_info.signer_name} (#{role_info.unit_code})",
+               status,
+               note
+             ) do
+          {:ok, updated} ->
+            json_resp(conn, 200, %{result: "ok", document: updated})
 
-      {:error, reason} ->
-        json_resp(conn, 404, %{result: "error", reason: reason})
+          {:error, reason} ->
+            json_resp(conn, 404, %{result: "error", reason: reason})
+        end
+
+      {:error, _reason} ->
+        domain_role_denied(conn)
     end
   end
 
   post "/api/revoke" do
-    params = conn.body_params
-    doc_id = Map.get(params, "doc_id", "")
-    role_key = Map.get(params, "role_id", "caesar")
-    role_info = Map.get(@roles, role_key, @roles["caesar"])
-    reason = Map.get(params, "reason", "Отозвано решением Центра")
+    case resolve_domain_role(conn, conn.body_params) do
+      {:ok, role_info} ->
+        params = conn.body_params
+        doc_id = Map.get(params, "doc_id", "")
+        reason = Map.get(params, "reason", "Отозвано решением Центра")
 
-    case DocumentActor.revoke_document(DocumentActor, doc_id, role_info.signer_name, reason) do
-      {:ok, doc, cascaded_ids} ->
-        json_resp(conn, 200, %{result: "revoked", document: doc, cascaded_suspended: cascaded_ids})
+        case DocumentActor.revoke_document(DocumentActor, doc_id, role_info.signer_name, reason) do
+          {:ok, doc, cascaded_ids} ->
+            json_resp(conn, 200, %{result: "revoked", document: doc, cascaded_suspended: cascaded_ids})
 
-      {:error, :legal_hold_active, violations, doc} ->
-        json_resp(conn, 423, %{result: "blocked_by_legal_hold", violations: violations, document: doc})
+          {:error, :legal_hold_active, violations, doc} ->
+            json_resp(conn, 423, %{result: "blocked_by_legal_hold", violations: violations, document: doc})
 
-      {:error, err} ->
-        json_resp(conn, 404, %{result: "error", reason: err})
+          {:error, err} ->
+            json_resp(conn, 404, %{result: "error", reason: err})
+        end
+
+      {:error, _reason} ->
+        domain_role_denied(conn)
     end
   end
 
   post "/api/legal_hold" do
-    params = conn.body_params
-    doc_id = Map.get(params, "doc_id", "")
-    active = Map.get(params, "active", true) in [true, "true", "on", 1]
-    role_key = Map.get(params, "role_id", "caesar")
-    role_info = Map.get(@roles, role_key, @roles["caesar"])
-    reason = Map.get(params, "reason", "Судебно-арбитражное удержание (Legal Hold)")
+    case resolve_domain_role(conn, conn.body_params) do
+      {:ok, role_info} ->
+        params = conn.body_params
+        doc_id = Map.get(params, "doc_id", "")
+        active = Map.get(params, "active", true) in [true, "true", "on", 1]
+        reason = Map.get(params, "reason", "Судебно-арбитражное удержание (Legal Hold)")
 
-    case DocumentActor.set_legal_hold(DocumentActor, doc_id, active, role_info.signer_name, reason) do
-      {:ok, updated} ->
-        json_resp(conn, 200, %{result: "ok", document: updated})
+        case DocumentActor.set_legal_hold(DocumentActor, doc_id, active, role_info.signer_name, reason) do
+          {:ok, updated} ->
+            json_resp(conn, 200, %{result: "ok", document: updated})
 
-      {:error, err} ->
-        json_resp(conn, 404, %{result: "error", reason: err})
+          {:error, err} ->
+            json_resp(conn, 404, %{result: "error", reason: err})
+        end
+
+      {:error, _reason} ->
+        domain_role_denied(conn)
     end
   end
 
@@ -1758,32 +1827,43 @@ defmodule FrontierDoc.Web.Router do
   get "/api/v1/webrtc/rooms/:room_id/events" do
     conn = fetch_query_params(conn)
     room_id = conn.path_params["room_id"]
-    peer_id = to_string(Map.get(conn.query_params, "peer_id", ""))
+    requested_peer = to_string(Map.get(conn.query_params, "peer_id", ""))
 
-    case Base.decode64(to_string(Map.get(conn.query_params, "pub_key_b64", ""))) do
-      {:ok, pub_key} when byte_size(pub_key) == 32 ->
-        case WebRtcSignaling.join_room(WebRtcSignaling, room_id, peer_id, pub_key, self()) do
-          {:ok, info} ->
-            conn =
-              conn
-              |> put_resp_content_type("text/event-stream")
-              |> put_resp_header("cache-control", "no-cache")
-              |> put_resp_header("connection", "keep-alive")
-              |> send_chunked(200)
+    with {:ok, subject} <- authenticated_subject(conn),
+         :ok <- check_requested_peer(requested_peer, subject),
+         {:ok, pub_key} <- decode_pub_key(conn) do
+      # SEC-RTC-01: peer_id == server-side Subject, pubkey привязан к этому peer_id.
+      case WebRtcSignaling.join_room(WebRtcSignaling, room_id, subject, pub_key, self(), subject) do
+        {:ok, info} ->
+          conn =
+            conn
+            |> put_resp_content_type("text/event-stream")
+            |> put_resp_header("cache-control", "no-cache")
+            |> put_resp_header("connection", "keep-alive")
+            |> send_chunked(200)
 
-            case chunk(conn, "event: room_joined\ndata: " <> Jason.encode!(info) <> "\n\n") do
-              {:ok, conn} -> stream_webrtc_sse(conn, parse_int(conn.query_params["frames"], 3))
-              {:error, _} -> conn
-            end
+          case chunk(conn, "event: room_joined\ndata: " <> Jason.encode!(info) <> "\n\n") do
+            {:ok, conn} -> stream_webrtc_sse(conn, parse_int(conn.query_params["frames"], 3))
+            {:error, _} -> conn
+          end
 
-          {:deny, reason} ->
-            json_resp(conn, 403, %{error: Atom.to_string(reason)})
+        {:deny, reason} ->
+          json_resp(conn, 403, %{error: Atom.to_string(reason)})
 
-          {:error, reason} ->
-            json_resp(conn, 400, %{error: Atom.to_string(reason)})
-        end
+        {:error, :peer_identity_conflict} ->
+          json_resp(conn, 403, %{error: "peer_identity_conflict"})
 
-      _ ->
+        {:error, reason} ->
+          json_resp(conn, 400, %{error: Atom.to_string(reason)})
+      end
+    else
+      {:error, :participant_unmapped} ->
+        json_resp(conn, 403, %{error: "participant_unmapped"})
+
+      {:error, :peer_identity_mismatch} ->
+        json_resp(conn, 403, %{error: "peer_identity_mismatch"})
+
+      {:error, :invalid_public_key} ->
         json_resp(conn, 400, %{error: "invalid_public_key"})
     end
   end
@@ -1932,19 +2012,46 @@ defmodule FrontierDoc.Web.Router do
     if to_string(Map.get(envelope, "sdp_type", "")) != expected_type do
       json_resp(conn, 400, %{error: "sdp_type_mismatch", expected: expected_type})
     else
-      envelope = Map.put(envelope, "room_id", conn.path_params["room_id"])
+      with {:ok, subject} <- authenticated_subject(conn) do
+        # SEC-RTC-01: sender_id выставляется сервером, а не берётся из тела.
+        envelope =
+          envelope
+          |> Map.put("room_id", conn.path_params["room_id"])
+          |> Map.put("sender_id", subject)
 
-      target =
-        case Map.get(envelope, "target_peer_id") do
-          nil -> :broadcast
-          "broadcast" -> :broadcast
-          other -> to_string(other)
+        target =
+          case Map.get(envelope, "target_peer_id") do
+            nil -> :broadcast
+            "broadcast" -> :broadcast
+            other -> to_string(other)
+          end
+
+        case WebRtcSignaling.relay_sdp_authenticated(WebRtcSignaling, envelope, subject, target) do
+          {:ok, result} -> json_resp(conn, 200, result)
+          {:deny, reason} -> json_resp(conn, 403, %{error: Atom.to_string(reason)})
+          {:error, reason} -> json_resp(conn, 403, %{error: Atom.to_string(reason)})
         end
-
-      case WebRtcSignaling.relay_sdp(WebRtcSignaling, envelope, target) do
-        {:ok, result} -> json_resp(conn, 200, result)
-        {:deny, reason} -> json_resp(conn, 403, %{error: Atom.to_string(reason)})
+      else
+        {:error, :participant_unmapped} -> json_resp(conn, 403, %{error: "participant_unmapped"})
       end
+    end
+  end
+
+  defp authenticated_subject(conn) do
+    case conn.assigns[:authenticated_subject] do
+      subject when is_binary(subject) and byte_size(subject) > 0 -> {:ok, subject}
+      _ -> {:error, :participant_unmapped}
+    end
+  end
+
+  defp check_requested_peer("", _subject), do: :ok
+  defp check_requested_peer(peer, peer), do: :ok
+  defp check_requested_peer(_peer, _subject), do: {:error, :peer_identity_mismatch}
+
+  defp decode_pub_key(conn) do
+    case Base.decode64(to_string(Map.get(conn.query_params, "pub_key_b64", ""))) do
+      {:ok, key} when byte_size(key) == 32 -> {:ok, key}
+      _ -> {:error, :invalid_public_key}
     end
   end
 

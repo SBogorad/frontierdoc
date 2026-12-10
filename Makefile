@@ -1,4 +1,4 @@
-.PHONY: guard fuzz mutate run docker-up reset-demo verify-release verify-wave2 verify-s01 verify-wiring
+.PHONY: guard fuzz mutate run docker-up reset-demo verify-release verify-wave2 verify-s01 verify-wiring verify-verdict verify-supply-gates
 
 guard:
 	bash scripts/pre_commit_guard.sh
@@ -38,13 +38,24 @@ verify-wiring:
 	# Семафор mix-by-worktree: защитить _build от параллельных команд в одном дереве
 	python3 scripts/verify_no_parallel_mix_same_worktree.py
 	python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --self-test
-	python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --repo-root . $(if $(APK),--apk $(APK),)
+	python3 scripts/verify_v66_3_2_ui_apk_wiring_gate.py --repo-root . $(if $(APK),--apk "$(APK)",)
 	node scripts/test_v66_3_3_app_runtime_marker.mjs --repo-root .
 
 # SHA-bound verdict (№755 / ревью Zed на MiniMax-M4): гейт обязан быть
 # подключён — самопроверка sign→verify→VERDICT_STALE на каждом прогоне.
 verify-verdict:
 	python3 scripts/verify_verdict_binding.py self-test
+
+# Supply-chain / deploy RED self-tests. Does not build a release, does not
+# touch VERSION or build_attestation.json, and does not run the full pipeline.
+verify-supply-gates:
+	bash scripts/release_artifact_finalize.sh --self-test
+	python3 -O scripts/run_all_laplace_gates.py --self-test
+	python3 -O scripts/verify_laplace_supply_security_r2.py --self-test
+	python3 -O scripts/verify_laplace_supply_security_r2.py --repo-root .
+	python3 scripts/zip_safe_extract.py --self-test
+	node scripts/test_security_audit_20261210.mjs
+	cd deploy/mobile && npm audit --package-lock-only --omit=dev
 
 verify-wave2:
 	python3 scripts/verify_v66_wave2.py $(if $(V66_PACKS_DIR),--packs-dir $(V66_PACKS_DIR),)
@@ -95,6 +106,10 @@ verify-release:
 	python3 scripts/verify_formal_pin_is_verified.py
 	python3 scripts/verify_v66_4_0_adr008_remaining_3_gates_fix.py
 	@echo "[2.11/5] регрессионные барьеры конвейера (не дают уйти с красным гейтом)"
+	node scripts/test_frontend_security_20261210.mjs
+	node scripts/test_security_audit_20261210.mjs
+	bash scripts/release_artifact_finalize.sh --self-test
+	python3 scripts/test_release_attestation_gate.py
 	python3 scripts/verify_sidecars.py
 	python3 scripts/verify_attestation.py
 	python3 scripts/verify_gates_wired.py
@@ -141,6 +156,8 @@ verify-release:
 
 	@echo "[2.12.4/5] Лаплас: общий раннер 8 гейтов и пакеты Слоя II"
 	python3 -O scripts/run_all_laplace_gates.py --self-test
+	python3 -O scripts/verify_laplace_supply_security_r2.py --self-test
+	python3 -O scripts/verify_laplace_supply_security_r2.py --repo-root .
 	python3 -O scripts/verify_v0_2_0_year1885_lean_and_scenario.py --self-test --repo-mode
 	python3 -O scripts/verify_v66_6_0_math_showcase_lab.py --self-test
 	python3 -O scripts/verify_v66_6_0_openapi_compat.py --self-test
@@ -153,8 +170,8 @@ verify-release:
 	python3 scripts/parity_corpus_runner.py --mode self
 	@echo "[4/5] герметичная стыковка + паритет таргетов Gleam"
 	python3 scripts/dry_run_merge.py --self-test
-	PATH=/usr/bin:/bin python3 scripts/dry_run_merge.py $$(ls -1 $(V66_PACKS_DIR)/*.zip) --golden-fixtures contracts/golden_fixtures_v66.json --allow-dev-ui-packages
-	python3 scripts/verify_v66_wave2.py --packs-dir $(V66_PACKS_DIR)
+	PATH=/usr/bin:/bin python3 scripts/dry_run_merge.py $$(find "$(V66_PACKS_DIR)" -maxdepth 1 -type f -name "*.zip" -print) --golden-fixtures contracts/golden_fixtures_v66.json --allow-dev-ui-packages
+	python3 scripts/verify_v66_wave2.py --packs-dir "$(V66_PACKS_DIR)"
 	@echo "[5/5] хост-гейт Волны 2"
 	python3 scripts/verify_v66_wave2.py
 	@echo "VERIFY_RELEASE_OK"

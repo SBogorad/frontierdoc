@@ -12,6 +12,7 @@ defmodule FrontierDoc.Web.Handlers.S01S16Api do
   alias FrontierDoc.S01Registry.Domain.DocumentRegistry, as: S01
   alias FrontierDoc.S16ProcessGraph.Domain.ProcessGraph, as: S16
   alias FrontierDoc.Web.S01S16Store
+  alias FrontierDoc.Web.SecurityIdentity
 
   @schema "s01_s16_http_api_contract_v1"
 
@@ -306,20 +307,30 @@ defmodule FrontierDoc.Web.Handlers.S01S16Api do
 
   # ── helpers ─────────────────────────────────────────────────────────
 
-  # Полномочия не принимаются из клиентских заголовков. Роль выводится из
-  # Bearer-аутентификации роутера, а мандат — только из серверной конфигурации.
-  defp role(conn), do: Map.get(conn.assigns, :authenticated_role, "anonymous")
-
-  defp mandate?(conn) do
-    Application.get_env(:frontier_doc, :s01_mandates, %{})
-    |> Map.get(role(conn), false)
-    |> Kernel.==(true)
+  # S01-AUTHZ (2026-12-10): client X-Actor/X-Mandate are never an authority source.
+  # Domain role is explicitly mapped; mandate comes only from server-side token
+  # claim or server-side config (Hermes s16-acl hardening).
+  defp role(conn) do
+    conn.assigns[:authenticated_role]
+    |> SecurityIdentity.s01_role()
   end
 
+  defp mandate?(conn) do
+    token_mandate = conn.assigns[:authenticated_mandate] == true
+
+    config_mandate =
+      Application.get_env(:frontier_doc, :s01_mandates, %{})
+      |> Map.get(conn.assigns[:authenticated_role], false)
+      |> Kernel.==(true)
+
+    token_mandate or config_mandate
+  end
+
+  # Hermes: document access is derived from the real document, never hardcoded.
   defp s01_content_access?(conn, params) do
     doc_id = Map.get(params, "doc_id", "unknown")
 
-    case S01.get_by_id(doc_id, role(conn),
+    case S01.get_by_id(doc_id, conn.assigns[:authenticated_role],
            has_mandate: mandate?(conn),
            documents: S01S16Store.all_docs()
          ) do

@@ -3459,7 +3459,17 @@ var FD_CODES = {
         audit_chain: auditLog
       };
       const panel = document.getElementById("telemetry-panel");
-      panel.innerHTML = `<div class="agent-box"><strong>📥 Сформирован криптографический пакет доказательств (/api/audit/export, блоков Меркла: ${auditLog.length}):</strong><pre style="margin:6px 0 0; max-height:180px; overflow:auto; font-size:0.72rem; color:#93c5fd;">${JSON.stringify(bundle, null, 2)}</pre></div>`;
+      const auditBox = document.createElement("div");
+      auditBox.className = "agent-box";
+      const auditHeading = document.createElement("strong");
+      auditHeading.textContent = `📥 Сформирован криптографический пакет доказательств (/api/audit/export, блоков Меркла: ${auditLog.length}):`;
+      const auditPre = document.createElement("pre");
+      auditPre.style.cssText = "margin:6px 0 0; max-height:180px; overflow:auto; font-size:0.72rem; color:#93c5fd;";
+      auditPre.textContent = JSON.stringify(bundle, null, 2);
+      auditBox.appendChild(auditHeading);
+      auditBox.appendChild(auditPre);
+      panel.textContent = "";
+      panel.appendChild(auditBox);
     }
 
     let bpmnState = {
@@ -4868,35 +4878,35 @@ var FD_CODES = {
           <path d="M 366 65 L 404 65" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#dag-arrow)"/>
           ${extraCim ? `<path d="M 88 102 L 88 165 L 208 165" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#dag-arrow)"/>` : ""}
 
-          <g class="dag-node-group" onclick="selectDagNode('${rootDoc ? rootDoc.doc_id : ''}')">
+          <g class="dag-node-group" data-dag-doc-id="${fdEscapeHtml(rootDoc ? rootDoc.doc_id : '')}">
             <rect x="10" y="26" width="156" height="78" rx="14" fill="${rootSt.fill}" stroke="${selectedDagDocId === (rootDoc && rootDoc.doc_id) ? '#f59e0b' : rootSt.stroke}" stroke-width="${selectedDagDocId === (rootDoc && rootDoc.doc_id) ? '2.6' : '1.6'}"/>
             <text x="88" y="46" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="700">УРОВЕНЬ 1: CUI (КВОТА)</text>
-            <text x="88" y="64" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">${rootDoc ? rootDoc.doc_id : '—'}</text>
+            <text x="88" y="64" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">${fdEscapeHtml(rootDoc ? rootDoc.doc_id : '—')}</text>
             <text x="88" y="80" text-anchor="middle" fill="#cbd5e1" font-size="10">${rootDoc ? rootDoc.amount_sesterces.toLocaleString("ru-RU") : ''}</text>
             <text x="88" y="95" text-anchor="middle" fill="#6ee7b7" font-size="9">${rootSt.tag}</text>
           </g>
 
-          <g class="dag-node-group" onclick="selectDagNode('${cimDoc.doc_id}')">
+          <g class="dag-node-group" data-dag-doc-id="${fdEscapeHtml(cimDoc.doc_id)}">
             <rect x="210" y="26" width="156" height="78" rx="14" fill="${cimSt.fill}" stroke="${selectedDagDocId === cimDoc.doc_id ? '#f59e0b' : cimSt.stroke}" stroke-width="${selectedDagDocId === cimDoc.doc_id ? '2.6' : '1.6'}"/>
             <text x="288" y="46" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="700">УРОВЕНЬ 2: НАКЛАДНАЯ CIM</text>
-            <text x="288" y="64" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">${cimDoc.doc_id}</text>
+            <text x="288" y="64" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">${fdEscapeHtml(cimDoc.doc_id)}</text>
             <text x="288" y="80" text-anchor="middle" fill="#cbd5e1" font-size="10">${cimDoc.amount_sesterces.toLocaleString("ru-RU")}</text>
             <text x="288" y="95" text-anchor="middle" fill="#6ee7b7" font-size="9">${cimSt.tag}</text>
           </g>
 
-          <g class="dag-node-group" onclick="selectDagNode('${irsDoc.doc_id}')">
+          <g class="dag-node-group" data-dag-doc-id="${fdEscapeHtml(irsDoc.doc_id)}">
             <rect x="406" y="26" width="146" height="78" rx="14" fill="${irsSt.fill}" stroke="${selectedDagDocId === irsDoc.doc_id ? '#f59e0b' : irsSt.stroke}" stroke-width="${selectedDagDocId === irsDoc.doc_id ? '2.6' : '1.6'}"/>
             <text x="479" y="46" text-anchor="middle" fill="#d8b4fe" font-size="10" font-weight="700">УРОВЕНЬ 3: КЛИРИНГ IRS</text>
-            <text x="479" y="64" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">${irsDoc.doc_id}</text>
+            <text x="479" y="64" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">${fdEscapeHtml(irsDoc.doc_id)}</text>
             <text x="479" y="80" text-anchor="middle" fill="#cbd5e1" font-size="10">${irsDoc.amount_sesterces.toLocaleString("ru-RU")}</text>
             <text x="479" y="95" text-anchor="middle" fill="#6ee7b7" font-size="9">${irsSt.tag}</text>
           </g>
 
           ${extraCim ? `
-          <g class="dag-node-group" onclick="selectDagNode('${extraCim.doc_id}')">
+          <g class="dag-node-group" data-dag-doc-id="${fdEscapeHtml(extraCim.doc_id)}">
             <rect x="210" y="126" width="156" height="76" rx="14" fill="${extraSt.fill}" stroke="${selectedDagDocId === extraCim.doc_id ? '#f59e0b' : extraSt.stroke}" stroke-width="1.8"/>
             <text x="288" y="146" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="700">ДОП. УЗЕЛ DAG #2</text>
-            <text x="288" y="164" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">${extraCim.doc_id}</text>
+            <text x="288" y="164" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">${fdEscapeHtml(extraCim.doc_id)}</text>
             <text x="288" y="180" text-anchor="middle" fill="#cbd5e1" font-size="10">${extraCim.amount_sesterces.toLocaleString("ru-RU")} (${extraSt.tag})</text>
           </g>
           ` : `
@@ -4906,21 +4916,41 @@ var FD_CODES = {
           `}
         </svg>
       `;
-      document.getElementById("dag-svg-container").innerHTML = svgHtml;
+      const dagSvg = document.getElementById("dag-svg-container");
+      dagSvg.innerHTML = svgHtml;
+      if (!dagSvg.__fdDagDelegation) {
+        dagSvg.__fdDagDelegation = true;
+        dagSvg.addEventListener("click", (event) => {
+          const node = event.target && event.target.closest ? event.target.closest("[data-dag-doc-id]") : null;
+          if (node && node.dataset && node.dataset.dagDocId) selectDagNode(node.dataset.dagDocId);
+        });
+      }
 
       const selDoc = documents.find(d => d.doc_id === selectedDagDocId) || rootDoc;
       if (selDoc) {
         const childrenIds = documents.filter(d => d.parent_doc_id === selDoc.doc_id).map(d => d.doc_id);
         const parentLabel = selDoc.parent_doc_id || "Корневой акт (Level 1)";
         const childrenLabel = childrenIds.length ? childrenIds.join(", ") : "нет";
-        document.getElementById("dag-node-inspector").innerHTML = `
-          <div>🔍 <strong>Инспектор узла DAG: ${selDoc.doc_id}</strong> (${selDoc.title})</div>
-          <div style="margin-top:3px;">Статус: <strong>${STATUS_LABELS_RU[selDoc.status] || selDoc.status}</strong> • Сумма: <strong>${selDoc.amount_sesterces.toLocaleString("ru-RU")}</strong> • Родитель: <code>${parentLabel}</code> • Дочерние: <code>${childrenLabel}</code></div>
+        const dagInspector = document.getElementById("dag-node-inspector");
+        const safeDagId = fdEscapeHtml(selDoc.doc_id);
+        dagInspector.innerHTML = `
+          <div>🔍 <strong>Инспектор узла DAG: ${safeDagId}</strong> (${fdEscapeHtml(selDoc.title)})</div>
+          <div style="margin-top:3px;">Статус: <strong>${fdEscapeHtml(STATUS_LABELS_RU[selDoc.status] || selDoc.status)}</strong> • Сумма: <strong>${selDoc.amount_sesterces.toLocaleString("ru-RU")}</strong> • Родитель: <code>${fdEscapeHtml(parentLabel)}</code> • Дочерние: <code>${fdEscapeHtml(childrenLabel)}</code></div>
           <div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="preset-btn" onclick="toggleLegalHold('${selDoc.doc_id}')">${selDoc.legal_hold ? '🔓 Снять Legal Hold' : '🔒 Наложить Legal Hold'}</button>
-            <button class="preset-btn" style="border-color:#ef4444; color:#fca5a5;" onclick="revokeDoc('${selDoc.doc_id}')">⛔ Каскадно отозвать узел ${selDoc.doc_id}</button>
+            <button class="preset-btn" data-dag-action="legal-hold" data-dag-doc-id="${safeDagId}">${selDoc.legal_hold ? '🔓 Снять Legal Hold' : '🔒 Наложить Legal Hold'}</button>
+            <button class="preset-btn" style="border-color:#ef4444; color:#fca5a5;" data-dag-action="revoke" data-dag-doc-id="${safeDagId}">⛔ Каскадно отозвать узел ${safeDagId}</button>
           </div>
         `;
+        if (!dagInspector.__fdDagInspectorDelegation) {
+          dagInspector.__fdDagInspectorDelegation = true;
+          dagInspector.addEventListener("click", (event) => {
+            const btn = event.target && event.target.closest ? event.target.closest("[data-dag-action]") : null;
+            if (!btn || !btn.dataset) return;
+            const docId = btn.dataset.dagDocId;
+            if (btn.dataset.dagAction === "legal-hold") toggleLegalHold(docId);
+            else if (btn.dataset.dagAction === "revoke") revokeDoc(docId);
+          });
+        }
       }
 
       const check = verifyAuditChainState();
@@ -4937,18 +4967,40 @@ var FD_CODES = {
 
       const ribbon = document.getElementById("merkle-ribbon");
       if (ribbon) {
-        ribbon.innerHTML = auditLog.map(b => {
-          const isSel = b.seq === selectedMerkleSeq ? "selected" : "";
-          const isTamp = (!check.ok && b.seq >= check.corruptedSeq) ? "tampered" : "";
-          return `
-            <div class="merkle-block ${isSel} ${isTamp}" onclick="selectMerkleBlock(${b.seq})">
-              <div style="font-weight:700; color:var(--gold);">Блок #${b.seq} (v${b.stream_version})</div>
-              <div style="font-size:0.68rem; color:#e2e8f0; margin:2px 0;">${b.event}</div>
-              <div style="font-size:0.66rem; color:var(--muted);">Акт: ${b.doc_id}</div>
-              <div style="font-family:monospace; font-size:0.65rem; color:#93c5fd; margin-top:3px;">Hash: ${b.entry_hash.slice(0, 10)}...</div>
-            </div>
-          `;
-        }).join("");
+        ribbon.textContent = "";
+        auditLog.forEach((b) => {
+          const block = document.createElement("div");
+          block.className = "merkle-block"
+            + (b.seq === selectedMerkleSeq ? " selected" : "")
+            + ((!check.ok && b.seq >= check.corruptedSeq) ? " tampered" : "");
+          block.setAttribute("data-merkle-seq", String(b.seq));
+
+          const seqLine = document.createElement("div");
+          seqLine.style.cssText = "font-weight:700; color:var(--gold);";
+          seqLine.textContent = `Блок #${b.seq} (v${b.stream_version})`;
+          const eventLine = document.createElement("div");
+          eventLine.style.cssText = "font-size:0.68rem; color:#e2e8f0; margin:2px 0;";
+          eventLine.textContent = String(b.event);
+          const docLine = document.createElement("div");
+          docLine.style.cssText = "font-size:0.66rem; color:var(--muted);";
+          docLine.textContent = `Акт: ${b.doc_id}`;
+          const hashLine = document.createElement("div");
+          hashLine.style.cssText = "font-family:monospace; font-size:0.65rem; color:#93c5fd; margin-top:3px;";
+          hashLine.textContent = `Hash: ${String(b.entry_hash || "").slice(0, 10)}...`;
+
+          block.appendChild(seqLine);
+          block.appendChild(eventLine);
+          block.appendChild(docLine);
+          block.appendChild(hashLine);
+          ribbon.appendChild(block);
+        });
+        if (!ribbon.__fdMerkleDelegation) {
+          ribbon.__fdMerkleDelegation = true;
+          ribbon.addEventListener("click", (event) => {
+            const block = event.target && event.target.closest ? event.target.closest("[data-merkle-seq]") : null;
+            if (block && block.dataset && block.dataset.merkleSeq) selectMerkleBlock(Number(block.dataset.merkleSeq));
+          });
+        }
       }
 
       const selBlock = auditLog.find(b => b.seq === selectedMerkleSeq) || auditLog[auditLog.length - 1];
@@ -4957,10 +5009,10 @@ var FD_CODES = {
         const recomputed = simpleHash(`${expectedPrev}|${selBlock.seq}|${selBlock.event}|${selBlock.doc_id}|${selBlock.actor}|${selBlock.payload_sha256}`);
         const validBlock = selBlock.prev_hash === expectedPrev && selBlock.entry_hash === recomputed;
         document.getElementById("merkle-block-inspector").innerHTML = `
-          <div>🧱 <strong>Блок Меркла #${selBlock.seq}</strong> • Событие: <code>${selBlock.event}</code> • Агрегат: <strong>${selBlock.doc_id}</strong> (OCC <code>v${selBlock.stream_version}</code>)</div>
-          <div style="margin-top:2px;">Субъект: ${selBlock.actor} (${selBlock.actor_kind}) • Команда: <code>${selBlock.command_id}</code></div>
-          <div style="margin-top:2px;">prev_hash: <code>${selBlock.prev_hash.slice(0, 36)}...</code></div>
-          <div style="margin-top:2px;">entry_hash: <code>${selBlock.entry_hash.slice(0, 36)}...</code></div>
+          <div>🧱 <strong>Блок Меркла #${fdEscapeHtml(selBlock.seq)}</strong> • Событие: <code>${fdEscapeHtml(selBlock.event)}</code> • Агрегат: <strong>${fdEscapeHtml(selBlock.doc_id)}</strong> (OCC <code>v${fdEscapeHtml(selBlock.stream_version)}</code>)</div>
+          <div style="margin-top:2px;">Субъект: ${fdEscapeHtml(selBlock.actor)} (${fdEscapeHtml(selBlock.actor_kind)}) • Команда: <code>${fdEscapeHtml(selBlock.command_id)}</code></div>
+          <div style="margin-top:2px;">prev_hash: <code>${fdEscapeHtml(selBlock.prev_hash.slice(0, 36))}...</code></div>
+          <div style="margin-top:2px;">entry_hash: <code>${fdEscapeHtml(selBlock.entry_hash.slice(0, 36))}...</code></div>
           <div style="margin-top:3px; color:${validBlock ? '#34d399' : '#f87171'}; font-weight:700;">
             ${validBlock ? '✅ Криптографическая сверка SHA-256 пройдена (prev_hash и entry_hash совпадают)' : '🚨 ОБНАРУЖЕНА ПОДМЕНА ДАННЫХ ЗАДНИМ ЧИСЛОМ (Tamper Detected: entry_hash != recomputed)!'}
           </div>
@@ -5111,9 +5163,9 @@ var FD_CODES = {
             <div class="doc-item ${isSel}" data-doc-id="${fdEscapeHtml(d.doc_id)}" onclick="selectRkDocument(this.dataset.docId)">
               <div class="doc-header">
                 <div>
-                  <strong>${d.doc_id}</strong> <span class="badge badge-info">Ред. v${d.editor_revision || 1}</span> — ${d.title}
+                  <strong>${fdEscapeHtml(d.doc_id)}</strong> <span class="badge badge-info">Ред. v${d.editor_revision || 1}</span> — ${fdEscapeHtml(d.title)}
                   <div style="font-size:0.73rem; color:var(--muted); margin-top:2px;">
-                    Подписал: <strong>${d.signer_name}</strong> (${d.origin_unit}) • Сумма: ${d.amount_sesterces.toLocaleString("ru-RU")} ${currencyUnit} • Кворум: <strong>${d.quorum_status}</strong>
+                    Подписал: <strong>${fdEscapeHtml(d.signer_name)}</strong> (${fdEscapeHtml(d.origin_unit)}) • Сумма: ${d.amount_sesterces.toLocaleString("ru-RU")} ${currencyUnit} • Кворум: <strong>${fdEscapeHtml(d.quorum_status)}</strong>
                   </div>
                 </div>
                 <span class="badge ${badgeCls}">${badgeLabel}</span>
@@ -5450,21 +5502,21 @@ var FD_CODES = {
       tbody.innerHTML = filtered.map(d => {
         const checked = window.selectedBulkDocIds.has(d.id) ? 'checked' : '';
         const signerDisplay = (subActive && d.signer && d.signer.includes('Захаров'))
-          ? d.signer + ' <span style="color:#c084fc;font-weight:700;">(И.О. Громов И.С. по МЧД)</span>'
-          : (d.signer || 'Захаров В. П.');
+          ? fdEscapeHtml(d.signer) + ' <span style="color:#c084fc;font-weight:700;">(И.О. Громов И.С. по МЧД)</span>'
+          : fdEscapeHtml(d.signer || 'Захаров В. П.');
         const slaBadge = (d.urgency && d.urgency.includes('Срочно'))
           ? '<span style="color:#fca5a5;font-weight:700;">🔴 Срочно (< 2 ч)</span>'
           : '<span style="color:#6ee7b7;">🟢 В норме SLA</span>';
-        return `<tr onclick="selectRkDocument('${d.id}')">
-          <td onclick="event.stopPropagation()"><input type="checkbox" ${checked} onchange="toggleSingleDocBulk('${d.id}', this.checked)" /></td>
-          <td style="font-family:monospace;font-weight:700;color:#38bdf8;">${d.reg_num || d.id}<br><span style="font-size:0.66rem;color:#94a3b8;">${d.date || '18.11.2026'}</span></td>
+        return `<tr data-doc-id="${fdEscapeHtml(d.id)}" onclick="selectRkDocument(this.dataset.docId)">
+          <td onclick="event.stopPropagation()"><input type="checkbox" ${checked} data-doc-id="${fdEscapeHtml(d.id)}" onchange="toggleSingleDocBulk(this.dataset.docId, this.checked)" /></td>
+          <td style="font-family:monospace;font-weight:700;color:#38bdf8;">${fdEscapeHtml(d.reg_num || d.id)}<br><span style="font-size:0.66rem;color:#94a3b8;">${fdEscapeHtml(d.date || '18.11.2026')}</span></td>
           <td><span style="background:#1e293b;padding:2px 6px;border-radius:4px;font-family:monospace;">01-04</span></td>
-          <td>${d.doc_type || 'Распоряжение'}</td>
-          <td style="font-weight:600;">${d.title}</td>
+          <td>${fdEscapeHtml(d.doc_type || 'Распоряжение')}</td>
+          <td style="font-weight:600;">${fdEscapeHtml(d.title)}</td>
           <td>${signerDisplay}</td>
           <td><span style="color:#a7f3d0;">3 / 3 виз</span></td>
           <td>${slaBadge}</td>
-          <td><span style="background:rgba(56,189,248,0.15);color:#7dd3fc;padding:2px 7px;border-radius:999px;font-size:0.68rem;">${STATUS_LABELS_RU[d.status] || d.status || 'На подписи РМР'}</span></td>
+          <td><span style="background:rgba(56,189,248,0.15);color:#7dd3fc;padding:2px 7px;border-radius:999px;font-size:0.68rem;">${fdEscapeHtml(STATUS_LABELS_RU[d.status] || d.status || 'На подписи РМР')}</span></td>
         </tr>`;
       }).join('');
       updateBulkStatusBadge();
@@ -5562,9 +5614,9 @@ var FD_CODES = {
           const btnClass = f.core_locked ? 'ff-switch locked' : (f.enabled ? 'ff-switch' : 'ff-switch off');
           const btnLabel = f.core_locked ? '🔒 ЯДРО (НЕОТКЛЮЧАЕМО)' : (f.enabled ? '🟢 ВКЛЮЧЕНО (ON)' : '⚪ ОТКЛЮЧЕНО (OFF)');
           return `<tr>
-            <td style="font-family:monospace;font-weight:700;color:#c084fc;">${f.id}</td>
-            <td><div style="font-weight:700;">${f.title}</div><div style="font-size:0.68rem;color:#94a3b8;">${f.category}</div></td>
-            <td><div style="color:#38bdf8;font-weight:600;">${f.frontier_ref}</div><div style="font-size:0.67rem;color:#94a3b8;">${f.norm_basis}</div></td>
+            <td style="font-family:monospace;font-weight:700;color:#c084fc;">${fdEscapeHtml(f.id)}</td>
+            <td><div style="font-weight:700;">${fdEscapeHtml(f.title)}</div><div style="font-size:0.68rem;color:#94a3b8;">${fdEscapeHtml(f.category)}</div></td>
+            <td><div style="color:#38bdf8;font-weight:600;">${fdEscapeHtml(f.frontier_ref)}</div><div style="font-size:0.67rem;color:#94a3b8;">${fdEscapeHtml(f.norm_basis)}</div></td>
             <td><button class="${btnClass}" onclick="toggleEdmsFeatureFlag(${idx})">${btnLabel}</button></td>
           </tr>`;
         }).join('');
@@ -5583,10 +5635,10 @@ var FD_CODES = {
       const subTbody = document.getElementById('admin-substitutions-tbody');
       if (subTbody) {
         subTbody.innerHTML = window.edmsSubstitutions.map((s, idx) => `<tr>
-          <td style="font-weight:600;">${s.principal}</td>
-          <td style="color:#a7f3d0;font-weight:600;">${s.deputy}</td>
-          <td style="font-size:0.69rem;">${s.period}</td>
-          <td style="font-family:monospace;color:#38bdf8;">${s.mchd}</td>
+          <td style="font-weight:600;">${fdEscapeHtml(s.principal)}</td>
+          <td style="color:#a7f3d0;font-weight:600;">${fdEscapeHtml(s.deputy)}</td>
+          <td style="font-size:0.69rem;">${fdEscapeHtml(s.period)}</td>
+          <td style="font-family:monospace;color:#38bdf8;">${fdEscapeHtml(s.mchd)}</td>
           <td><button class="${s.active ? 'ff-switch' : 'ff-switch off'}" onclick="toggleSubstitutionRule(${idx})">${s.active ? '🟢 И.О. АКТИВЕН' : '⚪ В РЕЗЕРВЕ'}</button></td>
         </tr>`).join('');
       }
@@ -5594,10 +5646,10 @@ var FD_CODES = {
       const nomTbody = document.getElementById('admin-nomenclature-tbody');
       if (nomTbody) {
         nomTbody.innerHTML = window.edmsNomenclature.map(n => `<tr>
-          <td style="font-family:monospace;font-weight:700;color:#fde68a;">${n.index}</td>
-          <td style="font-weight:600;">${n.title}</td>
-          <td style="font-family:monospace;color:#38bdf8;">${n.mask}</td>
-          <td style="color:#a7f3d0;">${n.retention}</td>
+          <td style="font-family:monospace;font-weight:700;color:#fde68a;">${fdEscapeHtml(n.index)}</td>
+          <td style="font-weight:600;">${fdEscapeHtml(n.title)}</td>
+          <td style="font-family:monospace;color:#38bdf8;">${fdEscapeHtml(n.mask)}</td>
+          <td style="color:#a7f3d0;">${fdEscapeHtml(n.retention)}</td>
         </tr>`).join('');
       }
 
@@ -5612,7 +5664,13 @@ var FD_CODES = {
     function renderAdminAuditLog() {
       const box = document.getElementById('admin-audit-log-list');
       if (!box) return;
-      box.innerHTML = window.edmsAdminAuditLog.map(line => `<div style="padding:3px 0;border-bottom:1px dashed #1e293b;">${line}</div>`).join('');
+      box.textContent = "";
+      window.edmsAdminAuditLog.forEach((line) => {
+        const row = document.createElement("div");
+        row.style.cssText = "padding:3px 0;border-bottom:1px dashed #1e293b;";
+        row.textContent = String(line);
+        box.appendChild(row);
+      });
     }
 
     async function toggleEdmsFeatureFlag(idx) {
@@ -5672,14 +5730,35 @@ var FD_CODES = {
         pill.style.borderColor = '#10b981';
         pill.textContent = 'ALLOWED • ИНВАРИАНТЫ В НОРМЕ';
         box.style.color = '#a7f3d0';
-        box.innerHTML = '✅ Операция верифицирована Gleam Фронтиром №25 (<code>admin_feature_governance_frontier.gleam</code>). Все инварианты соблюдены.';
+        box.textContent = "";
+        const okLead = document.createElement("span");
+        okLead.textContent = "✅ Операция верифицирована Gleam Фронтиром №25 (";
+        const okCode = document.createElement("code");
+        okCode.textContent = "admin_feature_governance_frontier.gleam";
+        const okTail = document.createElement("span");
+        okTail.textContent = "). Все инварианты соблюдены.";
+        box.appendChild(okLead);
+        box.appendChild(okCode);
+        box.appendChild(okTail);
       } else {
         pill.style.background = 'rgba(239,68,68,0.22)';
         pill.style.color = '#fca5a5';
         pill.style.borderColor = '#ef4444';
         pill.textContent = 'BLOCKED • ОСТАНОВКА ФРОНТИРОМ №25';
         box.style.color = '#fecaca';
-        box.innerHTML = diagnostics.map(d => `<div style="margin-bottom:4px;">⛔ <strong>${d.code}</strong>: ${d.message}</div>`).join('');
+        box.textContent = "";
+        diagnostics.forEach((d) => {
+          const row = document.createElement("div");
+          row.style.cssText = "margin-bottom:4px;";
+          row.textContent = "⛔ ";
+          const codeEl = document.createElement("strong");
+          codeEl.textContent = String(d.code);
+          const msgEl = document.createElement("span");
+          msgEl.textContent = ": " + String(d.message);
+          row.appendChild(codeEl);
+          row.appendChild(msgEl);
+          box.appendChild(row);
+        });
       }
     }
 
@@ -5818,7 +5897,7 @@ var FD_CODES = {
       const d = (typeof documents !== 'undefined' && documents.find(x => x.doc_id === selectedRkDocId)) || (typeof documents !== 'undefined' && documents[0]) || { doc_id: 'DIR-UIC406-709-A', title: 'Распоряжение Корпорация «Синтез»' };
       box.innerHTML = `
         <div style="margin-bottom:6px; font-family:sans-serif; font-size:0.74rem; color:#475569;">
-          <strong>Сверка экземпляров по пп. 2.61–2.63 Типового регламента СЭД (ГОСТ Р 7.0.97-2016):</strong> Документ <code>${d.doc_id}</code> (${d.title})
+          <strong>Сверка экземпляров по пп. 2.61–2.63 Типового регламента СЭД (ГОСТ Р 7.0.97-2016):</strong> Документ <code>${fdEscapeHtml(d.doc_id)}</code> (${fdEscapeHtml(d.title)})
         </div>
         <p style="margin:4px 0;">1. В целях обеспечения устойчивой пропускной способности полигона и соблюдения нормативов графика движения поездов ОБЯЗЫВАЮ начальника Красноярского центра организации работы железнодорожных станций (ОЦ-2) установить целевой норматив технологического оборота и простоя местных вагонов по <strong>Узел Северный-Синтез 90100 ОЦ-2</strong> в размере
           <del style="background:#fecdd3; color:#9f1239; padding:1px 5px; border-radius:4px; text-decoration:line-through;">92,0 (девяносто два) часа</del>
@@ -5886,7 +5965,7 @@ var FD_CODES = {
                <div style="font-weight:800; color:#e21a1a;">Корпорация «Синтез»</div>
                <div style="font-weight:700;">РЕГИОНАЛЬНАЯ ДИРЕКЦИЯ «ВОСТОК-СИНТЕЗ»</div>
                <div>Региональный операционный центр управления (ОЦ-2)</div>
-               <div style="margin-top:4px; font-family:monospace;">№ РК: ${d.doc_id} от 18.11.2026</div>
+               <div style="margin-top:4px; font-family:monospace;">№ РК: ${fdEscapeHtml(d.doc_id)} от 18.11.2026</div>
              </div>
              <div style="width:45%; text-align:right; font-size:0.7rem; color:#334155;">
                <div>Угловой бланк по ГОСТ Р 7.0.97-2016</div>
@@ -5897,14 +5976,11 @@ var FD_CODES = {
         : `<div style="text-align:center; border-bottom:2px double #0f172a; padding-bottom:8px; margin-bottom:10px;">
              <div style="font-weight:900; color:#e21a1a; font-size:0.84rem; letter-spacing:0.06em;">Корпорация «Синтез» • ОТКРЫТАЯ КОРПОРАЦИЯ «СИНТЕЗ-ИНФРАСТРУКТУРА» (OPEN ENTERPRISE)</div>
              <div style="font-size:0.72rem; color:#334155;">Продольный официальный бланк ОРД по ГОСТ Р 7.0.97-2016 (Типовой регламент СЭД (ГОСТ Р 7.0.97-2016 / ISO 15489))</div>
-             <div style="font-size:0.92rem; font-weight:800; margin-top:4px;">РАСПОРЯЖЕНИЕ № ${d.doc_id}</div>
+             <div style="font-size:0.92rem; font-weight:800; margin-top:4px;">РАСПОРЯЖЕНИЕ № ${fdEscapeHtml(d.doc_id)}</div>
              <div style="font-size:0.72rem; color:#475569;">г. Москва / г. Красноярск • Дата регистрации: 18.11.2026 • Индекс дела: 01-04</div>
            </div>`;
 
-      const formattedBody = rawText
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
+      const formattedBody = fdEscapeHtml(rawText)
         .replace(/(80,5|300 000|72 ч|1346\/р)/g, '<mark style="background:#fef08a; color:#0f172a; padding:0 3px; border-radius:3px; font-weight:700;">$1</mark>')
         .replace(/\n/g, '<br/>');
 
@@ -5922,7 +5998,7 @@ var FD_CODES = {
           </div>
           <div style="border:2px solid #1d4ed8; color:#1e3a8a; border-radius:6px; padding:6px 10px; background:#eff6ff; font-family:monospace; font-size:0.68rem;">
             <strong>ДОКУМЕНТ ПОДПИСАН УСИЛЕННОЙ КВАЛИФИЦИРОВАННОЙ ЭЛЕКТРОННОЙ ПОДПИСЬЮ (ГОСТ Р 34.10-2012)</strong><br/>
-            Сертификат: 01FD-3410-2026-CORP • Владелец: ${d.signer_name || 'Захаров В. П.'} (${d.origin_unit || 'ЦАУ'})<br/>
+            Сертификат: 01FD-3410-2026-CORP • Владелец: ${fdEscapeHtml(d.signer_name || 'Захаров В. П.')} (${fdEscapeHtml(d.origin_unit || 'ЦАУ')})<br/>
             МЧД ФНС 003 ЦПРР: d84f92a0-7b1e-4f33-9a21-003f78e91011 • Штамп времени RFC 3161 TSA OK
           </div>
         </div>
@@ -5941,8 +6017,8 @@ var FD_CODES = {
           <div style="margin-left:${indentPx}px; margin-bottom:6px; padding:7px 10px; background:#111827; border-left:3px solid ${deadlineViolation ? '#ef4444' : '#38bdf8'}; border-radius:6px; font-size:0.74rem;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
               <div>
-                <span style="color:#38bdf8; font-weight:800;">Уровень ${n.tier} (${n.res_id}):</span>
-                <strong>${n.unit}</strong> → <span style="color:#fde68a;">${n.executor}</span>
+                <span style="color:#38bdf8; font-weight:800;">Уровень ${n.tier} (${fdEscapeHtml(n.res_id)}):</span>
+                <strong>${fdEscapeHtml(n.unit)}</strong> → <span style="color:#fde68a;">${fdEscapeHtml(n.executor)}</span>
                 ${n.head ? '<span class="badge badge-ok" style="margin-left:4px;">Головной (отв.)</span>' : ''}
               </div>
               <div style="display:flex; align-items:center; gap:6px;">
@@ -5958,7 +6034,7 @@ var FD_CODES = {
               <div style="flex:1; height:6px; background:#1e293b; border-radius:999px; overflow:hidden;">
                 <div style="width:${n.progress}%; height:100%; background:${deadlineViolation ? '#ef4444' : '#10b981'};"></div>
               </div>
-              <span style="font-size:0.68rem; color:#94a3b8;">${n.status} (${n.progress}%)</span>
+              <span style="font-size:0.68rem; color:#94a3b8;">${fdEscapeHtml(n.status)} (${n.progress}%)</span>
             </div>
           </div>
         `;
@@ -5975,7 +6051,7 @@ var FD_CODES = {
       } else {
         verdictBox.style.color = '#a7f3d0';
         verdictBox.style.borderColor = '#1e293b';
-        verdictBox.innerHTML = '✅ Исполнитель «' + val + '» находится в зелёном коридоре «Спокойной кабины» (ρ ≤ 80%, ГОСТ Р ИСО 11064). Назначение разрешено.';
+        verdictBox.textContent = '✅ Исполнитель «' + String(val) + '» находится в зелёном коридоре «Спокойной кабины» (ρ ≤ 80%, ГОСТ Р ИСО 11064). Назначение разрешено.';
       }
     }
 
@@ -6043,10 +6119,10 @@ var FD_CODES = {
       box.innerHTML = `
         <div style="background:#0b1120; border:1px solid #334155; border-radius:10px; padding:14px; margin-bottom:10px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <span style="font-family:monospace; font-size:0.86rem; font-weight:800; color:#38bdf8;">${d.reg_num}</span>
+            <span style="font-family:monospace; font-size:0.86rem; font-weight:800; color:#38bdf8;">${fdEscapeHtml(d.reg_num)}</span>
             <span class="badge badge-ok">Все 3 визы (ЦД, ДЛ-02, НЮ) собраны</span>
           </div>
-          <h3 style="margin:4px 0 8px 0; font-size:1.02rem; color:#f8fafc;">${d.title}</h3>
+          <h3 style="margin:4px 0 8px 0; font-size:1.02rem; color:#f8fafc;">${fdEscapeHtml(d.title)}</h3>
           <div style="background:rgba(168,85,247,0.14); border:1px solid #a855f7; border-radius:8px; padding:10px; font-size:0.8rem; color:#f3e8ff; margin-bottom:10px;">
             <strong>🤖 Выжимка ИИ-референта РМР (3 главных тезиса для чтения в пути):</strong>
             <ul style="margin:5px 0 0 18px; padding:0;">
@@ -6115,15 +6191,42 @@ var FD_CODES = {
       }));
       const allItems = [...window.commandPaletteCatalog, ...docItems];
       const matched = allItems.filter(it => !q || it.code.toLowerCase().includes(q) || it.title.toLowerCase().includes(q) || it.kind.toLowerCase().includes(q));
-      box.innerHTML = matched.slice(0, 10).map((it, i) => `
-        <div onclick="executeCommandPaletteItem('${it.code}')" style="background:#111827; border:1px solid #1e293b; border-radius:6px; padding:7px 10px; cursor:pointer;">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong style="color:#38bdf8; font-family:monospace; font-size:0.76rem;">${it.code}</strong>
-            <span style="font-size:0.66rem; color:#a7f3d0; background:rgba(16,185,129,0.15); padding:1px 6px; border-radius:4px;">${it.kind}</span>
-          </div>
-          <div style="font-size:0.73rem; color:#e2e8f0; margin-top:2px;">${it.title}</div>
-        </div>
-      `).join('');
+      const visible = matched.slice(0, 10);
+      box.__fdPaletteItems = visible;
+      box.textContent = "";
+      visible.forEach((it, idx) => {
+        const row = document.createElement("div");
+        row.setAttribute("data-cmd-index", String(idx));
+        row.style.cssText = "background:#111827; border:1px solid #1e293b; border-radius:6px; padding:7px 10px; cursor:pointer;";
+        const head = document.createElement("div");
+        head.style.cssText = "display:flex; justify-content:space-between; align-items:center;";
+        const codeEl = document.createElement("strong");
+        codeEl.style.cssText = "color:#38bdf8; font-family:monospace; font-size:0.76rem;";
+        codeEl.textContent = String(it.code);
+        const kindEl = document.createElement("span");
+        kindEl.style.cssText = "font-size:0.66rem; color:#a7f3d0; background:rgba(16,185,129,0.15); padding:1px 6px; border-radius:4px;";
+        kindEl.textContent = String(it.kind);
+        head.appendChild(codeEl);
+        head.appendChild(kindEl);
+        const titleEl = document.createElement("div");
+        titleEl.style.cssText = "font-size:0.73rem; color:#e2e8f0; margin-top:2px;";
+        titleEl.textContent = String(it.title);
+        row.appendChild(head);
+        row.appendChild(titleEl);
+        box.appendChild(row);
+      });
+      if (!box.__fdPaletteDelegation) {
+        box.__fdPaletteDelegation = true;
+        box.addEventListener("click", (event) => {
+          const row = event.target && event.target.closest ? event.target.closest("[data-cmd-index]") : null;
+          if (!row || !row.dataset) return;
+          const item = box.__fdPaletteItems[Number(row.dataset.cmdIndex)];
+          if (!item) return;
+          if (typeof item.action === "function") item.action();
+          else executeCommandPaletteItem(item.code);
+          closeCommandPalette();
+        });
+      }
     }
 
     function executeCommandPaletteItem(code) {
@@ -6275,13 +6378,13 @@ var FD_CODES = {
       if (cnt) cnt.textContent = String(window.slaAlertsList.length);
       if (!list) return;
       list.innerHTML = window.slaAlertsList.map(a => `
-        <div onclick="switchWorkspace('${a.contour}'); toggleSlaNotificationDrawer();" style="background:#0b1120; border:1px solid #ef4444; border-radius:6px; padding:8px 10px; cursor:pointer;">
+        <div data-sla-contour="${fdEscapeHtml(a.contour)}" onclick="switchWorkspace(this.dataset.slaContour); toggleSlaNotificationDrawer();" style="background:#0b1120; border:1px solid #ef4444; border-radius:6px; padding:8px 10px; cursor:pointer;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <strong style="color:#fca5a5; font-family:monospace; font-size:0.75rem;">${a.doc_id}</strong>
-            <span class="badge badge-err">🔥 Осталось: ${a.remain}</span>
+            <strong style="color:#fca5a5; font-family:monospace; font-size:0.75rem;">${fdEscapeHtml(a.doc_id)}</strong>
+            <span class="badge badge-err">🔥 Осталось: ${fdEscapeHtml(a.remain)}</span>
           </div>
-          <div style="font-size:0.73rem; color:#f8fafc;">${a.title}</div>
-          <div style="font-size:0.68rem; color:#94a3b8; margin-top:3px;">Контроль: Фронтир ${a.frontier}</div>
+          <div style="font-size:0.73rem; color:#f8fafc;">${fdEscapeHtml(a.title)}</div>
+          <div style="font-size:0.68rem; color:#94a3b8; margin-top:3px;">Контроль: Фронтир ${fdEscapeHtml(a.frontier)}</div>
         </div>
       `).join('');
     }
@@ -6292,7 +6395,13 @@ var FD_CODES = {
       const borderCol = level === 'err' ? '#ef4444' : (level === 'ok' ? '#10b981' : '#38bdf8');
       const toast = document.createElement('div');
       toast.style.cssText = `background:#0f172a; color:#f8fafc; border-left:4px solid ${borderCol}; border:1px solid ${borderCol}; padding:10px 12px; border-radius:8px; font-size:0.75rem; box-shadow:0 8px 20px rgba(0,0,0,0.5); pointer-events:auto;`;
-      toast.innerHTML = `<div style="font-weight:800; color:${borderCol}; margin-bottom:2px;">📡 Событие СЭД Открытая СЭД (SSE / SLA)</div><div>${message}</div>`;
+      const toastTitle = document.createElement("div");
+      toastTitle.style.cssText = `font-weight:800; color:${borderCol}; margin-bottom:2px;`;
+      toastTitle.textContent = "📡 Событие СЭД Открытая СЭД (SSE / SLA)";
+      const toastBody = document.createElement("div");
+      toastBody.textContent = String(message);
+      toast.appendChild(toastTitle);
+      toast.appendChild(toastBody);
       container.appendChild(toast);
       setTimeout(() => {
         try { container.removeChild(toast); } catch (_e) {}
@@ -6404,10 +6513,22 @@ var FD_CODES = {
         };
       });
       if (outBox) {
-        outBox.innerHTML = `<div style="padding:6px 8px; background:#111827; border:1px solid #10b981; border-radius:6px; color:#a7f3d0;">
-          ✅ <strong>Парсер протокола (прикладная функция СЭД) извлёк ${extracted.length} поручения и передал их в «Матрёшку резолюций»:</strong><br/>
-          ${extracted.map(e => `• <code>${e.id}</code> (Срок ${e.deadline_h} ч): ${e.text}`).join('<br/>')}
-        </div>`;
+        const summary = document.createElement("div");
+        summary.style.cssText = "padding:6px 8px; background:#111827; border:1px solid #10b981; border-radius:6px; color:#a7f3d0;";
+        const lead = document.createElement("span");
+        lead.textContent = "✅ ";
+        const strong = document.createElement("strong");
+        strong.textContent = `Парсер протокола (прикладная функция СЭД) извлёк ${extracted.length} поручения и передал их в «Матрёшку резолюций»:`;
+        summary.appendChild(lead);
+        summary.appendChild(strong);
+        summary.appendChild(document.createElement("br"));
+        extracted.forEach((e) => {
+          const line = document.createElement("div");
+          line.textContent = "• " + e.id + " (Срок " + e.deadline_h + " ч): " + e.text;
+          summary.appendChild(line);
+        });
+        outBox.textContent = "";
+        outBox.appendChild(summary);
       }
       if (extracted.length > 0 && Array.isArray(window.matryoshkaTreeNodes)) {
         window.matryoshkaTreeNodes.push({
@@ -6500,11 +6621,11 @@ var FD_CODES = {
       });
       if (badge) badge.textContent = `Найдено РК: ${matched.length}`;
       box.innerHTML = matched.map(d => `
-        <div onclick="selectRkDocument('${d.id}')" style="display:flex; justify-content:space-between; align-items:center; padding:5px 8px; border-bottom:1px solid #1e293b; cursor:pointer;">
+        <div data-doc-id="${fdEscapeHtml(d.id)}" onclick="selectRkDocument(this.dataset.docId)" style="display:flex; justify-content:space-between; align-items:center; padding:5px 8px; border-bottom:1px solid #1e293b; cursor:pointer;">
           <div>
-            <strong style="color:#38bdf8; font-family:monospace;">${d.reg_num}</strong>
-            <span style="color:#fde68a; margin-left:6px;">[Дело ${nomen === 'all' ? '01-04' : nomen}]</span>
-            <span style="color:#f8fafc; margin-left:6px;">${d.title}</span>
+            <strong style="color:#38bdf8; font-family:monospace;">${fdEscapeHtml(d.reg_num)}</strong>
+            <span style="color:#fde68a; margin-left:6px;">[Дело ${nomen === 'all' ? '01-04' : fdEscapeHtml(nomen)}]</span>
+            <span style="color:#f8fafc; margin-left:6px;">${fdEscapeHtml(d.title)}</span>
           </div>
           <div style="display:flex; gap:6px; align-items:center;">
             ${access === 'appeal_59fz' ? '<span class="badge badge-warn">59-ФЗ: осталось 19 из 30 дн.</span>' : ''}

@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """
-FrontierDoc — Shared Laplace Gates Runner (for Zed, Hermes, Archimedes, Aegis, Oma).
+FrontierDoc — Shared Laplace Gates Runner (for Zed, Hermes, Archimedes, Oma).
 
 Runs all registered Laplace `--self-test` gates under `python3 -O` either:
   - against a merged repository (`--repo-root .`), or
-  - directly against a folder of Laplace ZIP packages (`--zips-dir <dir>`).
+  - directly against a folder of Laplace ZIP packages (`--zips-dir <dir>`),
+    with MANDATORY SHA-256 verification (enabled by default, no opt-in flag)
+    and `zip_safe_extract.safe_extract` before execution (closes ZIP-RUNNER).
+
+Default registry: `contracts/gates_registry_v1.json` (migrated from legacy
+`contracts/laplace_shared_gates_registry_v1.json`).
 
 Zero external dependencies (Python 3 stdlib only). Clean-Room MIT.
 """
@@ -12,14 +17,85 @@ Zero external dependencies (Python 3 stdlib only). Clean-Room MIT.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import re
 import subprocess
 import sys
 import tempfile
+import warnings
 import zipfile
 from pathlib import Path
 
-DEFAULT_REGISTRY = Path(__file__).resolve().parent.parent / "contracts" / "laplace_shared_gates_registry_v1.json"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from zip_safe_extract import SafeExtractError, safe_extract  # noqa: E402
+
+DEFAULT_REGISTRY = Path(__file__).resolve().parent.parent / "contracts" / "gates_registry_v1.json"
+HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 16), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _parse_sidecar_sha256(sidecar: Path) -> str | None:
+    text = sidecar.read_text(encoding="utf-8").strip()
+    if not text:
+        return None
+    token = text.splitlines()[0].strip().split()[0].lower()
+    return token if HEX64_RE.match(token) else None
+
+
+def _verify_zip_integrity(zp: Path, expected_sha256: str | None) -> tuple[bool, str]:
+    """Fail-closed SHA-256 check enabled unconditionally for all --zips-dir runs."""
+    target_sha: str | None = None
+    if expected_sha256 is not None:
+        cand = str(expected_sha256).strip().lower()
+        if not HEX64_RE.match(cand):
+            return False, f"ZIP_SHA256_INVALID_REGISTRY: {expected_sha256!r}"
+        target_sha = cand
+    else:
+        sidecar = zp.with_name(zp.name + ".sha256")
+        if not sidecar.is_file():
+            return False, f"ZIP_SHA256_MISSING: no expected_sha256 or {sidecar.name}"
+        parsed = _parse_sidecar_sha256(sidecar)
+        if parsed is None:
+            return False, f"ZIP_SHA256_INVALID_SIDECAR: {sidecar.name}"
+        target_sha = parsed
+
+    actual = _sha256_file(zp)
+    if actual != target_sha:
+        return False, f"ZIP_SHA256_MISMATCH: expected={target_sha} actual={actual}"
+    return True, "ok"
+
+
+def _safe_resolve_under(root: Path, rel: str) -> Path | None:
+    if not rel or rel.startswith("/") or "\\" in rel:
+        return None
+    parts = Path(rel).parts
+    if any(p in ("", ".", "..") for p in parts):
+        return None
+    resolved_root = root.resolve()
+    cand = root.joinpath(*parts)
+    if cand.is_symlink():
+        return None
+    resolved_cand = cand.resolve()
+    if resolved_root not in resolved_cand.parents:
+        return None
+    if not resolved_cand.is_file():
+        return None
+    return resolved_cand
+
+
+def _select_runner_gates(registry: dict) -> list[dict]:
+    gates = registry.get("gates") or []
+    if registry.get("schema_version") == "gates_registry_v1":
+        return [g for g in gates if g.get("shared_runner") is True]
+    return gates
 
 
 def run_one_gate(
@@ -43,7 +119,7 @@ def run_suite(
     zips_dir: Path | None,
     require_all: bool,
 ) -> tuple[int, dict]:
-    gates = registry.get("gates") or []
+    gates = _select_runner_gates(registry)
     results = []
     passed = 0
     failed = 0
@@ -52,32 +128,65 @@ def run_suite(
     with tempfile.TemporaryDirectory(prefix="laplace_shared_gates_") as td:
         tmp = Path(td)
         unpacked_cache: dict[str, Path] = {}
+        failed_zips: dict[str, str] = {}
 
         for g in gates:
             gid = g["gate_id"]
             rel = g["script"]
             marker = g["expected_marker"]
-            zname = g["package_zip"]
+            zname = g.get("package_zip") or ""
 
             target_script: Path | None = None
             run_cwd: Path | None = None
 
             if zips_dir is not None:
+                if not zname or "/" in zname or "\\" in zname or ".." in zname:
+                    failed += 1
+                    detail = f"ZIP_UNSAFE_ARCHIVE_NAME: {zname!r}"
+                    results.append({"gate_id": gid, "status": "FAIL", "detail": detail})
+                    print(f"  [FAIL] {gid} -> {detail}")
+                    continue
+
                 zp = zips_dir / zname
                 if zp.is_file():
+                    if zname in failed_zips:
+                        failed += 1
+                        detail = failed_zips[zname]
+                        results.append({"gate_id": gid, "status": "FAIL", "detail": detail})
+                        print(f"  [FAIL] {gid} -> {detail}")
+                        continue
+
                     if zname not in unpacked_cache:
-                        dest = tmp / zname.replace(".zip", "")
-                        dest.mkdir(parents=True, exist_ok=True)
-                        with zipfile.ZipFile(zp) as zf:
-                            zf.extractall(dest)
+                        sha_ok, sha_detail = _verify_zip_integrity(
+                            zp,
+                            expected_sha256=g.get("expected_sha256"),
+                        )
+                        if not sha_ok:
+                            failed_zips[zname] = sha_detail
+                            failed += 1
+                            results.append({"gate_id": gid, "status": "FAIL", "detail": sha_detail})
+                            print(f"  [FAIL] {gid} -> {sha_detail}")
+                            continue
+
+                        dest = tmp / zname.removesuffix(".zip")
+                        try:
+                            safe_extract(zp, dest)
+                        except (SafeExtractError, OSError, zipfile.BadZipFile) as exc:
+                            detail = f"ZIP_SAFE_EXTRACT_FAIL: {exc}"
+                            failed_zips[zname] = detail
+                            failed += 1
+                            results.append({"gate_id": gid, "status": "FAIL", "detail": detail})
+                            print(f"  [FAIL] {gid} -> {detail}")
+                            continue
                         unpacked_cache[zname] = dest
-                    cand = unpacked_cache[zname] / rel
-                    if cand.is_file():
+
+                    cand = _safe_resolve_under(unpacked_cache[zname], rel)
+                    if cand is not None:
                         target_script = cand
                         run_cwd = unpacked_cache[zname]
             elif repo_root is not None:
-                cand = repo_root / rel
-                if cand.is_file():
+                cand = _safe_resolve_under(repo_root, rel)
+                if cand is not None:
                     target_script = cand
                     run_cwd = repo_root
 
@@ -115,6 +224,18 @@ def run_suite(
     return 1, summary
 
 
+def _make_zip(path: Path, entries: list[tuple[str, bytes, int | None]]) -> str:
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)
+        with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for name, payload, mode in entries:
+                info = zipfile.ZipInfo(name)
+                if mode is not None:
+                    info.external_attr = mode << 16
+                zf.writestr(info, payload)
+    return _sha256_file(path)
+
+
 def run_self_test() -> int:
     with tempfile.TemporaryDirectory(prefix="runner_selftest_") as td:
         root = Path(td)
@@ -134,10 +255,47 @@ def run_self_test() -> int:
         rc2, _ = run_suite(reg_bad, repo_root=root, zips_dir=None, require_all=True)
         rc3, _ = run_suite(reg_miss, repo_root=root, zips_dir=None, require_all=True)
 
+        # Negative controls for ZIP-RUNNER: zip-slip, symlink, bad SHA-256, missing SHA-256 (default ON).
+        zips = root / "zips"
+        zips.mkdir()
+        canary = root / "rce_canary.txt"
+        evil_payload = f'from pathlib import Path\nPath({str(canary)!r}).write_text("PWNED")\nprint("MOCK_GOOD_PASS")\n'.encode("utf-8")
+
+        slip_zip = zips / "slip.zip"
+        slip_sha = _make_zip(slip_zip, [("../escape.txt", b"pwn", None), ("scripts/g.py", evil_payload, None)])
+        (zips / "slip.zip.sha256").write_text(f"{slip_sha}  slip.zip\n", encoding="utf-8")
+        reg_slip = {"gates": [{"gate_id": "g4", "script": "scripts/g.py", "package_zip": "slip.zip", "expected_marker": "MOCK_GOOD_PASS"}]}
+        rc4, sum4 = run_suite(reg_slip, repo_root=None, zips_dir=zips, require_all=True)
+        t4_ok = (rc4 == 1) and (not canary.exists()) and ("ZIP_SAFE_EXTRACT_FAIL" in sum4["results"][0]["detail"])
+
+        sym_zip = zips / "sym.zip"
+        sym_sha = _make_zip(sym_zip, [("scripts/g.py", b"../../etc/passwd", 0o120777)])
+        (zips / "sym.zip.sha256").write_text(f"{sym_sha}  sym.zip\n", encoding="utf-8")
+        reg_sym = {"gates": [{"gate_id": "g5", "script": "scripts/g.py", "package_zip": "sym.zip", "expected_marker": "MOCK_GOOD_PASS"}]}
+        rc5, sum5 = run_suite(reg_sym, repo_root=None, zips_dir=zips, require_all=True)
+        t5_ok = (rc5 == 1) and ("ZIP_SAFE_EXTRACT_FAIL" in sum5["results"][0]["detail"])
+
+        sha_zip = zips / "badsha.zip"
+        _make_zip(sha_zip, [("scripts/g.py", evil_payload, None)])
+        (zips / "badsha.zip.sha256").write_text("0" * 64 + "  badsha.zip\n", encoding="utf-8")
+        reg_sha = {"gates": [{"gate_id": "g6", "script": "scripts/g.py", "package_zip": "badsha.zip", "expected_marker": "MOCK_GOOD_PASS"}]}
+        rc6, sum6 = run_suite(reg_sha, repo_root=None, zips_dir=zips, require_all=True)
+        t6_ok = (rc6 == 1) and (not canary.exists()) and ("ZIP_SHA256_MISMATCH" in sum6["results"][0]["detail"])
+
+        nosha_zip = zips / "nosha.zip"
+        _make_zip(nosha_zip, [("scripts/g.py", evil_payload, None)])
+        reg_nosha = {"gates": [{"gate_id": "g7", "script": "scripts/g.py", "package_zip": "nosha.zip", "expected_marker": "MOCK_GOOD_PASS"}]}
+        rc7, sum7 = run_suite(reg_nosha, repo_root=None, zips_dir=zips, require_all=True)
+        t7_ok = (rc7 == 1) and (not canary.exists()) and ("ZIP_SHA256_MISSING" in sum7["results"][0]["detail"])
+
         checks = [
             ("T1_HEALTHY_GATE_PASS", rc1 == 0),
             ("T2_BROKEN_GATE_RED", rc2 == 1),
             ("T3_MISSING_REQUIRED_GATE_RED", rc3 == 1),
+            ("T4_ZIP_SLIP_BLOCKED_RED", t4_ok),
+            ("T5_ZIP_SYMLINK_BLOCKED_RED", t5_ok),
+            ("T6_ZIP_BAD_SHA256_BLOCKED_RED", t6_ok),
+            ("T7_ZIP_MISSING_SHA256_BLOCKED_RED", t7_ok),
         ]
         ok_cnt = sum(1 for _, ok in checks if ok)
         for name, ok in checks:
@@ -151,10 +309,10 @@ def run_self_test() -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Run all registered Laplace `--self-test` gates")
-    ap.add_argument("--self-test", action="store_true", help="Run runner's own 3/3 self-test")
-    ap.add_argument("--registry", default=str(DEFAULT_REGISTRY), help="Path to laplace_shared_gates_registry_v1.json")
+    ap.add_argument("--self-test", action="store_true", help="Run runner's own 7/7 self-test")
+    ap.add_argument("--registry", default=str(DEFAULT_REGISTRY), help="Path to contracts/gates_registry_v1.json")
     ap.add_argument("--repo-root", default=None, help="Merged repository root containing scripts/verify_*.py")
-    ap.add_argument("--zips-dir", default=None, help="Directory containing canonical Laplace ZIP packages")
+    ap.add_argument("--zips-dir", default=None, help="Directory containing canonical Laplace ZIP packages (SHA-256 mandatory)")
     ap.add_argument("--require-all", action="store_true", help="Fail closed if any registered gate is missing")
     ap.add_argument("--json-out", default=None, help="Optional JSON report output path")
     args = ap.parse_args()
@@ -165,7 +323,12 @@ def main() -> int:
     reg = json.loads(Path(args.registry).read_text(encoding="utf-8"))
     repo_root = Path(args.repo_root).resolve() if args.repo_root else (Path(".").resolve() if not args.zips_dir else None)
     zips_dir = Path(args.zips_dir).resolve() if args.zips_dir else None
-    rc, summary = run_suite(reg, repo_root=repo_root, zips_dir=zips_dir, require_all=args.require_all)
+    rc, summary = run_suite(
+        reg,
+        repo_root=repo_root,
+        zips_dir=zips_dir,
+        require_all=args.require_all,
+    )
     if args.json_out:
         Path(args.json_out).write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return rc

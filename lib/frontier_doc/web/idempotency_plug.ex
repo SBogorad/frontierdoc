@@ -1,18 +1,19 @@
 defmodule FrontierDoc.Web.IdempotencyPlug do
   @moduledoc """
-  Серверная дедупликация повторных мутирующих запросов по заголовку `X-Idempotency-Key`
-  (закрывает остаточное ограничение v54.2.0 из документа №114).
+  Серверная дедупликация повторных мутирующих запросов по заголовку `X-Idempotency-Key`.
 
-  Хранит ответы в локальной таблице `:ets` с ограничением TTL (по умолчанию 24 ч)
-  и защитой от переполнения памяти. При повторном запросе с тем же ключом
-  возвращает сохранённый ответ с заголовком `x-idempotency-replayed: true`
-  без повторного создания документа.
+  SEC-IDEM-01 (2026-12-10): ключ кэша включает аутентифицированного Subject,
+  method, path, сам ключ и SHA-256 канонического тела. Повтор (replay) отдаёт
+  сохранённый ответ только при том же Subject и том же теле; другой Subject или
+  другое тело не подавляют мутацию. Ограничение памяти — жёсткий LRU/oldest cap
+  (`max_entries`, по умолчанию 10 000), работающий независимо от TTL.
   """
 
   @behaviour Plug
   import Plug.Conn
 
   @table :frontierdoc_idempotency_cache
+  @lru :frontierdoc_idempotency_lru
   @default_ttl_sec 86_400
   @max_entries 10_000
 
@@ -22,19 +23,20 @@ defmodule FrontierDoc.Web.IdempotencyPlug do
 
     %{
       ttl_sec: Keyword.get(opts, :ttl_sec, @default_ttl_sec),
+      max_entries: Keyword.get(opts, :max_entries, @max_entries),
       methods: Keyword.get(opts, :methods, ["POST", "PUT", "PATCH"])
     }
   end
 
   @impl true
-  def call(%Plug.Conn{method: method} = conn, %{ttl_sec: ttl_sec, methods: methods}) do
+  def call(%Plug.Conn{method: method} = conn, %{ttl_sec: ttl_sec, methods: methods} = opts) do
     if method in methods do
       case get_req_header(conn, "x-idempotency-key") do
         [raw_key | _] ->
           key = String.trim(raw_key)
 
           if byte_size(key) >= 4 and byte_size(key) <= 128 do
-            handle_key(conn, {method, conn.request_path, key}, ttl_sec)
+            handle_key(conn, cache_key(conn, key), ttl_sec, Map.get(opts, :max_entries, @max_entries))
           else
             conn
           end
@@ -47,12 +49,27 @@ defmodule FrontierDoc.Web.IdempotencyPlug do
     end
   end
 
-  defp handle_key(conn, cache_key, ttl_sec) do
+  @doc "Ключ кэша: Subject + method + path + X-Idempotency-Key + SHA-256 тела."
+  def cache_key(conn, idempotency_key) do
+    subject = conn.assigns[:authenticated_subject] || conn.assigns[:authenticated_role] || "unauthenticated"
+
+    {
+      to_string(subject),
+      conn.method,
+      conn.request_path,
+      idempotency_key,
+      body_sha256(conn)
+    }
+  end
+
+  defp handle_key(conn, key, ttl_sec, max_entries) do
     ensure_table()
     now = System.monotonic_time(:second)
 
-    case :ets.lookup(@table, cache_key) do
-      [{^cache_key, status, content_type, resp_body, expires_at}] when expires_at > now ->
+    case :ets.lookup(@table, key) do
+      [{^key, seq, status, content_type, resp_body, expires_at}] when expires_at > now ->
+        touch(key, seq)
+
         conn
         |> put_resp_header("content-type", content_type)
         |> put_resp_header("x-idempotency-replayed", "true")
@@ -62,16 +79,7 @@ defmodule FrontierDoc.Web.IdempotencyPlug do
       _ ->
         register_before_send(conn, fn completed_conn ->
           if completed_conn.status in 200..299 do
-            maybe_evict(now)
-
-            ct =
-              case get_resp_header(completed_conn, "content-type") do
-                [v | _] -> v
-                _ -> "application/json; charset=utf-8"
-              end
-
-            body = IO.iodata_to_binary(completed_conn.resp_body || "")
-            :ets.insert(@table, {cache_key, completed_conn.status, ct, body, now + ttl_sec})
+            store(key, completed_conn, ttl_sec, max_entries, now)
           end
 
           completed_conn
@@ -79,19 +87,75 @@ defmodule FrontierDoc.Web.IdempotencyPlug do
     end
   end
 
+  defp store(key, conn, ttl_sec, max_entries, now) do
+    ensure_table()
+    seq = System.unique_integer([:positive, :monotonic])
+
+    ct =
+      case get_resp_header(conn, "content-type") do
+        [v | _] -> v
+        _ -> "application/json; charset=utf-8"
+      end
+
+    body = IO.iodata_to_binary(conn.resp_body || "")
+    :ets.insert(@table, {key, seq, conn.status, ct, body, now + ttl_sec})
+    :ets.insert(@lru, {seq, key})
+    trim_to_cap(max_entries)
+  end
+
+  # LRU: на replay обновляем порядок, чтобы часто используемые записи не вытеснялись.
+  defp touch(key, seq) do
+    :ets.delete(@lru, seq)
+    :ets.insert(@lru, {System.unique_integer([:positive, :monotonic]), key})
+  end
+
+  defp trim_to_cap(max_entries) when is_integer(max_entries) and max_entries > 0 do
+    ensure_table()
+
+    if :ets.info(@lru, :size) >= max_entries do
+      case :ets.first(@lru) do
+        :"$end_of_table" ->
+          :ok
+
+        oldest_seq ->
+          case :ets.lookup(@lru, oldest_seq) do
+            [{^oldest_seq, key}] ->
+              :ets.delete(@table, key)
+              :ets.delete(@lru, oldest_seq)
+              trim_to_cap(max_entries)
+
+            _ ->
+              :ets.delete(@lru, oldest_seq)
+              trim_to_cap(max_entries)
+          end
+      end
+    else
+      :ok
+    end
+  end
+
+  defp trim_to_cap(_), do: :ok
+
+  @doc "Полная очистка кэша (используется тестами)."
   def clear_cache do
     ensure_table()
     :ets.delete_all_objects(@table)
+    :ets.delete_all_objects(@lru)
     :ok
   end
 
   defp ensure_table do
-    case :ets.whereis(@table) do
+    ensure_one(@table, [:named_table, :public, :set, read_concurrency: true])
+    ensure_one(@lru, [:named_table, :public, :ordered_set])
+  end
+
+  defp ensure_one(table, opts) do
+    case :ets.whereis(table) do
       :undefined ->
         try do
-          :ets.new(@table, [:named_table, :public, :set, read_concurrency: true])
+          :ets.new(table, opts)
         rescue
-          ArgumentError -> @table
+          ArgumentError -> table
         end
 
       tid ->
@@ -99,9 +163,34 @@ defmodule FrontierDoc.Web.IdempotencyPlug do
     end
   end
 
-  defp maybe_evict(now) do
-    if :ets.info(@table, :size) >= @max_entries do
-      :ets.select_delete(@table, [{{:_, :_, :_, :_, :"$1"}, [{:<, :"$1", now}], [true]}])
-    end
+  # SHA-256 канонического тела: для JSON- тел порядок ключей не влияет на hash,
+  # для multipart/сырых тел используется прочитанное роутером raw_body.
+  defp body_sha256(conn) do
+    body =
+      case conn.assigns[:raw_body] do
+        raw when is_binary(raw) -> raw
+        _ -> canonical_json(conn.body_params)
+      end
+
+    :crypto.hash(:sha256, body) |> Base.encode16(case: :lower)
   end
+
+  defp canonical_json(%Plug.Conn.Unfetched{}), do: ""
+
+  defp canonical_json(%{} = map) do
+    body =
+      map
+      |> Enum.map(fn {key, value} -> {to_string(key), canonical_json(value)} end)
+      |> Enum.sort_by(fn {key, _} -> key end)
+      |> Enum.map(fn {key, value} -> Jason.encode!(key) <> ":" <> value end)
+      |> Enum.join(",")
+
+    "{" <> body <> "}"
+  end
+
+  defp canonical_json(list) when is_list(list) do
+    list |> Enum.map(&canonical_json/1) |> Enum.join(",") |> then(&("[" <> &1 <> "]"))
+  end
+
+  defp canonical_json(value), do: Jason.encode!(value)
 end

@@ -466,6 +466,12 @@ node scripts/test_v66_assistant_gate_panel.mjs
 node scripts/test_v66_ai_cap_parity.mjs
 # Тесты v60–v66, которые работали, но не вызывались (Oma №596).
 node scripts/test_sync_settings_panel.mjs
+# 2026-12-10 security sprint: frontend sinks and backend/authentication exploit
+# regressions must remain blocked in the normal pipeline (not opt-in RED tests).
+node scripts/test_frontend_security_20261210.mjs
+node scripts/test_security_audit_20261210.mjs
+bash scripts/release_artifact_finalize.sh --self-test
+python3 scripts/test_release_attestation_gate.py
 node scripts/test_v60_document_actor_decouple.mjs
 node scripts/test_v63_archimedes_pack.mjs
 node scripts/test_v66_1_ui_sections.mjs
@@ -565,6 +571,9 @@ python3 scripts/verify_no_parallel_mix_same_worktree.py --root "$ROOT_DIR" -- sc
 
 # Лаплас: общий раннер 8 гейтов и пакеты Слоя II (0 правок в src/)
 python3 -O scripts/run_all_laplace_gates.py --self-test
+# Laplace supply_security_r2: fail-closed clean worktree + mandatory SHA-256
+python3 -O scripts/verify_laplace_supply_security_r2.py --self-test
+python3 -O scripts/verify_laplace_supply_security_r2.py --repo-root .
 python3 -O scripts/verify_v0_2_0_year1885_lean_and_scenario.py --self-test --repo-mode
 python3 -O scripts/verify_v66_6_0_math_showcase_lab.py --self-test
 python3 -O scripts/verify_v66_6_0_openapi_compat.py --self-test

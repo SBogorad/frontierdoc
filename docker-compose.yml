@@ -1,22 +1,33 @@
+# Production-ish compose: no default credentials, no database published to the
+# host, and the app reachable only on loopback (public TLS terminates in Caddy
+# on the same host, see deploy/Caddyfile).
+# Required environment (fail fast if missing/empty):
+#   POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB
+# Optional:
+#   FRONTIERDOC_KEYS_DIR   (default /opt/frontierdoc/keys, mounted read-only)
+#   FRONTIERDOC_AGENT_KEYS (default /opt/frontierdoc/keys/agent_keys.json)
 services:
   postgres:
     image: postgres:16-alpine
     container_name: frontier-doc-postgres
     restart: unless-stopped
     environment:
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
-      - POSTGRES_DB=frontier_doc
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be set}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB must be set}
+    # No `ports:` entry: PostgreSQL stays on the private compose network only.
     volumes:
       - frontier_pg_data:/var/lib/postgresql/data
       - ./priv/repo/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d frontier_doc"]
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
       timeout: 5s
       retries: 10
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - frontier_internal
 
   frontier-doc:
     build: .
@@ -25,31 +36,37 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    # Loopback only; never 0.0.0.0. Put Caddy on the host for public HTTPS.
     ports:
-      - "4000:4000"
+      - "127.0.0.1:4000:4000"
     environment:
-      - PORT=4000
-      - MIX_ENV=prod
-      - FRONTIER_STORAGE=postgres
-      - FRONTIER_STORAGE_DIR=/app/data
-      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/frontier_doc
+      PORT: "4000"
+      MIX_ENV: prod
+      FRONTIER_STORAGE: postgres
+      FRONTIER_STORAGE_DIR: /app/data
+      DATABASE_URL: postgres://${POSTGRES_USER:?POSTGRES_USER must be set}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set}
       # Реестр ключей шины (AuthBusVerifier / InteropBusReferee). Без него контейнер
       # отдаёт fail-closed 503 KeyRegistryUnavailable на POST /api/bus/events и
-      # GET /api/bus/ws-ticket — это ожидаемое поведение, а не сбой. Пока ключи не
-      # смонтированы, сквозной HTTP-цикл шины остаётся Waiting (№668/№669).
-      # Путь можно переопределить, положив файл в другой каталог и задав переменную.
-      - FRONTIERDOC_AGENT_KEYS=${FRONTIERDOC_AGENT_KEYS:-/opt/frontierdoc/keys/agent_keys.json}
+      # GET /api/bus/ws-ticket — это ожидаемое поведение, а не сбой.
+      FRONTIERDOC_AGENT_KEYS: ${FRONTIERDOC_AGENT_KEYS:-/opt/frontierdoc/keys/agent_keys.json}
     volumes:
       - frontier_wal_data:/app/data
-      # Ключи только для чтения: контейнер не должен уметь их менять.
-      # Родительский каталог на VPS создаётся вручную (0600), репозиторий их не содержит.
+      # Keys are mounted read-only; parent must create them with 0600 outside git.
       - ${FRONTIERDOC_KEYS_DIR:-/opt/frontierdoc/keys}:/opt/frontierdoc/keys:ro
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:4000/healthz"]
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:4000/healthz"]
       interval: 15s
       timeout: 5s
       retries: 5
+    networks:
+      - frontier_internal
 
 volumes:
   frontier_pg_data:
   frontier_wal_data:
+
+networks:
+  frontier_internal:
+    driver: bridge
