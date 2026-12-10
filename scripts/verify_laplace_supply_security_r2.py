@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """
-FrontierDoc — Laplace Supply/Release Security Gate (r2).
+FrontierDoc — Laplace Supply/Release Security Gate (r2.1).
 
 Verifies closure of supply/release hardening on top of supply_security_r1:
   - CLEAN_WORKTREE_GUARD (`scripts/release_artifact_finalize.sh`): fail-closed
-    exit 2 (`dirty_worktree`) when `git status --porcelain` is non-empty.
+    exit 2 (`dirty_worktree`) when `git status --porcelain` is non-empty, ALWAYS
+    including under `--force`.
   - SUPPLY-ATTEST (`scripts/release_artifact_finalize.sh`): unconditional fail-closed
     `verify_attestation.py` (no `--help` guard) + required parent SHA-256 in release profile.
-  - ZIP-RUNNER (`scripts/run_all_laplace_gates.py`): zero bare `.extractall(`,
-    mandatory `zip_safe_extract.safe_extract`, mandatory default-ON SHA-256 verification
-    for `--zips-dir` (no opt-in flag), and 7/7 self-test under `python3 -O`.
+  - ZIP-RUNNER + CLEAN_WORKTREE_GUARD (`scripts/run_all_laplace_gates.py`): zero bare
+    `.extractall(`, mandatory `zip_safe_extract.safe_extract`, mandatory default-ON SHA-256
+    for `--zips-dir`, `CLEAN_WORKTREE_GUARD` under `--repo-root --require-all` with
+    `--allow-dirty-tree` local-dev override, and 8/8 self-test under `python3 -O`.
 
-`--self-test` enforces 7/7 negative controls in isolated `/tmp` with
+`--self-test` enforces 8/8 negative controls in isolated `/tmp` with
 `mutation_applied_check` and exact exit codes + error tokens.
 
 Zero external dependencies (Python 3 stdlib only). Clean-Room MIT.
@@ -67,6 +69,8 @@ def check_repo(repo_root: Path, run_runner_selftest: bool = True) -> tuple[int, 
             errors.append("ZIP_RUNNER_SHA256_CHECK_MISSING: mandatory SHA-256 verification missing")
         if "--require-sha256" in run_src or "require_sha256: bool = False" in run_src:
             errors.append("ZIP_RUNNER_SHA256_MUST_BE_DEFAULT_ON: optional --require-sha256 flag must not gate SHA-256 check")
+        if "RUNNER_DIRTY_WORKTREE" not in run_src or "--allow-dirty-tree" not in run_src:
+            errors.append("RUNNER_CLEAN_WORKTREE_GUARD_MISSING: run_all_laplace_gates.py missing CLEAN_WORKTREE_GUARD")
 
         if run_runner_selftest and not errors:
             proc = subprocess.run(
@@ -75,7 +79,7 @@ def check_repo(repo_root: Path, run_runner_selftest: bool = True) -> tuple[int, 
                 capture_output=True,
                 text=True,
             )
-            if proc.returncode != 0 or "LAPLACE_SHARED_RUNNER_SELFTEST_PASS 7/7" not in proc.stdout:
+            if proc.returncode != 0 or "LAPLACE_SHARED_RUNNER_SELFTEST_PASS 8/8" not in proc.stdout:
                 errors.append(
                     f"ZIP_RUNNER_SELFTEST_FAIL: rc={proc.returncode} tail={(proc.stdout + proc.stderr).strip()[-160:]}"
                 )
@@ -132,7 +136,6 @@ def _setup_mock_git_repo(work: Path, base_root: Path) -> None:
 
 
 def _run_live_finalize_fail_closed_test(base_root: Path) -> tuple[bool, str]:
-    """In a clean git repo, broken build_attestation --help + bad verify_attestation must exit 2."""
     with tempfile.TemporaryDirectory(prefix="mut_M6_live_finalize_") as td:
         work = Path(td)
         _setup_mock_git_repo(work, base_root)
@@ -146,14 +149,14 @@ def _run_live_finalize_fail_closed_test(base_root: Path) -> tuple[bool, str]:
         return ok, f"rc={proc.returncode} stderr={proc.stderr.strip()}"
 
 
-def _run_live_dirty_worktree_test(base_root: Path) -> tuple[bool, str]:
-    """In a dirty git repo, CLEAN_WORKTREE_GUARD must fail closed with exit 2 BEFORE [0/4]."""
+def _run_live_dirty_worktree_force_test(base_root: Path) -> tuple[bool, str]:
+    """Proves CLEAN_WORKTREE_GUARD fails closed even when `--force` is passed."""
     with tempfile.TemporaryDirectory(prefix="mut_M7_dirty_tree_") as td:
         work = Path(td)
         _setup_mock_git_repo(work, base_root)
         (work / "UNTRACKED_DIRTY.tmp").write_text("dirty\n", encoding="utf-8")
         proc = subprocess.run(
-            ["bash", str(work / "scripts" / "release_artifact_finalize.sh")],
+            ["bash", str(work / "scripts" / "release_artifact_finalize.sh"), "--force"],
             cwd=str(work),
             capture_output=True,
             text=True,
@@ -211,6 +214,12 @@ def run_self_test(base_root: Path) -> int:
             lambda s: s.replace("safe_extract(zp, dest)", "zf.extractall(dest)", 1),
             "ZIP_RUNNER_BARE_EXTRACTALL_FORBIDDEN",
         ),
+        (
+            "M8_RUNNER_CLEAN_WORKTREE_GUARD_REMOVED",
+            "scripts/run_all_laplace_gates.py",
+            lambda s: s.replace("RUNNER_DIRTY_WORKTREE", "IGNORED_TREE"),
+            "RUNNER_CLEAN_WORKTREE_GUARD_MISSING",
+        ),
     ]
 
     passed = 0
@@ -226,8 +235,8 @@ def run_self_test(base_root: Path) -> int:
     if m6_ok:
         passed += 1
 
-    m7_ok, m7_detail = _run_live_dirty_worktree_test(base_root)
-    print(f"  [{'RED_OK' if m7_ok else 'MISS'}] M7_RUNTIME_FINALIZE_DIRTY_WORKTREE_FAIL_CLOSED -> {m7_detail}")
+    m7_ok, m7_detail = _run_live_dirty_worktree_force_test(base_root)
+    print(f"  [{'RED_OK' if m7_ok else 'MISS'}] M7_RUNTIME_FINALIZE_DIRTY_WORKTREE_WITH_FORCE_FAIL_CLOSED -> {m7_detail}")
     if m7_ok:
         passed += 1
 
@@ -239,9 +248,9 @@ def run_self_test(base_root: Path) -> int:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Verify Laplace supply/release security fixes r2 (7/7 negative controls)")
+    ap = argparse.ArgumentParser(description="Verify Laplace supply/release security fixes r2.1 (8/8 negative controls)")
     ap.add_argument("--repo-root", default=str(DEFAULT_ROOT), help="Repository root to verify")
-    ap.add_argument("--self-test", action="store_true", help="Run 7/7 negative-control self-test")
+    ap.add_argument("--self-test", action="store_true", help="Run 8/8 negative-control self-test")
     args = ap.parse_args()
 
     root = Path(args.repo_root).resolve()
@@ -250,7 +259,7 @@ def main() -> int:
 
     rc, errs = check_repo(root, run_runner_selftest=True)
     if rc == 0:
-        print("LAPLACE_SUPPLY_SECURITY_R2_PASS clean_worktree_guard=ok supply_attest=ok zip_runner_sha256_default=ok runner_selftest=7/7")
+        print("LAPLACE_SUPPLY_SECURITY_R2_PASS clean_worktree_guard=ok supply_attest=ok zip_runner_sha256_default=ok runner_selftest=8/8")
         return 0
     for e in errs:
         print(f"FAIL: {e}", file=sys.stderr)

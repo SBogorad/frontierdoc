@@ -1,84 +1,1916 @@
 {
   "schema_version": "gates_registry_v1",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "owner_agent": "laplace",
-  "total_scripts": 9,
-  "total_self_tests": 59,
+  "ratchet_baseline_commit": "44ca1dea48162980f60f5cbd41e123939ee8586d",
+  "replaces_legacy_registries": [
+    "contracts/laplace_shared_gates_registry_v1.json"
+  ],
+  "summary": {
+    "total_gates": 73,
+    "required_active": 65,
+    "advisory_active": 2,
+    "archived": 6,
+    "shared_runner_migrated": 8,
+    "negative_control_measured": 34,
+    "negative_control_unmeasured": 39
+  },
+  "waivers": [],
   "gates": [
     {
-      "gate_id": "v66_5_1_catalog_detail_parity",
-      "script": "scripts/verify_v66_5_1_catalog_detail_parity.py",
-      "package_zip": "frontierdoc_laplace_v66_5_1_preflight_and_catalog_parity_v1_3.zip",
-      "expected_marker": "V66_5_1_CATALOG_PARITY_SELFTEST_PASS",
-      "self_test_count": 6,
-      "shared_runner": true
+      "gate_id": "audit_constants_table",
+      "script": "scripts/audit_constants_table.py",
+      "status": "advisory_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/audit_constants_table.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
     },
     {
-      "gate_id": "v66_5_1_deploy_preflight",
-      "script": "scripts/verify_v66_5_1_deploy_preflight.py",
-      "package_zip": "frontierdoc_laplace_v66_5_1_preflight_and_catalog_parity_v1_3.zip",
-      "expected_marker": "V66_5_1_DEPLOY_PREFLIGHT_SELFTEST_PASS",
-      "self_test_count": 6,
-      "shared_runner": true
+      "gate_id": "audit_lean_nontriviality_v66",
+      "script": "scripts/audit_lean_nontriviality_v66.py",
+      "status": "advisory_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/audit_lean_nontriviality_v66.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
     },
     {
-      "gate_id": "v66_6_0_openapi_compat",
-      "script": "scripts/verify_v66_6_0_openapi_compat.py",
-      "package_zip": "frontierdoc_laplace_v66_6_0_openapi_compat_gate_v1_0.zip",
-      "expected_marker": "V66_6_0_OPENAPI_COMPAT_SELFTEST_PASS",
-      "self_test_count": 6,
-      "shared_runner": true
+      "gate_id": "verify_adr010_historical_isolation",
+      "script": "scripts/verify_adr010_historical_isolation.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_adr010_historical_isolation.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_adr010_historical_isolation.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
     },
     {
-      "gate_id": "v66_6_0_propp_morphology",
-      "script": "scripts/verify_v66_6_0_propp_morphology.py",
-      "package_zip": "frontierdoc_laplace_v66_6_0_propp_decree_morphology_v1_0.zip",
-      "expected_marker": "V66_6_0_PROPP_MORPHOLOGY_SELFTEST_PASS",
-      "self_test_count": 6,
-      "shared_runner": true
+      "gate_id": "verify_agent_safety_and_fallback_v64_3",
+      "script": "scripts/verify_agent_safety_and_fallback_v64_3.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_agent_safety_and_fallback_v64_3.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
     },
     {
-      "gate_id": "v66_6_0_math_showcase_lab",
-      "script": "scripts/verify_v66_6_0_math_showcase_lab.py",
-      "package_zip": "frontierdoc_laplace_v66_6_0_math_showcase_lab_v1_0.zip",
-      "expected_marker": "V66_6_0_MATH_LAB_SELFTEST_PASS",
-      "self_test_count": 5,
-      "shared_runner": true
+      "gate_id": "verify_apk_keystore_permissions",
+      "script": "scripts/verify_apk_keystore_permissions.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_apk_keystore_permissions.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_apk_keystore_permissions.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
     },
     {
-      "gate_id": "v66_6_0_site_parity_semantic",
-      "script": "scripts/verify_v66_6_0_site_parity_semantic.py",
-      "package_zip": "frontierdoc_laplace_v66_6_0_site_parity_semantic_gate_v1_0.zip",
-      "expected_marker": "V66_6_0_SITE_PARITY_SELFTEST_PASS",
-      "self_test_count": 6,
-      "shared_runner": true
+      "gate_id": "verify_attestation",
+      "script": "scripts/verify_attestation.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_attestation.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
     },
     {
-      "gate_id": "v66_6_0_site_release_ssot",
-      "script": "scripts/sync_site_release_ssot.py",
-      "package_zip": "frontierdoc_laplace_v66_6_0_site_parity_semantic_gate_v1_0.zip",
-      "expected_marker": "V66_6_0_SITE_SSOT_SELFTEST_PASS",
-      "self_test_count": 3,
-      "shared_runner": true
+      "gate_id": "verify_deadline_risk_forecaster",
+      "script": "scripts/verify_deadline_risk_forecaster.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_deadline_risk_forecaster.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_dev_v0_1_0_s01_s16_api_contract_and_agents",
+      "script": "scripts/verify_dev_v0_1_0_s01_s16_api_contract_and_agents.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_dev_v0_1_0_s01_s16_api_contract_and_agents.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_dev_v0_1_0_s01_s16_api_contract_and_agents.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "verify_dev_v0_1_0_s01_s16_oma_audit_r2",
+      "script": "scripts/verify_dev_v0_1_0_s01_s16_oma_audit_r2.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_dev_v0_1_0_s01_s16_oma_audit_r2.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_dev_v0_1_0_s01_s16_oma_audit_r2.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "verify_dev_v0_1_0_s01_s16_tdd",
+      "script": "scripts/verify_dev_v0_1_0_s01_s16_tdd.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_dev_v0_1_0_s01_s16_tdd.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_dev_v0_1_0_s01_s16_tdd.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "verify_doc_graph_diff_harness_v66",
+      "script": "scripts/verify_doc_graph_diff_harness_v66.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_doc_graph_diff_harness_v66.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_document_graph_invariants_v65_0",
+      "script": "scripts/verify_document_graph_invariants_v65_0.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_document_graph_invariants_v65_0.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_formal_pin_is_verified",
+      "script": "scripts/verify_formal_pin_is_verified.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_formal_pin_is_verified.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_formal_pin_is_verified.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "verify_gates_wired",
+      "script": "scripts/verify_gates_wired.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_gates_wired.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_gates_wired.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "verify_gleam_ffi_contract",
+      "script": "scripts/verify_gleam_ffi_contract.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_gleam_ffi_contract.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_gleam_ffi_contract.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "verify_historical_1885_corpus_purity",
+      "script": "scripts/verify_historical_1885_corpus_purity.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_historical_1885_corpus_purity.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_historical_1885_corpus_purity.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "verify_ia_and_tabel",
+      "script": "scripts/verify_ia_and_tabel.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_ia_and_tabel.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_imperial_entity_miner",
+      "script": "scripts/verify_imperial_entity_miner.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_imperial_entity_miner.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_inbound_policy_siem_v64_5",
+      "script": "scripts/verify_inbound_policy_siem_v64_5.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_inbound_policy_siem_v64_5.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_interop_bus_contract",
+      "script": "scripts/verify_interop_bus_contract.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_interop_bus_contract.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_lake_all_targets_not_empty",
+      "script": "scripts/verify_lake_all_targets_not_empty.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_lake_all_targets_not_empty.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_lake_all_targets_not_empty.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "verify_laplace_v64_2_pack",
+      "script": "scripts/verify_laplace_v64_2_pack.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_laplace_v64_2_pack.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_lean4_anti_false_green_gate",
+      "script": "scripts/verify_lean4_anti_false_green_gate.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_lean4_anti_false_green_gate.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_lean4_anti_false_green_gate.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "verify_mps_mc_profiles_v61",
+      "script": "scripts/verify_mps_mc_profiles_v61.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_mps_mc_profiles_v61.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_mps_mc_profiles_v62",
+      "script": "scripts/verify_mps_mc_profiles_v62.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_mps_mc_profiles_v62.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_mutation_coverage_floor",
+      "script": "scripts/verify_mutation_coverage_floor.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_mutation_coverage_floor.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_mutation_coverage_floor.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "verify_no_parallel_mix_same_worktree",
+      "script": "scripts/verify_no_parallel_mix_same_worktree.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_no_parallel_mix_same_worktree.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_no_parallel_mix_same_worktree.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "verify_olap_balance_invariants_v64_1",
+      "script": "scripts/verify_olap_balance_invariants_v64_1.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_olap_balance_invariants_v64_1.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_olap_slice_v1",
+      "script": "scripts/verify_olap_slice_v1.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_olap_slice_v1.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_pack_manifest_closure",
+      "script": "scripts/verify_pack_manifest_closure.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_pack_manifest_closure.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_pack_manifest_closure.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "verify_pack_signatures",
+      "script": "scripts/verify_pack_signatures.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_pack_signatures.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_pack_signatures.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "verify_package_lean_compiles",
+      "script": "scripts/verify_package_lean_compiles.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_package_lean_compiles.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_package_lean_compiles.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "verify_pre_meeting_analyzer",
+      "script": "scripts/verify_pre_meeting_analyzer.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_pre_meeting_analyzer.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_process_graph_and_exchange",
+      "script": "scripts/verify_process_graph_and_exchange.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_process_graph_and_exchange.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_release_gate_completeness",
+      "script": "scripts/verify_release_gate_completeness.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_release_gate_completeness.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_release_gate_completeness.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "verify_release_version",
+      "script": "scripts/verify_release_version.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_release_version.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_s01_document_registry_pack",
+      "script": "scripts/verify_s01_document_registry_pack.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_s01_document_registry_pack.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_security_invariants",
+      "script": "scripts/verify_security_invariants.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_security_invariants.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_showcase_dare_v64",
+      "script": "scripts/verify_showcase_dare_v64.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_showcase_dare_v64.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_sidecars",
+      "script": "scripts/verify_sidecars.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_sidecars.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_ui_attribute_duplicates",
+      "script": "scripts/verify_ui_attribute_duplicates.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_ui_attribute_duplicates.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_ui_attribute_duplicates.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "verify_ui_wiring_execution",
+      "script": "scripts/verify_ui_wiring_execution.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_ui_wiring_execution.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
     },
     {
       "gate_id": "v0_2_0_year1885_lean_and_scenario",
       "script": "scripts/verify_v0_2_0_year1885_lean_and_scenario.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v0_2_0_year1885_lean_and_scenario.py",
+        "--self-test",
+        "--repo-mode"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_v0_2_0_year1885_lean_and_scenario.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "V0_2_0_YEAR1885_SELFTEST_FAIL",
+        "mutation_applied_check": true
+      },
+      "shared_runner": true,
       "package_zip": "frontierdoc_laplace_v0_2_0_year1885_lean_and_scenario_v1_4.zip",
       "expected_marker": "V0_2_0_YEAR1885_SELFTEST_PASS",
       "self_test_count": 14,
       "self_test_extra_args": [
         "--repo-mode"
-      ],
-      "shared_runner": true
+      ]
     },
     {
-      "gate_id": "laplace_supply_security_r2",
+      "gate_id": "verify_v57_signaling_and_dogfooding",
+      "script": "scripts/verify_v57_signaling_and_dogfooding.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v57_signaling_and_dogfooding.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_v66_1_archimedes_pack",
+      "script": "scripts/verify_v66_1_archimedes_pack.py",
+      "status": "archived",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_1_archimedes_pack.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_v66_1_bus_invariants_pack",
+      "script": "scripts/verify_v66_1_bus_invariants_pack.py",
+      "status": "archived",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_1_bus_invariants_pack.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_v66_2_1_adr008_step_a_pack",
+      "script": "scripts/verify_v66_2_1_adr008_step_a_pack.py",
+      "status": "archived",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_2_1_adr008_step_a_pack.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_v66_2_2_adr008_step_b_core_pack",
+      "script": "scripts/verify_v66_2_2_adr008_step_b_core_pack.py",
+      "status": "archived",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_2_2_adr008_step_b_core_pack.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_v66_2_formal_cleanup_pack",
+      "script": "scripts/verify_v66_2_formal_cleanup_pack.py",
+      "status": "archived",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_2_formal_cleanup_pack.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_v66_2_supply_chain_deny_pack",
+      "script": "scripts/verify_v66_2_supply_chain_deny_pack.py",
+      "status": "archived",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_2_supply_chain_deny_pack.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_v66_3_1_s01_ui_context_bridge",
+      "script": "scripts/verify_v66_3_1_s01_ui_context_bridge.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_3_1_s01_ui_context_bridge.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_v66_3_2_ui_apk_wiring_gate",
+      "script": "scripts/verify_v66_3_2_ui_apk_wiring_gate.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_3_2_ui_apk_wiring_gate.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_v66_3_2_ui_apk_wiring_gate.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "verify_v66_3_s01_document_registry",
+      "script": "scripts/verify_v66_3_s01_document_registry.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_3_s01_document_registry.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_v66_4_0_adr008_companion_gates_fix",
+      "script": "scripts/verify_v66_4_0_adr008_companion_gates_fix.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_4_0_adr008_companion_gates_fix.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_v66_4_0_adr008_remaining_3_gates_fix",
+      "script": "scripts/verify_v66_4_0_adr008_remaining_3_gates_fix.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_4_0_adr008_remaining_3_gates_fix.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_v66_4_0_formal_lean_compile_and_lake_fix",
+      "script": "scripts/verify_v66_4_0_formal_lean_compile_and_lake_fix.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_4_0_formal_lean_compile_and_lake_fix.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_v66_4_0_formal_lean_compile_and_lake_fix.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "verify_v66_5_0_historical_bpmn2",
+      "script": "scripts/verify_v66_5_0_historical_bpmn2.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_5_0_historical_bpmn2.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_v66_5_0_historical_bpmn2.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "v66_5_1_catalog_detail_parity",
+      "script": "scripts/verify_v66_5_1_catalog_detail_parity.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_5_1_catalog_detail_parity.py",
+        "--self-test"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_v66_5_1_catalog_detail_parity.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "V66_5_1_CATALOG_PARITY_SELFTEST_FAIL",
+        "mutation_applied_check": true
+      },
+      "shared_runner": true,
+      "package_zip": "frontierdoc_laplace_v66_5_1_preflight_and_catalog_parity_v1_3.zip",
+      "expected_marker": "V66_5_1_CATALOG_PARITY_SELFTEST_PASS",
+      "self_test_count": 6
+    },
+    {
+      "gate_id": "v66_5_1_deploy_preflight",
+      "script": "scripts/verify_v66_5_1_deploy_preflight.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_5_1_deploy_preflight.py",
+        "--self-test"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_v66_5_1_deploy_preflight.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "V66_5_1_DEPLOY_PREFLIGHT_SELFTEST_FAIL",
+        "mutation_applied_check": true
+      },
+      "shared_runner": true,
+      "package_zip": "frontierdoc_laplace_v66_5_1_preflight_and_catalog_parity_v1_3.zip",
+      "expected_marker": "V66_5_1_DEPLOY_PREFLIGHT_SELFTEST_PASS",
+      "self_test_count": 6
+    },
+    {
+      "gate_id": "v66_6_0_math_showcase_lab",
+      "script": "scripts/verify_v66_6_0_math_showcase_lab.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_6_0_math_showcase_lab.py",
+        "--self-test"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_v66_6_0_math_showcase_lab.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "V66_6_0_MATH_LAB_SELFTEST_FAIL",
+        "mutation_applied_check": true
+      },
+      "shared_runner": true,
+      "package_zip": "frontierdoc_laplace_v66_6_0_math_showcase_lab_v1_0.zip",
+      "expected_marker": "V66_6_0_MATH_LAB_SELFTEST_PASS",
+      "self_test_count": 5
+    },
+    {
+      "gate_id": "v66_6_0_openapi_compat",
+      "script": "scripts/verify_v66_6_0_openapi_compat.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_6_0_openapi_compat.py",
+        "--self-test"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_v66_6_0_openapi_compat.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "V66_6_0_OPENAPI_COMPAT_SELFTEST_FAIL",
+        "mutation_applied_check": true
+      },
+      "shared_runner": true,
+      "package_zip": "frontierdoc_laplace_v66_6_0_openapi_compat_gate_v1_0.zip",
+      "expected_marker": "V66_6_0_OPENAPI_COMPAT_SELFTEST_PASS",
+      "self_test_count": 6
+    },
+    {
+      "gate_id": "v66_6_0_propp_morphology",
+      "script": "scripts/verify_v66_6_0_propp_morphology.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_6_0_propp_morphology.py",
+        "--self-test"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_v66_6_0_propp_morphology.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "V66_6_0_PROPP_MORPHOLOGY_SELFTEST_FAIL",
+        "mutation_applied_check": true
+      },
+      "shared_runner": true,
+      "package_zip": "frontierdoc_laplace_v66_6_0_propp_decree_morphology_v1_0.zip",
+      "expected_marker": "V66_6_0_PROPP_MORPHOLOGY_SELFTEST_PASS",
+      "self_test_count": 6
+    },
+    {
+      "gate_id": "v66_6_0_site_parity_semantic",
+      "script": "scripts/verify_v66_6_0_site_parity_semantic.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_6_0_site_parity_semantic.py",
+        "--self-test"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_v66_6_0_site_parity_semantic.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "V66_6_0_SITE_PARITY_SELFTEST_FAIL",
+        "mutation_applied_check": true
+      },
+      "shared_runner": true,
+      "package_zip": "frontierdoc_laplace_v66_6_0_site_parity_semantic_gate_v1_0.zip",
+      "expected_marker": "V66_6_0_SITE_PARITY_SELFTEST_PASS",
+      "self_test_count": 6
+    },
+    {
+      "gate_id": "verify_v66_wave2",
+      "script": "scripts/verify_v66_wave2.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_v66_wave2.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_verdict_binding",
+      "script": "scripts/verify_verdict_binding.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_verdict_binding.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_verifier_and_inbound_policy_v64_5",
+      "script": "scripts/verify_verifier_and_inbound_policy_v64_5.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_verifier_and_inbound_policy_v64_5.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_workload_balancer_math",
+      "script": "scripts/verify_workload_balancer_math.py",
+      "status": "required_active",
+      "tier": "full",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_workload_balancer_math.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "UNMEASURED"
+      }
+    },
+    {
+      "gate_id": "verify_zip_intake_safety",
+      "script": "scripts/verify_zip_intake_safety.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_zip_intake_safety.py"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_zip_intake_safety.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "FAIL",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "v66_6_0_site_release_ssot",
+      "script": "scripts/sync_site_release_ssot.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/sync_site_release_ssot.py",
+        "--self-test"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/sync_site_release_ssot.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "V66_6_0_SITE_SSOT_SELFTEST_FAIL",
+        "mutation_applied_check": true
+      },
+      "shared_runner": true,
+      "package_zip": "frontierdoc_laplace_v66_6_0_site_parity_semantic_gate_v1_0.zip",
+      "expected_marker": "V66_6_0_SITE_SSOT_SELFTEST_PASS",
+      "self_test_count": 3
+    },
+    {
+      "gate_id": "run_all_laplace_gates",
+      "script": "scripts/run_all_laplace_gates.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/run_all_laplace_gates.py",
+        "--self-test"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/run_all_laplace_gates.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "ZIP_SHA256_MISSING",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "verify_laplace_supply_security_r2",
       "script": "scripts/verify_laplace_supply_security_r2.py",
-      "package_zip": "frontierdoc_laplace_dev_v0_1_0_supply_security_r2.zip",
-      "expected_marker": "LAPLACE_SUPPLY_SECURITY_R2_SELFTEST_PASS",
-      "self_test_count": 7,
-      "shared_runner": true
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_laplace_supply_security_r2.py",
+        "--repo-root",
+        "."
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/verify_laplace_supply_security_r2.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "CLEAN_WORKTREE_GUARD_MISSING",
+        "mutation_applied_check": true
+      },
+      "self_test_count": 8,
+      "package_zip": "frontierdoc_laplace_dev_v0_1_0_supply_security_r2_1.zip",
+      "notes": "supply_security_r2_1 (f36b6114...): 8/8 negative controls including CLEAN_WORKTREE_GUARD in release_artifact_finalize.sh (--force) and run_all_laplace_gates.py (--repo-root --require-all)"
+    },
+    {
+      "gate_id": "toolchain_probe",
+      "script": "scripts/toolchain_probe.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/toolchain_probe.py",
+        "--repo-root",
+        ".",
+        "--profile",
+        "ci"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/toolchain_probe.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "DOCKERFILE_VERSION_DRIFT",
+        "mutation_applied_check": true
+      }
+    },
+    {
+      "gate_id": "audit_gates_registry",
+      "script": "scripts/audit_gates_registry.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/audit_gates_registry.py",
+        "--repo-root",
+        "."
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL"
+      ],
+      "negative_control": {
+        "status": "MEASURED",
+        "argv": [
+          "python3",
+          "-O",
+          "scripts/audit_gates_registry.py",
+          "--self-test"
+        ],
+        "expected_exit": 1,
+        "expected_error_token": "RATCHET_GATE_REMOVED",
+        "mutation_applied_check": true
+      }
     }
   ],
   "year1885_wave2_api_mapping_note": {
@@ -90,6 +1922,5 @@
       "expected_verdict": "verdict",
       "expected_block_reason": "block_reason"
     }
-  },
-  "migrated_from": "contracts/laplace_shared_gates_registry_v1.json"
+  }
 }

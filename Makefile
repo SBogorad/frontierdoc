@@ -158,6 +158,11 @@ verify-release:
 	python3 -O scripts/run_all_laplace_gates.py --self-test
 	python3 -O scripts/verify_laplace_supply_security_r2.py --self-test
 	python3 -O scripts/verify_laplace_supply_security_r2.py --repo-root .
+	@echo "[2.12.4b/5] Wave A1-A2: toolchain probe + единый реестр гейтов"
+	python3 -O scripts/toolchain_probe.py --self-test
+	python3 -O scripts/toolchain_probe.py --repo-root . --profile ci
+	python3 -O scripts/audit_gates_registry.py --self-test
+	python3 -O scripts/audit_gates_registry.py --repo-root .
 	python3 -O scripts/verify_v0_2_0_year1885_lean_and_scenario.py --self-test --repo-mode
 	python3 -O scripts/verify_v66_6_0_math_showcase_lab.py --self-test
 	python3 -O scripts/verify_v66_6_0_openapi_compat.py --self-test
