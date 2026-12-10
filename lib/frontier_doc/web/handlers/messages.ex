@@ -38,22 +38,23 @@ defmodule FrontierDoc.Web.Handlers.Messages do
   @doc "GET /api/messages/inbox"
   def inbox(conn) do
     conn = fetch_query_params(conn)
-    participant = Map.get(conn.query_params, "participant")
+    # `/app` вызывает инбокс без ?participant=. Раньше это давало 422 и
+    # ложный баннер «Сервер временно недоступен» при зелёном «Подключено».
+    # Участник выводится из аутентифицированной роли (fail-closed: demo-owner).
+    participant =
+      case Map.get(conn.query_params, "participant") do
+        p when is_binary(p) and byte_size(p) > 0 -> p
+        _ -> Map.get(conn.assigns, :authenticated_role, "owner")
+      end
 
-    case participant do
-      p when is_binary(p) and byte_size(p) > 0 ->
-        opts = [
-          direction: Map.get(conn.query_params, "direction", "all"),
-          since: parse_int(Map.get(conn.query_params, "since", "0"))
-        ]
+    opts = [
+      direction: Map.get(conn.query_params, "direction", "all"),
+      since: parse_int(Map.get(conn.query_params, "since", "0"))
+    ]
 
-        case Messages.inbox(p, opts) do
-          {:ok, result} -> json_resp(conn, 200, result)
-          {:error, reason} -> json_resp(conn, 422, %{error: inspect(reason)})
-        end
-
-      _ ->
-        json_resp(conn, 422, %{error: "missing_field", field: "participant"})
+    case Messages.inbox(participant, opts) do
+      {:ok, result} -> json_resp(conn, 200, result)
+      {:error, reason} -> json_resp(conn, 422, %{error: inspect(reason)})
     end
   end
 

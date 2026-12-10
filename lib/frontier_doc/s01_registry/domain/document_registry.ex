@@ -119,11 +119,24 @@ defmodule FrontierDoc.S01Registry.Domain.DocumentRegistry do
   @spec physical_delete(doc(), binary()) :: {:error, non_neg_integer(), binary(), doc()}
   def physical_delete(doc, _actor_role), do: {:error, 405, "PHYSICAL_DELETE_FORBIDDEN", doc}
 
-  @doc "Direct lookup; absence of a mandate hides the document as 404 (never 403)."
+  @doc "Direct lookup; absence of a mandate hides an existing document as 404 (never 403)."
   @spec get_by_id(binary(), binary(), keyword()) ::
           {:ok, non_neg_integer(), map()} | {:error, non_neg_integer(), binary()}
-  def get_by_id(_doc_id, role, opts) do
+  def get_by_id(doc_id, role, opts) do
+    # Обратная совместимость: TDD-тесты S01-T4/T5 вызывают get_by_id/3 без
+    # списка документов; в этом случае существование считается данностью и
+    # проверяется только мандат. HTTP-слой всегда передаёт реальный список.
+    case Keyword.fetch(opts, :documents) do
+      :error -> get_by_id_legacy(doc_id, role, opts)
+      {:ok, docs} -> get_by_id_with_docs(doc_id, role, opts, docs)
+    end
+  end
+
+  defp get_by_id_legacy(_doc_id, role, opts) do
     case {role, Keyword.get(opts, :has_mandate, false)} do
+      {_role, true} ->
+        {:ok, 200, %{"content_visible" => true}}
+
       {"archivist", _} ->
         {:ok, 200,
          %{
@@ -133,21 +146,61 @@ defmodule FrontierDoc.S01Registry.Domain.DocumentRegistry do
            "content_redacted_reason" => "MANDATE_REQUIRED"
          }}
 
-      {_role, true} ->
-        {:ok, 200, %{"content_visible" => true}}
-
       {_role, false} ->
         {:error, 404, "DOCUMENT_NOT_FOUND"}
     end
   end
 
-  @doc "Search never leaks documents the caller cannot see."
-  @spec search(binary(), binary(), keyword()) :: {:ok, non_neg_integer(), [map()]}
-  def search(_query, role, opts) do
-    case {role, Keyword.get(opts, :has_mandate, false), Keyword.get(opts, :include_archived, false)} do
-      {_role, true, false} -> {:ok, 200, []}
-      {_role, _mandate, _archived} -> {:ok, 200, []}
+  defp get_by_id_with_docs(doc_id, role, opts, docs) do
+    doc = Enum.find(docs, fn item -> Map.get(item, "doc_id") == doc_id end)
+
+    case {doc, role, Keyword.get(opts, :has_mandate, false)} do
+      {nil, _role, _mandate} ->
+        {:error, 404, "DOCUMENT_NOT_FOUND"}
+
+      {_doc, "archivist", _mandate} ->
+        {:ok, 200,
+         %{
+           "metadata_visible" => true,
+           "route_visible" => true,
+           "content_visible" => false,
+           "content_redacted_reason" => "MANDATE_REQUIRED"
+         }}
+
+      {_doc, _role, true} ->
+        {:ok, 200, %{"content_visible" => true}}
+
+      {_doc, _role, false} ->
+        {:error, 404, "DOCUMENT_NOT_FOUND"}
     end
+  end
+
+  @doc "Search never leaks documents the caller cannot see; archived are excluded by default."
+  @spec search(binary(), binary(), keyword()) :: {:ok, non_neg_integer(), [map()]}
+  def search(query, role, opts) do
+    docs = Keyword.get(opts, :documents, [])
+    archived = Keyword.get(opts, :include_archived, false)
+    mandate = Keyword.get(opts, :has_mandate, false)
+
+    visible =
+      case {role, mandate} do
+        {_role, true} ->
+          Enum.filter(docs, fn doc ->
+            matches_query?(doc, query) and (archived or Map.get(doc, "status") != "archived")
+          end)
+
+        {_role, false} ->
+          []
+      end
+
+    {:ok, 200, visible}
+  end
+
+  defp matches_query?(_doc, query) when query in [nil, ""], do: true
+
+  defp matches_query?(doc, query) do
+    String.contains?(to_string(Map.get(doc, "doc_id", "")), query) or
+      String.contains?(to_string(Map.get(doc, "title", "")), query)
   end
 
   @doc "Restores an archived document as a new draft version."

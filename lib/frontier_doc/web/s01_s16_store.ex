@@ -28,6 +28,9 @@ defmodule FrontierDoc.Web.S01S16Store do
   @doc "Reads a document card by id."
   def get_doc(doc_id), do: GenServer.call(__MODULE__, {:get_doc, doc_id})
 
+  @doc "Lists all stored document cards (for ACL-filtered search)."
+  def all_docs, do: GenServer.call(__MODULE__, :all_docs)
+
   @impl true
   def handle_call(:graph, _from, state), do: {:reply, state.graph, state}
 
@@ -41,5 +44,9 @@ defmodule FrontierDoc.Web.S01S16Store do
 
   def handle_call({:get_doc, doc_id}, _from, state) do
     {:reply, Map.get(state.documents, doc_id), state}
+  end
+
+  def handle_call(:all_docs, _from, state) do
+    {:reply, Map.values(state.documents), state}
   end
 end

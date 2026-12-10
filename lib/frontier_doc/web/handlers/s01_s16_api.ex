@@ -40,15 +40,19 @@ defmodule FrontierDoc.Web.Handlers.S01S16Api do
     archived = Map.get(params, "include_archived", "false") in [true, "true", "1"]
 
     {:ok, 200, items} =
-      S01.search(q, role(conn), has_mandate: mandate?(conn), include_archived: archived)
+      S01.search(q, role(conn),
+        has_mandate: mandate?(conn),
+        include_archived: archived,
+        documents: S01S16Store.all_docs()
+      )
 
     ok(conn, 200, %{items: items, total: length(items)})
   end
 
   def document(conn, %{"doc_id" => doc_id}) do
-    case S01S16Store.get_doc(doc_id) do
-      nil -> fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
-      doc -> ok(conn, 200, doc)
+    case S01.get_by_id(doc_id, role(conn), has_mandate: mandate?(conn), documents: S01S16Store.all_docs()) do
+      {:error, 404, code} -> fail(conn, 404, code, "document not visible")
+      {:ok, 200, view} -> ok(conn, 200, view)
     end
   end
 
