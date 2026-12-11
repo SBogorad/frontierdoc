@@ -1,6 +1,6 @@
 {
   "version": "v0.1.0",
-  "tree_sha256": "b303ff5dce970a152235d7798648ca5e004a519f76eb7de6145bde72cd55443d",
+  "tree_sha256": "4a64f7f40f27de4a3df8b3aceeaf83f35b1bd46907e516a3a6eeaf71dca557ea",
   "artifact_sha256": "3feba4c888c74928f9b76d76cd8bcd62829e9ca37a5d16552e05848f6dde9d6b",
   "parent_artifact_sha256": "5b8d382113e9211b4defd8c0f56277b54099761ca0ba3816ead17c1e1906dc31",
   "builder_agent_id": "zed-deepseek-v4.1-flash@omarchy-linux",
@@ -13,10 +13,10 @@
   "mutation_total": 93,
   "mutation_score": "93/93",
   "lustre_bundle_bytes": 150138,
-  "built_at_utc": "2026-12-11T07:26:28Z",
+  "built_at_utc": "2026-12-11T09:05:40Z",
   "hash_algorithm": "sha256",
   "signer_id": "zed",
   "signature_alg": "ed25519",
   "accepted_by_human_owner": null,
-  "signature_b64": "4Vx7sXb6toXt63+Web79bICagJJC/pWuaNFUOC3ozrGHUlxA5WjQm6hJD11lch3rotALiQ0xNIpiK5PefFpzCQ=="
+  "signature_b64": "BmgJS6f4paobipTrCnm2dbBFvXNUNN/iZ993EmzIav/4y1EpP9FNSW7XikMJxlWxltEW7l2fuUsdvfHt0RtlBw=="
 }
