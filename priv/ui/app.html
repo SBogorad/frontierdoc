@@ -307,7 +307,9 @@
     .fd-footer-link:hover { color: var(--fd-accent); text-decoration: underline; }
     /* Oma #902: hide legacy fallback shell as soon as Lustre mounts (no JS race) */
     #fd-lustre-root:not(:empty) ~ .fd-legacy-shell,
-    body:has(#fd-lustre-root:not(:empty)) .fd-legacy-shell {
+    body:has(#fd-lustre-root:not(:empty)) .fd-legacy-shell,
+    html[data-lustre-mounted="1"] .fd-legacy-shell,
+    html[data-lustre-mounted="1"] [data-legacy="1"] {
       display: none !important;
     }
   </style>
@@ -465,5 +467,6 @@
   <script src="/app/static/s01_document_card_preview.js" defer></script>
   <script src="/app/static/s16_process_graph_panel.js" defer></script>
   <script src="/app/static/app_core.js" defer></script>
+  <script type="module" src="/app/static/lustre_boot.js"></script>
 </body>
 </html>

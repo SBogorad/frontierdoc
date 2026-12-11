@@ -311,6 +311,19 @@ async function runSuite() {
   assert.ok(uiGleam.includes("keyed.div") && uiGleam.includes("event.debounce(150)"), "Aegis §4: ui_lustre must use keyed + event.debounce");
   const oma_b1_single_sw_and_action_cards = true;
 
+  // Aegis P1: external CSP-clean priv/ui/lustre_boot.js wired in app.html, app_lustre.html & mobile mirror
+  const lustreBootJs = read("priv/ui/lustre_boot.js");
+  const appLustreHtml = read("priv/ui/app_lustre.html");
+  const mobileIndexHtml = read("deploy/mobile/public/app/index.html");
+  const mobileLustreBoot = read("deploy/mobile/public/app/static/lustre_boot.js");
+  assert.ok(lustreBootJs.includes("/app/static/lustre/build_manifest.json") && lustreBootJs.includes("/app/static/lustre/frontierdoc_ui.js"), "lustre_boot.js must resolve build_manifest.json with fallback");
+  assert.ok(appHtml.includes('<script type="module" src="/app/static/lustre_boot.js"></script>'), "app.html must load external lustre_boot.js");
+  assert.ok(appLustreHtml.includes('<script type="module" src="/app/static/lustre_boot.js"></script>'), "app_lustre.html must load external lustre_boot.js");
+  assert.equal(/<script(?![^>]*\bsrc=)[^>]*>/i.test(appHtml), false, "app.html must contain zero inline scripts (CSP)");
+  assert.equal(/<script(?![^>]*\bsrc=)[^>]*>/i.test(appLustreHtml), false, "app_lustre.html must contain zero inline scripts (CSP)");
+  assert.equal(mobileIndexHtml, appHtml, "deploy/mobile/public/app/index.html must match priv/ui/app.html");
+  assert.equal(mobileLustreBoot, lustreBootJs, "deploy/mobile/public/app/static/lustre_boot.js must match priv/ui/lustre_boot.js");
+
   console.log(JSON.stringify({
     verdict: "DEV_V0_1_0_STAGE1_CMS_AI_UI_R1_2_PASS",
     branch: "dev/v0.1.0",

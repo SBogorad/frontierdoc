@@ -1,0 +1,81 @@
+{
+  "schema_version": "frontierdoc_mcp_tools_manifest_v1",
+  "wave": "2.3a",
+  "directive_ref": "2026-12-11-dev-v0.1.0-aegis-task-dispatch-lustre-boot-hud-and-mcp-contracts#sec2",
+  "baseline_commit": "f43447d6cb74e03c71ff79339fce3dcdabb769ce",
+  "baseline_zip_sha256": "92af64f0d071d527bdc6f9ff62db3930ce11d1e92d16d685c00bd0a9de2f00ce",
+  "transport": "streamable_http_or_cli_wrapper_over_api",
+  "security_model": {
+    "auth": "personal_scoped_bearer_token",
+    "bound_to_membership_epoch": true,
+    "instant_revocation_on_epoch_change": true,
+    "dlp_mode": "strict_tokenized",
+    "dlp_law": "152-FZ",
+    "merkle_audit_attribution": {
+      "actor_type": "external_agent",
+      "delegated_by_field": "delegated_by"
+    },
+    "human_signoff_handoff": {
+      "one_time_use": true,
+      "ttl_seconds_range": [
+        60,
+        3600
+      ],
+      "url_prefix": "/app/signoff/",
+      "toctou_required_digests": [
+        "diff_sha256",
+        "revision_sha256"
+      ],
+      "returns_preview_diff_token": true
+    },
+    "crdt_merkle_canonicalization": {
+      "standard": "RFC 8785 (JCS)",
+      "key_sort": "utf16_lexicographic",
+      "duplicate_keys": "forbidden_fail_closed"
+    }
+  },
+  "tools": [
+    {
+      "name": "uklad.acl_search_and_read",
+      "scope": "read",
+      "http_backing": "GET /api/s01/documents",
+      "description_ru": "Поиск и чтение документов строго в пределах ACL группы и личных черновиков (через серверный DLP 152-ФЗ).",
+      "returns_human_signoff_url": false
+    },
+    {
+      "name": "uklad.s01_prepare_draft",
+      "scope": "draft",
+      "http_backing": "POST /api/s01/documents",
+      "description_ru": "Подготовка черновика документа S-01 (только Draft/InReview, без подписи по 63-ФЗ) с выдачей human_signoff_url + diff_sha256 + revision_sha256.",
+      "returns_human_signoff_url": true
+    },
+    {
+      "name": "uklad.group_preview_diff",
+      "scope": "preview_diff",
+      "http_backing": "POST /api/cms/commands/preview",
+      "description_ru": "Формирование Preview Diff изменений прав/состава группы с выдачей preview_diff_token, diff_sha256 и human_signoff_url для подтверждения человеком.",
+      "returns_human_signoff_url": true
+    },
+    {
+      "name": "uklad.s16_analyze_impact",
+      "scope": "s16_impact",
+      "http_backing": "POST /api/s16/analyze",
+      "description_ru": "Получение типизированного микро-среза графа процессов S-16 («что затронет этот документ»).",
+      "returns_human_signoff_url": false
+    }
+  ],
+  "forbidden_operations": [
+    {
+      "name": "sign_document",
+      "reason": "63-FZ / MChD 003 — human only"
+    },
+    {
+      "name": "manual_status_change",
+      "reason": "Workflow route protection"
+    },
+    {
+      "name": "DELETE",
+      "reason": "HTTP 405 Method Not Allowed / PHYSICAL_DELETE_FORBIDDEN"
+    }
+  ]
+}

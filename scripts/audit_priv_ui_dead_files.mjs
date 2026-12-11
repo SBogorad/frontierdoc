@@ -16,6 +16,7 @@ const ACTIVE_CORE_ALLOWLIST = new Set([
   "app.html",
   "app_lustre.html",
   "app_core.js",
+  "lustre_boot.js",
   "cms_auth_panel.js",
   "cms_groups_admin_panel.js",
   "s01_document_editor_panel.js",

@@ -1,0 +1,54 @@
+{
+  "schema": "frontierdoc_harness_lock_v1",
+  "lock_revision": 2,
+  "updated_at": "2026-12-11T12:40:00Z",
+  "owner_agent": "aegis",
+  "branch": "dev/v0.1.0",
+  "version": "0.1.0",
+  "build_apk": 0,
+  "baseline": {
+    "artifact": "frontier_doc_open_enterprise_v0_1_0_russian_ui.zip",
+    "commit": "f43447d6cb74e03c71ff79339fce3dcdabb769ce",
+    "sha256": "92af64f0d071d527bdc6f9ff62db3930ce11d1e92d16d685c00bd0a9de2f00ce",
+    "verdict": "GREEN"
+  },
+  "required_packages": [
+    {
+      "package_id": "archimedes_lustre_boot_r1",
+      "owner_agent": "archimedes",
+      "filename": "frontierdoc_archimedes_dev_v0_1_0_lustre_boot_r1.zip",
+      "sha256": "09f330b876afb90cd696b45930cadae87c01e10e3d72857ec5df2b789bb0c1e1",
+      "baseline_sha256": "92af64f0d071d527bdc6f9ff62db3930ce11d1e92d16d685c00bd0a9de2f00ce",
+      "supersedes": [
+        "d8551e6dd8dec3ca2f349d51d7fa4fa8c8e6efef08b47b92e020a3c33eb2112b",
+        "fc480524626301086e0eeed24906733f16e3a482cb5aba4bbc1a5dc6cb800aca"
+      ],
+      "closes": [
+        "LIVE-LUSTRE-BOOT-ON-APP",
+        "OMA-A1-LIVE-ZERO-LEGACY"
+      ]
+    },
+    {
+      "package_id": "laplace_w2_3a_mcp_toctou_jcs_r1",
+      "owner_agent": "laplace",
+      "filename": "frontierdoc_laplace_dev_v0_1_0_w2_3a_mcp_toctou_jcs_r1.zip",
+      "sha256": "ff2331ad8db221ee233cefdb8da702045f9b9c772d909524ae8ba6a90dbb8a65",
+      "baseline_sha256": "92af64f0d071d527bdc6f9ff62db3930ce11d1e92d16d685c00bd0a9de2f00ce",
+      "supersedes": [],
+      "closes": [
+        "AEGIS-SEC4-ExternalAgentScope-MCP",
+        "AEGIS-TOCTOU-diff_sha256",
+        "AEGIS-W23-RFC8785-JCS"
+      ]
+    }
+  ],
+  "invariants": {
+    "layer1_src_diff_bytes": 0,
+    "reject_superseded_sha256": true,
+    "require_exact_sha256_match": true,
+    "require_dual_zip_signature": [
+      "zed",
+      "droid"
+    ]
+  }
+}

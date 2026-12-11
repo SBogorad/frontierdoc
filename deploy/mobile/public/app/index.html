@@ -305,14 +305,21 @@
     .fd-footer { max-width: 1120px; margin: 4px auto 0; padding: 6px 16px 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--fd-ink-subtle); border-top: 1px solid var(--fd-border); }
     .fd-footer-link { color: var(--fd-ink-muted); text-decoration: none; }
     .fd-footer-link:hover { color: var(--fd-accent); text-decoration: underline; }
+    /* Oma #902: hide legacy fallback shell as soon as Lustre mounts (no JS race) */
+    #fd-lustre-root:not(:empty) ~ .fd-legacy-shell,
+    body:has(#fd-lustre-root:not(:empty)) .fd-legacy-shell,
+    html[data-lustre-mounted="1"] .fd-legacy-shell,
+    html[data-lustre-mounted="1"] [data-legacy="1"] {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
-  <header class="fd-app-header">
+  <header class="fd-app-header fd-legacy-shell" data-legacy="1">
     <div class="fd-app-header-inner">
       <div class="fd-brand">
         <h1 class="fd-brand-title">УКЛАД · Рабочее пространство</h1>
-        <span class="fd-badge">dev/v0.1.0 · СЭД</span>
+        <span class="fd-badge">СЭД</span>
       </div>
       <div class="fd-header-actions">
         <span id="fd-conn-badge" class="fd-badge fd-badge-warn">Гостевой режим</span>
@@ -322,8 +329,9 @@
     </div>
   </header>
 
-  <main id="fd-app-root" class="fd-shell">
-    <div id="fd-lustre-root" aria-label="Lustre UI mount point"></div>
+  <main id="fd-app-root" class="fd-shell" data-lustre-bundle="/app/static/lustre/frontierdoc_ui.js" data-lustre-manifest="/app/static/lustre/build_manifest.json">
+    <div id="fd-lustre-root" aria-label="Рабочее пространство УКЛАД"></div>
+    <div id="fd-legacy-shell" class="fd-legacy-shell" data-legacy="1">
     <div id="fd-ai-widget-host"></div>
 
     <section id="fd-auth-panel" class="fd-card" aria-label="Подключение к серверу СЭД">
@@ -345,10 +353,10 @@
       </details>
     </section>
 
-    <section id="fd-human-gate" class="fd-card" data-human-gate="1" aria-label="Human Gate — юридический контур S-01">
+    <section id="fd-human-gate" class="fd-card" data-human-gate="1" aria-label="Контроль подписи человеком — документ S-01">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-        <h2 class="fd-card-title" style="margin:0;">Human Gate — контроль подписи и регистрации S-01 (63-ФЗ / МЧД 003)</h2>
-        <span id="fd-hg-status-badge" class="fd-badge fd-badge-warn" data-hg-field="status">in_approval</span>
+        <h2 class="fd-card-title" style="margin:0;">Контроль подписи человеком — регистрация S-01 (63-ФЗ / МЧД 003)</h2>
+        <span id="fd-hg-status-badge" class="fd-badge fd-badge-warn" data-hg-field="status">На согласовании</span>
       </div>
       <div class="fd-hg-grid">
         <div class="fd-hg-kv">
@@ -370,7 +378,7 @@
       </div>
       <div id="fd-hg-notice" class="fd-notice">Регистрация документа допускается только после подписи человеком с МЧД 003.</div>
       <div class="fd-hg-actions">
-        <button id="fd-hg-register-btn" type="button" class="fd-btn fd-btn-primary" data-primary-action="1" data-hg-action="register">Зарегистрировать (Human Gate)</button>
+        <button id="fd-hg-register-btn" type="button" class="fd-btn fd-btn-primary" data-primary-action="1" data-hg-action="register">Зарегистрировать документ</button>
         <button id="fd-hg-refresh-btn" type="button" class="fd-btn fd-btn-quiet" data-hg-action="sync">Обновить состояние S-01</button>
       </div>
     </section>
@@ -444,6 +452,7 @@
     <section id="fd-view-auth" class="fd-hidden" aria-label="Вход и регистрация">
       <div id="fd-cms-auth-host"></div>
     </section>
+    </div>
   </main>
 
   <footer id="fd-app-footer" class="fd-footer" role="contentinfo">
@@ -451,9 +460,13 @@
     <span id="fd-optional-showcase-slot" class="fd-hidden"></span>
   </footer>
 
-  <script src="/app/static/lustre/frontierdoc_ui.js" defer></script>
+  <script src="/app/static/cms_auth_panel.js" defer></script>
+  <script src="/app/static/cms_groups_admin_panel.js" defer></script>
+  <script src="/app/static/s01_document_editor_panel.js" defer></script>
+  <script src="/app/static/personal_ai_assistant_widget.js" defer></script>
   <script src="/app/static/s01_document_card_preview.js" defer></script>
   <script src="/app/static/s16_process_graph_panel.js" defer></script>
   <script src="/app/static/app_core.js" defer></script>
+  <script type="module" src="/app/static/lustre_boot.js"></script>
 </body>
 </html>

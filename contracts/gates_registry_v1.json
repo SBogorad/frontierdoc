@@ -6,7 +6,7 @@
   "replaces_legacy_registries": [
     "contracts/laplace_shared_gates_registry_v1.json"
   ],
-  "summary": "unified gates registry; 77 gates (W2.3a ActionCard/S-16 benchmark gate added)",
+  "summary": "unified gates registry; 78 gates (W2.3a ActionCard/S-16 benchmark gate added)",
   "waivers": [],
   "gates": [
     {
@@ -2019,6 +2019,33 @@
         "status": "UNMEASURED"
       },
       "notes": "Aegis directive over d4e77d5: 5 Lean theorems COMPILED, 25 S-16 scenarios, benchmark_selfcheck OK, 12/12 internal RED_OK controls; no --self-test flag, internal s16_benchmark_runner --self-check is invoked by the verifier."
+    },
+    {
+      "gate_id": "verify_w2_3a_mcp_toctou_and_jcs",
+      "script": "scripts/verify_w2_3a_mcp_toctou_and_jcs.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_w2_3a_mcp_toctou_and_jcs.py",
+        "--require-lean"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL",
+        "PYTHONUTF8"
+      ],
+      "shared_runner": false,
+      "package_zip": "frontierdoc_laplace_dev_v0_1_0_w2_3a_mcp_toctou_jcs_r1.zip",
+      "expected_marker": "W2_3A_MCP_TOCTOU_JCS_VERIFY_PASS",
+      "negative_control": {
+        "status": "UNMEASURED"
+      },
+      "notes": "Aegis harness_lock_v2: MCP scope, TOCTOU signoff and RFC 8785 JCS; 7 Lean theorems compiled, 8/8 internal RED_OK controls."
     }
   ],
   "year1885_wave2_api_mapping_note": {

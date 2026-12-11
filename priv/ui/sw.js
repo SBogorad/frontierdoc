@@ -13,7 +13,8 @@ const PRECACHE_URLS = [
   "/app/static/s01_document_editor_panel.js",
   "/app/static/personal_ai_assistant_widget.js",
   "/app/static/s01_document_card_preview.js",
-  "/app/static/s16_process_graph_panel.js"
+  "/app/static/s16_process_graph_panel.js",
+  "/app/static/lustre_boot.js"
 ];
 
 self.addEventListener("install", function (event) {
