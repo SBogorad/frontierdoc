@@ -40,7 +40,7 @@ BUNDLE_PATH = ROOT / "priv" / "ui" / "lustre" / "frontierdoc_ui.js"
 # одним `touch`/обрезкой, а содержимое — нет. Каждый маркер — конкретная
 # возможность, которая была потеряна в регрессии v66.0.4.
 # ADR-011: markers now describe the Lustre MVU app (type-safe virtual DOM).
-BUNDLE_MARKERS = ("frontierdoc", "Bearer", "X-CSRF", "api/auth")
+BUNDLE_MARKERS = ("frontierdoc", "Bearer", "x-csrf-token", "api/auth")
 # ADR-011: canonical Gleam/JS source of the Lustre bundle.
 BUNDLE_SOURCE = ROOT / "packages" / "ui_lustre" / "src" / "frontierdoc_ui.gleam"
 DEFAULT_SIGNING_KEY = Path.home() / ".config" / "frontier_doc" / "zed_ed25519.key"
