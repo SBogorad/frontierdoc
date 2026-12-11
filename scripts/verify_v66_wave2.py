@@ -209,8 +209,14 @@ def run_dry_run(zips: list[str]) -> dict:
     return json.loads(out.stdout.split("V66_DRY_RUN_MERGE_PASS")[0])
 
 
-def gleam_dual_target(packs_dir: str) -> dict:
-    """Реальная компиляция каждого packages/*/gleam.toml под оба таргета."""
+def gleam_dual_target(packs_dir: str, root: Path | None = None) -> dict:
+    """Реальная компиляция каждого packages/*/gleam.toml под оба таргета.
+
+    Аддитивные пакеты ADR-012 содержат только изменённые файлы. Перед наложением
+    ZIP-пакетов заселяем базовое дерево packages/ из репозитория, иначе локальные
+    path-зависимости (ui_lustre -> shared_contracts) не резолвятся.
+    """
+    repo_root = Path(root) if root is not None else ROOT
     gleam = shutil.which("gleam")
     if not gleam:
         return {"status": "SKIPPED_NO_TOOL"}
@@ -220,6 +226,13 @@ def gleam_dual_target(packs_dir: str) -> dict:
     try:
         os.environ.setdefault("HOME", hermetic)
         os.environ["TMPDIR"] = hermetic
+        baseline_packages = repo_root / "packages"
+        if baseline_packages.is_dir():
+            shutil.copytree(
+                baseline_packages,
+                Path(hermetic) / "packages",
+                ignore=shutil.ignore_patterns("build", ".gleam", "__pycache__", "*.pyc"),
+            )
         for zp in sorted(glob.glob(os.path.join(packs_dir, "*.zip"))):
             safe_extract(zp, hermetic)
         for pkg_toml in sorted(glob.glob(os.path.join(hermetic, "packages", "*", "gleam.toml"))):
@@ -244,10 +257,63 @@ def gleam_dual_target(packs_dir: str) -> dict:
         shutil.rmtree(hermetic, ignore_errors=True)
 
 
+def self_test() -> int:
+    """RED-контроль: частичный UI-пакет без gleam.toml должен собираться с базой."""
+    saved_env = dict(os.environ)
+    try:
+        with tempfile.TemporaryDirectory(prefix="fd_wave2_selftest_") as td:
+            tmp = Path(td)
+            fake_root = tmp / "repo"
+            packs = tmp / "packs"
+            fake_bin = tmp / "bin"
+            (fake_root / "packages" / "demo" / "src").mkdir(parents=True)
+            (fake_root / "packages" / "demo" / "gleam.toml").write_text(
+                'name = "demo"\nversion = "0.1.0"\ntarget = "erlang"\n',
+                encoding="utf-8",
+            )
+            packs.mkdir()
+            with zipfile.ZipFile(packs / "partial_demo.zip", "w") as zf:
+                zf.writestr("packages/demo/src/main.gleam", "pub fn main() { Nil }\n")
+            fake_bin.mkdir()
+            fake_gleam = fake_bin / "gleam"
+            fake_gleam.write_text(
+                "#!/bin/sh\n"
+                'if [ ! -f gleam.toml ]; then exit 3; fi\n'
+                'printf "%s\\n" "$PWD" >> "$FAKE_GLEAM_LOG"\n'
+                "exit 0\n",
+                encoding="utf-8",
+            )
+            fake_gleam.chmod(0o755)
+            log = tmp / "gleam_calls.log"
+            os.environ["PATH"] = str(fake_bin) + os.pathsep + os.environ.get("PATH", "")
+            os.environ["FAKE_GLEAM_LOG"] = str(log)
+            result = gleam_dual_target(str(packs), root=fake_root)
+            calls = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+            ok = (
+                result.get("status") == "PASS"
+                and result.get("packages", {}).get("packages/demo", {}).get("erlang") == "PASS"
+                and result.get("packages", {}).get("packages/demo", {}).get("javascript") == "PASS"
+                and len(calls) == 2
+                and all(c.endswith("/packages/demo") for c in calls)
+            )
+            print(
+                "V66_WAVE2_PARTIAL_PACKAGE_SELFTEST_"
+                + ("PASS" if ok else f"FAIL result={result} calls={calls}")
+            )
+            return 0 if ok else 1
+    finally:
+        os.environ.clear()
+        os.environ.update(saved_env)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="FrontierDoc Wave 2 host gate")
     ap.add_argument("--packs-dir", default=os.environ.get("FRONTIERDOC_V66_PACKS_DIR", ""))
+    ap.add_argument("--self-test", action="store_true", help="RED-тест частичного ADR-012 пакета")
     args = ap.parse_args()
+
+    if args.self_test:
+        return self_test()
 
     schemes = check_fixtures()
     version = check_readme_version()

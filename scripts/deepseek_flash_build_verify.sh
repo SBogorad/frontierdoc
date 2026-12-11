@@ -472,6 +472,7 @@ node scripts/test_v63_archimedes_pack.mjs
 node scripts/test_v66_1_ui_sections.mjs
 node scripts/test_v66_docgraph_bridge.mjs
 echo "[STEP 6.2.2f/6] V66_WAVE2_HOST_GATE (fixtures, arch-gates, CODEOWNERS, Gleam dual-target)"
+python3 -O scripts/verify_v66_wave2.py --self-test
 python3 scripts/verify_v66_wave2.py
 python3 scripts/run_digital_employee_exam.py
 python3 scripts/t29_ocel_coordination_detector.py
