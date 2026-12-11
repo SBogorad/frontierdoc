@@ -176,7 +176,7 @@ test(`V65-12`, `ADR-010 fail-closed: legacy Слой II не подключён 
   assert.ok(!appHtml.includes(`/app/static/layer2_v65_workspace_panel.js`), `ADR-010: legacy layer2 script must not be wired into app.html`);
   assert.ok(!swJs.includes(`"/app/static/layer2_v65_workspace_panel.js"`), `ADR-010: legacy layer2 script must not be in sw.js PRECACHE`);
   const scriptSrcs = Array.from(appHtml.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g), (m) => m[1]).sort();
-  assert.deepStrictEqual(scriptSrcs, [`/app/static/app_core.js`, `/app/static/cms_auth_panel.js`, `/app/static/cms_groups_admin_panel.js`, `/app/static/personal_ai_assistant_widget.js`, `/app/static/s01_document_card_preview.js`, `/app/static/s01_document_editor_panel.js`, `/app/static/s16_process_graph_panel.js`].sort(), `app.html must wire only the seven ADR-012 core scripts`);
+  assert.deepStrictEqual(scriptSrcs, [`/app/static/app_core.js`, `/app/static/cms_auth_panel.js`, `/app/static/cms_groups_admin_panel.js`, `/app/static/personal_ai_assistant_widget.js`, `/app/static/s01_document_card_preview.js`, `/app/static/s01_document_editor_panel.js`, `/app/static/s16_process_graph_panel.js`, `/app/static/lustre_boot.js`].sort(), `app.html must wire only the seven ADR-012 core scripts plus the external Lustre boot loader`);
   assert.ok(appHtml.includes(`data-lustre-bundle="/app/static/lustre/frontierdoc_ui.js"`), `ADR-012: /app must declare the Lustre bundle via data-lustre-bundle`);
   assert.ok(!appHtml.includes(`<script src="/app/static/lustre/frontierdoc_ui.js"`), `ADR-012: Lustre bundle must be loaded network-first, not as a static script`);
   assert.ok(appHtml.includes(`id="fd-human-gate"`) && appHtml.includes(`data-human-gate="1"`), `ADR-010: /app must render the core Human Gate`);
@@ -184,7 +184,7 @@ test(`V65-12`, `ADR-010 fail-closed: legacy Слой II не подключён 
   const precache = swJs.match(/const\s+PRECACHE_URLS\s*=\s*\[([\s\S]*?)\];/);
   assert.ok(precache, `sw.js PRECACHE_URLS not found`);
   const precacheUrls = Array.from(precache[1].matchAll(/"([^"]+)"/g), (m) => m[1]).sort();
-  assert.deepStrictEqual(precacheUrls, [`/app/static/tokens.css`, `/app/static/app_core.js`, `/app/static/cms_auth_panel.js`, `/app/static/cms_groups_admin_panel.js`, `/app/static/s01_document_editor_panel.js`, `/app/static/personal_ai_assistant_widget.js`, `/app/static/s01_document_card_preview.js`, `/app/static/s16_process_graph_panel.js`].sort(), `sw.js PRECACHE must contain only ADR-012 core URLs`);
+  assert.deepStrictEqual(precacheUrls, [`/app/static/tokens.css`, `/app/static/app_core.js`, `/app/static/cms_auth_panel.js`, `/app/static/cms_groups_admin_panel.js`, `/app/static/s01_document_editor_panel.js`, `/app/static/personal_ai_assistant_widget.js`, `/app/static/s01_document_card_preview.js`, `/app/static/s16_process_graph_panel.js`, `/app/static/lustre_boot.js`].sort(), `sw.js PRECACHE must contain only ADR-012 core URLs plus the Lustre boot loader`);
   assert.ok(!precacheUrls.includes(`/app`), `ADR-012: root /app must be network-only, never precached`);
   assert.ok(!precacheUrls.some((u) => u.includes(`/lustre/`)), `ADR-012: Lustre bundle must be network-first, never precached`);
   assert.ok(!/турникет|нитка графика/i.test(jsCode + exCode), `Нарушение Clean-Room`);
