@@ -555,6 +555,8 @@ python3 -O scripts/verify_cms_assistant_acl_and_promotion_gates.py --repo-root .
 # Wave 2.2 + 2.3a (Лаплас): DLP/Merkle-contracts и live/OSS-bridge (7+5 Lean теорем, реестр 76 гейтов)
 python3 -O scripts/verify_w2_2_dlp_merkle_contracts.py --require-lean
 python3 -O scripts/verify_w2_3a_live_and_oss_bridge.py --require-lean
+# Aegis directive over d4e77d5: ActionCard contract + S-16 benchmark (5 Lean theorems, 12/12 RED_OK)
+python3 -O scripts/verify_w2_3a_action_cards_and_s16_benchmark.py --require-lean
 # S-01/S-16 API r2 (Archimedes): 15 маршрутов + Human Gate #fd-human-gate
 node scripts/test_dev_v0_1_0_s01_s16_http_api_r2.mjs
 node scripts/test_dev_v0_1_0_ui_qa_hardening_r1.mjs

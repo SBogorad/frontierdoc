@@ -6,7 +6,7 @@
   "replaces_legacy_registries": [
     "contracts/laplace_shared_gates_registry_v1.json"
   ],
-  "summary": "unified gates registry; 76 gates (Wave 2.2+2.3a Laplace gates added)",
+  "summary": "unified gates registry; 77 gates (W2.3a ActionCard/S-16 benchmark gate added)",
   "waivers": [],
   "gates": [
     {
@@ -1992,6 +1992,33 @@
         "status": "UNMEASURED"
       },
       "notes": "Wave 2.3a: 5 Lean theorems compiled, 12/12 internal RED_OK negative controls; registered per ADR-012 Wave 2.2+2.3a rebased package."
+    },
+    {
+      "gate_id": "verify_w2_3a_action_cards_and_s16_benchmark",
+      "script": "scripts/verify_w2_3a_action_cards_and_s16_benchmark.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_w2_3a_action_cards_and_s16_benchmark.py",
+        "--require-lean"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL",
+        "PYTHONUTF8"
+      ],
+      "shared_runner": false,
+      "package_zip": "frontierdoc_laplace_dev_v0_1_0_w2_3a_action_cards_and_s16_benchmark_r1.zip",
+      "expected_marker": "W2_3A_ACTION_CARDS_AND_S16_BENCHMARK_PASS",
+      "negative_control": {
+        "status": "UNMEASURED"
+      },
+      "notes": "Aegis directive over d4e77d5: 5 Lean theorems COMPILED, 25 S-16 scenarios, benchmark_selfcheck OK, 12/12 internal RED_OK controls; no --self-test flag, internal s16_benchmark_runner --self-check is invoked by the verifier."
     }
   ],
   "year1885_wave2_api_mapping_note": {

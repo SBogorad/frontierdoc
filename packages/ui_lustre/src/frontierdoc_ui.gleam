@@ -18,6 +18,7 @@ import frontierdoc_shared_contracts/preview
 import frontierdoc_shared_contracts/roles.{
   type Role, Editor, GroupAdmin, Member, Owner, Student, Viewer,
 }
+import frontierdoc_ui/action_cards.{type ActionCard}
 import frontierdoc_ui/api.{
   type ApiError, type AssistantReply, type AuthProfile, ContractError,
 }
@@ -38,6 +39,7 @@ import lustre/attribute
 import lustre/effect.{type Effect}
 import lustre/element.{type Element}
 import lustre/element/html
+import lustre/element/keyed
 import lustre/event
 
 pub type Model {
@@ -73,6 +75,7 @@ pub type Model {
     assistant_prompt: String,
     assistant_doc_scope: String,
     assistant_messages: List(AssistantMessage),
+    assistant_cards: List(ActionCard),
     last_audit_receipt: Option(MerkleAuditReceipt),
     last_dlp_status: Option(DlpGateStatus),
     busy: Bool,
@@ -129,6 +132,10 @@ pub type Msg {
   AssistantReplied(Result(AssistantReply, ApiError))
   RecordAuditReceipt(MerkleAuditReceipt)
   RecordDlpStatus(DlpGateStatus)
+  AddActionCard(ActionCard)
+  DismissActionCard(String)
+  ApplyActionCardS01Draft(String, String, String, Bool)
+  OpenS16FromCard(String)
 }
 
 fn default_groups() -> List(GroupSummary) {
@@ -155,6 +162,19 @@ fn default_groups() -> List(GroupSummary) {
       ],
     ),
   ]
+}
+
+/// Форматирует бейдж профиля без противоречий и дублей:
+/// - для гостя всегда строго "Гость" (без "Гость · Владелец");
+/// - если имя совпадает с ролью (например, "Участник"), не дублирует ("Участник").
+pub fn format_profile_badge(display_name: String, role: Role) -> String {
+  let clean_name = string.trim(display_name)
+  let role_ru = types.role_label_ru(role)
+  case clean_name {
+    "" | "Гость" -> "Гость"
+    name if name == role_ru -> name
+    name -> name <> " · " <> role_ru
+  }
 }
 
 pub fn initial_model(channel: AuthChannel, bearer_input: String) -> Model {
@@ -196,6 +216,7 @@ pub fn initial_model(channel: AuthChannel, bearer_input: String) -> Model {
         is_warning: False,
       ),
     ],
+    assistant_cards: [],
     last_audit_receipt: None,
     last_dlp_status: None,
     busy: False,
@@ -205,7 +226,6 @@ pub fn initial_model(channel: AuthChannel, bearer_input: String) -> Model {
 }
 
 pub fn init(_flags: Nil) -> #(Model, Effect(Msg)) {
-  let _ = api.register_sw()
   let csrf = api.read_csrf_cookie()
   let bearer = api.read_bearer_token()
   let initial_channel = case csrf, bearer {
@@ -369,11 +389,9 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
           user_display_name: profile.display_name,
           user_role: profile.role,
           password_input: "",
-          status_notice: "Вы вошли как "
-            <> profile.display_name
-            <> " ("
-            <> types.role_label_ru(profile.role)
-            <> ").",
+          status_notice: "Вы вошли: "
+            <> format_profile_badge(profile.display_name, profile.role)
+            <> ".",
           error_notice: "",
         ),
         effect.none(),
@@ -804,6 +822,51 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
       Model(..model, last_dlp_status: Some(status)),
       effect.none(),
     )
+
+    AddActionCard(card) -> #(
+      Model(
+        ..model,
+        assistant_open: True,
+        assistant_cards: list.append(model.assistant_cards, [card]),
+      ),
+      effect.none(),
+    )
+
+    DismissActionCard(target_id) -> #(
+      Model(
+        ..model,
+        assistant_cards: list.filter(model.assistant_cards, fn(c) {
+          action_cards.card_id(c) != target_id
+        }),
+      ),
+      effect.none(),
+    )
+
+    ApplyActionCardS01Draft(doc_id, title, summary, allow_ai) -> #(
+      Model(
+        ..model,
+        active_tab: TabS01,
+        s01_doc_id: doc_id,
+        s01_title: title,
+        s01_body: summary,
+        s01_allow_ai_read: allow_ai,
+        s01_status: Draft,
+        status_notice: "Черновик из карточки помощника открыт в редакторе S-01. Подписывает только человек.",
+        error_notice: "",
+      ),
+      effect.none(),
+    )
+
+    OpenS16FromCard(doc_id) -> #(
+      Model(
+        ..model,
+        active_tab: TabS16,
+        s01_doc_id: doc_id,
+        status_notice: "Открыта схема процесса S-16 для документа " <> doc_id <> ".",
+        error_notice: "",
+      ),
+      effect.none(),
+    )
   }
 }
 
@@ -893,12 +956,10 @@ fn view_auth_tab(model: Model) -> Element(Msg) {
     html.p([], [
       html.text(
         "Текущий профиль: "
-        <> model.user_display_name
-        <> " — "
-        <> types.role_label_ru(model.user_role),
+        <> format_profile_badge(model.user_display_name, model.user_role),
       ),
     ]),
-    html.div([attribute.attribute("role", "tablist")], [
+    html.div([attribute.attribute("role", "group"), attribute.attribute("aria-label", "Режим входа")], [
       html.button(
         [attribute.type_("button"), event.on_click(SelectAuthMode(ModeLogin))],
         [html.text("Вход")],
@@ -1109,7 +1170,7 @@ fn view_groups_tab(model: Model) -> Element(Msg) {
         attribute.placeholder(
           "Например: назначь участника u-ivan редактором в группе grp-alpha",
         ),
-        event.on_input(UpdateAiAdminPrompt),
+        event.on_input(UpdateAiAdminPrompt) |> event.debounce(150),
       ],
       model.ai_admin_prompt,
     ),
@@ -1444,24 +1505,46 @@ fn view_assistant_widget(model: Model) -> Element(Msg) {
               event.on_input(UpdateAssistantDocScope),
             ]),
           ]),
-          html.ul(
+          keyed.ul(
             [],
-            list.map(model.assistant_messages, fn(item) {
+            list.index_map(model.assistant_messages, fn(item, idx) {
               let prefix = case item.from_user {
                 True -> "Вы: "
                 False -> "Помощник: "
               }
-              html.li(
-                [
-                  attribute.attribute("data-warning", case item.is_warning {
-                    True -> "1"
-                    False -> "0"
-                  }),
-                ],
-                [html.text(prefix <> item.text)],
+              #(
+                "msg-" <> int.to_string(idx),
+                html.li(
+                  [
+                    attribute.attribute("data-warning", case item.is_warning {
+                      True -> "1"
+                      False -> "0"
+                    }),
+                  ],
+                  [html.text(prefix <> item.text)],
+                ),
               )
             }),
           ),
+          case list.is_empty(model.assistant_cards) {
+            True -> element.none()
+            False ->
+              keyed.div(
+                [attribute.attribute("data-action-cards", "1")],
+                list.map(model.assistant_cards, fn(card) {
+                  #(
+                    action_cards.card_id(card),
+                    action_cards.view_card(
+                      card,
+                      on_open_s01_draft: ApplyActionCardS01Draft,
+                      on_open_groups: SelectTab(TabGroups),
+                      on_open_s16: OpenS16FromCard,
+                      on_dismiss: DismissActionCard,
+                    ),
+                  )
+                }),
+              )
+          },
           case list.is_empty(pii_hints) {
             True -> element.none()
             False ->
@@ -1477,7 +1560,7 @@ fn view_assistant_widget(model: Model) -> Element(Msg) {
             attribute.type_("text"),
             attribute.placeholder("Задайте вопрос по доступным документам"),
             attribute.value(model.assistant_prompt),
-            event.on_input(UpdateAssistantPrompt),
+            event.on_input(UpdateAssistantPrompt) |> event.debounce(150),
           ]),
           html.button(
             [
@@ -1495,15 +1578,35 @@ fn view_assistant_widget(model: Model) -> Element(Msg) {
 
 pub fn view(model: Model) -> Element(Msg) {
   html.div([attribute.attribute("data-app", "uklad-lustre")], [
-    html.header([], [
-      html.h1([], [html.text("УКЛАД — Рабочее пространство")]),
-      html.nav([], [
+    html.header([attribute.class("fd-app-header")], [
+      html.div([attribute.class("fd-app-header-inner")], [
+        html.div([attribute.class("fd-brand")], [
+          html.h1([attribute.class("fd-brand-title")], [
+            html.text("УКЛАД · Рабочее пространство"),
+          ]),
+          html.span(
+            [
+              attribute.class("fd-badge"),
+              attribute.attribute("data-profile-badge", "1"),
+            ],
+            [html.text(format_profile_badge(model.user_display_name, model.user_role))],
+          ),
+        ]),
+      ]),
+      html.nav(
+        [
+          attribute.class("fd-nav-tabs"),
+          attribute.attribute("role", "tablist"),
+          attribute.attribute("aria-label", "Разделы рабочего пространства"),
+        ],
+        [
         tab_button(model.active_tab, TabAuth, "Вход и доступ"),
         tab_button(model.active_tab, TabGroups, "Группы и ИИ-админ"),
         tab_button(model.active_tab, TabS01, "Редактор S-01"),
         tab_button(model.active_tab, TabMessages, "Сообщения"),
-        tab_button(model.active_tab, TabS16, "Схема процесса"),
-      ]),
+          tab_button(model.active_tab, TabS16, "Схема процесса"),
+        ],
+      ),
     ]),
     case model.error_notice {
       "" -> element.none()

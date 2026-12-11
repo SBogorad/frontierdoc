@@ -45,10 +45,6 @@ pub fn current_origin() -> String {
   "http://127.0.0.1"
 }
 
-@external(javascript, "../frontierdoc_ui_ffi.mjs", "register_sw")
-pub fn register_sw() -> Bool {
-  False
-}
 
 // ─── Типы ответов и единые ошибки API (ApiErrorCode -> error_message_ru) ─────
 

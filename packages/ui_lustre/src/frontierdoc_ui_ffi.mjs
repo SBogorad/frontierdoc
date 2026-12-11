@@ -19,10 +19,3 @@ export function current_origin() {
   return "http://localhost:4000";
 }
 
-export function register_sw() {
-  if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/app/static/sw.js").catch(() => {});
-    return true;
-  }
-  return false;
-}

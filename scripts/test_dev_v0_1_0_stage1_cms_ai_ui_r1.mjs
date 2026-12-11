@@ -290,6 +290,27 @@ async function runSuite() {
     redResults.push(`${id}:RED_OK`);
   }
 
+  // Oma #902 single-UI shell guard + Owner 2026-12-11 visible jargon & role badge checks
+  assert.ok(appHtml.includes("#fd-lustre-root:not(:empty) ~ .fd-legacy-shell"), "app.html must hide legacy shell via CSS when Lustre mounts");
+  assert.ok(appHtml.includes('data-legacy="1"'), "app.html must mark legacy shell with data-legacy=1");
+  assert.equal(appHtml.includes("dev/v0.1.0 · СЭД"), false, "app.html visible badge must not expose dev/v0.1.0");
+  assert.equal(appHtml.includes("Зарегистрировать (Human Gate)"), false, "app.html button must not expose Human Gate jargon");
+  assert.equal(appHtml.includes(">in_approval<"), false, "app.html status badge must be in Russian");
+  const uiGleam = read("packages/ui_lustre/src/frontierdoc_ui.gleam");
+  assert.ok(uiGleam.includes("pub fn format_profile_badge("), "ui_lustre must define format_profile_badge");
+  assert.equal(uiGleam.includes('html.text("УКЛАД · Единый интерфейс Gleam + Lustre")'), false, "ui_lustre visible title must not expose Gleam + Lustre");
+  const oma_902_single_ui_guard = true;
+
+  // Oma B1 (single SW registration) + Aegis §4 ActionCard & Lustre 5 checks
+  const uiFfi = read("packages/ui_lustre/src/frontierdoc_ui_ffi.mjs");
+  const uiApi = read("packages/ui_lustre/src/frontierdoc_ui/api.gleam");
+  const actionCardsGleam = read("packages/ui_lustre/src/frontierdoc_ui/action_cards.gleam");
+  assert.equal(uiFfi.includes("/app/static/sw.js"), false, "Oma B1: ui_lustre FFI must not register duplicate /app/static/sw.js");
+  assert.equal(uiApi.includes("register_sw"), false, "Oma B1: ui_lustre api.gleam must not expose duplicate register_sw");
+  assert.ok(actionCardsGleam.includes("pub type ActionCard"), "Aegis §4: ActionCard ADT must exist");
+  assert.ok(uiGleam.includes("keyed.div") && uiGleam.includes("event.debounce(150)"), "Aegis §4: ui_lustre must use keyed + event.debounce");
+  const oma_b1_single_sw_and_action_cards = true;
+
   console.log(JSON.stringify({
     verdict: "DEV_V0_1_0_STAGE1_CMS_AI_UI_R1_2_PASS",
     branch: "dev/v0.1.0",

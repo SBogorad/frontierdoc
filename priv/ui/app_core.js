@@ -414,11 +414,40 @@
       });
     }
 
+    function syncSingleUiShellGuard() {
+      if (typeof document === "undefined") return;
+      var lustreRoot = document.getElementById("fd-lustre-root");
+      if (!lustreRoot) return;
+      var applyHide = function () {
+        if (lustreRoot.childNodes && lustreRoot.childNodes.length > 0) {
+          var legacyNodes = document.querySelectorAll(".fd-legacy-shell");
+          for (var i = 0; i < legacyNodes.length; i += 1) {
+            legacyNodes[i].classList.add("fd-hidden");
+          }
+        }
+      };
+      applyHide();
+      if (typeof MutationObserver === "function") {
+        var obs = new MutationObserver(applyHide);
+        obs.observe(lustreRoot, { childList: true });
+      }
+    }
+    syncSingleUiShellGuard();
+
     function renderHumanGate(noticeMsg, isWarn) {
       var hg = state.humanGate;
       if (hgStatusBadge) {
-        hgStatusBadge.textContent = String(hg.status || "in_approval");
-        hgStatusBadge.className = "fd-badge " + (hg.status === "registered" || hg.signed_by_human_mchd_003 ? "fd-badge-ok" : "fd-badge-warn");
+        var rawStatus = String(hg.status || "in_approval").toLowerCase();
+        var statusRuMap = {
+          draft: "Черновик",
+          in_approval: "На согласовании",
+          in_review: "На согласовании",
+          signed: "Зарегистрирован",
+          registered: "Зарегистрирован",
+          archived: "В архиве"
+        };
+        hgStatusBadge.textContent = statusRuMap[rawStatus] || "На согласовании";
+        hgStatusBadge.className = "fd-badge " + (rawStatus === "registered" || rawStatus === "signed" || hg.signed_by_human_mchd_003 ? "fd-badge-ok" : "fd-badge-warn");
       }
       if (hgDocEl) {
         hgDocEl.textContent = String(hg.doc_id) + " · " + formatVersionLabel(hg.version) + (hg.registration_number ? (" · " + hg.registration_number) : "");

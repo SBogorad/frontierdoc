@@ -10,7 +10,7 @@ import frontierdoc_shared_contracts/roles.{
   Editor, GroupAdmin, Member, Owner, Student, Viewer,
 }
 import frontierdoc_ui.{
-  AskPersonalAssistant, AssistantReplied, RecordAuditReceipt, RecordDlpStatus,
+  AddActionCard, AskPersonalAssistant, AssistantReplied, RecordAuditReceipt, RecordDlpStatus,
   RequestManualPreview, S01Archived, S01Restored, SelectTab, ToggleAssistant,
   UpdateAssistantPrompt, UpdateS01Body,
 }
@@ -28,7 +28,12 @@ import gleam/option.{None, Some}
 import gleam/string
 import gleeunit
 import gleeunit/should
+import frontierdoc_ui/action_cards.{
+  GroupPreviewDiffCard, S01DraftCard, S16ImpactSliceCard,
+}
+import lustre
 import lustre/dev/query
+import lustre/dev/simulate
 import lustre/element
 
 pub fn main() {
@@ -319,4 +324,134 @@ pub fn view_auditor_merkle_receipt_and_dlp_in_details_test() {
   |> should.be_true
   { count_occurrences(html, "data-primary-action=\"1\"") <= 3 }
   |> should.be_true
+}
+
+pub fn profile_badge_never_duplicates_or_contradicts_guest_test() {
+  frontierdoc_ui.format_profile_badge("Гость", Owner)
+  |> should.equal("Гость")
+  frontierdoc_ui.format_profile_badge("Гость", Viewer)
+  |> should.equal("Гость")
+  frontierdoc_ui.format_profile_badge("Участник", Member)
+  |> should.equal("Участник")
+  frontierdoc_ui.format_profile_badge("Анна Петрова", GroupAdmin)
+  |> should.equal("Анна Петрова · Администратор группы")
+}
+
+pub fn visible_ui_has_no_tech_jargon_and_single_tablist_test() {
+  let base = frontierdoc_ui.initial_model(Guest, "")
+  let tabs = [TabAuth, TabGroups, TabS01, TabMessages, TabS16]
+  list.each(tabs, fn(tab) {
+    let #(m, _) = frontierdoc_ui.update(base, SelectTab(tab))
+    let html = element.to_string(frontierdoc_ui.view(m))
+    string.contains(html, "Gleam + Lustre") |> should.be_false
+    string.contains(html, "dev/v0.1.0") |> should.be_false
+    string.contains(html, "Human Gate") |> should.be_false
+    string.contains(html, "in_approval") |> should.be_false
+    string.contains(html, "Гость ·") |> should.be_false
+    string.contains(html, "Участник · Участник") |> should.be_false
+    count_occurrences(html, "role=\"tablist\"") |> should.equal(1)
+    count_occurrences(html, "Личный ИИ-помощник") |> should.equal(1)
+  })
+}
+
+// ─── Поведенческие тесты Lustre 5 (lustre/dev/simulate) и ActionCard (Эгида §4) ─
+
+pub fn simulate_open_assistant_and_apply_s01_draft_action_card_test() {
+  let app =
+    lustre.application(
+      init: frontierdoc_ui.init,
+      update: frontierdoc_ui.update,
+      view: frontierdoc_ui.view,
+    )
+  let card =
+    S01DraftCard(
+      card_id: "card-s01-1",
+      doc_id: "DOC-S01-2026-0099",
+      title: "Служебная записка о пилотном запуске",
+      group_id: "grp-alpha",
+      summary: "Подготовленный черновик для согласования в рабочей группе.",
+      allow_ai_read: True,
+    )
+  let sim =
+    simulate.start(app, Nil)
+    |> simulate.click(
+      on: query.element(query.tag("button") |> query.and(query.text("Личный ИИ-помощник"))),
+    )
+    |> simulate.message(AddActionCard(card))
+
+  let rendered = simulate.view(sim)
+  let html = element.to_string(rendered)
+  string.contains(html, "data-action-card=\"s01_draft\"") |> should.be_true
+  string.contains(html, "Подписывает только человек · 63-ФЗ") |> should.be_true
+  string.contains(html, "inner" <> "HTML") |> should.be_false
+
+  let after_click =
+    simulate.click(
+      sim,
+      on: query.element(query.tag("button") |> query.and(query.text("Открыть в редакторе S-01"))),
+    )
+  let final_model = simulate.model(after_click)
+  final_model.active_tab |> should.equal(TabS01)
+  final_model.s01_doc_id |> should.equal("DOC-S01-2026-0099")
+  final_model.s01_title |> should.equal("Служебная записка о пилотном запуске")
+}
+
+pub fn simulate_s16_impact_slice_and_group_preview_cards_test() {
+  let app =
+    lustre.application(
+      init: frontierdoc_ui.init,
+      update: frontierdoc_ui.update,
+      view: frontierdoc_ui.view,
+    )
+  let diff =
+    PreviewDiff(
+      preview_diff_token: "tok-card-1",
+      preview_diff_sha256: "sha-card-1",
+      reason: "Проверка прав",
+    )
+  let sim =
+    simulate.start(app, Nil)
+    |> simulate.message(AddActionCard(GroupPreviewDiffCard(
+      card_id: "card-grp-1",
+      preview: diff,
+      commands_count: 2,
+      critical_count: 1,
+      summary: "Изменение роли участника требует подтверждения.",
+    )))
+    |> simulate.message(AddActionCard(S16ImpactSliceCard(
+      card_id: "card-s16-1",
+      doc_id: "DOC-S01-2026-0042",
+      affected_nodes: ["Узел согласования", "Регламент архивации"],
+      summary: "Документ затрагивает 2 узла процесса.",
+    )))
+
+  let html = element.to_string(simulate.view(sim))
+  string.contains(html, "data-action-card=\"group_preview_diff\"")
+  |> should.be_true
+  string.contains(html, "data-action-card=\"s16_impact_slice\"")
+  |> should.be_true
+  string.contains(html, "Требуется подтверждение человека") |> should.be_true
+
+  let on_s16 =
+    simulate.click(
+      sim,
+      on: query.element(query.tag("button") |> query.and(query.text("Открыть схему процесса"))),
+    )
+  simulate.model(on_s16).active_tab |> should.equal(TabS16)
+}
+
+pub fn action_card_decoder_rejects_raw_html_and_auto_sign_test() {
+  let ok_json =
+    "{\"kind\":\"s01_draft\",\"card_id\":\"c1\",\"doc_id\":\"DOC-1\",\"title\":\"Тест\",\"summary\":\"Описание\"}"
+  json.parse(ok_json, action_cards.decode_action_card()) |> should.be_ok
+
+  let forbidden_sign =
+    "{\"kind\":\"sign_document\",\"card_id\":\"c2\",\"doc_id\":\"DOC-1\"}"
+  json.parse(forbidden_sign, action_cards.decode_action_card())
+  |> should.be_error
+
+  let forbidden_html =
+    "{\"kind\":\"raw_html\",\"card_id\":\"c3\",\"html\":\"<script>alert(1)</script>\"}"
+  json.parse(forbidden_html, action_cards.decode_action_card())
+  |> should.be_error
 }

@@ -1,0 +1,79 @@
+{
+  "schema_version": "frontierdoc_action_card_contract_v1",
+  "wave": "2.3a",
+  "adr_refs": [
+    "ADR-001",
+    "ADR-012",
+    "AEGIS-2026-12-11-SEC4"
+  ],
+  "legal_invariants": {
+    "no_raw_html_or_inner_html": true,
+    "server_side_dlp_152fz_required": true,
+    "no_ai_auto_sign_63fz_mchd003": true,
+    "no_physical_delete": true,
+    "doc_status_domain": [
+      "Draft",
+      "InReview",
+      "Signed",
+      "Archived"
+    ],
+    "s01_draft_card_allowed_target_statuses": [
+      "Draft",
+      "InReview"
+    ]
+  },
+  "card_kinds": [
+    {
+      "wire": "s01_draft_card",
+      "title_ru": "Черновик документа",
+      "required_fields": [
+        "doc_id",
+        "title_ru",
+        "target_status",
+        "summary_ru",
+        "requires_human_review",
+        "pii_redacted_count"
+      ],
+      "allowed_actions": [
+        "open_draft_in_editor",
+        "submit_draft_for_review",
+        "dismiss_card"
+      ]
+    },
+    {
+      "wire": "group_permission_diff_card",
+      "title_ru": "Предпросмотр изменений прав группы",
+      "required_fields": [
+        "group_id",
+        "group_name_ru",
+        "preview",
+        "requires_admin_confirm"
+      ],
+      "allowed_actions": [
+        "confirm_group_permission_diff",
+        "dismiss_card"
+      ]
+    },
+    {
+      "wire": "s16_impact_slice_card",
+      "title_ru": "Затронутые процессы и связи",
+      "required_fields": [
+        "doc_id",
+        "affected_nodes",
+        "affected_edges_count",
+        "requires_owner_review"
+      ],
+      "allowed_actions": [
+        "open_s16_node",
+        "dismiss_card"
+      ]
+    }
+  ],
+  "forbidden_actions": [
+    "sign_document",
+    "auto_sign",
+    "physical_delete",
+    "render_raw_html",
+    "eval_js"
+  ]
+}
