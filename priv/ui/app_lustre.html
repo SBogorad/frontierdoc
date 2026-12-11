@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>УКЛАД (FrontierDoc) — Единое рабочее пространство (Gleam + Lustre 5)</title>
+  <link rel="stylesheet" href="/app/static/tokens.css">
+</head>
+<body>
+  <div id="fd-lustre-root" data-lustre-shell="1" data-lustre-manifest="/app/static/lustre/build_manifest.json">
+    <main class="fd-shell">
+      <p class="fd-notice">Загрузка рабочего пространства УКЛАД…</p>
+    </main>
+  </div>
+  <script type="module">
+    (async function bootLustre() {
+      let bundleUrl = "/app/static/lustre/frontierdoc_ui.js";
+      try {
+        const resp = await fetch("/app/static/lustre/build_manifest.json", { cache: "no-store" });
+        if (resp.ok) {
+          const manifest = await resp.json();
+          if (manifest && typeof manifest.versioned_path === "string" && manifest.versioned_path.startsWith("/app/static/lustre/")) {
+            bundleUrl = manifest.versioned_path;
+          }
+        }
+      } catch (_err) {
+        // Fallback на стабильный путь /app/static/lustre/frontierdoc_ui.js
+      }
+      await import(bundleUrl);
+    })();
+  </script>
+</body>
+</html>

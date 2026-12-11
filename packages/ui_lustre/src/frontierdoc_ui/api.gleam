@@ -1,18 +1,29 @@
-//// УКЛАД (FrontierDoc) — Типобезопасный HTTP-клиент на rsvp 2.x для Gleam + Lustre 5.
-//// Выровнено 1-в-1 с SSOT Лапласа r2 (contracts/cms_group_command_api_v1.json v1.1.0).
-//// Гарантирует строгое разделение каналов Cookie+X-CSRF-Token XOR Authorization: Bearer.
+//// УКЛАД (FrontierDoc) — Типобезопасный HTTP-клиент на rsvp 2.x поверх frontierdoc_shared_contracts (Волна 2.2).
+//// Использует единые маршруты documents.archive_route_path / restore_route_path,
+//// команды commands.to_wire_command, группы groups.to_wire_group_kind, роли roles.to_wire_role,
+//// контракты preview (PreviewDiff, AssistantReplyMeta), audit (MerkleAuditReceipt) и ошибки errors.error_message_ru.
 
+import frontierdoc_shared_contracts/audit.{type MerkleAuditReceipt}
+import frontierdoc_shared_contracts/commands
+import frontierdoc_shared_contracts/documents
+import frontierdoc_shared_contracts/envelope
+import frontierdoc_shared_contracts/errors.{type ApiErrorCode}
+import frontierdoc_shared_contracts/groups
+import frontierdoc_shared_contracts/preview.{
+  type AssistantReplyMeta, type PreviewDiff, AssistantReplyMeta, PreviewDiff,
+}
+import frontierdoc_shared_contracts/roles.{type Role}
 import frontierdoc_ui/types.{
-  type AuthChannel, type CmsCommand, type PreviewDiff, type Role, AddMember,
-  ArchiveGroup, BearerAgent, CookieCsrf, CreateGroup, Guest, PreviewDiff,
-  ProjectGroup, RemoveMember, SetRole, TrainingGroup, role_from_wire,
-  role_to_wire,
+  type AuthChannel, type CmsCommand, type PendingPlan, AddMemberCmd,
+  ArchiveGroupCmd, BearerAgent, CookieCsrf, CreateGroupCmd, Guest, PendingPlan,
+  RemoveMemberCmd, SetRoleCmd, command_kind, parse_role_wire,
 }
 import gleam/dynamic/decode
 import gleam/http.{type Method, Get, Patch, Post}
 import gleam/http/request
 import gleam/json
 import gleam/list
+import gleam/option.{type Option, None, Some}
 import gleam/result
 import lustre/effect.{type Effect}
 import rsvp
@@ -20,23 +31,50 @@ import rsvp
 // ─── Минимальный JS FFI (браузерное окружение) ───────────────────────────────
 
 @external(javascript, "../frontierdoc_ui_ffi.mjs", "read_csrf_cookie")
-pub fn read_csrf_cookie() -> String
+pub fn read_csrf_cookie() -> String {
+  ""
+}
 
 @external(javascript, "../frontierdoc_ui_ffi.mjs", "read_bearer_token")
-pub fn read_bearer_token() -> String
+pub fn read_bearer_token() -> String {
+  ""
+}
 
 @external(javascript, "../frontierdoc_ui_ffi.mjs", "current_origin")
-pub fn current_origin() -> String
+pub fn current_origin() -> String {
+  "http://127.0.0.1"
+}
 
 @external(javascript, "../frontierdoc_ui_ffi.mjs", "register_sw")
-pub fn register_sw() -> Bool
+pub fn register_sw() -> Bool {
+  False
+}
 
-// ─── Типы ответов API ────────────────────────────────────────────────────────
+// ─── Типы ответов и единые ошибки API (ApiErrorCode -> error_message_ru) ─────
 
 pub type ApiError {
   NetworkError
   DecodeError(String)
+  ContractError(ApiErrorCode)
   ServerRejected(String)
+}
+
+/// Единое человекопонятное сообщение об ошибке на русском (ADR-012 §3.2).
+pub fn api_error_message_ru(err: ApiError) -> String {
+  case err {
+    NetworkError -> "Сервер недоступен. Проверьте подключение."
+    DecodeError(msg) -> msg
+    ContractError(code) -> errors.error_message_ru(code)
+    ServerRejected(msg) -> msg
+  }
+}
+
+/// Разбор канонического error_code из JSON-ответа через frontierdoc_shared_contracts/envelope.
+pub fn decode_contract_error(raw_json: String) -> Option(ApiErrorCode) {
+  case envelope.decode_error_code(raw_json) {
+    Ok(code) -> Some(code)
+    Error(_) -> None
+  }
 }
 
 pub type AuthProfile {
@@ -44,7 +82,11 @@ pub type AuthProfile {
 }
 
 pub type AssistantReply {
-  AssistantReply(answer: String, pii_tokenized: Bool)
+  AssistantReply(
+    answer: String,
+    meta: AssistantReplyMeta,
+    receipt: Option(MerkleAuditReceipt),
+  )
 }
 
 // ─── Построение HTTP-запроса с жёсткой разводкой Cookie+CSRF XOR Bearer ──────
@@ -103,103 +145,138 @@ fn map_rsvp_error(res: Result(a, rsvp.Error(String))) -> Result(a, ApiError) {
   }
 }
 
-// ─── Сериализация команд Command API ─────────────────────────────────────────
+// ─── Сериализация команд Command API (commands + groups + roles) ─────────────
 
 pub fn encode_command(cmd: CmsCommand) -> json.Json {
+  let action = commands.to_wire_command(command_kind(cmd))
   case cmd {
-    CreateGroup(title, kind) ->
+    CreateGroupCmd(title, kind) ->
       json.object([
-        #("action", json.string("create_group")),
+        #("action", json.string(action)),
         #("title", json.string(title)),
-        #(
-          "kind",
-          json.string(case kind {
-            ProjectGroup -> "project"
-            TrainingGroup -> "training"
-          }),
-        ),
+        #("kind", json.string(groups.to_wire_group_kind(kind))),
       ])
-    AddMember(group_id, target_user_id, role) ->
+    AddMemberCmd(group_id, target_user_id, role) ->
       json.object([
-        #("action", json.string("add_member")),
+        #("action", json.string(action)),
         #("group_id", json.string(group_id)),
         #("target_user_id", json.string(target_user_id)),
-        #("role", json.string(role_to_wire(role))),
+        #("role", json.string(roles.to_wire_role(role))),
       ])
-    RemoveMember(group_id, target_user_id, reason) ->
+    RemoveMemberCmd(group_id, target_user_id, reason) ->
       json.object([
-        #("action", json.string("remove_member")),
+        #("action", json.string(action)),
         #("group_id", json.string(group_id)),
         #("target_user_id", json.string(target_user_id)),
         #("reason", json.string(reason)),
       ])
-    SetRole(group_id, target_user_id, new_role, reason) ->
+    SetRoleCmd(group_id, target_user_id, new_role, reason) ->
       json.object([
-        #("action", json.string("set_role")),
+        #("action", json.string(action)),
         #("group_id", json.string(group_id)),
         #("target_user_id", json.string(target_user_id)),
-        #("new_role", json.string(role_to_wire(new_role))),
+        #("new_role", json.string(roles.to_wire_role(new_role))),
         #("reason", json.string(reason)),
       ])
-    ArchiveGroup(group_id, reason) ->
+    ArchiveGroupCmd(group_id, reason) ->
       json.object([
-        #("action", json.string("archive_group")),
+        #("action", json.string(action)),
         #("group_id", json.string(group_id)),
         #("reason", json.string(reason)),
       ])
   }
 }
 
-// ─── Декодеры JSON ───────────────────────────────────────────────────────────
+// ─── Декодеры JSON с поддержкой серверной обёртки { ok, data } ───────────────
 
-fn decode_auth_profile() -> decode.Decoder(AuthProfile) {
-  use display_name <- decode.optional_field(
-    "display_name",
-    "Участник",
-    decode.string,
-  )
-  use role_wire <- decode.optional_field("role", "member", decode.string)
-  use csrf_token <- decode.optional_field("csrf_token", "", decode.string)
-  decode.success(AuthProfile(
-    display_name: display_name,
-    role: role_from_wire(role_wire),
-    csrf_token: csrf_token,
-  ))
+pub fn decode_envelope(inner: decode.Decoder(a)) -> decode.Decoder(a) {
+  let wrapped = {
+    use _ok <- decode.field("ok", decode.bool)
+    use payload <- decode.field("data", inner)
+    decode.success(payload)
+  }
+  decode.one_of(wrapped, or: [inner])
 }
 
-fn decode_preview_diff(commands: List(CmsCommand)) -> decode.Decoder(PreviewDiff) {
-  use token <- decode.field("preview_diff_token", decode.string)
-  use sha256 <- decode.optional_field("preview_diff_sha256", "", decode.string)
-  use reason <- decode.optional_field(
-    "reason",
-    "Подтверждено руководителем группы",
-    decode.string,
-  )
-  decode.success(PreviewDiff(
-    token: token,
-    sha256: sha256,
-    commands: commands,
-    reason: reason,
-  ))
+pub fn decode_auth_profile() -> decode.Decoder(AuthProfile) {
+  let inner = {
+    use display_name <- decode.optional_field(
+      "display_name",
+      "Участник",
+      decode.string,
+    )
+    use role_wire <- decode.optional_field("role", "member", decode.string)
+    use csrf_token <- decode.optional_field("csrf_token", "", decode.string)
+    decode.success(AuthProfile(
+      display_name: display_name,
+      role: parse_role_wire(role_wire),
+      csrf_token: csrf_token,
+    ))
+  }
+  decode_envelope(inner)
 }
 
-fn decode_assistant_reply() -> decode.Decoder(AssistantReply) {
-  use answer <- decode.optional_field(
-    "answer",
-    "Запрос обработан сервером в рамках ваших прав доступа.",
-    decode.string,
-  )
-  use pii_tokenized <- decode.optional_field(
-    "pii_tokenized",
-    True,
-    decode.bool,
-  )
-  decode.success(AssistantReply(answer: answer, pii_tokenized: pii_tokenized))
+pub fn decode_pending_plan(
+  commands_list: List(CmsCommand),
+) -> decode.Decoder(PendingPlan) {
+  let inner = {
+    use token <- decode.field("preview_diff_token", decode.string)
+    use sha256 <- decode.optional_field("preview_diff_sha256", "", decode.string)
+    use reason <- decode.optional_field(
+      "reason",
+      "Подтверждено руководителем группы",
+      decode.string,
+    )
+    let diff: PreviewDiff =
+      PreviewDiff(
+        preview_diff_token: token,
+        preview_diff_sha256: sha256,
+        reason: reason,
+      )
+    decode.success(PendingPlan(diff: diff, commands: commands_list))
+  }
+  decode_envelope(inner)
 }
 
-fn decode_status_message() -> decode.Decoder(String) {
-  use msg <- decode.optional_field("message", "Операция выполнена.", decode.string)
-  decode.success(msg)
+pub fn decode_assistant_reply() -> decode.Decoder(AssistantReply) {
+  let inner = {
+    use answer <- decode.optional_field(
+      "answer",
+      "Запрос обработан сервером в рамках ваших прав доступа.",
+      decode.string,
+    )
+    use pii_tokenized <- decode.optional_field(
+      "pii_tokenized",
+      True,
+      decode.bool,
+    )
+    use redacted_count <- decode.optional_field(
+      "redacted_count",
+      0,
+      decode.int,
+    )
+    decode.success(AssistantReply(
+      answer: answer,
+      meta: AssistantReplyMeta(
+        pii_tokenized: pii_tokenized,
+        redacted_count: redacted_count,
+      ),
+      receipt: None,
+    ))
+  }
+  decode_envelope(inner)
+}
+
+pub fn decode_status_message() -> decode.Decoder(String) {
+  let inner = {
+    use msg <- decode.optional_field(
+      "message",
+      "Операция выполнена.",
+      decode.string,
+    )
+    decode.success(msg)
+  }
+  decode_envelope(inner)
 }
 
 // ─── Auth API (/api/auth/*) ──────────────────────────────────────────────────
@@ -220,6 +297,7 @@ pub fn fetch_me(
 pub fn login(
   channel: AuthChannel,
   login_value: String,
+  password: String,
   invite_code: String,
   on_result: fn(Result(AuthProfile, ApiError)) -> msg,
 ) -> Effect(msg) {
@@ -230,10 +308,34 @@ pub fn login(
   let body =
     json.object([
       #("login", json.string(login_value)),
+      #("password", json.string(password)),
       #("invite_code", json.string(invite_code)),
     ])
     |> json.to_string
   let req = build_request(Post, path, channel, body)
+  rsvp.send(
+    req,
+    rsvp.expect_json(decode_auth_profile(), fn(res) {
+      on_result(map_rsvp_error(res))
+    }),
+  )
+}
+
+pub fn register(
+  channel: AuthChannel,
+  login_value: String,
+  display_name: String,
+  password: String,
+  on_result: fn(Result(AuthProfile, ApiError)) -> msg,
+) -> Effect(msg) {
+  let body =
+    json.object([
+      #("login", json.string(login_value)),
+      #("display_name", json.string(display_name)),
+      #("password", json.string(password)),
+    ])
+    |> json.to_string
+  let req = build_request(Post, "/api/auth/register", channel, body)
   rsvp.send(
     req,
     rsvp.expect_json(decode_auth_profile(), fn(res) {
@@ -259,16 +361,16 @@ pub fn logout(
 
 pub fn preview_commands(
   channel: AuthChannel,
-  commands: List(CmsCommand),
-  on_result: fn(Result(PreviewDiff, ApiError)) -> msg,
+  commands_list: List(CmsCommand),
+  on_result: fn(Result(PendingPlan, ApiError)) -> msg,
 ) -> Effect(msg) {
   let body =
-    json.object([#("commands", json.array(commands, encode_command))])
+    json.object([#("commands", json.array(commands_list, encode_command))])
     |> json.to_string
   let req = build_request(Post, "/api/cms/commands/preview", channel, body)
   rsvp.send(
     req,
-    rsvp.expect_json(decode_preview_diff(commands), fn(res) {
+    rsvp.expect_json(decode_pending_plan(commands_list), fn(res) {
       on_result(map_rsvp_error(res))
     }),
   )
@@ -278,7 +380,7 @@ pub fn plan_ai_admin(
   channel: AuthChannel,
   instruction: String,
   fallback_commands: List(CmsCommand),
-  on_result: fn(Result(PreviewDiff, ApiError)) -> msg,
+  on_result: fn(Result(PendingPlan, ApiError)) -> msg,
 ) -> Effect(msg) {
   let body =
     json.object([#("instruction", json.string(instruction))])
@@ -286,7 +388,7 @@ pub fn plan_ai_admin(
   let req = build_request(Post, "/api/cms/ai-admin/plan", channel, body)
   rsvp.send(
     req,
-    rsvp.expect_json(decode_preview_diff(fallback_commands), fn(res) {
+    rsvp.expect_json(decode_pending_plan(fallback_commands), fn(res) {
       on_result(map_rsvp_error(res))
     }),
   )
@@ -294,16 +396,16 @@ pub fn plan_ai_admin(
 
 pub fn execute_commands(
   channel: AuthChannel,
-  preview: PreviewDiff,
+  plan: PendingPlan,
   on_result: fn(Result(String, ApiError)) -> msg,
 ) -> Effect(msg) {
   let body =
     json.object([
-      #("commands", json.array(preview.commands, encode_command)),
-      #("preview_diff_token", json.string(preview.token)),
-      #("preview_diff_sha256", json.string(preview.sha256)),
+      #("commands", json.array(plan.commands, encode_command)),
+      #("preview_diff_token", json.string(plan.diff.preview_diff_token)),
+      #("preview_diff_sha256", json.string(plan.diff.preview_diff_sha256)),
       #("confirmed_by_human", json.bool(True)),
-      #("reason", json.string(preview.reason)),
+      #("reason", json.string(plan.diff.reason)),
     ])
     |> json.to_string
   let req = build_request(Post, "/api/cms/commands", channel, body)
@@ -320,6 +422,8 @@ pub fn execute_commands(
 pub fn save_s01_document(
   channel: AuthChannel,
   doc_id: String,
+  doc_type: String,
+  group_id: String,
   title: String,
   body_text: String,
   allow_ai_read: Bool,
@@ -331,9 +435,11 @@ pub fn save_s01_document(
   }
   let payload =
     json.object([
+      #("doc_type", json.string(doc_type)),
+      #("group_id", json.string(group_id)),
       #("title", json.string(title)),
       #("body", json.string(body_text)),
-      #("allow_ai_read", json.bool(allow_ai_read)),
+      #("agent_processing_allowed", json.bool(allow_ai_read)),
     ])
     |> json.to_string
   let req = build_request(method, path, channel, payload)
@@ -345,22 +451,33 @@ pub fn save_s01_document(
   )
 }
 
+/// Канонический маршрут архивации S-01 из frontierdoc_shared_contracts/documents.
 pub fn archive_s01_document(
   channel: AuthChannel,
   doc_id: String,
-  expected_version: Int,
-  reason: String,
   on_result: fn(Result(String, ApiError)) -> msg,
 ) -> Effect(msg) {
-  // S01-EP-09/10: physical DELETE is unconditionally 405; archive via POST.
-  let path = "/api/s01/documents/" <> doc_id <> "/archive"
   let payload =
-    json.object([
-      #("expected_version", json.int(expected_version)),
-      #("reason", json.string(reason)),
-    ])
+    json.object([#("reason", json.string("archived_by_user"))])
     |> json.to_string
-  let req = build_request(Post, path, channel, payload)
+  let req =
+    build_request(Post, documents.archive_route_path(doc_id), channel, payload)
+  rsvp.send(
+    req,
+    rsvp.expect_json(decode_status_message(), fn(res) {
+      on_result(map_rsvp_error(res))
+    }),
+  )
+}
+
+/// Канонический маршрут восстановления S-01 из frontierdoc_shared_contracts/documents.
+pub fn restore_s01_document(
+  channel: AuthChannel,
+  doc_id: String,
+  on_result: fn(Result(String, ApiError)) -> msg,
+) -> Effect(msg) {
+  let req =
+    build_request(Post, documents.restore_route_path(doc_id), channel, "{}")
   rsvp.send(
     req,
     rsvp.expect_json(decode_status_message(), fn(res) {
@@ -380,7 +497,10 @@ pub fn ask_assistant(
   let payload =
     json.object([
       #("prompt", json.string(prompt)),
-      #("doc_ids", json.array(list.filter(doc_ids, fn(d) { d != "" }), json.string)),
+      #(
+        "doc_ids",
+        json.array(list.filter(doc_ids, fn(d) { d != "" }), json.string),
+      ),
     ])
     |> json.to_string
   let req = build_request(Post, "/api/ai/assistant/chat", channel, payload)

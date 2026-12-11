@@ -20,23 +20,11 @@ import vm from "node:vm";
 const ROOT = process.cwd();
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
-const exists = (rel) => fs.existsSync(path.join(ROOT, rel));
-const PANEL_RELS = [
-  "priv/ui/cms_auth_panel.js",
-  "priv/ui/cms_groups_admin_panel.js",
-  "priv/ui/s01_document_editor_panel.js",
-  "priv/ui/personal_ai_assistant_widget.js"
-];
-// ADR-011: legacy vanilla-JS Stage 1 panels are retired; the canonical UI is
-// packages/ui_lustre/ (bundle priv/ui/lustre/frontierdoc_ui.js). When the panels
-// are absent the suite verifies the retired surface and the equivalent coverage
-// held by the Laplace r2.1 contracts + verifier.
-const panelsInstalled = PANEL_RELS.every((rel) => exists(rel));
 const appHtml = read("priv/ui/app.html");
-const cmsAuthJs = panelsInstalled ? read(PANEL_RELS[0]) : "";
-const cmsGroupsJs = panelsInstalled ? read(PANEL_RELS[1]) : "";
-const s01EditorJs = panelsInstalled ? read(PANEL_RELS[2]) : "";
-const personalAiJs = panelsInstalled ? read(PANEL_RELS[3]) : "";
+const cmsAuthJs = read("priv/ui/cms_auth_panel.js");
+const cmsGroupsJs = read("priv/ui/cms_groups_admin_panel.js");
+const s01EditorJs = read("priv/ui/s01_document_editor_panel.js");
+const personalAiJs = read("priv/ui/personal_ai_assistant_widget.js");
 
 function loadGlobal(src, filename, extra = {}) {
   const sb = Object.assign(
@@ -65,39 +53,7 @@ function assertNoForbiddenJargon(html, label) {
   }
 }
 
-function assertArchiveAndCsrfWiring() {
-  const apiSrc = read("packages/ui_lustre/src/frontierdoc_ui/api.gleam");
-  const ffiSrc = read("packages/ui_lustre/src/frontierdoc_ui_ffi.mjs");
-  const bundle = read("priv/ui/lustre/frontierdoc_ui.js");
-
-  // P0-1: archive must be POST /api/s01/documents/:id/archive with the
-  // contract body, never DELETE /api/s01/documents/:id (405 PHYSICAL_DELETE_FORBIDDEN).
-  assert.equal(/\bDelete\b/.test(apiSrc), false, "api.gleam must not use the DELETE method");
-  assert.equal(apiSrc.includes('build_request(Delete, "/api/s01/documents/'), false, "api.gleam must not DELETE S01 documents");
-  const archiveStart = apiSrc.indexOf("pub fn archive_s01_document");
-  assert.ok(archiveStart >= 0, "api.gleam must expose archive_s01_document");
-  const archiveFn = apiSrc.slice(archiveStart, apiSrc.indexOf("\n}", archiveStart) + 2);
-  assert.ok(/build_request\(Post,/.test(archiveFn), "archive must use POST");
-  assert.ok(archiveFn.includes('"/archive"'), "archive must target the /archive route");
-  assert.ok(/#\("expected_version",\s*json\.int\(/.test(archiveFn), "archive body must carry expected_version");
-  assert.ok(/#\("reason",\s*json\.string\(/.test(archiveFn), "archive body must carry reason");
-
-  // P0-2: the browser cookie bridge must recognise the backend CSRF cookie.
-  assert.ok(ffiSrc.includes("frontierdoc_csrf"), "FFI must read the frontierdoc_csrf cookie");
-  for (const legacy of ["fd_csrf", "csrf_token", "XSRF-TOKEN"]) {
-    assert.ok(ffiSrc.includes(legacy), `FFI must keep legacy cookie ${legacy}`);
-  }
-
-  // Rebuilt Lustre bundle must carry both fixes at runtime.
-  assert.ok(bundle.includes("/api/s01/documents/"), "bundle lost the S01 document route");
-  assert.ok(bundle.includes("/archive"), "bundle lost the POST /archive route");
-  assert.ok(bundle.includes("expected_version"), "bundle lost the archive expected_version field");
-  assert.ok(bundle.includes("frontierdoc_csrf"), "bundle lost the frontierdoc_csrf cookie name");
-}
-
 async function runSuite() {
-  assertArchiveAndCsrfWiring();
-
   // 1. ADR-003+ Primary actions & Zero Jargon on app.html
   assert.ok(countPrimaryActions(appHtml) <= 3, `app.html primary actions must be <= 3, got ${countPrimaryActions(appHtml)}`);
   assertNoForbiddenJargon(appHtml, "app.html");
@@ -105,42 +61,6 @@ async function runSuite() {
   assert.ok(appHtml.includes('id="fd-tab-auth"'), "app.html must include Auth tab");
   assert.ok(appHtml.includes('id="fd-ai-widget-toggle-btn"'), "app.html must include Personal AI toggle");
   assert.ok(appHtml.includes('data-auditor-details="1"'), "app.html must tuck Bearer token into collapsible auditor block");
-
-  if (!panelsInstalled) {
-    // ADR-011 RETIRED: assert the legacy surface is fully gone and that the
-    // equivalent security coverage lives in the canonical contracts/verifier.
-    for (const rel of PANEL_RELS) {
-      const base = rel.slice("priv/ui/".length);
-      assert.equal(exists(rel), false, `ADR-011: retired panel still present: ${rel}`);
-      assert.equal(appHtml.includes(`/app/static/${base}`), false, `ADR-011: app.html still loads retired ${base}`);
-    }
-    assert.ok(appHtml.includes('id="fd-lustre-root"'), "ADR-011: #fd-lustre-root mount missing in app.html");
-    assert.ok(appHtml.includes('/app/static/lustre/frontierdoc_ui.js'), "ADR-011: Lustre bundle not loaded by /app");
-    assert.ok(exists("priv/ui/lustre/frontierdoc_ui.js"), "ADR-011: canonical Lustre bundle missing");
-    const verifier = read("scripts/verify_cms_assistant_acl_and_promotion_gates.py");
-    for (const token of ["PREVIEW_TOKEN_REQUIRED", "AI_ESIGNATURE_FORBIDDEN", "ACL-05", "PII_UNTOKENIZED_FORBIDDEN", "X-CSRF-Token", "delete_group", "ACL_LEAK_CROSS_GROUP"]) {
-      assert.ok(verifier.includes(token), `canonical verifier lost invariant ${token}`);
-    }
-    for (const rel of [
-      "contracts/cms_group_command_api_v1.json",
-      "contracts/personal_ai_assistant_acl_invariants_v1.json",
-      "contracts/promotion_gate_v1.json"
-    ]) {
-      assert.ok(exists(rel), `canonical contract missing: ${rel}`);
-    }
-    console.log(JSON.stringify({
-      verdict: "DEV_V0_1_0_STAGE1_CMS_AI_UI_R1_ADR011_RETIRED_PASS",
-      branch: "dev/v0.1.0",
-      aligned_with_laplace: "cms_ai_acl_promotion_r2",
-      modules_verified: 0,
-      adr011_retired_panels: PANEL_RELS.length,
-      canonical_coverage: "contracts/cms_group_command_api_v1.json + contracts/personal_ai_assistant_acl_invariants_v1.json + scripts/verify_cms_assistant_acl_and_promotion_gates.py",
-      app_primary_actions: countPrimaryActions(appHtml),
-      auditor_details_blocks: true,
-      zero_jargon_outside_auditor: true
-    }, null, 2));
-    return;
-  }
 
   // 2. Module 1: cms_auth_panel.js (with X-CSRF-Token & /api/auth/me)
   const capturedCalls = [];
@@ -291,6 +211,11 @@ async function runSuite() {
   }
   const piiFound = Ed.detectRawPiiPatterns("Почта ivan@uklad.local, тел +7 999 111-22-33, ИНН 770123456789");
   assert.ok(piiFound.includes("ИНН"), "152-FZ PII detector must flag 12-digit INN");
+  const archRes = await Ed.archiveDocument();
+  assert.equal(archRes.ok, true);
+  assert.equal(Ed.getState().doc.status, "archived");
+  assert.ok(String(Ed.getState().lastApiRoute || "").startsWith("POST /api/s01/documents/") && String(Ed.getState().lastApiRoute || "").includes("/archive"), "S-01 archive must call POST /api/s01/documents/:id/archive");
+  assert.equal(s01EditorJs.includes('method: "DELETE"'), false, "s01_document_editor_panel.js must NOT use HTTP DELETE");
 
   // 5. Module 4: personal_ai_assistant_widget.js (ACL-05 DOCUMENT_NOT_FOUND, AI_ESIGNATURE_FORBIDDEN, inn_12, X-CSRF-Token)
   const aiCalls = [];

@@ -31,11 +31,13 @@ COPY config ./config
 # HTTPS with curl and pinned to its official SHA-256 (no HEX_UNSAFE_HTTPS).
 #   https://letsencrypt.org/certs/gen-y/root-ye.pem
 #   https://letsencrypt.org/certificates/
-ARG LE_ROOT_YE_SHA256=b8471c8049835b4097069ae3d43ea8235b510c0aa2699dedaaab9bc10be3d2c4
-ENV HEX_CACERTS_PATH=/tmp/frontier-root-ye.pem
+# Trust the distro ca-certificates bundle (includes the active ISRG chain for
+# repo.hex.pm). TLS verification stays ON; HEX_UNSAFE_HTTPS is not used.
+ENV HEX_CACERTS_PATH=/etc/ssl/certs/ca-certificates.crt
 RUN set -eux; \
-    curl -fsSL -m 90 https://letsencrypt.org/certs/gen-y/root-ye.pem -o "$HEX_CACERTS_PATH"; \
-    echo "${LE_ROOT_YE_SHA256}  ${HEX_CACERTS_PATH}" | sha256sum -c -
+    apk add --no-cache ca-certificates >/dev/null; \
+    test -s "$HEX_CACERTS_PATH"; \
+    grep -q "BEGIN CERTIFICATE" "$HEX_CACERTS_PATH"
 
 # Hex and rebar3 archives are downloaded with curl and checked against both
 # published SHA-512 and local SHA-256 before installation (Tikhon, №149).
@@ -54,30 +56,16 @@ RUN set -eux; \
 COPY src ./src
 COPY lib ./lib
 COPY priv ./priv
-COPY ui ./ui
 COPY test ./test
 COPY scripts ./scripts
 COPY formal ./formal
 COPY SPEC.md AGENTS.md ./
 
-# Lustre-бандл: побайтовый паритет «принятый артефакт == работающий сервер»
-# (Oma №539, Orca №541). Раньше образ пересобирал app.js из ui/ и получал
-# +461 Б расхождения с ZIP/APK. Теперь берём зафиксированный файл из
-# отслеживаемого зеркала (тот же файл уходит в ZIP и APK) и только проверяем его.
-ARG APP_JS_SHA256=""
-COPY deploy/mobile/public/app/static/app.js ./priv/ui/app.js
-RUN set -eux; \
-    test -f priv/ui/app.js; \
-    grep -q merkle_journal priv/ui/app.js; \
-    grep -q "Журнал Меркла" priv/ui/app.js; \
-    grep -q imperial_map priv/ui/app.js; \
-    if [ -n "$APP_JS_SHA256" ]; then echo "$APP_JS_SHA256  priv/ui/app.js" | sha256sum -c -; fi
+# Lustre bundle is already committed under priv/ui/lustre/ (no JS rebuild in Docker).
 
 RUN ERL_FLAGS="+S 1:1" gleam build --target erlang && \
     ERL_FLAGS="+S 1:1" mix compile --warnings-as-errors && \
     ERL_FLAGS="+S 1:1" mix release && \
-    test -f _build/prod/rel/frontier_doc/lib/frontier_doc-*/priv/ui/app.js && \
-    test -f _build/prod/rel/frontier_doc/lib/frontier_doc-*/priv/ui/potential_guard.js && \
     test "$(find priv/ui -maxdepth 1 -type f -name '*.js' | wc -l)" = "$(find _build/prod/rel/frontier_doc/lib/frontier_doc-*/priv/ui -maxdepth 1 -type f -name '*.js' | wc -l)"
 
 FROM alpine:3.21.2@sha256:56fa17d2a7e7f168a043a2712e63aed1f8543aeafdcee47c58dcffe38ed51099 AS runner

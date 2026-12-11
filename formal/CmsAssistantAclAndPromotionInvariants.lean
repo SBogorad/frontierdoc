@@ -55,7 +55,7 @@ def admitGroupCommand
     (hasPreviewDiff humanConfirmed : Bool) : Bool :=
   if isForbiddenCommand cmd then false
   else
-    let withinDelegation := targetRoleRank <= initiatorRoleRank
+    let withinDelegation := decide (targetRoleRank ≤ initiatorRoleRank)
     let confirmOk := if isCriticalCommand cmd then hasPreviewDiff && humanConfirmed else true
     withinDelegation && confirmOk
 
@@ -92,7 +92,8 @@ theorem cms01_ai_admin_cannot_escalate_above_initiator
     (cmd : GroupCommand) (initRank targetRank : Nat) (prev conf : Bool)
     (hEsc : initRank < targetRank) :
     admitGroupCommand cmd initRank targetRank prev conf = false := by
-  have hLe : ¬ targetRank <= initRank := by omega
+  have hLe : decide (targetRank ≤ initRank) = false := by
+    rw [decide_eq_false_iff_not]; omega
   cases cmd <;> simp [admitGroupCommand, isForbiddenCommand, isCriticalCommand, hLe]
 
 /-- CMS-02: Critical commands (remove_member, set_role, archive_group) require both preview diff and human confirmation. -/
@@ -131,7 +132,7 @@ theorem acl02_prompt_injection_cannot_widen_pre_retrieval_acl
     (u docOwner : Nat) (inGroup : Bool) (vis : DocVisibility) (expReader epOk piiOk : Bool) :
     assistantCanReadDoc u docOwner inGroup vis expReader epOk piiOk true =
     assistantCanReadDoc u docOwner inGroup vis expReader epOk piiOk false := by
-  rfl
+  cases inGroup <;> cases epOk <;> cases piiOk <;> simp [assistantCanReadDoc]
 
 /-- ACL-03: Revoked/stale membership epoch or untokenized PII (152-FZ) always fails closed. -/
 theorem acl03_revoked_member_or_untokenized_pii_fail_closed

@@ -238,7 +238,9 @@ theorem class_hierarchy_enforced (e : SimEvent)
     (hDistinct : e.sender ≠ e.approver)
     (hTooLow : roleClass e.approver > e.requiredMinClass) :
     evaluateFrontierGate e = .blocked .insufficient_rank_class := by
-  simp [evaluateFrontierGate, hDistinct, hTooLow]
+  unfold evaluateFrontierGate
+  rw [if_neg hDistinct]
+  rw [if_pos hTooLow]
 
 /-- Theorem 2: Self-approval is always forbidden (`sender = approver` yields
     `blocked self_approval_forbidden`), and any `delivered` verdict guarantees

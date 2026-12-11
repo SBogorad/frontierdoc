@@ -6,15 +6,7 @@
   "replaces_legacy_registries": [
     "contracts/laplace_shared_gates_registry_v1.json"
   ],
-  "summary": {
-    "total_gates": 73,
-    "required_active": 65,
-    "advisory_active": 2,
-    "archived": 6,
-    "shared_runner_migrated": 8,
-    "negative_control_measured": 34,
-    "negative_control_unmeasured": 39
-  },
+  "summary": "unified gates registry; 76 gates (Wave 2.2+2.3a Laplace gates added)",
   "waivers": [],
   "gates": [
     {
@@ -1948,6 +1940,58 @@
         "expected_error_token": "ACL_LEAK_CROSS_GROUP"
       },
       "notes": "r2.1: 13/13 RED_OK (added M13 S-01 archive POST /api/s01/documents/:doc_id/archive vs preserved S01-EP-09 DELETE 405 PHYSICAL_DELETE_FORBIDDEN guard); 74 total gates unchanged."
+    },
+    {
+      "gate_id": "verify_w2_2_dlp_merkle_contracts",
+      "script": "scripts/verify_w2_2_dlp_merkle_contracts.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_w2_2_dlp_merkle_contracts.py",
+        "--require-lean"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL",
+        "PYTHONUTF8"
+      ],
+      "shared_runner": false,
+      "expected_marker": "W2_2_DLP_MERKLE_CONTRACTS_VERIFY_PASS",
+      "negative_control": {
+        "status": "UNMEASURED"
+      },
+      "notes": "Wave 2.2: 7 Lean theorems compiled, 13/13 internal RED_OK negative controls; registered per ADR-012 Wave 2.2+2.3a rebased package."
+    },
+    {
+      "gate_id": "verify_w2_3a_live_and_oss_bridge",
+      "script": "scripts/verify_w2_3a_live_and_oss_bridge.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_w2_3a_live_and_oss_bridge.py",
+        "--require-lean"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL",
+        "PYTHONUTF8"
+      ],
+      "shared_runner": false,
+      "expected_marker": "W2_3A_LIVE_AND_OSS_BRIDGE_VERIFY_PASS",
+      "negative_control": {
+        "status": "UNMEASURED"
+      },
+      "notes": "Wave 2.3a: 5 Lean theorems compiled, 12/12 internal RED_OK negative controls; registered per ADR-012 Wave 2.2+2.3a rebased package."
     }
   ],
   "year1885_wave2_api_mapping_note": {

@@ -158,19 +158,23 @@ test("6. Dynamic overlay fetch points at /app/static v62 JSON only", () => {
   assert.ok(!rsCode.includes("v61.json"), "Stale v61 JSON path in route_studio.js");
 });
 
-test("7. Service Worker precache is ADR-010 core-only and has no legacy/historical assets", () => {
+test("7. Service Worker precache is ADR-012 core-only and has no legacy/historical assets", () => {
   const sw = fs.readFileSync(swPath, "utf8");
   const start = sw.indexOf("const PRECACHE_URLS = [");
   const end = sw.indexOf("];", start);
   assert.ok(start >= 0 && end > start, "sw.js PRECACHE_URLS block missing");
   const precache = sw.slice(start, end);
-  // r2.1 (ADR-010): only the active /app core may be precached.
+  // ADR-012 §3.1/§4: root HTML /app is network-only, never precached.
+  assert.ok(!precache.includes('\"/app\"'), "sw.js must NOT precache root /app (ADR-012 network-only)");
   for (const core of [
-    '"/app"',
-    '"/app/static/tokens.css"',
-    '"/app/static/app_core.js"',
-    '"/app/static/s01_document_card_preview.js"',
-    '"/app/static/s16_process_graph_panel.js"',
+    '\"/app/static/tokens.css\"',
+    '\"/app/static/app_core.js\"',
+    '\"/app/static/cms_auth_panel.js\"',
+    '\"/app/static/cms_groups_admin_panel.js\"',
+    '\"/app/static/s01_document_editor_panel.js\"',
+    '\"/app/static/personal_ai_assistant_widget.js\"',
+    '\"/app/static/s01_document_card_preview.js\"',
+    '\"/app/static/s16_process_graph_panel.js\"',
   ]) {
     assert.ok(precache.includes(core), "sw.js missing core precache entry " + core);
   }
@@ -180,6 +184,15 @@ test("7. Service Worker precache is ADR-010 core-only and has no legacy/historic
   ];
   for (const marker of legacy) {
     assert.ok(!precache.includes(marker), "sw.js precache leaks legacy/historical asset: " + marker);
+  }
+  // ADR-012: network-only bypasses must be present in fetch handler.
+  for (const bypass of [
+    'url.pathname.startsWith(\"/api/\")',
+    'url.pathname.startsWith(\"/live/\")',
+    'url.pathname === \"/app\" || url.pathname === \"/app/\"',
+    'url.pathname === \"/app/static/lustre/build_manifest.json\"',
+  ]) {
+    assert.ok(sw.includes(bypass), "sw.js missing network-only bypass: " + bypass);
   }
 });
 

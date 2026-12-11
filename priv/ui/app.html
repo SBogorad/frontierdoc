@@ -322,8 +322,7 @@
     </div>
   </header>
 
-  <main id="fd-app-root" class="fd-shell">
-    <div id="fd-lustre-root" aria-label="Lustre UI mount point"></div>
+  <main id="fd-app-root" class="fd-shell" data-lustre-bundle="/app/static/lustre/frontierdoc_ui.js" data-lustre-manifest="/app/static/lustre/build_manifest.json">
     <div id="fd-ai-widget-host"></div>
 
     <section id="fd-auth-panel" class="fd-card" aria-label="Подключение к серверу СЭД">
@@ -451,7 +450,10 @@
     <span id="fd-optional-showcase-slot" class="fd-hidden"></span>
   </footer>
 
-  <script src="/app/static/lustre/frontierdoc_ui.js" defer></script>
+  <script src="/app/static/cms_auth_panel.js" defer></script>
+  <script src="/app/static/cms_groups_admin_panel.js" defer></script>
+  <script src="/app/static/s01_document_editor_panel.js" defer></script>
+  <script src="/app/static/personal_ai_assistant_widget.js" defer></script>
   <script src="/app/static/s01_document_card_preview.js" defer></script>
   <script src="/app/static/s16_process_graph_panel.js" defer></script>
   <script src="/app/static/app_core.js" defer></script>

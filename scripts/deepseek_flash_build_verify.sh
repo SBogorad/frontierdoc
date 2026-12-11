@@ -552,6 +552,9 @@ node scripts/test_dev_v0_1_0_s16_process_graph_ui.mjs
 node scripts/test_dev_v0_1_0_stage1_cms_ai_ui_r1.mjs
 python3 -O scripts/verify_cms_assistant_acl_and_promotion_gates.py --self-test
 python3 -O scripts/verify_cms_assistant_acl_and_promotion_gates.py --repo-root . --require-lean
+# Wave 2.2 + 2.3a (Лаплас): DLP/Merkle-contracts и live/OSS-bridge (7+5 Lean теорем, реестр 76 гейтов)
+python3 -O scripts/verify_w2_2_dlp_merkle_contracts.py --require-lean
+python3 -O scripts/verify_w2_3a_live_and_oss_bridge.py --require-lean
 # S-01/S-16 API r2 (Archimedes): 15 маршрутов + Human Gate #fd-human-gate
 node scripts/test_dev_v0_1_0_s01_s16_http_api_r2.mjs
 node scripts/test_dev_v0_1_0_ui_qa_hardening_r1.mjs

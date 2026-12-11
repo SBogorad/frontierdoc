@@ -1,0 +1,124 @@
+{
+  "schema": "frontierdoc_shared_contracts_golden_vectors_v1",
+  "adr": "ADR-012",
+  "wave": "2.1a+2.2",
+  "error_codes": [
+    {
+      "wire": "PREVIEW_TOKEN_REQUIRED",
+      "http_status": 400
+    },
+    {
+      "wire": "PHYSICAL_DELETE_FORBIDDEN",
+      "http_status": 405
+    },
+    {
+      "wire": "AI_ESIGNATURE_FORBIDDEN",
+      "http_status": 403
+    },
+    {
+      "wire": "PII_UNTOKENIZED_FORBIDDEN",
+      "http_status": 422
+    },
+    {
+      "wire": "DOCUMENT_NOT_FOUND",
+      "http_status": 404
+    },
+    {
+      "wire": "MEMBERSHIP_REVOKED_OR_STALE",
+      "http_status": 403
+    },
+    {
+      "wire": "DELEGATION_ESCALATION_FORBIDDEN",
+      "http_status": 403
+    },
+    {
+      "wire": "SIGNED_DOCUMENT_IMMUTABLE",
+      "http_status": 409
+    },
+    {
+      "wire": "PROMOTION_VETO_BLOCKED",
+      "http_status": 409
+    }
+  ],
+  "roles": [
+    {
+      "wire": "viewer",
+      "rank": 1
+    },
+    {
+      "wire": "student",
+      "rank": 2
+    },
+    {
+      "wire": "member",
+      "rank": 2
+    },
+    {
+      "wire": "editor",
+      "rank": 3
+    },
+    {
+      "wire": "group_admin",
+      "rank": 4
+    },
+    {
+      "wire": "owner",
+      "rank": 5
+    }
+  ],
+  "forbidden_wire_commands": [
+    "delete_group",
+    "ai_sign_document"
+  ],
+  "s01_archive_route": {
+    "method": "POST",
+    "path": "/api/s01/documents/:doc_id/archive"
+  },
+  "revision": "w2_2_r2",
+  "group_kinds": [
+    "project",
+    "training"
+  ],
+  "preview_diff_fields": [
+    "preview_diff_token",
+    "preview_diff_sha256",
+    "reason"
+  ],
+  "assistant_reply_meta_fields": [
+    "pii_tokenized",
+    "redacted_count"
+  ],
+  "rejected_legacy_roles": [
+    "admin"
+  ],
+  "audit_event_kinds": [
+    "document_archived",
+    "document_restored",
+    "role_changed",
+    "member_added",
+    "member_removed",
+    "group_archived",
+    "ai_admin_executed",
+    "assistant_query_audited"
+  ],
+  "forbidden_audit_event_kinds": [
+    "document_deleted",
+    "ai_signed"
+  ],
+  "dlp_gate_fields": [
+    "pii_tokenized",
+    "redacted_count",
+    "raw_pii_remaining",
+    "session_bound"
+  ],
+  "ai_risk_flagged_wire_event": "ai_risk_flagged",
+  "doc_statuses": [
+    "draft",
+    "in_review",
+    "signed",
+    "archived"
+  ],
+  "forbidden_doc_statuses": [
+    "ai_review"
+  ]
+}

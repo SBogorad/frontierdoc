@@ -1,0 +1,61 @@
+{
+  "schema": "frontierdoc_w2_2b_oss_bridge_golden_vectors_v1",
+  "adr": "ADR-012",
+  "waves": [
+    "2.2b",
+    "2.3a"
+  ],
+  "pii_firewall_case": {
+    "raw_input_utf8": "Иванов: ivanov@example.org, тел. +7-999-123-45-67.",
+    "expected_sanitized_utf8": "Иванов: [[PII:EMAIL:1]], тел. [[PII:PHONE:2]].",
+    "dlp_gate_status": {
+      "pii_tokenized": true,
+      "redacted_count": 2,
+      "raw_pii_remaining": 0,
+      "session_bound": true
+    }
+  },
+  "tlog_rfc6962_chain": {
+    "canonical_leaves_utf8": [
+      "{\"doc_id\":\"doc-s01-100\",\"event_kind\":\"assistant_query_audited\",\"pii_tokenized\":true,\"raw_pii_remaining\":0,\"redacted_count\":2,\"sanitized_sha256\":\"40949a2309c32cc36065cba253a442a1d5fef970aecb65ee5cc3a400c0b99063\"}",
+      "{\"doc_id\":\"doc-s01-100\",\"doc_status_unchanged\":\"in_review\",\"event_kind\":\"ai_risk_flagged\",\"risk_level\":\"medium\"}",
+      "{\"actor_role\":\"group_admin\",\"doc_id\":\"doc-s01-100\",\"event_kind\":\"document_archived\"}"
+    ],
+    "size_1_root_hex": "6b633279f572e1c49bd1bd5602ea29abc8fccf922c49b481a5be88f274e2fe15",
+    "size_3_root_hex": "402c574d5f49a02c39a9511d1681c466f76c56dbbbc2a92184c57d07aeca0151",
+    "leaf_0_hash_hex": "6b633279f572e1c49bd1bd5602ea29abc8fccf922c49b481a5be88f274e2fe15",
+    "leaf_2_hash_hex": "9eef46f45ad3f302939cb2436d1f0060bbfac9bbffda520a26f77ac1e42b074b",
+    "inclusion_proof_leaf_2_in_size_3_hex": [
+      "1a6020cdf7638716dcbcdbba98a3e81e2c2eed9f5958d24a519cfba807cf6a73"
+    ],
+    "consistency_proof_1_to_3_hex": [
+      "abb1ac89169c03c2febdf8a60c4fa9e1065171b7e1fb1bcc00e6f2df7c37401b",
+      "9eef46f45ad3f302939cb2436d1f0060bbfac9bbffda520a26f77ac1e42b074b"
+    ]
+  },
+  "expected_receipt_event_0": {
+    "log_size": 1,
+    "leaf_index": 0,
+    "leaf_hash_hex": "6b633279f572e1c49bd1bd5602ea29abc8fccf922c49b481a5be88f274e2fe15",
+    "root_hash_hex": "6b633279f572e1c49bd1bd5602ea29abc8fccf922c49b481a5be88f274e2fe15",
+    "event_kind": "assistant_query_audited"
+  },
+  "expected_receipt_event_2": {
+    "log_size": 3,
+    "leaf_index": 2,
+    "leaf_hash_hex": "9eef46f45ad3f302939cb2436d1f0060bbfac9bbffda520a26f77ac1e42b074b",
+    "root_hash_hex": "402c574d5f49a02c39a9511d1681c466f76c56dbbbc2a92184c57d07aeca0151",
+    "event_kind": "document_archived"
+  },
+  "live_coediting_limits": {
+    "max_coordinator_ttl_seconds": 300,
+    "mutable_doc_statuses": [
+      "draft",
+      "in_review"
+    ],
+    "immutable_doc_statuses": [
+      "signed",
+      "archived"
+    ]
+  }
+}

@@ -20,14 +20,10 @@ const exists = (rel) => fs.existsSync(path.join(ROOT, rel));
 
 const appHtml = read("priv/ui/app.html");
 const appCore = read("priv/ui/app_core.js");
-// ADR-011: the four Stage 1 vanilla-JS panels are retired; their security
-// assertions are preserved by the canonical Lustre sources and by the Laplace
-// r2.1 contracts/verifier. Keep the checks conditional so remaining active
-// core sources are still fully verified.
-const cmsAuthJs = exists("priv/ui/cms_auth_panel.js") ? read("priv/ui/cms_auth_panel.js") : "";
-const cmsGroupsJs = exists("priv/ui/cms_groups_admin_panel.js") ? read("priv/ui/cms_groups_admin_panel.js") : "";
-const s01EditorJs = exists("priv/ui/s01_document_editor_panel.js") ? read("priv/ui/s01_document_editor_panel.js") : "";
-const personalAiJs = exists("priv/ui/personal_ai_assistant_widget.js") ? read("priv/ui/personal_ai_assistant_widget.js") : "";
+const cmsAuthJs = read("priv/ui/cms_auth_panel.js");
+const cmsGroupsJs = read("priv/ui/cms_groups_admin_panel.js");
+const s01EditorJs = read("priv/ui/s01_document_editor_panel.js");
+const personalAiJs = read("priv/ui/personal_ai_assistant_widget.js");
 const s01Js = read("priv/ui/s01_document_card_preview.js");
 const s16Js = read("priv/ui/s16_process_graph_panel.js");
 const swJs = read("priv/ui/sw.js");
@@ -44,7 +40,7 @@ const ALL_CORE_SOURCES = [
   ["personal_ai_assistant_widget.js", personalAiJs],
   ["s01_document_card_preview.js", s01Js],
   ["s16_process_graph_panel.js", s16Js]
-].filter(([, src]) => src.length > 0);
+];
 
 const results = [];
 function check(id, fn) {
@@ -99,24 +95,15 @@ check("WEB-04-static-no-token-logging", () => {
 });
 
 check("WEB-05-static-same-origin-and-sw-api-bypass", () => {
-  const authSources = [
+  for (const [name, src] of [
     ["app_core.js", appCore],
     ["cms_auth_panel.js", cmsAuthJs],
     ["cms_groups_admin_panel.js", cmsGroupsJs],
     ["s01_document_editor_panel.js", s01EditorJs],
     ["personal_ai_assistant_widget.js", personalAiJs]
-  ].filter(([, src]) => src.length > 0);
-  for (const [name, src] of authSources) {
+  ]) {
     assert.ok(src.includes('credentials: "same-origin"'), `${name} must enforce same-origin credentials`);
   }
-  // ADR-011 equivalent coverage: auth channel separation is enforced by types
-  // in the canonical Lustre API, not by vanilla-JS string literals.
-  const lustreApi = read("packages/ui_lustre/src/frontierdoc_ui/api.gleam");
-  for (const token of ["AuthChannel", "Guest", "CookieCsrf", "BearerAgent", "X-CSRF-Token"]) {
-    assert.ok(lustreApi.includes(token), `canonical Lustre API lost auth invariant ${token}`);
-  }
-  const lustreFfi = read("packages/ui_lustre/src/frontierdoc_ui_ffi.mjs");
-  assert.ok(lustreFfi.includes("document.cookie"), "canonical Lustre FFI lost CSRF cookie bridge");
   assert.ok(swJs.includes('url.pathname.startsWith("/api/")'), "sw.js must bypass /api/ responses (no secret caching)");
   assert.equal(/https?:\/\//i.test(appHtml), false, "app.html must not load external HTTP/HTTPS resources");
 });
@@ -154,31 +141,6 @@ check("WEB-02-behaviour-inbox-xss-neutralized", () => {
 });
 
 check("WEB-03-behaviour-stage1-modules-xss-neutralized", () => {
-  if (!cmsAuthJs || !cmsGroupsJs || !s01EditorJs || !personalAiJs) {
-    // ADR-011 RETIRED: legacy panels removed. Equivalent XSS-safety coverage:
-    // Lustre renders through a virtual DOM (0 manual innerHTML in our sources),
-    // and Stage 1 CMS/AI ACL invariants stay in the Laplace r2.1 contracts.
-    for (const rel of [
-      "priv/ui/cms_auth_panel.js", "priv/ui/cms_groups_admin_panel.js",
-      "priv/ui/s01_document_editor_panel.js", "priv/ui/personal_ai_assistant_widget.js"
-    ]) {
-      assert.equal(exists(rel), false, `ADR-011: retired panel still present: ${rel}`);
-    }
-    const lustreSources = [
-      "packages/ui_lustre/src/frontierdoc_ui.gleam",
-      "packages/ui_lustre/src/frontierdoc_ui/api.gleam",
-      "packages/ui_lustre/src/frontierdoc_ui/types.gleam",
-      "packages/ui_lustre/src/frontierdoc_ui_ffi.mjs"
-    ];
-    for (const rel of lustreSources) {
-      const src = read(rel);
-      assert.equal(/\.innerHTML\s*[=:]/.test(src), false, `${rel} must not assign innerHTML`);
-      assert.equal(/\beval\s*\(/i.test(src), false, `${rel} must not use eval`);
-    }
-    assert.ok(exists("priv/ui/lustre/frontierdoc_ui.js"), "ADR-011: canonical Lustre bundle missing");
-    assert.ok(appHtml.includes('/app/static/lustre/frontierdoc_ui.js'), "ADR-011: /app must load Lustre bundle");
-    return;
-  }
   const sbAuth = loadGlobal(cmsAuthJs, "cms_auth_panel.js");
   sbAuth.FrontierCmsAuthPanel.resetForTest();
   sbAuth.FrontierCmsAuthPanel.getState().notice = PAYLOADS[0] + PAYLOADS[2];

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * FrontierDoc / УКЛАД — priv/ui/ Dead-File & Legacy Marker Auditor (dev/v0.1.0, Stage 1 CMS)
+ * FrontierDoc / УКЛАД — priv/ui/ Dead-File & Legacy Marker Auditor (dev/v0.1.0, Stage 1 CMS + Wave 2.1a/2.1b Lustre)
  * Zero external dependencies. Designed for Zed to inventory & prune legacy UI files
- * while preserving the canonical ADR-010 active core + Stage 1 CMS modules + PWA assets.
+ * while preserving the canonical ADR-010 active core + Stage 1 CMS modules + Lustre bundle + PWA assets.
  *
  * Usage:
  *   node scripts/audit_priv_ui_dead_files.mjs [--ui-dir=priv/ui] [--strict]
@@ -14,12 +14,14 @@ import path from "node:path";
 const ACTIVE_CORE_ALLOWLIST = new Set([
   "tokens.css",
   "app.html",
+  "app_lustre.html",
   "app_core.js",
-  // ADR-011: cms_auth / cms_groups / s01_editor / personal_ai panels retired.
+  "cms_auth_panel.js",
+  "cms_groups_admin_panel.js",
+  "s01_document_editor_panel.js",
+  "personal_ai_assistant_widget.js",
   "s01_document_card_preview.js",
   "s16_process_graph_panel.js",
-  // ADR-011: canonical Lustre bundle
-  "lustre/frontierdoc_ui.js",
   "sw.js"
 ]);
 
@@ -79,8 +81,8 @@ function detectMarkers(filePath) {
 }
 
 function classify(relPath, markers) {
-  if (ACTIVE_CORE_ALLOWLIST.has(relPath)) {
-    return { bucket: "KEEP_ACTIVE_CORE", reason: "Canonical dev/v0.1.0 /app core file" };
+  if (ACTIVE_CORE_ALLOWLIST.has(relPath) || relPath.startsWith("lustre/")) {
+    return { bucket: "KEEP_ACTIVE_CORE", reason: "Canonical dev/v0.1.0 /app core or Lustre bundle file" };
   }
   if (SHARED_PWA_ASSETS.has(relPath)) {
     return { bucket: "KEEP_PWA_ASSET", reason: "PWA manifest/icon asset" };

@@ -478,8 +478,8 @@ def run_self_test(repo_root: Path, repo_mode: bool = False) -> int:
         # M10: spec_digest MUST be invariant to proof-body refactor AND sensitive to signature change
         orig_lean = lean_path.read_text(encoding="utf-8")
         refactored_proof = orig_lean.replace(
-            "  simp [evaluateFrontierGate, hDistinct, hTooLow]",
-            "  simp only [evaluateFrontierGate, hDistinct, hTooLow]\n  rfl",
+            "  unfold evaluateFrontierGate",
+            "  unfold evaluateFrontierGate\n  done",
         )
         if refactored_proof == orig_lean:
             print("M10_MUTATION_NOT_APPLIED: proof-body replace did not match")

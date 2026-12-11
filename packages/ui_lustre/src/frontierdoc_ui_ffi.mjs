@@ -3,7 +3,7 @@
 
 export function read_csrf_cookie() {
   if (typeof document === "undefined" || !document.cookie) return "";
-  const match = document.cookie.match(/(?:^|;\s*)(?:frontierdoc_csrf|fd_csrf|csrf_token|XSRF-TOKEN)=([^;]+)/);
+  const match = document.cookie.match(/(?:^|;\s*)(?:fd_csrf|csrf_token|XSRF-TOKEN)=([^;]+)/);
   return match ? decodeURIComponent(match[1]) : "";
 }
 

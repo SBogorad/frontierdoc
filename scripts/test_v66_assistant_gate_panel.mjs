@@ -49,7 +49,9 @@ assert.ok(!sw.includes(`"/app/static/docgraph_bridge.js"`), `ADR-010/r2.1: legac
 const precache = sw.match(/const\s+PRECACHE_URLS\s*=\s*\[([\s\S]*?)\];/);
 assert.ok(precache, `sw.js PRECACHE_URLS not found`);
 const precacheUrls = Array.from(precache[1].matchAll(/"([^"]+)"/g), (m) => m[1]).sort();
-assert.deepEqual(precacheUrls, [`/app`, `/app/static/tokens.css`, `/app/static/app_core.js`, `/app/static/lustre/frontierdoc_ui.js`, `/app/static/s01_document_card_preview.js`, `/app/static/s16_process_graph_panel.js`].sort(), `sw.js PRECACHE must contain only ADR-011 core URLs`);
+assert.deepEqual(precacheUrls, [`/app/static/tokens.css`, `/app/static/app_core.js`, `/app/static/cms_auth_panel.js`, `/app/static/cms_groups_admin_panel.js`, `/app/static/s01_document_editor_panel.js`, `/app/static/personal_ai_assistant_widget.js`, `/app/static/s01_document_card_preview.js`, `/app/static/s16_process_graph_panel.js`].sort(), `sw.js PRECACHE must contain only ADR-012 core URLs`);
+assert.ok(!precacheUrls.includes(`/app`), `ADR-012: root /app must be network-only`);
+assert.ok(!precacheUrls.some((u) => u.includes(`/lustre/`)), `ADR-012: Lustre bundle must be network-first`);
 
 for (const marker of ["Human Gate", "Решено ассистентом", "override_rate", "unstructured_clause_detected", "ISO 9001"]) {
   assert.ok(src.includes(marker), `в панели нет обязательного блока: ${marker}`);

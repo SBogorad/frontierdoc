@@ -22,8 +22,8 @@
    - **Единая таблица RBAC:** `role_rank` строго совпадает с `contracts/cms_group_command_api_v1.json` (`viewer: 1, student: 2, member: 2, editor: 3, group_admin: 4, owner: 5`).
    - **152-ФЗ:** обязательная токенизация и DLP выполняются на сервере Слоя II до обращения к LLM; UI показывает только UX-предупреждение.
 3. **Воспроизводимая сборка и `sw.js`:**
-   - Скрипт `scripts/build_lustre_ui.sh` выполняет `gleam deps download`, `gleam build --target javascript --warnings-as-errors`, `gleam test --target javascript` и собирает самодостаточный браузерный бандл командой `gleam run -m lustre/dev build --minify --outdir=../../priv/ui/lustre --no-html=true`.
-   - Service Worker (`priv/ui/sw.js`) использует стратегию network-first для `/app/static/lustre/*` и строгий bypass для всех `/api/*`.
+   - Скрипт `scripts/build_lustre_ui.sh` выполняет `gleam deps download`, `gleam build --target javascript --warnings-as-errors`, `gleam test --target javascript`, собирает самодостаточный бандл `priv/ui/lustre/frontierdoc_ui.js` (~92 КБ, `tools.lustre.bin.bun = "system"`) командой `gleam run -m lustre/dev build --minify --outdir=../../priv/ui/lustre --no-html=true` и генерирует `priv/ui/lustre/build_manifest.json` (`versioned_path: /app/static/lustre/frontierdoc_ui.js?v=<sha256_12>`).
+   - Service Worker (`priv/ui/sw.js`) использует строгий `network-only` для `/api/*`, `/live/*`, `/app` и `/app/static/lustre/build_manifest.json` и `network-first` для `/app/static/lustre/frontierdoc_ui.js`.
 4. **План поэтапного перехода (без остановки Этапа 1):**
    - **Шаг 1 (сейчас):** Этап 1 стыкуется с бэкендом Zed на `stage1_r1_3_lustre_app` (все модули `r1.2` + готовый к компиляции пакет `packages/ui_lustre` на `lustre.application` + `rsvp`). Параллельно Zed/Гермес включают `scripts/build_lustre_ui.sh` в CI и удаляют старый `priv/ui/app.js` из `26bea77e`.
    - **Шаг 2:** Новые сложные экраны — интерактивный граф процессов **S-16** и **Live-режим** (по ADR-012) — сразу реализуются в `packages/ui_lustre/` без написания нового vanilla JS.

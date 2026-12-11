@@ -1,7 +1,7 @@
 name = "frontierdoc_ui"
 version = "0.1.0"
 target = "javascript"
-description = "УКЛАД (FrontierDoc) — типобезопасный фронтенд на Gleam + Lustre 5 (ADR-003+, ADR-010, ADR-011, ADR-012)"
+description = "УКЛАД (FrontierDoc) — типобезопасный фронтенд на Gleam + Lustre 5 с общими контрактами shared_contracts (Волна 2.1a/2.1b, ADR-011, ADR-012)"
 licences = ["MIT"]
 
 [dependencies]
@@ -10,16 +10,15 @@ gleam_http = ">= 4.0.0 and < 5.0.0"
 gleam_json = ">= 3.0.0 and < 4.0.0"
 lustre = ">= 5.0.0 and < 6.0.0"
 rsvp = ">= 2.0.0 and < 3.0.0"
+frontierdoc_shared_contracts = { path = "../shared_contracts" }
 
 [dev-dependencies]
 gleeunit = ">= 1.0.0 and < 2.0.0"
 lustre_dev_tools = ">= 2.0.0 and < 3.0.0"
 
+[tools.lustre.bin]
+bun = "system"
+
 [tools.lustre.build]
 no_html = true
 no_tailwind = true
-
-# Локальный Bun уже установлен в окружении;lustre/dev иначе пытается скачать
-# бинарник и падает на builds.hex.pm/GitHub TLS key_usage_mismatch.
-[tools.lustre.bin]
-bun = "system"

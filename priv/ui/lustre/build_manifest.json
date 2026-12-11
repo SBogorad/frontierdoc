@@ -1,0 +1,8 @@
+{
+  "schema_version": "frontierdoc_lustre_build_manifest_v1",
+  "bundle_file": "frontierdoc_ui.js",
+  "public_path": "/app/static/lustre/frontierdoc_ui.js",
+  "versioned_path": "/app/static/lustre/frontierdoc_ui.js?v=336d57dca3df",
+  "sha256": "336d57dca3dfe03b3527f14c4065dad0e4c0d8f79fcf6984e8da303dcbcd4327",
+  "bytes": 142295
+}
