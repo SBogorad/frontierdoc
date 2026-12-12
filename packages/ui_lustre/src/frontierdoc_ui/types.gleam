@@ -1,4 +1,4 @@
-//// УКЛАД (FrontierDoc) — UI-типы фронтенда поверх единого пакета frontierdoc_shared_contracts (Волна 2.2).
+//// УКЛАД (FrontierDoc) — UI-типы фронтенда поверх единого пакета frontierdoc_shared_contracts (Волна 2.3 / v3).
 //// Все доменные типы (Role, DocStatus, GroupKind, GroupCommandKind, PreviewDiff, AuditEventKind, ApiErrorCode)
 //// импортируются напрямую из packages/shared_contracts/ без локальных дублей (ADR-012).
 
@@ -24,6 +24,16 @@ import gleam/string
 /// Разбор роли из JSON-ответа сервера с каноническим roles.from_wire_role.
 pub fn parse_role_wire(wire: String) -> Role {
   roles.from_wire_role(wire) |> result.unwrap(Viewer)
+}
+
+/// Разбор статуса документа S-01 из JSON-ответа сервера.
+pub fn parse_doc_status_wire(wire: String) -> DocStatus {
+  case string.lowercase(string.trim(wire)) {
+    "in_review" | "in_approval" -> InReview
+    "signed" | "registered" -> Signed
+    "archived" -> Archived
+    _ -> Draft
+  }
 }
 
 /// Человекопонятная подпись роли на русском (без технического жаргона).
@@ -98,6 +108,31 @@ pub type GroupSummary {
     kind: GroupKind,
     archived: Bool,
     members: List(GroupMember),
+  )
+}
+
+/// Входящее сообщение для живой вкладки TabMessages (/api/messages/inbox).
+pub type InboxMessage {
+  InboxMessage(
+    id: String,
+    sender: String,
+    recipient: String,
+    subject: String,
+    body: String,
+    created_at: String,
+  )
+}
+
+/// Загруженный с сервера документ S-01 (GET /api/s01/documents/:doc_id).
+pub type S01LoadedDoc {
+  S01LoadedDoc(
+    doc_id: String,
+    title: String,
+    body: String,
+    doc_type: String,
+    group_id: String,
+    status: DocStatus,
+    allow_ai_read: Bool,
   )
 }
 

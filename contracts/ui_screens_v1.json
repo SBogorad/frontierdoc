@@ -1,0 +1,206 @@
+{
+  "schema_version": "ui_screens_v1",
+  "generated_by": "Oma (R-2 fixes integrated by Laplace per Aegis Directive v3)",
+  "generated_at_utc": "2026-12-11T15:10:00Z",
+  "purpose": "Контракт экранов боевого /app: что каждый экран обязан уметь, чтобы его нельзя было заменить заглушкой, оставаясь зелёным.",
+  "baseline_source": "https://62-113-108-70.sslip.io/app @ a24253e64f12 (ded1299)",
+  "legacy_reference": "f43447d (последняя сборка, где messages и s16 работали)",
+  "gates_registry_note": "Интегрировано в существующий scripts/verify_ui_wiring_execution.py (--snapshot-json / --contract / --self-test) без расширения реестра contracts/gates_registry_v1.json (лимит 78 гейтов в ded1299).",
+  "rules": {
+    "forbid_text_global": [
+      "запланирована на Этап",
+      "запланировано на Этап",
+      "на следующем шаге",
+      "будет реализовано",
+      "Раздел подключится",
+      "coming soon",
+      "not implemented yet"
+    ],
+    "degradation_thresholds": {
+      "controls_drop_red_pct": 30,
+      "text_drop_warn_pct": 50,
+      "min_svg_nodes": 20
+    },
+    "note": "Правило простое: экран в /app не может быть заглушкой. Если экран не готов — его не должно быть в навигации."
+  },
+  "screens": [
+    {
+      "id": "auth",
+      "label": "Вход и доступ",
+      "selector_open": "button:has-text('Вход и доступ')",
+      "data_screen": null,
+      "status": "implemented",
+      "baseline_2026_12_11": {
+        "visible_nodes": 39,
+        "controls": 16,
+        "text_len": 449,
+        "svg": 0,
+        "canvas": 0
+      },
+      "must_contain_any": [
+        [
+          "input[type=password]"
+        ],
+        [
+          "button:has-text('Режим агента')",
+          "button:has-text('Bearer')"
+        ]
+      ],
+      "must_call_api": [],
+      "forbid_text": [],
+      "min_controls": 8,
+      "baseline_state": "healthy"
+    },
+    {
+      "id": "groups",
+      "label": "Группы и ИИ-админ",
+      "selector_open": "button:has-text('Группы и ИИ-админ')",
+      "data_screen": null,
+      "status": "implemented",
+      "baseline_2026_12_11": {
+        "visible_nodes": 54,
+        "controls": 26,
+        "text_len": 746,
+        "svg": 0,
+        "canvas": 0
+      },
+      "must_contain_any": [
+        [
+          "input[type=text]",
+          "textarea"
+        ]
+      ],
+      "must_contain": [
+        "button:has-text('Создать')"
+      ],
+      "must_call_api": [
+        "/api/cms"
+      ],
+      "forbid_text": [],
+      "min_controls": 12,
+      "baseline_state": "healthy"
+    },
+    {
+      "id": "s01",
+      "label": "Редактор S-01",
+      "selector_open": "button:has-text('Редактор S-01')",
+      "data_screen": null,
+      "status": "implemented",
+      "baseline_2026_12_11": {
+        "visible_nodes": 42,
+        "controls": 16,
+        "text_len": 790,
+        "svg": 0,
+        "canvas": 0
+      },
+      "must_contain_any": [
+        [
+          "input[type=text]",
+          "textarea"
+        ]
+      ],
+      "must_contain": [
+        "[data-primary-action='1']"
+      ],
+      "must_call_api": [
+        "/api/s01"
+      ],
+      "forbid_text": [],
+      "min_controls": 10,
+      "baseline_state": "healthy"
+    },
+    {
+      "id": "messages",
+      "label": "Сообщения",
+      "selector_open": "button:has-text('Сообщения')",
+      "data_screen": null,
+      "status": "DEGRADED_2026_12_11",
+      "baseline_2026_12_11": {
+        "visible_nodes": 19,
+        "controls": 6,
+        "text_len": 243,
+        "svg": 0,
+        "canvas": 0,
+        "observed_text": "УКЛАД · Рабочее пространство Гость ... Сообщения и задачи. Раздел подключится к живым потокам на следующем шаге."
+      },
+      "legacy_reference_f43447d": {
+        "controls_in_section": 6,
+        "controls_breakdown": {
+          "button": 2,
+          "input": 2,
+          "select": 1,
+          "textarea": 1
+        },
+        "has_compose_form": true,
+        "has_inbox_list": true,
+        "api": [
+          "/api/messages/send",
+          "/api/messages/inbox"
+        ]
+      },
+      "must_contain_any": [
+        [
+          "textarea",
+          "form"
+        ]
+      ],
+      "must_contain": [
+        "button:has-text('Отправить')"
+      ],
+      "must_call_api": [
+        "/api/messages/inbox",
+        "/api/messages/send"
+      ],
+      "forbid_text": [
+        "запланирована на Этап",
+        "на следующем шаге",
+        "Раздел подключится"
+      ],
+      "min_controls": 4,
+      "baseline_state": "degraded",
+      "baseline_note": "Снимок baseline_2026_12_11 снят с УЖЕ деградировавшего экрана; сравнение по падению контролов к нему не применяется. Работают forbid_text, must_render_any, min_controls, must_call_api."
+    },
+    {
+      "id": "s16",
+      "label": "Схема процесса / Граф процессов S-16",
+      "selector_open": "button:has-text('Схема процесса')",
+      "data_screen": null,
+      "status": "DEGRADED_2026_12_11",
+      "baseline_2026_12_11": {
+        "visible_nodes": 19,
+        "controls": 6,
+        "text_len": 246,
+        "svg": 0,
+        "canvas": 0,
+        "observed_text": "УКЛАД · Рабочее пространство Гость ... Схема процесса. Полная интерактивная карта процесса запланирована на Этап 2."
+      },
+      "legacy_reference_f43447d": {
+        "panel_size_bytes": 39169,
+        "renders_svg": 2,
+        "renders_canvas": 4,
+        "title": "Интерактивный граф процессов S-16"
+      },
+      "must_render_any": [
+        "svg",
+        "canvas"
+      ],
+      "min_graph_nodes": 20,
+      "must_call_api": [
+        "/api/s16"
+      ],
+      "forbid_text": [
+        "запланирована на Этап",
+        "запланировано на Этап"
+      ],
+      "min_controls": 1,
+      "baseline_state": "degraded",
+      "baseline_note": "Снимок baseline_2026_12_11 снят с УЖЕ деградировавшего экрана; сравнение по падению контролов к нему не применяется. Работают forbid_text, must_render_any (svg OR canvas), min_graph_nodes, min_controls, must_call_api."
+    }
+  ],
+  "global_invariants": {
+    "visible_tablist_count": 1,
+    "max_primary_actions_visible": 3,
+    "legacy_shell_visible_when_lustre_mounted": 0,
+    "ladder": "число экранов, прошедших проверку, может только расти"
+  }
+}

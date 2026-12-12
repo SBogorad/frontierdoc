@@ -52,7 +52,14 @@ defmodule FrontierDoc.Web.AclPlug do
     "laplace" => 20,
     "zed" => 20,
     "droid" => 20,
-    "agent_zed" => 20
+    "agent_zed" => 20,
+    # Stage1 UI roles (единая auth-шина v3): мутации S-01/S-16/Messages разрешены,
+    # но серверные админ-маршруты (/api/admin/*, /api/demo/reset, t37/reset, порог 40)
+    # остаются закрыты для group_admin/editor/member/student (fail-closed).
+    "group_admin" => 30,
+    "editor" => 30,
+    "member" => 20,
+    "student" => 20
   }
 
   @admin_level 40

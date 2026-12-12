@@ -36,50 +36,107 @@ defmodule FrontierDoc.Web.Handlers.S01S16Api do
   # ── S-01: 11 маршрутов ──────────────────────────────────────────────
 
   def create_document(conn, params) do
-    doc_id = Map.get(params, "doc_id") || "doc-" <> (:crypto.strong_rand_bytes(12) |> Base.url_encode64(padding: false))
-    doc = %{
-      "doc_id" => doc_id,
-      "title" => Map.get(params, "title", ""),
-      "status" => "draft",
-      "version" => 1,
-      "signed_by_human_mchd_003" => false,
-      "agent_processing_allowed" => false,
-      "body" => Map.get(params, "body", "")
-    }
+    case resolve_create_group_id(conn, params) do
+      {:error, :group_forbidden} ->
+        fail(conn, 403, "GROUP_ACCESS_DENIED", "caller is not a member of group_id")
 
-    S01S16Store.put_doc(doc)
+      {:ok, group_id} ->
+        doc_id =
+          Map.get(params, "doc_id") ||
+            "doc-" <> (:crypto.strong_rand_bytes(12) |> Base.url_encode64(padding: false))
 
-    ok(conn, 201, %{
-      doc_id: doc_id,
-      version: 1,
-      status: "draft",
-      signed_by_human_mchd_003: false
-    })
+        owner_user_id = stage1_user_id(conn)
+        allow_ai = Map.get(params, "agent_processing_allowed", false) in [true, "true", "1"]
+
+        doc = %{
+          "doc_id" => doc_id,
+          "title" => Map.get(params, "title", ""),
+          "doc_type" => Map.get(params, "doc_type", "letter"),
+          "status" => "draft",
+          "version" => 1,
+          "signed_by_human_mchd_003" => false,
+          "agent_processing_allowed" => allow_ai,
+          "body" => Map.get(params, "body", ""),
+          "owner_user_id" => owner_user_id,
+          "group_id" => group_id
+        }
+
+        S01S16Store.put_doc(doc)
+
+        ok(conn, 201, %{
+          doc_id: doc_id,
+          title: doc["title"],
+          version: 1,
+          status: "draft",
+          signed_by_human_mchd_003: false,
+          owner_user_id: owner_user_id,
+          group_id: group_id,
+          message: "Документ сохранён."
+        })
+    end
   end
 
   def documents(conn, params) do
     q = to_string(Map.get(params, "q", ""))
     archived = Map.get(params, "include_archived", "false") in [true, "true", "1"]
 
+    {visible_docs, effective_mandate} =
+      case conn.assigns[:stage1_principal] do
+        %{} = principal ->
+          docs =
+            S01S16Store.all_docs()
+            |> Enum.filter(&stage1_can_access_doc?(principal, &1, mandate?(conn)))
+
+          {docs, true}
+
+        _ ->
+          {S01S16Store.all_docs(), mandate?(conn)}
+      end
+
     {:ok, 200, items} =
       S01.search(q, role(conn),
-        has_mandate: mandate?(conn),
+        has_mandate: effective_mandate,
         include_archived: archived,
-        documents: S01S16Store.all_docs()
+        documents: visible_docs
       )
 
     ok(conn, 200, %{items: items, total: length(items)})
   end
 
   def document(conn, %{"doc_id" => doc_id}) do
-    case S01.get_by_id(doc_id, role(conn), has_mandate: mandate?(conn), documents: S01S16Store.all_docs()) do
-      {:error, 404, code} -> fail(conn, 404, code, "document not visible")
-      {:ok, 200, view} -> ok(conn, 200, view)
+    case conn.assigns[:stage1_principal] do
+      %{} = principal ->
+        case fetch_accessible_doc(conn, doc_id) do
+          {:ok, doc} ->
+            case S01.get_by_id(doc_id, role(conn), has_mandate: true, documents: [doc]) do
+              {:error, 404, code} -> fail(conn, 404, code, "document not visible")
+              {:ok, 200, view} ->
+                view =
+                  view
+                  |> Map.put("owner_user_id", Map.get(doc, "owner_user_id"))
+                  |> Map.put("group_id", Map.get(doc, "group_id"))
+
+                ok(conn, 200, view)
+            end
+
+          :not_found ->
+            _ = principal
+            fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
+        end
+
+      _ ->
+        case S01.get_by_id(doc_id, role(conn),
+               has_mandate: mandate?(conn),
+               documents: S01S16Store.all_docs()
+             ) do
+          {:error, 404, code} -> fail(conn, 404, code, "document not visible")
+          {:ok, 200, view} -> ok(conn, 200, view)
+        end
     end
   end
 
   def update_body(conn, %{"doc_id" => doc_id} = params) do
-    case {S01S16Store.get_doc(doc_id), Map.get(params, "expected_version")} do
+    case {fetch_accessible_doc_or_nil(conn, doc_id), Map.get(params, "expected_version")} do
       {nil, _} ->
         fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
 
@@ -105,7 +162,7 @@ defmodule FrontierDoc.Web.Handlers.S01S16Api do
   end
 
   def add_attachment(conn, %{"doc_id" => doc_id} = params) do
-    case S01S16Store.get_doc(doc_id) do
+    case fetch_accessible_doc_or_nil(conn, doc_id) do
       nil ->
         fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
 
@@ -126,7 +183,7 @@ defmodule FrontierDoc.Web.Handlers.S01S16Api do
   end
 
   def revoke(conn, %{"doc_id" => doc_id} = params) do
-    case S01S16Store.get_doc(doc_id) do
+    case fetch_accessible_doc_or_nil(conn, doc_id) do
       nil ->
         fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
 
@@ -153,7 +210,7 @@ defmodule FrontierDoc.Web.Handlers.S01S16Api do
   end
 
   def register(conn, %{"doc_id" => doc_id}) do
-    case S01S16Store.get_doc(doc_id) do
+    case fetch_accessible_doc_or_nil(conn, doc_id) do
       nil ->
         fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
 
@@ -174,7 +231,7 @@ defmodule FrontierDoc.Web.Handlers.S01S16Api do
   end
 
   def resolve_branch(conn, %{"doc_id" => doc_id, "branch_id" => branch_id} = params) do
-    case S01S16Store.get_doc(doc_id) do
+    case fetch_accessible_doc_or_nil(conn, doc_id) do
       nil ->
         fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
 
@@ -193,7 +250,7 @@ defmodule FrontierDoc.Web.Handlers.S01S16Api do
   end
 
   def discard_branch(conn, %{"doc_id" => doc_id, "branch_id" => branch_id}) do
-    case S01S16Store.get_doc(doc_id) do
+    case fetch_accessible_doc_or_nil(conn, doc_id) do
       nil ->
         fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
 
@@ -217,7 +274,7 @@ defmodule FrontierDoc.Web.Handlers.S01S16Api do
   end
 
   def archive(conn, %{"doc_id" => doc_id}) do
-    case S01S16Store.get_doc(doc_id) do
+    case fetch_accessible_doc_or_nil(conn, doc_id) do
       nil ->
         fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
 
@@ -240,7 +297,7 @@ defmodule FrontierDoc.Web.Handlers.S01S16Api do
   end
 
   def restore(conn, %{"doc_id" => doc_id}) do
-    case S01S16Store.get_doc(doc_id) do
+    case fetch_accessible_doc_or_nil(conn, doc_id) do
       nil ->
         fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
 
@@ -257,7 +314,7 @@ defmodule FrontierDoc.Web.Handlers.S01S16Api do
   end
 
   def agent_processing(conn, %{"doc_id" => doc_id} = params) do
-    case S01S16Store.get_doc(doc_id) do
+    case fetch_accessible_doc_or_nil(conn, doc_id) do
       nil ->
         fail(conn, 404, "DOCUMENT_NOT_FOUND", "document not visible")
 
@@ -371,12 +428,92 @@ defmodule FrontierDoc.Web.Handlers.S01S16Api do
   defp s01_content_access?(conn, params) do
     doc_id = Map.get(params, "doc_id", "unknown")
 
-    case S01.get_by_id(doc_id, conn.assigns[:authenticated_role],
-           has_mandate: mandate?(conn),
-           documents: S01S16Store.all_docs()
-         ) do
-      {:ok, 200, %{"content_visible" => true}} -> true
-      _ -> false
+    case conn.assigns[:stage1_principal] do
+      %{} ->
+        match?({:ok, _doc}, fetch_accessible_doc(conn, doc_id))
+
+      _ ->
+        case S01.get_by_id(doc_id, conn.assigns[:authenticated_role],
+               has_mandate: mandate?(conn),
+               documents: S01S16Store.all_docs()
+             ) do
+          {:ok, 200, %{"content_visible" => true}} -> true
+          _ -> false
+        end
+    end
+  end
+
+  defp stage1_user_id(conn) do
+    case conn.assigns[:stage1_principal] do
+      %{user_id: uid} when is_binary(uid) and byte_size(uid) > 0 -> uid
+      _ -> nil
+    end
+  end
+
+  defp resolve_create_group_id(conn, params) do
+    raw = Map.get(params, "group_id")
+
+    case {stage1_user_id(conn), raw} do
+      {_, nil} ->
+        {:ok, nil}
+
+      {_, ""} ->
+        {:ok, nil}
+
+      {nil, group_id} when is_binary(group_id) ->
+        {:ok, group_id}
+
+      {uid, group_id} when is_binary(uid) and is_binary(group_id) ->
+        if group_id in FrontierDoc.Stage1.Auth.group_ids_for(uid) do
+          {:ok, group_id}
+        else
+          {:error, :group_forbidden}
+        end
+
+      _ ->
+        {:ok, nil}
+    end
+  end
+
+  defp fetch_accessible_doc_or_nil(conn, doc_id) do
+    case fetch_accessible_doc(conn, doc_id) do
+      {:ok, doc} -> doc
+      :not_found -> nil
+    end
+  end
+
+  defp fetch_accessible_doc(conn, doc_id) do
+    case S01S16Store.get_doc(doc_id) do
+      nil ->
+        :not_found
+
+      doc ->
+        case conn.assigns[:stage1_principal] do
+          %{} = principal ->
+            if stage1_can_access_doc?(principal, doc, mandate?(conn)), do: {:ok, doc}, else: :not_found
+
+          _ ->
+            {:ok, doc}
+        end
+    end
+  end
+
+  defp stage1_can_access_doc?(%{user_id: uid}, doc, has_mandate) when is_map(doc) do
+    owner = Map.get(doc, "owner_user_id")
+    group_id = Map.get(doc, "group_id")
+
+    cond do
+      is_binary(owner) and owner == uid ->
+        true
+
+      is_binary(group_id) and byte_size(group_id) > 0 ->
+        group_id in FrontierDoc.Stage1.Auth.group_ids_for(uid)
+
+      is_nil(owner) and has_mandate ->
+        true
+
+      true ->
+        false
     end
   end
 

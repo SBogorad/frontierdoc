@@ -2046,6 +2046,32 @@
         "status": "UNMEASURED"
       },
       "notes": "Aegis harness_lock_v2: MCP scope, TOCTOU signoff and RFC 8785 JCS; 7 Lean theorems compiled, 8/8 internal RED_OK controls."
+    },
+    {
+      "gate_id": "verify_w2_3_live_crdt_and_presets",
+      "script": "scripts/verify_w2_3_live_crdt_and_presets.py",
+      "status": "required_active",
+      "tier": "fast",
+      "owner": "laplace",
+      "argv": [
+        "python3",
+        "-O",
+        "scripts/verify_w2_3_live_crdt_and_presets.py",
+        "--require-lean"
+      ],
+      "env_allowlist": [
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL",
+        "PYTHONUTF8"
+      ],
+      "shared_runner": false,
+      "expected_marker": "W2_3_LIVE_CRDT_PRESETS_VERIFY_PASS",
+      "negative_control": {
+        "status": "UNMEASURED"
+      },
+      "notes": "R-2 Waiver 2026-12-12 (Aegis): Wave 2.3 r2 (7ecce88e...) 8 Lean theorems, 16/16 RED_OK; ceiling 78->79 exactly for this gate."
     }
   ],
   "year1885_wave2_api_mapping_note": {

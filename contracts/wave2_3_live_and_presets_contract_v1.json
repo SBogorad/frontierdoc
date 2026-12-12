@@ -1,0 +1,64 @@
+{
+  "schema": "frontierdoc_wave2_3_live_and_presets_contract_v1",
+  "version": "0.1.0",
+  "directive": "2026-12-11-dev-v0.1.0-aegis-directive-wave2-3-kickoff-archimedes-and-laplace",
+  "section": "2",
+  "live_crdt_to_merkle": {
+    "module": "packages/shared_contracts/src/frontierdoc_shared_contracts/live_crdt_commit.gleam",
+    "wal_delta_on_live_edit": 0,
+    "wal_delta_on_explicit_commit": 1,
+    "canonicalization": "RFC8785",
+    "canonicalization_module": "packages/shared_contracts/src/frontierdoc_shared_contracts/canonical_jcs.gleam",
+    "s16_collision_policy": {
+      "precedence": "human_manual_override_unconditional",
+      "preserve_override_history": true,
+      "retain_both_states_for_diff_merge": true
+    }
+  },
+  "log_to_preset": {
+    "module": "packages/shared_contracts/src/frontierdoc_shared_contracts/log_to_preset.gleam",
+    "telemetry_fields": [
+      "pattern_hash",
+      "frequency",
+      "avg_tokens",
+      "stability_bps",
+      "pii_leaks"
+    ],
+    "privacy_invariant_152fz": {
+      "pii_leaks_required": 0
+    },
+    "futamura_1st_projection_defaults": {
+      "min_frequency": 10,
+      "min_stability_bps": 9500,
+      "min_avg_tokens": 1
+    },
+    "allowed_steps": [
+      "extract_clause_metadata",
+      "classify_document_type",
+      "build_diff_summary",
+      "check_s16_dependencies",
+      "route_for_human_review"
+    ],
+    "forbidden_operations": [
+      "sign",
+      "sign_document",
+      "auto_sign",
+      "delete",
+      "http_delete",
+      "physical_delete"
+    ]
+  },
+  "formal_verification": {
+    "lean_file": "formal/Wave23LiveCrdtAndPresetInvariants.lean",
+    "theorems": [
+      "w23_01_live_typing_preserves_wal_count_zero_delta",
+      "w23_02_live_stream_preserves_wal_count_zero_delta",
+      "w23_03_explicit_commit_increments_wal_by_exactly_one",
+      "w23_04_commit_blocked_without_rfc8785_jcs_or_pending_ops",
+      "w23_05_s16_human_override_unconditionally_wins_over_auto_import",
+      "w23_06_log_to_preset_rejects_any_pii_leak_152fz",
+      "w23_07_log_to_preset_enforces_futamura_threshold_and_zero_pii",
+      "w23_08_preset_never_compiles_sign_63fz_or_delete_405"
+    ]
+  }
+}

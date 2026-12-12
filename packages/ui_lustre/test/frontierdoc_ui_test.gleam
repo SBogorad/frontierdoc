@@ -28,6 +28,7 @@ import gleam/option.{None, Some}
 import gleam/string
 import gleeunit
 import gleeunit/should
+import frontierdoc_ui/s16_impact_canvas
 import frontierdoc_ui/action_cards.{
   GroupPreviewDiffCard, S01DraftCard, S16ImpactSliceCard,
 }
@@ -454,4 +455,169 @@ pub fn action_card_decoder_rejects_raw_html_and_auto_sign_test() {
     "{\"kind\":\"raw_html\",\"card_id\":\"c3\",\"html\":\"<script>alert(1)</script>\"}"
   json.parse(forbidden_html, action_cards.decode_action_card())
   |> should.be_error
+}
+
+// ─── Тесты v3: CSS-паритет 5/5 экранов, 0 заглушек, 0 утечек Bearer, live CRDT + presets ─
+
+pub fn v3_bearer_and_password_never_leak_into_html_value_attribute_test() {
+  let secret_bearer = "fd_live_secret_token_9988776655"
+  let secret_pass = "SuperSecretPass!2026"
+  let m0 = frontierdoc_ui.initial_model(BearerAgent(secret_bearer), secret_bearer)
+  let #(m1, _) = frontierdoc_ui.update(m0, frontierdoc_ui.UpdatePassword(secret_pass))
+  let #(m2, _) = frontierdoc_ui.update(m1, frontierdoc_ui.UpdateBearer(secret_bearer))
+  let html = element.to_string(frontierdoc_ui.view(m2))
+
+  string.contains(html, secret_bearer) |> should.be_false
+  string.contains(html, secret_pass) |> should.be_false
+  string.contains(html, "data-bearer-input=\"1\"") |> should.be_true
+}
+
+pub fn v3_all_five_screens_styled_zero_stubs_and_primary_action_cap_with_assistant_open_test() {
+  let forbidden_stubs = [
+    "запланирована на этап",
+    "запланировано на этап",
+    "на следующем шаге",
+    "будет реализовано",
+    "раздел подключится",
+    "coming soon",
+    "not implemented yet",
+  ]
+  let base = frontierdoc_ui.initial_model(Guest, "")
+  let #(base_open, _) = frontierdoc_ui.update(base, ToggleAssistant)
+  let tabs = [TabAuth, TabGroups, TabS01, TabMessages, TabS16]
+
+  list.each(tabs, fn(tab) {
+    let #(m, _) = frontierdoc_ui.update(base_open, SelectTab(tab))
+    let html = element.to_string(frontierdoc_ui.view(m))
+    let lower = string.lowercase(html)
+
+    // Полный CSS-паритет дизайн-системы
+    string.contains(html, "fd-card") |> should.be_true
+    string.contains(html, "fd-btn") |> should.be_true
+    string.contains(html, "fd-tab") |> should.be_true
+
+    // 0 заглушек из контракта Омы ui_screens_v1.json
+    list.each(forbidden_stubs, fn(phrase) {
+      string.contains(lower, phrase) |> should.be_false
+    })
+
+    // Строгий лимит <= 3 primary actions даже при открытом ассистенте
+    { count_occurrences(html, "data-primary-action=\"1\"") <= 3 }
+    |> should.be_true
+    count_occurrences(html, "role=\"tablist\"") |> should.equal(1)
+  })
+}
+
+pub fn v3_messages_tab_live_compose_and_inbox_render_test() {
+  let base = frontierdoc_ui.initial_model(Guest, "")
+  let #(m1, _) = frontierdoc_ui.update(base, SelectTab(TabMessages))
+  let sample_msg =
+    types.InboxMessage(
+      id: "msg-2026-1",
+      sender: "director@uklad.local",
+      recipient: "ivan@uklad.local",
+      subject: "Согласование пилота",
+      body: "Прошу проверить приказ S-01.",
+      created_at: "2026-12-11T12:00:00Z",
+    )
+  let #(m2, _) =
+    frontierdoc_ui.update(m1, frontierdoc_ui.InboxLoaded(Ok([sample_msg])))
+  let rendered = frontierdoc_ui.view(m2)
+  let html = element.to_string(rendered)
+
+  string.contains(html, "data-screen=\"messages\"") |> should.be_true
+  string.contains(html, "<form") |> should.be_true
+  string.contains(html, "<textarea") |> should.be_true
+  string.contains(html, "Отправить") |> should.be_true
+  string.contains(html, "Согласование пилота") |> should.be_true
+  string.contains(html, "Прошу проверить приказ S-01.") |> should.be_true
+}
+
+pub fn v3_s16_tab_renders_real_svg_canvas_with_at_least_20_elements_and_live_crdt_test() {
+  let base = frontierdoc_ui.initial_model(Guest, "")
+  let #(m1, _) = frontierdoc_ui.update(base, SelectTab(TabS16))
+  let html = element.to_string(frontierdoc_ui.view(m1))
+
+  string.contains(html, "data-screen=\"s16\"") |> should.be_true
+  string.contains(html, "<svg") |> should.be_true
+  let svg_elements =
+    count_occurrences(html, "<g ")
+    + count_occurrences(html, "<rect ")
+    + count_occurrences(html, "<circle ")
+    + count_occurrences(html, "<line ")
+    + count_occurrences(html, "<text ")
+  { svg_elements >= 20 } |> should.be_true
+
+  // Проверка +0 WAL при правке и +1 WAL при явном коммите
+  let #(m2, _) =
+    frontierdoc_ui.update(
+      m1,
+      frontierdoc_ui.S16CanvasMsg(
+        frontierdoc_ui_s16_live_edit_msg(),
+      ),
+    )
+  m2.s16_canvas.live_session.pending_ops_count |> should.equal(1)
+  m2.s16_canvas.live_session.wal_entries_count |> should.equal(0)
+
+  let #(m3, _) =
+    frontierdoc_ui.update(
+      m2,
+      frontierdoc_ui.S16CanvasMsg(frontierdoc_ui_s16_live_commit_msg()),
+    )
+  m3.s16_canvas.live_session.pending_ops_count |> should.equal(0)
+  m3.s16_canvas.live_session.wal_entries_count |> should.equal(1)
+}
+
+fn frontierdoc_ui_s16_live_edit_msg() {
+  s16_impact_canvas.ApplyLiveCanvasEdit("Уточнение связи")
+}
+
+fn frontierdoc_ui_s16_live_commit_msg() {
+  s16_impact_canvas.CommitLiveCanvasSession
+}
+
+pub fn v3_s16_collision_preserves_human_override_and_intent_bar_has_zero_pii_presets_test() {
+  let base = frontierdoc_ui.initial_model(Guest, "")
+  let #(m1, _) = frontierdoc_ui.update(base, SelectTab(TabS16))
+  let #(m2, _) =
+    frontierdoc_ui.update(
+      m1,
+      frontierdoc_ui.S16CanvasMsg(
+        s16_impact_canvas.SimulateS16AutoImportCollision(
+          "title",
+          "Ручная правка владельца",
+          "Автоимпорт S-16",
+        ),
+      ),
+    )
+  let html = element.to_string(frontierdoc_ui.view(m2))
+  string.contains(html, "Ручная правка владельца") |> should.be_true
+  string.contains(html, "data-deterministic-preset=\"preset_") |> should.be_true
+  string.contains(html, "data-zero-pii=\"1\"") |> should.be_true
+}
+
+pub fn v3_s01_live_load_and_acl_404_error_test() {
+  let base = frontierdoc_ui.initial_model(Guest, "")
+  let #(m1, _) = frontierdoc_ui.update(base, SelectTab(TabS01))
+  let loaded_doc =
+    types.S01LoadedDoc(
+      doc_id: "DOC-P1-SECRET",
+      doc_type: "приказ",
+      group_id: "grp-p1",
+      title: "Секретный приказ P1",
+      body: "Текст документа P1",
+      status: documents.Draft,
+      allow_ai_read: False,
+    )
+  let #(m2, _) = frontierdoc_ui.update(m1, frontierdoc_ui.S01Loaded(Ok(loaded_doc)))
+  m2.s01_title |> should.equal("Секретный приказ P1")
+  m2.s01_body |> should.equal("Текст документа P1")
+
+  let #(m3, _) =
+    frontierdoc_ui.update(
+      m1,
+      frontierdoc_ui.S01Loaded(Error(api.ContractError(errors.DocumentNotFound))),
+    )
+  let html = element.to_string(frontierdoc_ui.view(m3))
+  string.contains(html, "role=\"alert\"") |> should.be_true
 }

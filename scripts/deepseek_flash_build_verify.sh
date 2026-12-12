@@ -556,6 +556,8 @@ python3 -O scripts/verify_cms_assistant_acl_and_promotion_gates.py --repo-root .
 # Wave 2.2 + 2.3a (Лаплас): DLP/Merkle-contracts и live/OSS-bridge (7+5 Lean теорем, реестр 76 гейтов)
 python3 -O scripts/verify_w2_2_dlp_merkle_contracts.py --require-lean
 python3 -O scripts/verify_w2_3a_live_and_oss_bridge.py --require-lean
+# R-2 Waiver 2026-12-12 (Aegis): Wave 2.3 r2 (7ecce88e...) Live CRDT + Presets
+python3 -O scripts/verify_w2_3_live_crdt_and_presets.py --require-lean
 # Aegis directive over d4e77d5: ActionCard contract + S-16 benchmark (5 Lean theorems, 12/12 RED_OK)
 python3 -O scripts/verify_w2_3a_action_cards_and_s16_benchmark.py --require-lean
 # Aegis harness_lock_v2: MCP Gateway TOCTOU signoff + RFC 8785 JCS

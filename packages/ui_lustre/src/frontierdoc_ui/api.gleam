@@ -1,7 +1,7 @@
-//// УКЛАД (FrontierDoc) — Типобезопасный HTTP-клиент на rsvp 2.x поверх frontierdoc_shared_contracts (Волна 2.2).
-//// Использует единые маршруты documents.archive_route_path / restore_route_path,
-//// команды commands.to_wire_command, группы groups.to_wire_group_kind, роли roles.to_wire_role,
-//// контракты preview (PreviewDiff, AssistantReplyMeta), audit (MerkleAuditReceipt) и ошибки errors.error_message_ru.
+//// УКЛАД (FrontierDoc) — Типобезопасный HTTP-клиент на rsvp 2.x поверх frontierdoc_shared_contracts (Волна 2.3 / v3).
+//// Поддерживает Auth (/api/auth/*), CMS (/api/cms/*), S-01 (/api/s01/documents*),
+//// Сообщения (/api/messages/inbox, /api/messages/send), S-16 (/api/s16/graph/state, /api/s16/analyze)
+//// и Личного ИИ-помощника (/api/ai/assistant/chat).
 
 import frontierdoc_shared_contracts/audit.{type MerkleAuditReceipt}
 import frontierdoc_shared_contracts/commands
@@ -14,13 +14,16 @@ import frontierdoc_shared_contracts/preview.{
 }
 import frontierdoc_shared_contracts/roles.{type Role}
 import frontierdoc_ui/types.{
-  type AuthChannel, type CmsCommand, type PendingPlan, AddMemberCmd,
-  ArchiveGroupCmd, BearerAgent, CookieCsrf, CreateGroupCmd, Guest, PendingPlan,
-  RemoveMemberCmd, SetRoleCmd, command_kind, parse_role_wire,
+  type AuthChannel, type CmsCommand, type InboxMessage, type PendingPlan,
+  type S01LoadedDoc, AddMemberCmd, ArchiveGroupCmd, BearerAgent, CookieCsrf,
+  CreateGroupCmd, Guest, InboxMessage, PendingPlan, RemoveMemberCmd,
+  S01LoadedDoc, SetRoleCmd, command_kind, parse_doc_status_wire,
+  parse_role_wire,
 }
 import gleam/dynamic/decode
 import gleam/http.{type Method, Get, Patch, Post}
 import gleam/http/request
+import gleam/http/response
 import gleam/json
 import gleam/list
 import gleam/option.{type Option, None, Some}
@@ -40,11 +43,20 @@ pub fn read_bearer_token() -> String {
   ""
 }
 
+@external(javascript, "../frontierdoc_ui_ffi.mjs", "save_bearer_token")
+pub fn save_bearer_token(_token: String) -> Nil {
+  Nil
+}
+
+@external(javascript, "../frontierdoc_ui_ffi.mjs", "clear_bearer_token")
+pub fn clear_bearer_token() -> Nil {
+  Nil
+}
+
 @external(javascript, "../frontierdoc_ui_ffi.mjs", "current_origin")
 pub fn current_origin() -> String {
   "http://127.0.0.1"
 }
-
 
 // ─── Типы ответов и единые ошибки API (ApiErrorCode -> error_message_ru) ─────
 
@@ -133,6 +145,30 @@ pub fn apply_auth_channel(
 fn map_rsvp_error(res: Result(a, rsvp.Error(String))) -> Result(a, ApiError) {
   case res {
     Ok(value) -> Ok(value)
+    Error(rsvp.HttpError(response.Response(status: status, body: body, ..))) ->
+      case decode_contract_error(body) {
+        Some(code) -> Error(ContractError(code))
+        None ->
+          case status {
+            401 ->
+              Error(ServerRejected(
+                "Требуется вход в систему (401). Выполните вход на вкладке «Вход и доступ».",
+              ))
+            403 -> Error(ServerRejected("Доступ запрещён (403)."))
+            404 ->
+              Error(ServerRejected(
+                "Документ не найден или доступ запрещён (404).",
+              ))
+            405 ->
+              Error(ServerRejected(
+                "Операция запрещена политикой системы (405).",
+              ))
+            _ ->
+              Error(ServerRejected(
+                "Сервер отклонил запрос или вернул ошибку.",
+              ))
+          }
+      }
     Error(rsvp.JsonError(_)) ->
       Error(DecodeError("Не удалось разобрать JSON-ответ сервера."))
     Error(rsvp.UnhandledResponse(_)) ->
@@ -275,6 +311,74 @@ pub fn decode_status_message() -> decode.Decoder(String) {
   decode_envelope(inner)
 }
 
+pub fn decode_inbox_message() -> decode.Decoder(InboxMessage) {
+  use id <- decode.optional_field("id", "", decode.string)
+  use sender <- decode.optional_field("sender", "Система", decode.string)
+  use recipient <- decode.optional_field("recipient", "", decode.string)
+  use subject <- decode.optional_field("subject", "Без темы", decode.string)
+  use body <- decode.optional_field("body", "", decode.string)
+  use created_at <- decode.optional_field("created_at", "", decode.string)
+  decode.success(InboxMessage(
+    id: id,
+    sender: sender,
+    recipient: recipient,
+    subject: subject,
+    body: body,
+    created_at: created_at,
+  ))
+}
+
+pub fn decode_inbox_list() -> decode.Decoder(List(InboxMessage)) {
+  let from_items = {
+    use items <- decode.field("items", decode.list(decode_inbox_message()))
+    decode.success(items)
+  }
+  let from_messages = {
+    use items <- decode.field("messages", decode.list(decode_inbox_message()))
+    decode.success(items)
+  }
+  let inner =
+    decode.one_of(from_items, or: [
+      from_messages,
+      decode.list(decode_inbox_message()),
+    ])
+  decode_envelope(inner)
+}
+
+pub fn decode_s01_loaded_doc() -> decode.Decoder(S01LoadedDoc) {
+  let inner = {
+    use doc_id <- decode.optional_field("doc_id", "", decode.string)
+    use title <- decode.optional_field("title", "", decode.string)
+    use body <- decode.optional_field("body", "", decode.string)
+    use doc_type <- decode.optional_field(
+      "doc_type",
+      "служебная_записка",
+      decode.string,
+    )
+    use group_id <- decode.optional_field("group_id", "grp-alpha", decode.string)
+    use status_wire <- decode.optional_field("status", "draft", decode.string)
+    use allow_ai <- decode.optional_field(
+      "agent_processing_allowed",
+      True,
+      decode.bool,
+    )
+    decode.success(S01LoadedDoc(
+      doc_id: doc_id,
+      title: title,
+      body: body,
+      doc_type: doc_type,
+      group_id: group_id,
+      status: parse_doc_status_wire(status_wire),
+      allow_ai_read: allow_ai,
+    ))
+  }
+  let nested = {
+    use doc <- decode.field("document", inner)
+    decode.success(doc)
+  }
+  decode_envelope(decode.one_of(nested, or: [inner]))
+}
+
 // ─── Auth API (/api/auth/*) ──────────────────────────────────────────────────
 
 pub fn fetch_me(
@@ -415,6 +519,20 @@ pub fn execute_commands(
 
 // ─── S-01 Document Editor API (/api/s01/documents*) ──────────────────────────
 
+pub fn fetch_s01_document(
+  channel: AuthChannel,
+  doc_id: String,
+  on_result: fn(Result(S01LoadedDoc, ApiError)) -> msg,
+) -> Effect(msg) {
+  let req = build_request(Get, "/api/s01/documents/" <> doc_id, channel, "")
+  rsvp.send(
+    req,
+    rsvp.expect_json(decode_s01_loaded_doc(), fn(res) {
+      on_result(map_rsvp_error(res))
+    }),
+  )
+}
+
 pub fn save_s01_document(
   channel: AuthChannel,
   doc_id: String,
@@ -474,6 +592,77 @@ pub fn restore_s01_document(
 ) -> Effect(msg) {
   let req =
     build_request(Post, documents.restore_route_path(doc_id), channel, "{}")
+  rsvp.send(
+    req,
+    rsvp.expect_json(decode_status_message(), fn(res) {
+      on_result(map_rsvp_error(res))
+    }),
+  )
+}
+
+// ─── Messages API (/api/messages/inbox & /api/messages/send) ─────────────────
+
+pub fn fetch_inbox(
+  channel: AuthChannel,
+  on_result: fn(Result(List(InboxMessage), ApiError)) -> msg,
+) -> Effect(msg) {
+  let req = build_request(Get, "/api/messages/inbox", channel, "")
+  rsvp.send(
+    req,
+    rsvp.expect_json(decode_inbox_list(), fn(res) {
+      on_result(map_rsvp_error(res))
+    }),
+  )
+}
+
+pub fn send_message(
+  channel: AuthChannel,
+  recipient: String,
+  subject: String,
+  body_text: String,
+  on_result: fn(Result(String, ApiError)) -> msg,
+) -> Effect(msg) {
+  let payload =
+    json.object([
+      #("to", json.string(recipient)),
+      #("recipient", json.string(recipient)),
+      #("subject", json.string(subject)),
+      #("body", json.string(body_text)),
+    ])
+    |> json.to_string
+  let req = build_request(Post, "/api/messages/send", channel, payload)
+  rsvp.send(
+    req,
+    rsvp.expect_json(decode_status_message(), fn(res) {
+      on_result(map_rsvp_error(res))
+    }),
+  )
+}
+
+// ─── S-16 Process Graph API (/api/s16/graph/state & /api/s16/analyze) ────────
+
+pub fn fetch_s16_graph_state(
+  channel: AuthChannel,
+  on_result: fn(Result(String, ApiError)) -> msg,
+) -> Effect(msg) {
+  let req = build_request(Get, "/api/s16/graph/state", channel, "")
+  rsvp.send(
+    req,
+    rsvp.expect_json(decode_status_message(), fn(res) {
+      on_result(map_rsvp_error(res))
+    }),
+  )
+}
+
+pub fn analyze_s16_impact(
+  channel: AuthChannel,
+  node_id: String,
+  on_result: fn(Result(String, ApiError)) -> msg,
+) -> Effect(msg) {
+  let payload =
+    json.object([#("node_code", json.string(node_id))])
+    |> json.to_string
+  let req = build_request(Post, "/api/s16/analyze", channel, payload)
   rsvp.send(
     req,
     rsvp.expect_json(decode_status_message(), fn(res) {

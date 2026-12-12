@@ -1,7 +1,8 @@
-//// УКЛАД (FrontierDoc) — Единый фронтенд на Gleam + Lustre 5 (Волна 2.2: единые контракты groups/preview/audit + DLP 152-ФЗ + Merkle-квитанция).
-//// Все 4 экрана Этапа 1 + видимая защита 152-ФЗ (redacted_count) и криптографическая квитанция MerkleAuditReceipt
-//// в блоке «Для проверяющего» (строго по ADR-003+).
+//// УКЛАД (FrontierDoc) — Единый фронтенд на Gleam + Lustre 5 (v3: 5/5 экранов, CSS-паритет,
+//// живые Сообщения /api/messages/*, живой SVG-холст S-16 /api/s16/*, ACL-чтение S-01,
+//// встроенные модули Волны 2.3 intent_bar + human_signoff_view + s16_impact_canvas, 0 утечек Bearer в HTML).
 
+import frontierdoc_shared_contracts/action_cards as shared_cards
 import frontierdoc_shared_contracts/audit.{
   type DlpGateStatus, type MerkleAuditReceipt,
 }
@@ -22,13 +23,17 @@ import frontierdoc_ui/action_cards.{type ActionCard}
 import frontierdoc_ui/api.{
   type ApiError, type AssistantReply, type AuthProfile, ContractError,
 }
+import frontierdoc_ui/human_signoff_view
+import frontierdoc_ui/intent_bar
+import frontierdoc_ui/s16_impact_canvas
 import frontierdoc_ui/types.{
   type AssistantMessage, type AuthChannel, type AuthMode, type CmsCommand,
-  type GroupMember, type GroupSummary, type PendingPlan, type S01Mode, type Tab,
-  AddMemberCmd, ArchiveGroupCmd, AssistantMessage, BearerAgent, CookieCsrf,
-  CreateGroupCmd, GroupMember, GroupSummary, Guest, ModeInvite, ModeLogin,
-  ModeRegister, RemoveMemberCmd, S01Create, S01Edit, SetRoleCmd, TabAuth,
-  TabGroups, TabMessages, TabS01, TabS16,
+  type GroupMember, type GroupSummary, type InboxMessage, type PendingPlan,
+  type S01LoadedDoc, type S01Mode, type Tab, AddMemberCmd, ArchiveGroupCmd,
+  AssistantMessage, BearerAgent, CookieCsrf, CreateGroupCmd, GroupMember,
+  GroupSummary, Guest, ModeInvite, ModeLogin, ModeRegister, RemoveMemberCmd,
+  S01Create, S01Edit, SetRoleCmd, TabAuth, TabGroups, TabMessages, TabS01,
+  TabS16,
 }
 import gleam/int
 import gleam/list
@@ -71,6 +76,15 @@ pub type Model {
     s01_body: String,
     s01_status: DocStatus,
     s01_allow_ai_read: Bool,
+    msg_to_input: String,
+    msg_subject_input: String,
+    msg_body_input: String,
+    inbox_messages: List(InboxMessage),
+    inbox_loaded: Bool,
+    s16_backend_status: String,
+    intent_bar: intent_bar.Model,
+    signoff_view: human_signoff_view.Model,
+    s16_canvas: s16_impact_canvas.Model,
     assistant_open: Bool,
     assistant_prompt: String,
     assistant_doc_scope: String,
@@ -119,12 +133,28 @@ pub type Msg {
   UpdateS01Title(String)
   UpdateS01Body(String)
   ToggleS01AiRead
+  LoadS01Document
+  S01Loaded(Result(S01LoadedDoc, ApiError))
   SaveS01Document
   ArchiveS01Document
   RestoreS01Document
   S01Saved(Result(String, ApiError))
   S01Archived(Result(String, ApiError))
   S01Restored(Result(String, ApiError))
+  UpdateMsgTo(String)
+  UpdateMsgSubject(String)
+  UpdateMsgBody(String)
+  RefreshInbox
+  InboxLoaded(Result(List(InboxMessage), ApiError))
+  SendMessage
+  MessageSent(Result(String, ApiError))
+  RefreshS16Graph
+  S16GraphLoaded(Result(String, ApiError))
+  AnalyzeS16Impact
+  S16Analyzed(Result(String, ApiError))
+  IntentBarMsg(intent_bar.Msg)
+  SignoffViewMsg(human_signoff_view.Msg)
+  S16CanvasMsg(s16_impact_canvas.Msg)
   ToggleAssistant
   UpdateAssistantPrompt(String)
   UpdateAssistantDocScope(String)
@@ -178,6 +208,8 @@ pub fn format_profile_badge(display_name: String, role: Role) -> String {
 }
 
 pub fn initial_model(channel: AuthChannel, bearer_input: String) -> Model {
+  let doc_id = "DOC-S01-2026-0042"
+  let doc_title = "Служебная записка о порядке работы группы"
   Model(
     active_tab: TabAuth,
     auth_mode: ModeLogin,
@@ -199,16 +231,30 @@ pub fn initial_model(channel: AuthChannel, bearer_input: String) -> Model {
     ai_admin_prompt: "",
     pending_plan: None,
     s01_mode: S01Edit,
-    s01_doc_id: "DOC-S01-2026-0042",
+    s01_doc_id: doc_id,
     s01_doc_type: "служебная_записка",
     s01_group_id: "grp-alpha",
-    s01_title: "Служебная записка о порядке работы группы",
+    s01_title: doc_title,
     s01_body: "Рабочий текст документа. Официальное подписание выполняется только человеком.",
     s01_status: Draft,
     s01_allow_ai_read: True,
+    msg_to_input: "director@uklad.local",
+    msg_subject_input: "",
+    msg_body_input: "",
+    inbox_messages: [],
+    inbox_loaded: False,
+    s16_backend_status: "Интерактивный граф готов (режим исполнителя · 1–2 шага).",
+    intent_bar: intent_bar.initial_model(),
+    signoff_view: human_signoff_view.default_s01_model(
+      doc_id,
+      doc_title,
+      "u-owner",
+      "grp-alpha",
+    ),
+    s16_canvas: s16_impact_canvas.default_s16_model(),
     assistant_open: False,
     assistant_prompt: "",
-    assistant_doc_scope: "DOC-S01-2026-0042",
+    assistant_doc_scope: doc_id,
     assistant_messages: [
       AssistantMessage(
         from_user: False,
@@ -234,7 +280,8 @@ pub fn init(_flags: Nil) -> #(Model, Effect(Msg)) {
     _, b_token -> BearerAgent(b_token)
   }
 
-  let model = initial_model(initial_channel, bearer)
+  // Безопасность (Oma #908 / Эгида v3): никогда не предзаполняем bearer_input значением из localStorage.
+  let model = initial_model(initial_channel, "")
 
   let boot_effect = case initial_channel {
     Guest -> effect.none()
@@ -260,10 +307,14 @@ fn parse_doc_scope(scope: String) -> List(String) {
 
 pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
   case msg {
-    SelectTab(tab) -> #(
-      Model(..model, active_tab: tab, error_notice: ""),
-      effect.none(),
-    )
+    SelectTab(tab) -> {
+      let tab_effect = case tab {
+        TabMessages -> api.fetch_inbox(model.channel, InboxLoaded)
+        TabS16 -> api.fetch_s16_graph_state(model.channel, S16GraphLoaded)
+        _ -> effect.none()
+      }
+      #(Model(..model, active_tab: tab, error_notice: ""), tab_effect)
+    }
 
     SelectAuthMode(mode) -> #(
       Model(..model, auth_mode: mode, error_notice: ""),
@@ -282,25 +333,47 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
     )
     UpdateBearer(v) -> #(Model(..model, bearer_input: v), effect.none())
 
-    SwitchToCookieChannel -> #(
-      Model(
-        ..model,
-        channel: CookieCsrf(api.read_csrf_cookie()),
-        status_notice: "Выбран браузерный режим (Cookie + CSRF).",
-        error_notice: "",
-      ),
-      effect.none(),
-    )
+    SwitchToCookieChannel -> {
+      api.clear_bearer_token()
+      let next_channel = CookieCsrf(api.read_csrf_cookie())
+      #(
+        Model(
+          ..model,
+          channel: next_channel,
+          bearer_input: "",
+          status_notice: "Выбран браузерный режим (Cookie + CSRF).",
+          error_notice: "",
+        ),
+        api.fetch_me(next_channel, AuthMeFinished),
+      )
+    }
 
-    SwitchToBearerChannel -> #(
-      Model(
-        ..model,
-        channel: BearerAgent(string.trim(model.bearer_input)),
-        status_notice: "Выбран сервисный режим (Bearer-токен).",
-        error_notice: "",
-      ),
-      effect.none(),
-    )
+    SwitchToBearerChannel -> {
+      let token = string.trim(model.bearer_input)
+      case token {
+        "" -> #(
+          Model(
+            ..model,
+            error_notice: "Введите Bearer-токен для переключения в сервисный режим.",
+          ),
+          effect.none(),
+        )
+        tok -> {
+          api.save_bearer_token(tok)
+          let next_channel = BearerAgent(tok)
+          #(
+            Model(
+              ..model,
+              channel: next_channel,
+              bearer_input: "",
+              status_notice: "Выбран сервисный режим (Bearer-токен). Проверяем сеанс…",
+              error_notice: "",
+            ),
+            api.fetch_me(next_channel, AuthMeFinished),
+          )
+        }
+      }
+    }
 
     SubmitAuth -> {
       let login_val = string.trim(model.login_input)
@@ -389,6 +462,7 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
           user_display_name: profile.display_name,
           user_role: profile.role,
           password_input: "",
+          bearer_input: "",
           status_notice: "Вы вошли: "
             <> format_profile_badge(profile.display_name, profile.role)
             <> ".",
@@ -412,19 +486,24 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
       effect.none(),
     )
 
-    LogoutFinished(_) -> #(
-      Model(
-        ..model,
-        busy: False,
-        channel: Guest,
-        user_display_name: "Гость",
-        user_role: Viewer,
-        pending_plan: None,
-        status_notice: "Сеанс завершён.",
-        error_notice: "",
-      ),
-      effect.none(),
-    )
+    LogoutFinished(_) -> {
+      api.clear_bearer_token()
+      #(
+        Model(
+          ..model,
+          busy: False,
+          channel: Guest,
+          user_display_name: "Гость",
+          user_role: Viewer,
+          password_input: "",
+          bearer_input: "",
+          pending_plan: None,
+          status_notice: "Сеанс завершён.",
+          error_notice: "",
+        ),
+        effect.none(),
+      )
+    }
 
     SelectGroup(group_id) -> #(
       Model(..model, selected_group_id: group_id, s01_group_id: group_id),
@@ -599,6 +678,44 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
       effect.none(),
     )
 
+    LoadS01Document ->
+      case string.trim(model.s01_doc_id) {
+        "" -> #(
+          Model(
+            ..model,
+            error_notice: "Укажите номер документа для загрузки с сервера.",
+          ),
+          effect.none(),
+        )
+        doc_id -> #(
+          Model(..model, busy: True, error_notice: ""),
+          api.fetch_s01_document(model.channel, doc_id, S01Loaded),
+        )
+      }
+
+    S01Loaded(Ok(doc)) -> #(
+      Model(
+        ..model,
+        busy: False,
+        s01_mode: S01Edit,
+        s01_doc_id: doc.doc_id,
+        s01_doc_type: doc.doc_type,
+        s01_group_id: doc.group_id,
+        s01_title: doc.title,
+        s01_body: doc.body,
+        s01_status: doc.status,
+        s01_allow_ai_read: doc.allow_ai_read,
+        status_notice: "Документ " <> doc.doc_id <> " загружен с сервера.",
+        error_notice: "",
+      ),
+      effect.none(),
+    )
+
+    S01Loaded(Error(err)) -> #(
+      Model(..model, busy: False, error_notice: api.api_error_message_ru(err)),
+      effect.none(),
+    )
+
     SaveS01Document ->
       case can_edit_s01(model.s01_status) {
         False -> #(
@@ -697,6 +814,194 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
       effect.none(),
     )
 
+    // ─── Сообщения (/api/messages/inbox + /api/messages/send) ─────────────────
+    UpdateMsgTo(v) -> #(Model(..model, msg_to_input: v), effect.none())
+    UpdateMsgSubject(v) -> #(
+      Model(..model, msg_subject_input: v),
+      effect.none(),
+    )
+    UpdateMsgBody(v) -> #(Model(..model, msg_body_input: v), effect.none())
+
+    RefreshInbox -> #(
+      Model(..model, busy: True, error_notice: ""),
+      api.fetch_inbox(model.channel, InboxLoaded),
+    )
+
+    InboxLoaded(Ok(items)) -> #(
+      Model(
+        ..model,
+        busy: False,
+        inbox_messages: items,
+        inbox_loaded: True,
+        status_notice: "Входящие обновлены (сообщений: "
+          <> int.to_string(list.length(items))
+          <> ").",
+        error_notice: "",
+      ),
+      effect.none(),
+    )
+
+    InboxLoaded(Error(err)) -> #(
+      Model(
+        ..model,
+        busy: False,
+        inbox_loaded: True,
+        error_notice: api.api_error_message_ru(err),
+      ),
+      effect.none(),
+    )
+
+    SendMessage -> {
+      let recipient = string.trim(model.msg_to_input)
+      let subject = string.trim(model.msg_subject_input)
+      let body = string.trim(model.msg_body_input)
+      case recipient == "" || subject == "" || body == "" {
+        True -> #(
+          Model(
+            ..model,
+            error_notice: "Заполните адресата, тему и текст сообщения.",
+          ),
+          effect.none(),
+        )
+        False -> #(
+          Model(..model, busy: True, error_notice: ""),
+          api.send_message(
+            model.channel,
+            recipient,
+            subject,
+            body,
+            MessageSent,
+          ),
+        )
+      }
+    }
+
+    MessageSent(Ok(msg_text)) -> #(
+      Model(
+        ..model,
+        busy: False,
+        msg_subject_input: "",
+        msg_body_input: "",
+        status_notice: msg_text,
+        error_notice: "",
+      ),
+      api.fetch_inbox(model.channel, InboxLoaded),
+    )
+
+    MessageSent(Error(err)) -> #(
+      Model(..model, busy: False, error_notice: api.api_error_message_ru(err)),
+      effect.none(),
+    )
+
+    // ─── Граф S-16 (/api/s16/graph/state + /api/s16/analyze) ──────────────────
+    RefreshS16Graph -> #(
+      Model(..model, busy: True, error_notice: ""),
+      api.fetch_s16_graph_state(model.channel, S16GraphLoaded),
+    )
+
+    S16GraphLoaded(Ok(summary)) -> #(
+      Model(
+        ..model,
+        busy: False,
+        s16_backend_status: summary,
+        status_notice: summary,
+        error_notice: "",
+      ),
+      effect.none(),
+    )
+
+    S16GraphLoaded(Error(err)) -> #(
+      Model(
+        ..model,
+        busy: False,
+        s16_backend_status: "Показан локальный эталонный граф S-16 (сервер: "
+          <> api.api_error_message_ru(err)
+          <> ").",
+      ),
+      effect.none(),
+    )
+
+    AnalyzeS16Impact -> {
+      let target = case string.trim(model.s01_doc_id) {
+        "" -> model.s16_canvas.focus_node_id
+        id -> id
+      }
+      #(
+        Model(..model, busy: True, error_notice: ""),
+        api.analyze_s16_impact(model.channel, target, S16Analyzed),
+      )
+    }
+
+    S16Analyzed(Ok(summary)) -> #(
+      Model(
+        ..model,
+        busy: False,
+        s16_backend_status: summary,
+        status_notice: summary,
+        error_notice: "",
+      ),
+      effect.none(),
+    )
+
+    S16Analyzed(Error(err)) -> #(
+      Model(..model, busy: False, error_notice: api.api_error_message_ru(err)),
+      effect.none(),
+    )
+
+    // ─── Встроенные модули Волны 2.3 ──────────────────────────────────────────
+    IntentBarMsg(sub_msg) -> {
+      let #(next_bar, sub_eff) = intent_bar.update(model.intent_bar, sub_msg)
+      let routed_model = case sub_msg {
+        intent_bar.TriggerCardAction(_, shared_cards.OpenDraftInEditor(doc_id)) ->
+          Model(
+            ..model,
+            intent_bar: next_bar,
+            active_tab: TabS01,
+            s01_doc_id: doc_id,
+            status_notice: "Открыт черновик " <> doc_id <> " в редакторе S-01.",
+          )
+        intent_bar.TriggerCardAction(_, shared_cards.OpenS16Node(_)) ->
+          Model(
+            ..model,
+            intent_bar: next_bar,
+            active_tab: TabS16,
+            status_notice: "Открыта схема слоёв влияния S-16.",
+          )
+        intent_bar.TriggerCardAction(
+          _,
+          shared_cards.ConfirmGroupPermissionDiff(group_id, _),
+        ) ->
+          Model(
+            ..model,
+            intent_bar: next_bar,
+            active_tab: TabGroups,
+            selected_group_id: group_id,
+            status_notice: "Переход к проверке прав группы " <> group_id <> ".",
+          )
+        _ -> Model(..model, intent_bar: next_bar)
+      }
+      #(routed_model, effect.map(sub_eff, IntentBarMsg))
+    }
+
+    SignoffViewMsg(sub_msg) -> {
+      let #(next_signoff, sub_eff) =
+        human_signoff_view.update(model.signoff_view, sub_msg)
+      #(
+        Model(..model, signoff_view: next_signoff),
+        effect.map(sub_eff, SignoffViewMsg),
+      )
+    }
+
+    S16CanvasMsg(sub_msg) -> {
+      let #(next_canvas, sub_eff) =
+        s16_impact_canvas.update(model.s16_canvas, sub_msg)
+      #(
+        Model(..model, s16_canvas: next_canvas),
+        effect.map(sub_eff, S16CanvasMsg),
+      )
+    }
+
+    // ─── Личный ИИ-помощник ───────────────────────────────────────────────────
     ToggleAssistant -> #(
       Model(..model, assistant_open: !model.assistant_open),
       effect.none(),
@@ -884,25 +1189,37 @@ fn view_auditor_receipt_and_dlp(model: Model) -> Element(Msg) {
     Some(r) ->
       case audit.is_valid_receipt(r) {
         True ->
-          html.p([attribute.attribute("data-merkle-receipt", "valid")], [
-            html.text(
-              "Квитанция журнала подтверждена: #"
-              <> int.to_string(r.leaf_index)
-              <> " из "
-              <> int.to_string(r.log_size)
-              <> " ("
-              <> types.audit_event_label_ru(r.event_kind)
-              <> "), корень: "
-              <> string.slice(r.root_hash_hex, 0, 12)
-              <> "…",
-            ),
-          ])
+          html.p(
+            [
+              attribute.class("fd-notice fd-notice-ok"),
+              attribute.attribute("data-merkle-receipt", "valid"),
+            ],
+            [
+              html.text(
+                "Квитанция журнала подтверждена: #"
+                <> int.to_string(r.leaf_index)
+                <> " из "
+                <> int.to_string(r.log_size)
+                <> " ("
+                <> types.audit_event_label_ru(r.event_kind)
+                <> "), корень: "
+                <> string.slice(r.root_hash_hex, 0, 12)
+                <> "…",
+              ),
+            ],
+          )
         False ->
-          html.p([attribute.attribute("data-merkle-receipt", "invalid")], [
-            html.text(
-              "Квитанция журнала не прошла проверку целостности (ожидается обновление от сервера).",
-            ),
-          ])
+          html.p(
+            [
+              attribute.class("fd-notice fd-notice-warn"),
+              attribute.attribute("data-merkle-receipt", "invalid"),
+            ],
+            [
+              html.text(
+                "Квитанция журнала не прошла проверку целостности (ожидается обновление от сервера).",
+              ),
+            ],
+          )
       }
   }
 
@@ -911,19 +1228,31 @@ fn view_auditor_receipt_and_dlp(model: Model) -> Element(Msg) {
     Some(s) ->
       case audit.is_safe_for_llm(s) {
         True ->
-          html.p([attribute.attribute("data-dlp-gate", "safe")], [
-            html.text(
-              "Серверный DLP 152-ФЗ: безопасно для ИИ (обезличено: "
-              <> int.to_string(s.redacted_count)
-              <> ", открытых ПДн: 0).",
-            ),
-          ])
+          html.p(
+            [
+              attribute.class("fd-notice fd-notice-ok"),
+              attribute.attribute("data-dlp-gate", "safe"),
+            ],
+            [
+              html.text(
+                "Серверный DLP 152-ФЗ: безопасно для ИИ (обезличено: "
+                <> int.to_string(s.redacted_count)
+                <> ", открытых ПДн: 0).",
+              ),
+            ],
+          )
         False ->
-          html.p([attribute.attribute("data-dlp-gate", "blocked")], [
-            html.text(
-              "Серверный DLP 152-ФЗ: отправка во внешний ИИ заблокирована (обнаружены необезличенные ПДн).",
-            ),
-          ])
+          html.p(
+            [
+              attribute.class("fd-notice fd-notice-warn"),
+              attribute.attribute("data-dlp-gate", "blocked"),
+            ],
+            [
+              html.text(
+                "Серверный DLP 152-ФЗ: отправка во внешний ИИ заблокирована (обнаружены необезличенные ПДн).",
+              ),
+            ],
+          )
       }
   }
 
@@ -932,13 +1261,17 @@ fn view_auditor_receipt_and_dlp(model: Model) -> Element(Msg) {
 
 fn tab_button(current: Tab, target: Tab, label: String) -> Element(Msg) {
   let active = current == target
+  let selected_str = case active {
+    True -> "true"
+    False -> "false"
+  }
   html.button(
     [
       attribute.type_("button"),
-      attribute.attribute("aria-pressed", case active {
-        True -> "true"
-        False -> "false"
-      }),
+      attribute.class("fd-tab"),
+      attribute.attribute("role", "tab"),
+      attribute.attribute("aria-selected", selected_str),
+      attribute.attribute("aria-pressed", selected_str),
       event.on_click(SelectTab(target)),
     ],
     [html.text(label)],
@@ -951,120 +1284,210 @@ fn view_auth_tab(model: Model) -> Element(Msg) {
     ModeRegister -> "Зарегистрироваться"
     ModeInvite -> "Принять приглашение"
   }
-  html.section([attribute.attribute("data-screen", "auth")], [
-    html.h2([], [html.text("Вход и доступ")]),
-    html.p([], [
-      html.text(
-        "Текущий профиль: "
-        <> format_profile_badge(model.user_display_name, model.user_role),
-      ),
-    ]),
-    html.div([attribute.attribute("role", "group"), attribute.attribute("aria-label", "Режим входа")], [
-      html.button(
-        [attribute.type_("button"), event.on_click(SelectAuthMode(ModeLogin))],
-        [html.text("Вход")],
-      ),
-      html.button(
-        [
-          attribute.type_("button"),
-          event.on_click(SelectAuthMode(ModeRegister)),
-        ],
-        [html.text("Регистрация")],
-      ),
-      html.button(
-        [attribute.type_("button"), event.on_click(SelectAuthMode(ModeInvite))],
-        [html.text("По приглашению")],
-      ),
-    ]),
-    html.div([], [
-      html.label([], [
-        html.text("Логин или почта"),
-        html.input([
-          attribute.type_("text"),
-          attribute.value(model.login_input),
-          event.on_input(UpdateLogin),
+  html.section(
+    [
+      attribute.class("fd-card"),
+      attribute.attribute("data-screen", "auth"),
+    ],
+    [
+      html.div([attribute.class("fd-card-head")], [
+        html.h2([attribute.class("fd-card-title")], [
+          html.text("Вход и доступ"),
+        ]),
+        html.span([attribute.class("fd-badge")], [
+          html.text(
+            "Текущий профиль: "
+            <> format_profile_badge(model.user_display_name, model.user_role),
+          ),
         ]),
       ]),
-      case model.auth_mode {
-        ModeRegister ->
-          html.label([], [
-            html.text("Отображаемое имя"),
-            html.input([
-              attribute.type_("text"),
-              attribute.value(model.display_name_input),
-              event.on_input(UpdateDisplayName),
-            ]),
-          ])
-        _ -> element.none()
-      },
-      html.label([], [
-        html.text("Пароль"),
-        html.input([
-          attribute.type_("password"),
-          attribute.value(model.password_input),
-          event.on_input(UpdatePassword),
-        ]),
-      ]),
-      case model.auth_mode {
-        ModeInvite ->
-          html.label([], [
-            html.text("Код приглашения"),
-            html.input([
-              attribute.type_("text"),
-              attribute.value(model.invite_code_input),
-              event.on_input(UpdateInviteCode),
-            ]),
-          ])
-        _ -> element.none()
-      },
-    ]),
-    html.div([], [
-      html.button(
+      html.div(
         [
-          attribute.type_("button"),
-          attribute.attribute("data-primary-action", "1"),
-          attribute.disabled(model.busy),
-          event.on_click(SubmitAuth),
+          attribute.class("fd-pill-group"),
+          attribute.attribute("role", "group"),
+          attribute.attribute("aria-label", "Режим входа"),
         ],
-        [html.text(submit_label)],
-      ),
-      html.button(
         [
-          attribute.type_("button"),
-          attribute.disabled(model.busy),
-          event.on_click(SubmitLogout),
+          html.button(
+            [
+              attribute.type_("button"),
+              attribute.class(case model.auth_mode == ModeLogin {
+                True -> "fd-btn"
+                False -> "fd-btn fd-btn-quiet"
+              }),
+              attribute.attribute("aria-pressed", case model.auth_mode == ModeLogin {
+                True -> "true"
+                False -> "false"
+              }),
+              event.on_click(SelectAuthMode(ModeLogin)),
+            ],
+            [html.text("Вход")],
+          ),
+          html.button(
+            [
+              attribute.type_("button"),
+              attribute.class(case model.auth_mode == ModeRegister {
+                True -> "fd-btn"
+                False -> "fd-btn fd-btn-quiet"
+              }),
+              attribute.attribute(
+                "aria-pressed",
+                case model.auth_mode == ModeRegister {
+                  True -> "true"
+                  False -> "false"
+                },
+              ),
+              event.on_click(SelectAuthMode(ModeRegister)),
+            ],
+            [html.text("Регистрация")],
+          ),
+          html.button(
+            [
+              attribute.type_("button"),
+              attribute.class(case model.auth_mode == ModeInvite {
+                True -> "fd-btn"
+                False -> "fd-btn fd-btn-quiet"
+              }),
+              attribute.attribute(
+                "aria-pressed",
+                case model.auth_mode == ModeInvite {
+                  True -> "true"
+                  False -> "false"
+                },
+              ),
+              event.on_click(SelectAuthMode(ModeInvite)),
+            ],
+            [html.text("По приглашению")],
+          ),
         ],
-        [html.text("Выйти")],
       ),
-    ]),
-    html.details([attribute.attribute("data-auditor-details", "1")], [
-      html.summary([], [html.text("Для проверяющего")]),
-      html.p([], [
-        html.text("Активный канал: " <> channel_label(model.channel)),
-      ]),
-      html.p([], [
-        html.text(
-          "Изоляция каналов соблюдена: Cookie+CSRF и Bearer не отправляются одновременно.",
-        ),
-      ]),
       html.div([], [
-        html.button(
-          [attribute.type_("button"), event.on_click(SwitchToCookieChannel)],
-          [html.text("Режим браузера (Cookie)")],
-        ),
-        html.input([
-          attribute.type_("password"),
-          attribute.placeholder("Bearer-токен агента"),
-          attribute.value(model.bearer_input),
-          event.on_input(UpdateBearer),
+        html.div([attribute.class("fd-field")], [
+          html.label([attribute.class("fd-label")], [
+            html.text("Логин или почта"),
+            html.input([
+              attribute.type_("text"),
+              attribute.class("fd-input"),
+              attribute.value(model.login_input),
+              attribute.placeholder("ivan@uklad.local"),
+              event.on_input(UpdateLogin),
+            ]),
+          ]),
         ]),
+        case model.auth_mode {
+          ModeRegister ->
+            html.div([attribute.class("fd-field")], [
+              html.label([attribute.class("fd-label")], [
+                html.text("Отображаемое имя"),
+                html.input([
+                  attribute.type_("text"),
+                  attribute.class("fd-input"),
+                  attribute.value(model.display_name_input),
+                  event.on_input(UpdateDisplayName),
+                ]),
+              ]),
+            ])
+          _ -> element.none()
+        },
+        html.div([attribute.class("fd-field")], [
+          html.label([attribute.class("fd-label")], [
+            html.text("Пароль"),
+            // Безопасность: никогда не пишем пароль в HTML-атрибут value.
+            html.input([
+              attribute.type_("password"),
+              attribute.class("fd-input"),
+              attribute.attribute("autocomplete", "current-password"),
+              event.on_input(UpdatePassword),
+            ]),
+          ]),
+        ]),
+        case model.auth_mode {
+          ModeInvite ->
+            html.div([attribute.class("fd-field")], [
+              html.label([attribute.class("fd-label")], [
+                html.text("Код приглашения"),
+                html.input([
+                  attribute.type_("text"),
+                  attribute.class("fd-input"),
+                  attribute.value(model.invite_code_input),
+                  event.on_input(UpdateInviteCode),
+                ]),
+              ]),
+            ])
+          _ -> element.none()
+        },
+      ]),
+      html.div([attribute.class("fd-hg-actions")], [
         html.button(
-          [attribute.type_("button"), event.on_click(SwitchToBearerChannel)],
-          [html.text("Режим агента (Bearer)")],
+          [
+            attribute.type_("button"),
+            attribute.class("fd-btn fd-btn-primary"),
+            attribute.attribute("data-primary-action", "1"),
+            attribute.disabled(model.busy),
+            event.on_click(SubmitAuth),
+          ],
+          [html.text(submit_label)],
+        ),
+        html.button(
+          [
+            attribute.type_("button"),
+            attribute.class("fd-btn fd-btn-quiet"),
+            attribute.disabled(model.busy),
+            event.on_click(SubmitLogout),
+          ],
+          [html.text("Выйти")],
         ),
       ]),
-    ]),
-  ])
+      html.details(
+        [
+          attribute.class("fd-auditor-details"),
+          attribute.attribute("data-auditor-details", "1"),
+        ],
+        [
+          html.summary([attribute.class("fd-label")], [
+            html.text("Для проверяющего"),
+          ]),
+          html.p([attribute.class("fd-notice")], [
+            html.text("Активный канал: " <> channel_label(model.channel)),
+          ]),
+          html.p([], [
+            html.text(
+              "Изоляция каналов соблюдена: Cookie+CSRF и Bearer не отправляются одновременно.",
+            ),
+          ]),
+          html.div([attribute.class("fd-auth-bar")], [
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn fd-btn-quiet"),
+                event.on_click(SwitchToCookieChannel),
+              ],
+              [html.text("Режим браузера (Cookie)")],
+            ),
+            html.div([attribute.class("fd-field")], [
+              // Безопасность (Oma #908): никогда не пишем Bearer-токен в HTML-атрибут value.
+              html.input([
+                attribute.type_("password"),
+                attribute.class("fd-input"),
+                attribute.placeholder("Bearer-токен агента"),
+                attribute.attribute("autocomplete", "off"),
+                attribute.attribute("data-bearer-input", "1"),
+                event.on_input(UpdateBearer),
+              ]),
+            ]),
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn"),
+                event.on_click(SwitchToBearerChannel),
+              ],
+              [html.text("Режим агента (Bearer)")],
+            ),
+          ]),
+        ],
+      ),
+    ],
+  )
 }
 
 fn view_group_card(selected_id: String, group: GroupSummary) -> Element(Msg) {
@@ -1073,6 +1496,10 @@ fn view_group_card(selected_id: String, group: GroupSummary) -> Element(Msg) {
     html.button(
       [
         attribute.type_("button"),
+        attribute.class(case is_selected {
+          True -> "fd-btn"
+          False -> "fd-btn fd-btn-quiet"
+        }),
         attribute.attribute("aria-pressed", case is_selected {
           True -> "true"
           False -> "false"
@@ -1094,7 +1521,7 @@ fn view_group_card(selected_id: String, group: GroupSummary) -> Element(Msg) {
 }
 
 fn view_member_row(member: GroupMember) -> Element(Msg) {
-  html.li([], [
+  html.li([attribute.class("fd-msg-item")], [
     html.text(
       member.display_name
       <> " ("
@@ -1149,205 +1576,282 @@ fn view_groups_tab(model: Model) -> Element(Msg) {
       reason: model.manual_reason,
     )
 
-  html.section([attribute.attribute("data-screen", "groups")], [
-    html.h2([], [html.text("Группы и ИИ-админ")]),
-    html.ul(
-      [],
-      list.map(model.groups, fn(g) {
-        view_group_card(model.selected_group_id, g)
-      }),
-    ),
-    html.h3([], [html.text("Участники выбранной группы")]),
-    html.ul([], list.map(selected_members, view_member_row)),
-    html.h3([], [html.text("ИИ-администратор группы (по тексту)")]),
-    html.p([], [
-      html.text(
-        "Опишите задачу простыми словами. Любое важное изменение сначала покажет план и потребует вашего подтверждения.",
-      ),
-    ]),
-    html.textarea(
-      [
-        attribute.placeholder(
-          "Например: назначь участника u-ivan редактором в группе grp-alpha",
+  html.section(
+    [
+      attribute.class("fd-grid"),
+      attribute.attribute("data-screen", "groups"),
+    ],
+    [
+      html.article([attribute.class("fd-card")], [
+        html.h2([attribute.class("fd-card-title")], [
+          html.text("Группы и ИИ-админ"),
+        ]),
+        html.ul(
+          [attribute.class("fd-list-clean fd-msg-list")],
+          list.map(model.groups, fn(g) {
+            view_group_card(model.selected_group_id, g)
+          }),
         ),
-        event.on_input(UpdateAiAdminPrompt) |> event.debounce(150),
-      ],
-      model.ai_admin_prompt,
-    ),
-    html.div([], [
-      html.button(
-        [
-          attribute.type_("button"),
-          attribute.attribute("data-primary-action", "1"),
-          attribute.disabled(model.busy),
-          event.on_click(RequestAiAdminPlan),
-        ],
-        [html.text("Сформировать план действий")],
-      ),
-    ]),
-    html.h3([], [html.text("Ручное управление группой")]),
-    html.div([], [
-      html.input([
-        attribute.type_("text"),
-        attribute.placeholder("Название новой группы"),
-        attribute.value(model.new_group_title),
-        event.on_input(UpdateNewGroupTitle),
-      ]),
-      html.button(
-        [
-          attribute.type_("button"),
-          event.on_click(UpdateNewGroupKind(ProjectGroup)),
-        ],
-        [html.text("Проектная")],
-      ),
-      html.button(
-        [
-          attribute.type_("button"),
-          event.on_click(UpdateNewGroupKind(TrainingGroup)),
-        ],
-        [html.text("Учебная")],
-      ),
-      html.button(
-        [
-          attribute.type_("button"),
-          event.on_click(RequestManualPreview(create_cmd)),
-        ],
-        [html.text("Создать группу")],
-      ),
-    ]),
-    html.div([], [
-      html.input([
-        attribute.type_("text"),
-        attribute.placeholder("Идентификатор участника"),
-        attribute.value(model.manual_target_user),
-        event.on_input(UpdateManualTargetUser),
-      ]),
-      html.input([
-        attribute.type_("text"),
-        attribute.placeholder("Причина изменения"),
-        attribute.value(model.manual_reason),
-        event.on_input(UpdateManualReason),
-      ]),
-      html.div([], [
-        html.button(
-          [
-            attribute.type_("button"),
-            event.on_click(UpdateManualTargetRole(Viewer)),
-          ],
-          [html.text("Наблюдатель")],
-        ),
-        html.button(
-          [
-            attribute.type_("button"),
-            event.on_click(UpdateManualTargetRole(Student)),
-          ],
-          [html.text("Ученик")],
-        ),
-        html.button(
-          [
-            attribute.type_("button"),
-            event.on_click(UpdateManualTargetRole(Member)),
-          ],
-          [html.text("Участник")],
-        ),
-        html.button(
-          [
-            attribute.type_("button"),
-            event.on_click(UpdateManualTargetRole(Editor)),
-          ],
-          [html.text("Редактор")],
-        ),
-        html.button(
-          [
-            attribute.type_("button"),
-            event.on_click(UpdateManualTargetRole(GroupAdmin)),
-          ],
-          [html.text("Администратор")],
-        ),
-        html.button(
-          [
-            attribute.type_("button"),
-            event.on_click(UpdateManualTargetRole(Owner)),
-          ],
-          [html.text("Владелец")],
+        html.h3([attribute.class("fd-card-title")], [
+          html.text("Участники выбранной группы"),
+        ]),
+        html.ul(
+          [attribute.class("fd-list-clean fd-msg-list")],
+          list.map(selected_members, view_member_row),
         ),
       ]),
       html.div([], [
-        html.button(
-          [
-            attribute.type_("button"),
-            event.on_click(RequestManualPreview(add_cmd)),
-          ],
-          [html.text("Добавить участника")],
-        ),
-        html.button(
-          [
-            attribute.type_("button"),
-            event.on_click(RequestManualPreview(set_role_cmd)),
-          ],
-          [html.text("Сменить роль")],
-        ),
-        html.button(
-          [
-            attribute.type_("button"),
-            event.on_click(RequestManualPreview(remove_cmd)),
-          ],
-          [html.text("Исключить")],
-        ),
-        html.button(
-          [
-            attribute.type_("button"),
-            event.on_click(RequestManualPreview(archive_cmd)),
-          ],
-          [html.text("В архив")],
-        ),
+        html.article([attribute.class("fd-card")], [
+          html.h3([attribute.class("fd-card-title")], [
+            html.text("ИИ-администратор группы (по тексту)"),
+          ]),
+          html.p([], [
+            html.text(
+              "Опишите задачу простыми словами. Любое важное изменение сначала покажет план и потребует вашего подтверждения.",
+            ),
+          ]),
+          html.div([attribute.class("fd-field")], [
+            html.textarea(
+              [
+                attribute.class("fd-textarea"),
+                attribute.placeholder(
+                  "Например: назначь участника u-ivan редактором в группе grp-alpha",
+                ),
+                event.on_input(UpdateAiAdminPrompt) |> event.debounce(150),
+              ],
+              model.ai_admin_prompt,
+            ),
+          ]),
+          html.div([attribute.class("fd-hg-actions")], [
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn fd-btn-primary"),
+                attribute.attribute("data-primary-action", "1"),
+                attribute.disabled(model.busy),
+                event.on_click(RequestAiAdminPlan),
+              ],
+              [html.text("Сформировать план действий")],
+            ),
+          ]),
+        ]),
+        html.article([attribute.class("fd-card")], [
+          html.h3([attribute.class("fd-card-title")], [
+            html.text("Ручное управление группой"),
+          ]),
+          html.div([attribute.class("fd-auth-bar")], [
+            html.div([attribute.class("fd-field")], [
+              html.input([
+                attribute.type_("text"),
+                attribute.class("fd-input"),
+                attribute.placeholder("Название новой группы"),
+                attribute.value(model.new_group_title),
+                event.on_input(UpdateNewGroupTitle),
+              ]),
+            ]),
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn fd-btn-quiet"),
+                event.on_click(UpdateNewGroupKind(ProjectGroup)),
+              ],
+              [html.text("Проектная")],
+            ),
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn fd-btn-quiet"),
+                event.on_click(UpdateNewGroupKind(TrainingGroup)),
+              ],
+              [html.text("Учебная")],
+            ),
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn"),
+                event.on_click(RequestManualPreview(create_cmd)),
+              ],
+              [html.text("Создать группу")],
+            ),
+          ]),
+          html.div([attribute.class("fd-auth-bar")], [
+            html.div([attribute.class("fd-field")], [
+              html.input([
+                attribute.type_("text"),
+                attribute.class("fd-input"),
+                attribute.placeholder("Идентификатор участника"),
+                attribute.value(model.manual_target_user),
+                event.on_input(UpdateManualTargetUser),
+              ]),
+            ]),
+            html.div([attribute.class("fd-field")], [
+              html.input([
+                attribute.type_("text"),
+                attribute.class("fd-input"),
+                attribute.placeholder("Причина изменения"),
+                attribute.value(model.manual_reason),
+                event.on_input(UpdateManualReason),
+              ]),
+            ]),
+          ]),
+          html.div([attribute.class("fd-pill-group")], [
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn fd-btn-quiet"),
+                event.on_click(UpdateManualTargetRole(Viewer)),
+              ],
+              [html.text("Наблюдатель")],
+            ),
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn fd-btn-quiet"),
+                event.on_click(UpdateManualTargetRole(Student)),
+              ],
+              [html.text("Ученик")],
+            ),
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn fd-btn-quiet"),
+                event.on_click(UpdateManualTargetRole(Member)),
+              ],
+              [html.text("Участник")],
+            ),
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn fd-btn-quiet"),
+                event.on_click(UpdateManualTargetRole(Editor)),
+              ],
+              [html.text("Редактор")],
+            ),
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn fd-btn-quiet"),
+                event.on_click(UpdateManualTargetRole(GroupAdmin)),
+              ],
+              [html.text("Администратор")],
+            ),
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn fd-btn-quiet"),
+                event.on_click(UpdateManualTargetRole(Owner)),
+              ],
+              [html.text("Владелец")],
+            ),
+          ]),
+          html.div([attribute.class("fd-hg-actions")], [
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn"),
+                event.on_click(RequestManualPreview(add_cmd)),
+              ],
+              [html.text("Добавить участника")],
+            ),
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn"),
+                event.on_click(RequestManualPreview(set_role_cmd)),
+              ],
+              [html.text("Сменить роль")],
+            ),
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn fd-btn-quiet"),
+                event.on_click(RequestManualPreview(remove_cmd)),
+              ],
+              [html.text("Исключить")],
+            ),
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn fd-btn-quiet"),
+                event.on_click(RequestManualPreview(archive_cmd)),
+              ],
+              [html.text("В архив")],
+            ),
+          ]),
+        ]),
+        case model.pending_plan {
+          None -> element.none()
+          Some(plan) ->
+            html.article(
+              [
+                attribute.class("fd-card"),
+                attribute.attribute("data-preview-diff", "1"),
+              ],
+              [
+                html.h3([attribute.class("fd-card-title")], [
+                  html.text("Предпросмотр изменений (требуется подтверждение)"),
+                ]),
+                html.p([], [html.text("Причина: " <> plan.diff.reason)]),
+                html.ul(
+                  [attribute.class("fd-list-clean")],
+                  list.map(plan.commands, fn(cmd) {
+                    let flag = case types.requires_preview_and_confirmation(cmd) {
+                      True -> " [критическое действие]"
+                      False -> ""
+                    }
+                    html.li([], [
+                      html.text(types.command_summary_ru(cmd) <> flag),
+                    ])
+                  }),
+                ),
+                html.div([attribute.class("fd-hg-actions")], [
+                  html.button(
+                    [
+                      attribute.type_("button"),
+                      attribute.class("fd-btn fd-btn-primary"),
+                      attribute.attribute("data-primary-action", "1"),
+                      attribute.disabled(model.busy),
+                      event.on_click(ConfirmPreviewExecution),
+                    ],
+                    [html.text("Подтвердить и выполнить")],
+                  ),
+                  html.button(
+                    [
+                      attribute.type_("button"),
+                      attribute.class("fd-btn fd-btn-quiet"),
+                      event.on_click(CancelPreview),
+                    ],
+                    [html.text("Отменить")],
+                  ),
+                ]),
+                html.details(
+                  [
+                    attribute.class("fd-auditor-details"),
+                    attribute.attribute("data-auditor-details", "1"),
+                  ],
+                  [
+                    html.summary([attribute.class("fd-label")], [
+                      html.text("Для проверяющего"),
+                    ]),
+                    html.p([], [
+                      html.text(
+                        "Токен предпросмотра: " <> plan.diff.preview_diff_token,
+                      ),
+                    ]),
+                    html.p([], [
+                      html.text(
+                        "Контрольная сумма плана: "
+                        <> plan.diff.preview_diff_sha256,
+                      ),
+                    ]),
+                  ],
+                ),
+              ],
+            )
+        },
       ]),
-    ]),
-    case model.pending_plan {
-      None -> element.none()
-      Some(plan) ->
-        html.div([attribute.attribute("data-preview-diff", "1")], [
-          html.h3([], [
-            html.text("Предпросмотр изменений (требуется подтверждение)"),
-          ]),
-          html.p([], [html.text("Причина: " <> plan.diff.reason)]),
-          html.ul(
-            [],
-            list.map(plan.commands, fn(cmd) {
-              let flag = case types.requires_preview_and_confirmation(cmd) {
-                True -> " [критическое действие]"
-                False -> ""
-              }
-              html.li([], [html.text(types.command_summary_ru(cmd) <> flag)])
-            }),
-          ),
-          html.button(
-            [
-              attribute.type_("button"),
-              attribute.attribute("data-primary-action", "1"),
-              attribute.disabled(model.busy),
-              event.on_click(ConfirmPreviewExecution),
-            ],
-            [html.text("Подтвердить и выполнить")],
-          ),
-          html.button(
-            [attribute.type_("button"), event.on_click(CancelPreview)],
-            [html.text("Отменить")],
-          ),
-          html.details([attribute.attribute("data-auditor-details", "1")], [
-            html.summary([], [html.text("Для проверяющего")]),
-            html.p([], [
-              html.text("Токен предпросмотра: " <> plan.diff.preview_diff_token),
-            ]),
-            html.p([], [
-              html.text(
-                "Контрольная сумма плана: " <> plan.diff.preview_diff_sha256,
-              ),
-            ]),
-          ]),
-        ])
-    },
-  ])
+    ],
+  )
 }
 
 fn view_s01_tab(model: Model) -> Element(Msg) {
@@ -1356,224 +1860,510 @@ fn view_s01_tab(model: Model) -> Element(Msg) {
   let editable = can_edit_s01(model.s01_status)
 
   html.section([attribute.attribute("data-screen", "s01")], [
-    html.h2([], [html.text("Редактор документа S-01")]),
-    html.p([], [
-      html.text("Статус документа (только для чтения): "),
-      html.strong([], [html.text(types.doc_status_ru(model.s01_status))]),
-    ]),
-    html.div([], [
-      html.button(
-        [attribute.type_("button"), event.on_click(SelectS01Mode(S01Edit))],
-        [html.text("Редактировать")],
-      ),
-      html.button(
-        [attribute.type_("button"), event.on_click(SelectS01Mode(S01Create))],
-        [html.text("Создать новый")],
-      ),
-    ]),
-    html.label([], [
-      html.text("Номер документа"),
-      html.input([
-        attribute.type_("text"),
-        attribute.value(model.s01_doc_id),
-        attribute.disabled(model.s01_mode == S01Create),
-        event.on_input(UpdateS01DocId),
+    html.article([attribute.class("fd-card")], [
+      html.div([attribute.class("fd-card-head")], [
+        html.h2([attribute.class("fd-card-title")], [
+          html.text("Редактор документа S-01"),
+        ]),
+        html.span([attribute.class("fd-badge fd-badge-warn")], [
+          html.text("Статус: "),
+          html.strong([], [html.text(types.doc_status_ru(model.s01_status))]),
+        ]),
       ]),
-    ]),
-    html.label([], [
-      html.text("Вид документа"),
-      html.input([
-        attribute.type_("text"),
-        attribute.value(model.s01_doc_type),
-        event.on_input(UpdateS01DocType),
-      ]),
-    ]),
-    html.label([], [
-      html.text("Группа документа"),
-      html.input([
-        attribute.type_("text"),
-        attribute.value(model.s01_group_id),
-        event.on_input(UpdateS01GroupId),
-      ]),
-    ]),
-    html.label([], [
-      html.text("Заголовок документа"),
-      html.input([
-        attribute.type_("text"),
-        attribute.value(model.s01_title),
-        attribute.disabled(!editable),
-        event.on_input(UpdateS01Title),
-      ]),
-    ]),
-    html.label([], [
-      html.text("Текст документа"),
-      html.textarea(
-        [attribute.disabled(!editable), event.on_input(UpdateS01Body)],
-        model.s01_body,
-      ),
-    ]),
-    case list.is_empty(pii_hints) {
-      True -> element.none()
-      False ->
-        html.p([attribute.attribute("role", "alert")], [
-          html.text(
-            "Подсказка 152-ФЗ: в тексте замечены возможные персональные данные ("
-            <> string.join(pii_hints, ", ")
-            <> "). Перед передачей во внешний ИИ сервер обезличит их автоматически.",
-          ),
-        ])
-    },
-    html.label([], [
-      html.input([
-        attribute.type_("checkbox"),
-        attribute.checked(model.s01_allow_ai_read),
-        event.on_click(ToggleS01AiRead),
-      ]),
-      html.text("Разрешить чтение личным ИИ-ассистентом (152-ФЗ)"),
-    ]),
-    html.div([], [
-      html.button(
-        [
-          attribute.type_("button"),
-          attribute.attribute("data-primary-action", "1"),
-          attribute.disabled(model.busy || !editable),
-          event.on_click(SaveS01Document),
-        ],
-        [html.text("Сохранить документ")],
-      ),
-      case model.s01_status {
-        Archived ->
-          html.button(
-            [
-              attribute.type_("button"),
-              attribute.attribute("data-primary-action", "1"),
-              attribute.disabled(model.busy),
-              event.on_click(RestoreS01Document),
-            ],
-            [html.text("Восстановить из архива")],
-          )
-        _ ->
-          html.button(
-            [
-              attribute.type_("button"),
-              attribute.attribute("data-primary-action", "1"),
-              attribute.disabled(model.busy),
-              event.on_click(ArchiveS01Document),
-            ],
-            [html.text("Перенести в архив")],
-          )
-      },
-    ]),
-    html.p([], [
-      html.text(
-        "Официальная электронная подпись (63-ФЗ / МЧД 003) выполняется только человеком; ИИ-помощник не может подписать документ.",
-      ),
-    ]),
-    html.details([attribute.attribute("data-auditor-details", "1")], [
-      html.summary([], [html.text("Для проверяющего")]),
-      html.p([], [
-        html.text(
-          "Архивация использует POST /api/s01/documents/:doc_id/archive, восстановление — POST /api/s01/documents/:doc_id/restore. Физическое удаление запрещено.",
+      html.div([attribute.class("fd-pill-group")], [
+        html.button(
+          [
+            attribute.type_("button"),
+            attribute.class(case model.s01_mode == S01Edit {
+              True -> "fd-btn"
+              False -> "fd-btn fd-btn-quiet"
+            }),
+            event.on_click(SelectS01Mode(S01Edit)),
+          ],
+          [html.text("Редактировать")],
+        ),
+        html.button(
+          [
+            attribute.type_("button"),
+            attribute.class(case model.s01_mode == S01Create {
+              True -> "fd-btn"
+              False -> "fd-btn fd-btn-quiet"
+            }),
+            event.on_click(SelectS01Mode(S01Create)),
+          ],
+          [html.text("Создать новый")],
+        ),
+        html.button(
+          [
+            attribute.type_("button"),
+            attribute.class("fd-btn"),
+            attribute.disabled(model.busy || model.s01_mode == S01Create),
+            attribute.attribute("data-s01-load", "1"),
+            event.on_click(LoadS01Document),
+          ],
+          [html.text("Открыть документ")],
         ),
       ]),
-      view_auditor_receipt_and_dlp(model),
+      html.div([attribute.class("fd-hg-grid")], [
+        html.div([attribute.class("fd-field")], [
+          html.label([attribute.class("fd-label")], [
+            html.text("Номер документа"),
+            html.input([
+              attribute.type_("text"),
+              attribute.class("fd-input"),
+              attribute.value(model.s01_doc_id),
+              attribute.disabled(model.s01_mode == S01Create),
+              event.on_input(UpdateS01DocId),
+            ]),
+          ]),
+        ]),
+        html.div([attribute.class("fd-field")], [
+          html.label([attribute.class("fd-label")], [
+            html.text("Вид документа"),
+            html.input([
+              attribute.type_("text"),
+              attribute.class("fd-input"),
+              attribute.value(model.s01_doc_type),
+              event.on_input(UpdateS01DocType),
+            ]),
+          ]),
+        ]),
+        html.div([attribute.class("fd-field")], [
+          html.label([attribute.class("fd-label")], [
+            html.text("Группа документа"),
+            html.input([
+              attribute.type_("text"),
+              attribute.class("fd-input"),
+              attribute.value(model.s01_group_id),
+              event.on_input(UpdateS01GroupId),
+            ]),
+          ]),
+        ]),
+      ]),
+      html.div([attribute.class("fd-field")], [
+        html.label([attribute.class("fd-label")], [
+          html.text("Заголовок документа"),
+          html.input([
+            attribute.type_("text"),
+            attribute.class("fd-input"),
+            attribute.value(model.s01_title),
+            attribute.disabled(!editable),
+            event.on_input(UpdateS01Title),
+          ]),
+        ]),
+      ]),
+      html.div([attribute.class("fd-field")], [
+        html.label([attribute.class("fd-label")], [
+          html.text("Текст документа"),
+          html.textarea(
+            [
+              attribute.class("fd-textarea"),
+              attribute.disabled(!editable),
+              event.on_input(UpdateS01Body),
+            ],
+            model.s01_body,
+          ),
+        ]),
+      ]),
+      case list.is_empty(pii_hints) {
+        True -> element.none()
+        False ->
+          html.p(
+            [
+              attribute.class("fd-notice fd-notice-warn"),
+              attribute.attribute("role", "alert"),
+            ],
+            [
+              html.text(
+                "Подсказка 152-ФЗ: в тексте замечены возможные персональные данные ("
+                <> string.join(pii_hints, ", ")
+                <> "). Перед передачей во внешний ИИ сервер обезличит их автоматически.",
+              ),
+            ],
+          )
+      },
+      html.label([attribute.class("fd-checkbox-row")], [
+        html.input([
+          attribute.type_("checkbox"),
+          attribute.checked(model.s01_allow_ai_read),
+          event.on_click(ToggleS01AiRead),
+        ]),
+        html.text("Разрешить чтение личным ИИ-ассистентом (152-ФЗ)"),
+      ]),
+      html.div([attribute.class("fd-hg-actions")], [
+        html.button(
+          [
+            attribute.type_("button"),
+            attribute.class("fd-btn fd-btn-primary"),
+            attribute.attribute("data-primary-action", "1"),
+            attribute.disabled(model.busy || !editable),
+            event.on_click(SaveS01Document),
+          ],
+          [html.text("Сохранить документ")],
+        ),
+        case model.s01_status {
+          Archived ->
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn fd-btn-primary"),
+                attribute.attribute("data-primary-action", "1"),
+                attribute.disabled(model.busy),
+                event.on_click(RestoreS01Document),
+              ],
+              [html.text("Восстановить из архива")],
+            )
+          _ ->
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn fd-btn-primary"),
+                attribute.attribute("data-primary-action", "1"),
+                attribute.disabled(model.busy),
+                event.on_click(ArchiveS01Document),
+              ],
+              [html.text("Перенести в архив")],
+            )
+        },
+      ]),
+      html.p([attribute.class("fd-notice")], [
+        html.text(
+          "Официальная электронная подпись (63-ФЗ / МЧД 003) выполняется только человеком; ИИ-помощник не может подписать документ.",
+        ),
+      ]),
+      html.details(
+        [
+          attribute.class("fd-auditor-details"),
+          attribute.attribute("data-auditor-details", "1"),
+        ],
+        [
+          html.summary([attribute.class("fd-label")], [
+            html.text("Для проверяющего"),
+          ]),
+          html.p([], [
+            html.text(
+              "Архивация использует POST /api/s01/documents/:doc_id/archive, восстановление — POST /api/s01/documents/:doc_id/restore. Физическое удаление запрещено.",
+            ),
+          ]),
+          view_auditor_receipt_and_dlp(model),
+        ],
+      ),
     ]),
+    human_signoff_view.view_embedded(model.signoff_view)
+      |> element.map(SignoffViewMsg),
   ])
+}
+
+fn view_inbox_item(item: InboxMessage) -> #(String, Element(Msg)) {
+  #(
+    item.id,
+    html.article(
+      [
+        attribute.class("fd-msg-item"),
+        attribute.attribute("data-message-id", item.id),
+      ],
+      [
+        html.div([attribute.class("fd-msg-meta")], [
+          html.span([], [html.text("От: " <> item.sender)]),
+          html.span([], [html.text(item.created_at)]),
+        ]),
+        html.div([attribute.class("fd-msg-subject")], [
+          html.text(item.subject),
+        ]),
+        html.p([], [html.text(item.body)]),
+      ],
+    ),
+  )
+}
+
+fn view_messages_tab(model: Model) -> Element(Msg) {
+  html.section(
+    [
+      attribute.class("fd-grid"),
+      attribute.attribute("data-screen", "messages"),
+      attribute.attribute("aria-label", "Сообщения СЭД"),
+    ],
+    [
+      html.article([attribute.class("fd-card")], [
+        html.div([attribute.class("fd-card-head")], [
+          html.h2([attribute.class("fd-card-title")], [
+            html.text("Написать сообщение"),
+          ]),
+          html.span([attribute.class("fd-badge")], [
+            html.text(
+              "От: "
+              <> format_profile_badge(model.user_display_name, model.user_role),
+            ),
+          ]),
+        ]),
+        html.form(
+          [
+            attribute.attribute("data-messages-compose", "1"),
+            event.on_submit(fn(_) { SendMessage }),
+          ],
+          [
+            html.div([attribute.class("fd-field")], [
+              html.label([attribute.class("fd-label")], [
+                html.text("Кому"),
+                html.input([
+                  attribute.type_("text"),
+                  attribute.class("fd-input"),
+                  attribute.value(model.msg_to_input),
+                  attribute.placeholder("director@uklad.local"),
+                  attribute.attribute("data-msg-to", "1"),
+                  event.on_input(UpdateMsgTo),
+                ]),
+              ]),
+            ]),
+            html.div([attribute.class("fd-field")], [
+              html.label([attribute.class("fd-label")], [
+                html.text("Тема"),
+                html.input([
+                  attribute.type_("text"),
+                  attribute.class("fd-input"),
+                  attribute.value(model.msg_subject_input),
+                  attribute.placeholder("Краткая тема сообщения"),
+                  attribute.attribute("data-msg-subject", "1"),
+                  event.on_input(UpdateMsgSubject),
+                ]),
+              ]),
+            ]),
+            html.div([attribute.class("fd-field")], [
+              html.label([attribute.class("fd-label")], [
+                html.text("Текст сообщения"),
+                html.textarea(
+                  [
+                    attribute.class("fd-textarea"),
+                    attribute.placeholder(
+                      "Содержание сообщения (ПДн защищены по 152-ФЗ)",
+                    ),
+                    attribute.attribute("data-msg-body", "1"),
+                    event.on_input(UpdateMsgBody),
+                  ],
+                  model.msg_body_input,
+                ),
+              ]),
+            ]),
+            html.div([attribute.class("fd-hg-actions")], [
+              html.button(
+                [
+                  attribute.type_("submit"),
+                  attribute.class("fd-btn fd-btn-primary"),
+                  attribute.attribute("data-primary-action", "1"),
+                  attribute.attribute("data-msg-send", "1"),
+                  attribute.disabled(model.busy),
+                ],
+                [html.text("Отправить")],
+              ),
+            ]),
+          ],
+        ),
+      ]),
+      html.article([attribute.class("fd-card")], [
+        html.div([attribute.class("fd-card-head")], [
+          html.h2([attribute.class("fd-card-title")], [html.text("Входящие")]),
+          html.button(
+            [
+              attribute.type_("button"),
+              attribute.class("fd-btn fd-btn-quiet"),
+              attribute.attribute("data-inbox-refresh", "1"),
+              attribute.disabled(model.busy),
+              event.on_click(RefreshInbox),
+            ],
+            [html.text("Обновить")],
+          ),
+        ]),
+        case list.is_empty(model.inbox_messages) {
+          True ->
+            html.p([attribute.class("fd-notice")], [
+              html.text(case model.inbox_loaded {
+                True -> "Входящих сообщений пока нет."
+                False ->
+                  "Нажмите «Обновить» или войдите в систему для загрузки входящих сообщений."
+              }),
+            ])
+          False ->
+            keyed.div(
+              [
+                attribute.class("fd-msg-list"),
+                attribute.attribute("data-inbox-list", "1"),
+              ],
+              list.map(model.inbox_messages, view_inbox_item),
+            )
+        },
+      ]),
+    ],
+  )
+}
+
+fn view_s16_tab(model: Model) -> Element(Msg) {
+  html.section(
+    [
+      attribute.attribute("data-screen", "s16"),
+      attribute.attribute("aria-label", "Схема процесса S-16"),
+    ],
+    [
+      html.article([attribute.class("fd-card")], [
+        html.div([attribute.class("fd-card-head")], [
+          html.h2([attribute.class("fd-card-title")], [
+            html.text("Схема процесса S-16"),
+          ]),
+          html.div([attribute.class("fd-btn-row")], [
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn fd-btn-quiet"),
+                attribute.attribute("data-s16-refresh", "1"),
+                attribute.disabled(model.busy),
+                event.on_click(RefreshS16Graph),
+              ],
+              [html.text("Обновить граф")],
+            ),
+            html.button(
+              [
+                attribute.type_("button"),
+                attribute.class("fd-btn fd-btn-primary"),
+                attribute.attribute("data-primary-action", "1"),
+                attribute.attribute("data-s16-analyze", "1"),
+                attribute.disabled(model.busy),
+                event.on_click(AnalyzeS16Impact),
+              ],
+              [html.text("Анализировать влияние")],
+            ),
+          ]),
+        ]),
+        html.p([attribute.class("fd-notice")], [
+          html.text(model.s16_backend_status),
+        ]),
+      ]),
+      s16_impact_canvas.view(model.s16_canvas) |> element.map(S16CanvasMsg),
+    ],
+  )
 }
 
 fn view_assistant_widget(model: Model) -> Element(Msg) {
   let pii_hints = types.detect_pii_ux_hints(model.assistant_prompt)
-  html.aside([attribute.attribute("data-widget", "personal-ai-assistant")], [
-    html.button(
-      [attribute.type_("button"), event.on_click(ToggleAssistant)],
-      [
-        html.text(case model.assistant_open {
-          True -> "Свернуть личного ИИ-помощника"
-          False -> "Личный ИИ-помощник"
-        }),
-      ],
-    ),
-    case model.assistant_open {
-      False -> element.none()
-      True ->
-        html.div([], [
-          html.label([], [
-            html.text("Документы для контекста (через запятую)"),
-            html.input([
-              attribute.type_("text"),
-              attribute.value(model.assistant_doc_scope),
-              event.on_input(UpdateAssistantDocScope),
-            ]),
-          ]),
-          keyed.ul(
-            [],
-            list.index_map(model.assistant_messages, fn(item, idx) {
-              let prefix = case item.from_user {
-                True -> "Вы: "
-                False -> "Помощник: "
-              }
-              #(
-                "msg-" <> int.to_string(idx),
-                html.li(
-                  [
-                    attribute.attribute("data-warning", case item.is_warning {
-                      True -> "1"
-                      False -> "0"
-                    }),
-                  ],
-                  [html.text(prefix <> item.text)],
-                ),
-              )
+  html.aside(
+    [
+      attribute.class("fd-card fd-assistant-dock"),
+      attribute.attribute("data-widget", "personal-ai-assistant"),
+    ],
+    [
+      html.div([attribute.class("fd-card-head")], [
+        html.button(
+          [
+            attribute.type_("button"),
+            attribute.class("fd-btn fd-btn-quiet"),
+            event.on_click(ToggleAssistant),
+          ],
+          [
+            html.text(case model.assistant_open {
+              True -> "Свернуть личного ИИ-помощника"
+              False -> "Личный ИИ-помощник"
             }),
-          ),
-          case list.is_empty(model.assistant_cards) {
-            True -> element.none()
-            False ->
-              keyed.div(
-                [attribute.attribute("data-action-cards", "1")],
-                list.map(model.assistant_cards, fn(card) {
-                  #(
-                    action_cards.card_id(card),
-                    action_cards.view_card(
-                      card,
-                      on_open_s01_draft: ApplyActionCardS01Draft,
-                      on_open_groups: SelectTab(TabGroups),
-                      on_open_s16: OpenS16FromCard,
-                      on_dismiss: DismissActionCard,
-                    ),
-                  )
-                }),
-              )
-          },
-          case list.is_empty(pii_hints) {
-            True -> element.none()
-            False ->
-              html.p([], [
-                html.text(
-                  "152-ФЗ: в вопросе замечены "
-                  <> string.join(pii_hints, ", ")
-                  <> " — сервер защитит их до отправки в модель.",
-                ),
-              ])
-          },
-          html.input([
-            attribute.type_("text"),
-            attribute.placeholder("Задайте вопрос по доступным документам"),
-            attribute.value(model.assistant_prompt),
-            event.on_input(UpdateAssistantPrompt) |> event.debounce(150),
-          ]),
-          html.button(
-            [
-              attribute.type_("button"),
-              attribute.attribute("data-primary-action", "1"),
-              attribute.disabled(model.busy),
-              event.on_click(AskPersonalAssistant),
-            ],
-            [html.text("Спросить")],
-          ),
-        ])
-    },
-  ])
+          ],
+        ),
+        html.span([attribute.class("fd-badge")], [
+          html.text("152-ФЗ · только чтение"),
+        ]),
+      ]),
+      case model.assistant_open {
+        False -> element.none()
+        True ->
+          html.div([], [
+            html.div([attribute.class("fd-field")], [
+              html.label([attribute.class("fd-label")], [
+                html.text("Документы для контекста (через запятую)"),
+                html.input([
+                  attribute.type_("text"),
+                  attribute.class("fd-input"),
+                  attribute.value(model.assistant_doc_scope),
+                  event.on_input(UpdateAssistantDocScope),
+                ]),
+              ]),
+            ]),
+            keyed.ul(
+              [attribute.class("fd-list-clean fd-msg-list")],
+              list.index_map(model.assistant_messages, fn(item, idx) {
+                let prefix = case item.from_user {
+                  True -> "Вы: "
+                  False -> "Помощник: "
+                }
+                #(
+                  "msg-" <> int.to_string(idx),
+                  html.li(
+                    [
+                      attribute.class(case item.is_warning {
+                        True -> "fd-notice fd-notice-warn"
+                        False -> "fd-msg-item"
+                      }),
+                      attribute.attribute("data-warning", case item.is_warning {
+                        True -> "1"
+                        False -> "0"
+                      }),
+                    ],
+                    [html.text(prefix <> item.text)],
+                  ),
+                )
+              }),
+            ),
+            case list.is_empty(model.assistant_cards) {
+              True -> element.none()
+              False ->
+                keyed.div(
+                  [attribute.attribute("data-action-cards", "1")],
+                  list.map(model.assistant_cards, fn(card) {
+                    #(
+                      action_cards.card_id(card),
+                      action_cards.view_card(
+                        card,
+                        on_open_s01_draft: ApplyActionCardS01Draft,
+                        on_open_groups: SelectTab(TabGroups),
+                        on_open_s16: OpenS16FromCard,
+                        on_dismiss: DismissActionCard,
+                      ),
+                    )
+                  }),
+                )
+            },
+            case list.is_empty(pii_hints) {
+              True -> element.none()
+              False ->
+                html.p([attribute.class("fd-notice fd-notice-warn")], [
+                  html.text(
+                    "152-ФЗ: в вопросе замечены "
+                    <> string.join(pii_hints, ", ")
+                    <> " — сервер защитит их до отправки в модель.",
+                  ),
+                ])
+            },
+            html.div([attribute.class("fd-auth-bar")], [
+              html.div([attribute.class("fd-field")], [
+                html.input([
+                  attribute.type_("text"),
+                  attribute.class("fd-input"),
+                  attribute.placeholder(
+                    "Задайте вопрос по доступным документам",
+                  ),
+                  attribute.value(model.assistant_prompt),
+                  event.on_input(UpdateAssistantPrompt) |> event.debounce(150),
+                ]),
+              ]),
+              html.button(
+                [
+                  attribute.type_("button"),
+                  attribute.class("fd-btn fd-btn-primary"),
+                  attribute.attribute("data-primary-action", "1"),
+                  attribute.disabled(model.busy),
+                  event.on_click(AskPersonalAssistant),
+                ],
+                [html.text("Спросить")],
+              ),
+            ]),
+          ])
+      },
+    ],
+  )
 }
 
 pub fn view(model: Model) -> Element(Msg) {
@@ -1589,57 +2379,63 @@ pub fn view(model: Model) -> Element(Msg) {
               attribute.class("fd-badge"),
               attribute.attribute("data-profile-badge", "1"),
             ],
-            [html.text(format_profile_badge(model.user_display_name, model.user_role))],
+            [
+              html.text(format_profile_badge(
+                model.user_display_name,
+                model.user_role,
+              )),
+            ],
           ),
         ]),
+        html.nav(
+          [
+            attribute.class("fd-nav-tabs"),
+            attribute.attribute("role", "tablist"),
+            attribute.attribute("aria-label", "Разделы рабочего пространства"),
+          ],
+          [
+            tab_button(model.active_tab, TabAuth, "Вход и доступ"),
+            tab_button(model.active_tab, TabGroups, "Группы и ИИ-админ"),
+            tab_button(model.active_tab, TabS01, "Редактор S-01"),
+            tab_button(model.active_tab, TabMessages, "Сообщения"),
+            tab_button(model.active_tab, TabS16, "Схема процесса"),
+          ],
+        ),
       ]),
-      html.nav(
-        [
-          attribute.class("fd-nav-tabs"),
-          attribute.attribute("role", "tablist"),
-          attribute.attribute("aria-label", "Разделы рабочего пространства"),
-        ],
-        [
-        tab_button(model.active_tab, TabAuth, "Вход и доступ"),
-        tab_button(model.active_tab, TabGroups, "Группы и ИИ-админ"),
-        tab_button(model.active_tab, TabS01, "Редактор S-01"),
-        tab_button(model.active_tab, TabMessages, "Сообщения"),
-          tab_button(model.active_tab, TabS16, "Схема процесса"),
-        ],
-      ),
     ]),
-    case model.error_notice {
-      "" -> element.none()
-      err -> html.p([attribute.attribute("role", "alert")], [html.text(err)])
-    },
-    case model.status_notice {
-      "" -> element.none()
-      msg -> html.p([attribute.attribute("role", "status")], [html.text(msg)])
-    },
-    html.main([], [
+    html.main([attribute.class("fd-shell")], [
+      case model.error_notice {
+        "" -> element.none()
+        err ->
+          html.p(
+            [
+              attribute.class("fd-notice fd-notice-warn"),
+              attribute.attribute("role", "alert"),
+            ],
+            [html.text(err)],
+          )
+      },
+      case model.status_notice {
+        "" -> element.none()
+        msg ->
+          html.p(
+            [
+              attribute.class("fd-notice"),
+              attribute.attribute("role", "status"),
+            ],
+            [html.text(msg)],
+          )
+      },
+      intent_bar.view_compact(model.intent_bar) |> element.map(IntentBarMsg),
       case model.active_tab {
         TabAuth -> view_auth_tab(model)
         TabGroups -> view_groups_tab(model)
         TabS01 -> view_s01_tab(model)
-        TabMessages ->
-          html.section([], [
-            html.h2([], [html.text("Сообщения и задачи")]),
-            html.p([], [
-              html.text("Раздел подключится к живым потокам на следующем шаге."),
-            ]),
-          ])
-        TabS16 ->
-          html.section([], [
-            html.h2([], [html.text("Схема процесса")]),
-            html.p([], [
-              html.text(
-                "Полная интерактивная карта процесса запланирована на Этап 2.",
-              ),
-            ]),
-          ])
+        TabMessages -> view_messages_tab(model)
+        TabS16 -> view_s16_tab(model)
       },
+      view_assistant_widget(model),
     ]),
-    view_assistant_widget(model),
   ])
 }
 

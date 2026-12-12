@@ -160,7 +160,7 @@ defmodule FrontierDoc.Web.Router do
     |> put_resp_header("access-control-allow-methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
     |> put_resp_header(
       "access-control-allow-headers",
-      "content-type, authorization, x-agent-id, x-agent-signature, x-agent-timestamp, x-owner-key-id, x-owner-timestamp, x-owner-nonce, x-owner-signature"
+      "content-type, authorization, x-csrf-token, x-agent-id, x-agent-signature, x-agent-timestamp, x-owner-key-id, x-owner-timestamp, x-owner-nonce, x-owner-signature"
     )
     |> put_resp_header("x-content-type-options", "nosniff")
     |> put_resp_header("x-frame-options", "DENY")
@@ -179,14 +179,148 @@ defmodule FrontierDoc.Web.Router do
   defp maybe_halt_preflight(conn), do: conn
 
   defp authenticate_api(%Plug.Conn{} = conn, opts) do
-    if stage1_path?(conn) do
-      conn
-    else
-      authenticate_legacy_api(conn, opts)
+    cond do
+      stage1_path?(conn) ->
+        conn
+
+      unified_stage1_path?(conn) and conn.method != "OPTIONS" ->
+        authenticate_unified_api(conn, opts)
+
+      true ->
+        authenticate_legacy_api(conn, opts)
     end
   end
 
   defp stage1_path?(%Plug.Conn{} = conn), do: FrontierDoc.Stage1.Auth.stage1_path?(conn)
+
+  # v3 (Aegis Directive v3 §2): единая auth-шина для Stage1 UI и S-01/S-16/Messages.
+  # Сохраняет 100% обратную совместимость с FRONTIERDOC_API_TOKENS и демо-режимом,
+  # одновременно принимая Stage1 Cookie+CSRF и Stage1 Bearer (с жёстким XOR).
+  defp unified_stage1_path?(%Plug.Conn{path_info: ["api", seg | _]}),
+    do: seg in ["s01", "s16", "messages"]
+
+  defp unified_stage1_path?(_conn), do: false
+
+  defp authenticate_unified_api(conn, opts) do
+    bearer = conn |> get_req_header("authorization") |> List.first()
+    csrf = conn |> get_req_header("x-csrf-token") |> List.first()
+    bearer? = is_binary(bearer) and String.starts_with?(bearer, "Bearer ")
+    csrf? = is_binary(csrf) and byte_size(csrf) > 0
+
+    cond do
+      bearer? and csrf? ->
+        FrontierDoc.Stage1.Auth.error(conn, 401, "AUTH_CHANNEL_AMBIGUOUS") |> halt()
+
+      csrf? ->
+        case FrontierDoc.Stage1.Auth.authenticate(conn) do
+          {:ok, principal, conn} when is_map(principal) ->
+            apply_stage1_principal(conn, principal)
+
+          {:error, status, code} ->
+            FrontierDoc.Stage1.Auth.error(conn, status, code) |> halt()
+        end
+
+      bearer? ->
+        if not tokens_empty?(configured_tokens()) and match?({:ok, _}, bearer_identity(conn)) do
+          authenticate_legacy_api(conn, opts)
+        else
+          case FrontierDoc.Stage1.Auth.authenticate(conn) do
+            {:ok, principal, conn} when is_map(principal) ->
+              apply_stage1_principal(conn, principal)
+
+            {:error, status, code}
+            when code in ["MEMBERSHIP_REVOKED_OR_STALE", "BEARER_EXPIRED"] ->
+              FrontierDoc.Stage1.Auth.error(conn, status, code) |> halt()
+
+            {:error, _status, _code} ->
+              authenticate_legacy_api(conn, opts)
+          end
+        end
+
+      conn.method == "GET" and stage1_session_cookie_present?(conn) ->
+        case stage1_cookie_get_principal(conn) do
+          {:ok, principal, conn} ->
+            apply_stage1_principal(conn, principal)
+
+          {:error, status, code} ->
+            FrontierDoc.Stage1.Auth.error(conn, status, code) |> halt()
+
+          :none ->
+            authenticate_legacy_api(conn, opts)
+        end
+
+      true ->
+        authenticate_legacy_api(conn, opts)
+    end
+  end
+
+  defp apply_stage1_principal(conn, principal) do
+    role_key = to_string(Map.get(principal, :role, "member"))
+    subject = Map.get(principal, :user_id)
+    mandate = Map.get(principal, :mchd_003, false) == true
+
+    conn =
+      if is_map(conn.body_params) and conn.method in ["POST", "PUT", "PATCH", "DELETE"] do
+        Map.put(conn, :body_params, Map.put(conn.body_params, "role_id", role_key))
+      else
+        conn
+      end
+
+    conn =
+      conn
+      |> put_resp_header("x-frontier-role", role_key)
+      |> assign(:stage1_principal, principal)
+      |> assign(:authenticated_role, role_key)
+
+    conn =
+      if is_binary(subject) and byte_size(subject) > 0 do
+        assign(conn, :authenticated_subject, subject)
+      else
+        conn
+      end
+
+    if mandate, do: assign(conn, :authenticated_mandate, true), else: conn
+  end
+
+  defp stage1_session_cookie_id(conn) do
+    conn
+    |> get_req_header("cookie")
+    |> Enum.join("; ")
+    |> Plug.Conn.Cookies.decode()
+    |> Map.get("frontierdoc_session")
+  end
+
+  defp stage1_session_cookie_present?(conn) do
+    sid = stage1_session_cookie_id(conn)
+    is_binary(sid) and byte_size(sid) > 0
+  end
+
+  defp stage1_cookie_get_principal(conn) do
+    with sid when is_binary(sid) <- stage1_session_cookie_id(conn),
+         %{user_id: user_id, membership_epoch: epoch} = session <-
+           FrontierDoc.Stage1.Store.session(sid),
+         %{} = user <- FrontierDoc.Stage1.Store.user(user_id) do
+      if user.membership_epoch != epoch do
+        {:error, 403, "MEMBERSHIP_REVOKED_OR_STALE"}
+      else
+        principal = %{
+          user_id: user_id,
+          role: user.role,
+          channel: "csrf",
+          membership_epoch: epoch,
+          delegated_by: nil,
+          ceiling_rank: nil,
+          token: session.id,
+          csrf_token: session.csrf_token,
+          mchd_003: Map.get(user, :mchd_003, false)
+        }
+
+        {:ok, principal, conn}
+      end
+    else
+      _ -> :none
+    end
+  end
 
   defp authenticate_legacy_api(%Plug.Conn{path_info: ["api" | _]} = conn, _opts)
        when conn.method != "OPTIONS" do

@@ -305,6 +305,61 @@
     .fd-footer { max-width: 1120px; margin: 4px auto 0; padding: 6px 16px 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--fd-ink-subtle); border-top: 1px solid var(--fd-border); }
     .fd-footer-link { color: var(--fd-ink-muted); text-decoration: none; }
     .fd-footer-link:hover { color: var(--fd-accent); text-decoration: underline; }
+    /* v3 Lustre 5 layout helpers (Calm UI parity across all 5 screens) */
+    .fd-btn-row,
+    .fd-pill-group {
+      display: flex;
+      align-items: center;
+      gap: var(--fd-space-2);
+      flex-wrap: wrap;
+      margin-bottom: var(--fd-space-3);
+    }
+    .fd-btn[aria-pressed="true"] {
+      background: var(--fd-accent-soft);
+      color: var(--fd-accent);
+      border-color: #c2d6ee;
+    }
+    .fd-list-clean {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 var(--fd-space-3) 0;
+    }
+    .fd-checkbox-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--fd-ink);
+      margin-bottom: var(--fd-space-3);
+      cursor: pointer;
+    }
+    .fd-intent-bar {
+      margin-bottom: var(--fd-space-4);
+    }
+    .fd-intent-cards {
+      display: flex;
+      flex-direction: column;
+      gap: var(--fd-space-3);
+      margin-top: var(--fd-space-3);
+    }
+    .fd-s16-svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--fd-border);
+      border-radius: var(--fd-radius-sm);
+      background: var(--fd-bg);
+      padding: var(--fd-space-2);
+      margin: var(--fd-space-3) 0;
+    }
+    .fd-s16-svg {
+      display: block;
+      width: 100%;
+      min-height: 280px;
+      height: auto;
+    }
+    .fd-assistant-dock {
+      margin-top: var(--fd-space-4);
+    }
     /* Oma #902: hide legacy fallback shell as soon as Lustre mounts (no JS race) */
     #fd-lustre-root:not(:empty) ~ .fd-legacy-shell,
     body:has(#fd-lustre-root:not(:empty)) .fd-legacy-shell,
